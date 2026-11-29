@@ -1632,6 +1632,9 @@ if(sub==='auto'){
     '</div></li>';
   }).join('');
   const slots=x.finalSlots.map(a=>'<span class="wash-guide-slot">'+escape(talentName(a.id))+(a.locked?' 🔒':'')+'</span>').join('');
+  const recordedOpening=Math.max(initialOpen,...(x.actions||[]).filter(a=>a.kind==='open_slot')
+   .map(a=>Number(String(a.note||'').match(/15[1-4]/)?.[0]||150)-150));
+  const missingOpening=Array.isArray(x.finalSlots)&&x.finalSlots.length>recordedOpening;
   return '<section class="wash-guide-route">'+
    '<div class="wash-guide-heading"><div><span class="wash-guide-eyebrow">'+(displayIndex===0?'발견 경로 중 세수단 최소':'추가 경로 '+(displayIndex+1))+'</span>'+
    '<h4>'+escape(Number(x.estimatedPills??0).toLocaleString())+'개 <small>세수단</small></h4></div>'+
@@ -1640,6 +1643,7 @@ if(sub==='auto'){
    '<span>치환 '+escape(x.exchanges??'—')+'회</span>'+
    '<span>'+escape(x.complete?'목표 전부 확보':'목표 미완성')+'</span>'+
    (budgetKnown?'<span>'+(affordable?'완료 후 '+escape(remaining.toLocaleString())+'개 남음':'보유량 초과 · '+escape(shortage.toLocaleString())+'개 부족')+'</span>':'')+'</div></div>'+
+   (missingOpening?'<p class="micro">이 경로는 최종 '+escape(x.finalSlots.length)+'칸이지만, 원본 경로에 해당 슬롯 개방 회차가 기록되지 않았습니다. 임의의 개방 시점은 표시하지 않습니다.</p>':'')+
    '<div class="wash-guide-actions"><button type="button" class="btn" data-yy-copy-route="'+i+'" data-yy-route-source="'+sourceKey+'">전체 경로 복사</button>'+
    (x.complete?'<button type="button" class="btn" data-yy-replay-route="'+i+'" data-yy-route-source="'+sourceKey+'" '+(!replayable||state.loading?'disabled':'')+'>모의 실행으로 확인</button>':'')+'</div>'+
    (replayError?'<p class="micro">모의 실행 제한: '+escape(replayError)+'</p>':'')+
