@@ -99,5 +99,5 @@ export const washEngine=new LocalEngine('./vendor/yysim/engine-host.html','yysim
 // Search operates on an independent WASM instance: failed branches cannot mutate the current wash simulator.
 export const washSearchEngine=new LocalEngine('./vendor/yysim/engine-host.html','yysim-wash');
 // Read-only route inspection uses its own isolated WASM state, never the live wash simulator.
-export const washRouteInspectEngine=new LocalEngine('./vendor/yysim/engine-host.html?inspectRev=20261129-native-steps','yysim-wash');
+export const washRouteInspectEngine=new LocalEngine('./vendor/yysim/engine-host.html?inspectRev=20261129-locked-exchange-v2','yysim-wash');
 export const equipmentEngine=new LocalEngine('./vendor/sanbujin/engine-host.html','sanbujin-equipment');
