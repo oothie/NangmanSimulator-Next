@@ -1626,8 +1626,8 @@ if(sub==='auto'){
      renderStepTalents(stepCache.stepSlots[n]):
      '<div class="wash-guide-step-placeholder">'+
       escape(stepMatched&&['partial','error'].includes(stepCache?.status)?
-       (stepCache.failedStep===n+1?'이 단계부터 재현 불일치 · ':'재능 목록 검증 중단 · ')+
-        (stepCache.message||'경로 재현 오류'):
+       (stepCache.failedStep===n+1?'이 단계부터 재현 불일치 · ':'이전 단계의 검증 실패로 표시 보류')+
+        (stepCache.failedStep===n+1?(stepCache.message||'경로 재현 오류'):''):
        '각 단계의 재능 목록을 WASM에서 확인 중…')+'</div>')+
     '</div></li>';
   }).join('');
@@ -5434,11 +5434,22 @@ document.querySelectorAll('[data-yy-replay-route]').forEach(el=>el.onclick=()=>w
    '선행 세수: '+(route.pad??'미확정'),
    '목표 보유: '+(route.complete?'전부':'부족 '+route.missingIds.map(nameOf).join(', ')),
    '검증: 원본 검색 범위 내 후보 / 한국판 실게임 및 전역 최적 미확정',''];
+  const sourceKey=el.dataset.yyRouteSource==='extended'?'extended':'quick';
+  const tracked=runtime.autoStepStates?.[sourceKey+':'+route.index];
+  let opened=Number.isInteger(Number(tracked?.startOpenedSlots))?
+   Number(tracked.startOpenedSlots):Math.max(0,Math.min(4,Number(runtime.autoStartState?.zizhi||150)-150));
+  textLines.push('초기 개방 슬롯: '+opened+'칸');
   route.actions.forEach((action,i)=>{
    const step=api.describeAction(action,report.nameIds||{},id=>nameOf(id).replace(/ \(#\d+\)$/, ''));
+   const matched=String(action?.note||'').match(/15[1-4]/);
+   const current=Array.isArray(tracked?.stepOpenedSlots)&&Number.isInteger(tracked.stepOpenedSlots[i])?
+    tracked.stepOpenedSlots[i]:action?.kind==='open_slot'&&matched?Number(matched[0])-150:opened;
+   const openChange=action?.kind==='open_slot'?
+    ' · 슬롯 '+opened+'칸 → '+current+'칸 개방':'';
    textLines.push((i+1)+'. '+step.label+' · '+step.detail+
-    (step.wash==null?'':' · 세수 '+step.wash+'회차')+
+    (step.wash==null?'':' · 세수 '+step.wash+'회차')+openChange+
     (step.pills==null?'':' · 누적 세수단 '+step.pills+' · 잔여 '+Math.max(0,Number(runtime.autoOwnedPills)-step.pills)+'개'+(step.pills>Number(runtime.autoOwnedPills)?' · '+(step.pills-Number(runtime.autoOwnedPills))+'개 부족':'')));
+   opened=current;
   });
   if(!route.actions.length)textLines.push('원본 실행 단계 없음');
   textLines.push('최종 재능: '+route.finalSlots.map(x=>nameOf(x.id)+(x.locked?' [잠금]':'')).join(' / '));
