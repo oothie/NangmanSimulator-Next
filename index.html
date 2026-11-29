@@ -1605,7 +1605,7 @@ if(sub==='auto'){
     '<div class="wash-guide-step-detail">'+escape(detail.detail)+'</div>'+
     '<div class="wash-guide-metrics">'+wash+pills+stepRemaining+'</div>'+ 
     (stepVerified?renderStepTalents(stepCache.stepSlots?.[n]):
-     '<div class="wash-guide-step-placeholder">'+escape(stepCache?.status==='error'?'이 경로의 단계별 재능 상태를 검증할 수 없습니다.':'각 단계의 재능 목록을 WASM에서 확인 중…')+'</div>')+
+     '<div class="wash-guide-step-placeholder">'+escape(stepCache?.status==='error'?('재능 목록 확인 실패 · '+(stepCache.message||'경로 재현 오류')):'각 단계의 재능 목록을 WASM에서 확인 중…')+'</div>')+
     '</div></li>';
   }).join('');
   const slots=x.finalSlots.map(a=>'<span class="wash-guide-slot">'+escape(talentName(a.id))+(a.locked?' 🔒':'')+'</span>').join('');
@@ -5927,7 +5927,7 @@ function cancelAutoStepInspection(){
 }
 window.addEventListener('nangman-wash-cancel-inspection',cancelAutoStepInspection);
 function inspectAutoStepRoutes(sourceKey,report){
- if(!report?.result?.routes||!state.autoStartState||!window.YYWashRouteReplay)return;
+ if(!report?.result?.routes||!state.autoStartState)return;
  const generation=state.generation,epoch=inspectEpoch,initial=state.autoStartState;
  const valid=()=>epoch===inspectEpoch&&generation===state.generation&&state.autoStartState===initial;
  let parsed;
@@ -5943,7 +5943,6 @@ function inspectAutoStepRoutes(sourceKey,report){
   inspectQueue=inspectQueue.catch(()=>{}).then(async()=>{
    if(!valid())return;
    try{
-    window.YYWashRouteReplay.plan(route,report.nameIds||{});
     await washRouteInspectEngine.call('init');
     if(!valid())return;
     // Grant consumables only to this disposable inspection WASM copy.
@@ -5957,10 +5956,9 @@ function inspectAutoStepRoutes(sourceKey,report){
        Number(applied.total_wash)!==Number(initial.total_wash)||
        Number(applied.seed)!==Number(initial.seed))
      throw Error('재능 목록 검사 시작 상태 불일치');
-    const output=await window.YYWashRouteReplay.run({
-     route,nameIds:report.nameIds||{},captureSlots:true,
-     call:(name,payload)=>washRouteInspectEngine.call(name,payload),
-     ensureSession:()=>{if(!valid())throw Error('세수 연결 변경')}
+    const output=await washRouteInspectEngine.call('inspect-route',{
+     actions:route.actions,finalSlots:route.finalSlots,
+     washes:route.estimatedWashes,pills:route.estimatedPills
     });
     if(!valid())return;
     if(!output?.verified||output.stepSlots?.length!==route.actions.length)
@@ -5968,7 +5966,7 @@ function inspectAutoStepRoutes(sourceKey,report){
     state.autoStepStates[key]={fingerprint,status:'done',stepSlots:output.stepSlots};
    }catch(error){
     if(!valid())return;
-    state.autoStepStates[key]={fingerprint,status:'error'};
+    state.autoStepStates[key]={fingerprint,status:'error',message:String(error?.message||error)};
    }
    if(valid())window.dispatchEvent(new Event('nangman-wash-snapshots-updated'));
   });
