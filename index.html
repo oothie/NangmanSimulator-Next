@@ -5946,7 +5946,12 @@ function inspectAutoStepRoutes(sourceKey,report){
     window.YYWashRouteReplay.plan(route,report.nameIds||{});
     await washRouteInspectEngine.call('init');
     if(!valid())return;
-    const applied=await washRouteInspectEngine.call('set-state',initial);
+    // Grant consumables only to this disposable inspection WASM copy.
+    // The player's original bag and the route's recorded pill cost are untouched.
+    const replayStart={...initial,has_bag_pills:true,
+     bag_pills:Math.max(Number(initial.bag_pills)||0,
+      (Number(route.estimatedPills)||0)+5000)};
+    const applied=await washRouteInspectEngine.call('set-state',replayStart);
     if(!valid())return;
     if(!applied||Number(applied.role_id)!==Number(initial.role_id)||
        Number(applied.total_wash)!==Number(initial.total_wash)||
