@@ -1,22 +1,41 @@
-# NangmanSimulator — local engine asset pack v0.5.9
+# 엔진 및 자산 구성 안내
 
-This archive is a **source/engine resource pack**, not a GitHub deployment.
-Upload the one ZIP archive to the root of `oothie/NangmanSimulator-Next`. The installed GitHub Actions workflow `install-local-engines.yml` will unpack it and commit the vendor files without changing existing wiki UI. This is one-time self-hosting setup.
+**대상 프로젝트:** 낭만강호 통합 시뮬레이터 **v1.4.0**
 
-## Included
-- `vendor/yysim/`: all 19 saved yy-sim scripts/styles/assets, with .다운로드 suffix stripped.
-- `vendor/sanbujin/`: selected original APK scripts and WASM base64, equipment and dungeon/field drop data; licenses retained.
-- `vendor/*/engine-host.html`: separate same-origin isolated WASM engine hosts.
-- `engine/local-engine-bridge.js`: parent page message bridge. Calls only relative paths.
+이 문서는 현재 공개 저장소에 이미 포함된 엔진과 정적 자산의 구조를 설명합니다. 초기 설치용 ZIP을 다시 업로드하는 절차는 필요하지 않습니다.
 
-## Safety
-Do not load yy-sim and Sanbujin core_glue.js in the same global window. Their global variables conflict. Use the iframe hosts.
-The compiled WASM sources and scripts remain unmodified; Korean localization belongs in UI/data mapping layers.
-The drop algorithm for all Korean 90+ gates and field shared seeds has **not** been verified as perfect.
+## 주요 경로
 
-## Runtime test
-Serve with a local HTTP server (`python -m http.server 8765`) and visit `http://localhost:8765/`.
-No assets in this pack reference a third-party engine server.
+| 경로 | 내용 |
+| --- | --- |
+| `index.html` | 사이트 메인 화면·탭·상태 연결 |
+| `engine/` | 세수·드랍·암시장·장비 연동 로직 및 HAR 변환 엔진 |
+| `engine/korean-har-browser.js` | 한국판 60066 ProxyPin HAR를 브라우저에서 JSON으로 복호화 |
+| `shared/private-save-cache.js` | 방문자별 JSON 세이브의 브라우저 IndexedDB 보관·삭제 |
+| `vendor/yysim/` | yy-sim에서 가져온 엔진·데이터·웹 자산 |
+| `vendor/sanbujin/` | 산부진에서 가져온 데이터·계산 코드·관련 자산 |
+| `vendor/nangman-v350/` | 장비 시뮬레이터 엔진 |
+| `data/`, `i18n/`, `icons/`, `assets/` | 한국판 데이터·번역·이미지 |
+| `tests/` | 공개된 합성 데이터 기반 검사 |
+| `scripts/` | 개인정보 휴리스틱 검사 및 공개용 정적 배포 |
 
-## Licensing
-Retain `vendor/sanbujin/shared/licenses/`. Please check other assets' distribution rights before public publication.
+## 배포·검사
+
+```bash
+node scripts/check-public-privacy.cjs
+node scripts/build-public-v114.cjs
+```
+
+생성된 `dist-public/`만 정적 호스팅에 배포합니다. `build-public-v114.cjs`는 빌드 도구의 기존 파일명이며 현재 사이트 버전은 v1.4.0입니다. 개인 HAR·세이브·실측 테스트 자료는 저장소나 배포본에 포함하지 마세요.
+
+## 구현 주의사항
+
+- yy-sim과 산부진의 `core_glue.js`를 같은 전역 창에 함께 로드하면 충돌할 수 있습니다. 기존 iframe/브리지 구조를 유지하세요.
+- HAR 복호화는 사용자 기기 브라우저에서만 실행됩니다. 원본 HAR를 서버에 전송하거나 저장하는 기능을 새로 추가하지 마세요.
+- JSON을 시뮬레이터에 불러온 후에는 브라우저 로컬 세이브 캐시가 작동합니다. HAR의 비저장 정책과 혼동하지 마세요.
+- 일부 엔진은 한국판 실측 검증이 완료되지 않았을 수 있으므로 계산 결과를 보증하지 않습니다.
+- 외부 아이콘 경로에 대한 의존성이 일부 남아 있을 수 있어 별도 배포 시 이미지 표시를 확인해야 합니다.
+
+## 라이선스 및 출처
+
+타 프로젝트에서 제공된 자료 및 게임 자산의 권리는 해당 권리자에게 있습니다. `vendor/sanbujin/shared/licenses/`의 고지와 각 자료의 재배포 조건을 유지하고 확인하세요. 본 프로젝트는 게임 운영사의 공식 서비스가 아닙니다.
