@@ -863,6 +863,16 @@ button[data-export-csv],a[download$=".csv"]{display:none!important}
 .har-paste-help{margin-top:12px}
 .har-paste-help textarea{display:block;box-sizing:border-box;width:100%;min-height:100px;margin:10px 0;padding:10px 12px;border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:6px;font:12px/1.4 ui-monospace,monospace;resize:vertical}
 .har-ios-help .har-file-picker{max-width:100%}
+
+/* Native file controls avoid iOS WebKit's opacity/overlay and filename-extension picker issues. */
+.har-native-picker{margin:8px 0 12px}
+.har-native-picker>label,.har-alternative-label{display:block;font-weight:600;margin:6px 0}
+.har-native-input{display:block!important;position:static!important;width:100%;max-width:100%;height:auto!important;opacity:1!important;visibility:visible!important;font-size:16px!important;color:var(--text);padding:10px 8px;border:1px solid var(--border);border-radius:8px;background:var(--panel)}
+.har-native-input::file-selector-button{background:var(--paper);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:10px 12px;margin-right:10px;font:inherit;cursor:pointer}
+.har-native-input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.har-native-picker .micro{margin:7px 0}
+.har-ios-help[open]>summary{margin-bottom:10px}
+.har-paste-help textarea{min-height:125px}
 </style><script defer src="./vendor/sanbujin/shared/app/nangman-no-csv.js?rev=v082"></script><style>
 /* v0.10.52: compact wash view. Calculation controls are not changed. */
 .layout:has(.wash-section){gap:12px;align-items:start}
@@ -1204,15 +1214,15 @@ function homeView(){
  (save?'<button class="btn" id="homeClearJson" type="button">세이브 해제</button>':'')+
  '<div class="home-status"><b>현재 세이브</b><div class="micro">'+(save?'연결됨 · '+roles.length+'명 · '+escape(filename):'연결되지 않음')+'</div></div></div>'+
  '<div class="home-panel"><h2>HAR → JSON 변환</h2><p>한국판 ProxyPin HAR를 브라우저 안에서만 복호화합니다. 앱 버전과 세이브 데이터 버전을 구분하며, 기존 복호화 방식으로 검증되는 세이브 버전을 자동 인식합니다. JSON 파일을 다운로드할 뿐, 시뮬레이터에는 자동으로 적용되지 않습니다.</p>'+
- '<label class="btn primary har-file-picker'+(harBusy?' is-disabled':'')+'" id="homeHarSelect">'+(harBusy?'변환 중…':'HAR 파일 선택 · 변환')+'<input id="harFile" type="file" aria-label="ProxyPin HAR 파일 선택" '+(harBusy?'disabled':'')+'></label>'+
+ '<div class="har-native-picker"><label for="harFile">HAR 파일 선택 · 변환</label><input id="harFile" class="har-native-input" type="file" aria-label="HAR 파일 선택 (확장자 제한 없음)" '+(harBusy?'disabled':'')+'><p class="micro">iPhone에서는 위의 기본 파일 선택 버튼을 직접 누르세요. 파일 선택창에서 파일이 회색이면 아래 대체 방법을 이용하세요.</p></div>'+
  (harDownloadBlob?'<button class="btn" id="homeHarDownload" type="button">save.json 다운로드</button>':'')+
- '<details class="har-ios-help"><summary>아이폰에서 HAR가 회색으로 선택되지 않나요?</summary>'+
+ '<details class="har-ios-help" open><summary>아이폰 파일이 회색이거나 선택할 수 없는 경우</summary>'+
  '<p>iPhone 파일 앱에서 원본 HAR를 복제한 다음 <b>파일 이름 변경</b>으로 마지막 <b>.har</b>를 <b>.json</b>으로 바꿔 주세요. 변경 확인 메시지가 나오면 <b>.json 사용</b>을 선택하세요. 파일 내용은 변경하지 않습니다.</p>'+
  '<p>파일이 iCloud나 다른 클라우드에 있으면 먼저 <b>나의 iPhone</b>으로 복사한 후 선택해 주세요. 이 사이트는 이름과 무관하게 실제 HAR 내용을 검사합니다.</p>'+
- '<label class="btn har-file-picker">이름을 바꾼 HAR 선택<input id="harIosFile" type="file" accept=".json,.txt,application/json,text/plain" aria-label="이름을 .json 또는 .txt로 바꾼 HAR 선택" '+(harBusy?'disabled':'')+'></label>'+
- '<details class="har-paste-help"><summary>파일 앱에서도 선택이 안 되면: HAR 텍스트 붙여넣기</summary>'+
- '<p>HAR 파일을 텍스트 편집기에서 열어 전체 내용을 복사하고 아래에 붙여넣으세요. 내용은 브라우저 안에서만 처리합니다.</p>'+
- '<textarea id="harPasteText" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="HAR JSON 전체 내용 붙여넣기"></textarea>'+
+ '<label for="harIosFile" class="har-alternative-label">이름을 바꾼 HAR 선택 (파일 앱)</label><input id="harIosFile" class="har-native-input" type="file" aria-label="이름을 .json 또는 .txt로 바꾼 HAR 파일" '+(harBusy?'disabled':'')+'>'+
+ '<details class="har-paste-help" open><summary>파일 선택 없이 가져오기 (클립보드·직접 붙여넣기)</summary>'+
+ '<p>HAR 원문을 복사한 뒤 <b>클립보드 HAR 변환</b>을 누르거나 아래 입력창에 붙여넣으세요. ProxyPin에서 텍스트 복사를 지원하지 않는 경우 파일 앱에서 원본을 복제하고 .json으로 이름을 변경해 선택해 주세요.</p>'+
+ '<button class="btn" id="harClipboardConvert" type="button" '+(harBusy?'disabled':'')+'>클립보드 HAR 변환</button><textarea id="harPasteText" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="HAR JSON 전체 내용 붙여넣기"></textarea>'+
  '<button class="btn" id="harPasteConvert" type="button" '+(harBusy?'disabled':'')+'>붙여넣은 HAR 변환</button></details></details>'+
  '<div class="home-status micro">변환 결과를 시뮬레이터에 적용하려면 왼쪽에서 JSON 파일을 별도로 불러오세요.</div></div></div>'+
  '<div class="home-security"><b>개인정보 보호</b><p>HAR에는 계정 식별자·로그인 세션이 포함될 수 있습니다. HAR와 인증정보는 서버로 전송하거나 브라우저 저장소에 보관하지 않습니다. 변환된 JSON은 다운로드 전까지만 메모리에 임시 보관됩니다.</p></div>'+
@@ -5076,6 +5086,20 @@ if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
 if($('homeClearJson'))$('homeClearJson').onclick=clearHomeSave;
 if($('harFile'))$('harFile').onchange=e=>{const file=e.target.files?.[0];if(file)convertHomeHar(file)};
 if($('harIosFile'))$('harIosFile').onchange=e=>{const file=e.target.files?.[0];if(file)convertHomeHar(file)};
+if($('harClipboardConvert'))$('harClipboardConvert').onclick=async()=>{
+ try{
+  if(!navigator.clipboard?.readText)throw Error('클립보드 읽기를 지원하지 않습니다.');
+  const text=await navigator.clipboard.readText();
+  if(!text.trim())throw Error('클립보드에 텍스트가 없습니다.');
+  if(new Blob([text]).size>36*1024*1024)throw Error('HAR 크기가 36MB를 초과합니다.');
+  convertHomeHar(new Blob([text],{type:'application/json'}));
+ }catch(error){
+  homeNotice='클립보드 가져오기 실패: '+String(error?.message||error)+' · 아래 입력창을 길게 눌러 붙여넣으세요.';
+  const notice=document.querySelector('.home-message');
+  if(notice)notice.textContent=homeNotice;
+  else{const help=$('harPasteText');if(help)help.placeholder=homeNotice;}
+ }
+};
 if($('harPasteConvert'))$('harPasteConvert').onclick=()=>{
  const text=$('harPasteText')?.value||'';
  if(!text.trim()){homeNotice='HAR JSON을 붙여넣어 주세요.';const notice=document.querySelector('.home-message');if(notice)notice.textContent=homeNotice;else alert(homeNotice);return;}
