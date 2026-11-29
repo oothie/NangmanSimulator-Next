@@ -815,6 +815,9 @@ button[data-export-csv],a[download$=".csv"]{display:none!important}
 .wash-guide-step-talent.is-locked{border-color:var(--gold);background:var(--panel)}
 .wash-guide-step-lock{position:absolute;top:3px;right:4px;font-size:14px;line-height:1}
 .wash-guide-step-placeholder{margin-top:8px;color:var(--sub);font-size:12px}
+.wash-guide-open-event{margin:7px 0;padding:7px 10px;border:1px solid var(--gold);border-radius:6px;color:var(--text);background:var(--paper);font-size:13px;font-weight:700}
+.wash-guide-open-count{font-size:11px;color:var(--sub);margin:5px 0}
+
 @media(max-width:580px){.wash-guide-step-slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .wash-guide-alternative>summary{font-size:16px;padding:12px 0;cursor:pointer;font-weight:700}
@@ -1583,10 +1586,25 @@ if(sub==='auto'){
   try{window.YYWashRouteReplay?.plan(x,mapNames)}catch(error){replayError=String(error.message||error)}
   const replayable=x.executable&&!!window.YYWashRouteReplay&&!replayError;
   const stepCache=state.autoStepStates?.[sourceKey+':'+x.index];
-  const stepVerified=stepCache?.fingerprint===JSON.stringify(x.actions)&&stepCache.status==='done';
+  const stepMatched=stepCache?.fingerprint===JSON.stringify(x.actions);
+  const stepVerified=stepMatched&&['done','partial'].includes(stepCache.status);
+  const initialOpen=Number.isInteger(Number(stepCache?.startOpenedSlots))?
+   Number(stepCache.startOpenedSlots):Math.max(0,Math.min(4,Number(state.autoStartState?.zizhi||150)-150));
+  let displayedOpen=initialOpen;
   const steps=(x.actions||[]).map((a,n)=>{
    const detail=api.describeAction(a,mapNames,talentName);
    const kind=String(detail.kind||a.kind||'');
+   const prevOpen=displayedOpen;
+   const verifiedOpen=stepVerified&&Number.isInteger(Number(stepCache.stepOpenedSlots?.[n]))?
+    Number(stepCache.stepOpenedSlots[n]):null;
+   const openHint=kind==='open_slot'?String(a.note||'').match(/15[1-4]/):null;
+   const hintedOpen=openHint?Number(openHint[0])-150:null;
+   if(verifiedOpen!=null)displayedOpen=verifiedOpen;
+   else if(hintedOpen!=null)displayedOpen=hintedOpen;
+   const openNote=kind==='open_slot'?
+    '<div class="wash-guide-open-event">🔓 재능 슬롯 '+escape(prevOpen)+
+    '칸 → '+escape(displayedOpen)+'칸 개방 · 세수 '+escape(detail.wash??0)+'회차</div>':
+    (verifiedOpen!=null?'<div class="wash-guide-open-count">현재 재능 '+escape(verifiedOpen)+'칸 개방</div>':'');
    const importance=['exchange','open_slot','lock','unlock','keep'].includes(kind)?' important':'';
    const verb=kind==='wash_to'||kind==='wash_until'?'여기까지 세수':
     kind==='lock'?'재능 잠금':kind==='unlock'?'잠금 해제':
@@ -1602,17 +1620,23 @@ if(sub==='auto'){
     '<div class="wash-guide-timing">이전 단계에서 '+escape((currentWash-previousWash).toLocaleString())+'회 더 세수한 뒤 진행</div>':'';
    return '<li class="wash-guide-step'+importance+'"><span class="wash-guide-number">'+(n+1)+'</span>'+
     '<div class="wash-guide-step-body">'+newWashes+'<strong>'+escape(verb)+'</strong>'+
-    '<div class="wash-guide-step-detail">'+escape(detail.detail)+'</div>'+
+    '<div class="wash-guide-step-detail">'+escape(detail.detail)+'</div>'+openNote+
     '<div class="wash-guide-metrics">'+wash+pills+stepRemaining+'</div>'+ 
-    (stepVerified?renderStepTalents(stepCache.stepSlots?.[n]):
-     '<div class="wash-guide-step-placeholder">'+escape(stepCache?.status==='error'?('재능 목록 확인 실패 · '+(stepCache.message||'경로 재현 오류')):'각 단계의 재능 목록을 WASM에서 확인 중…')+'</div>')+
+    (stepVerified&&Array.isArray(stepCache.stepSlots?.[n])?
+     renderStepTalents(stepCache.stepSlots[n]):
+     '<div class="wash-guide-step-placeholder">'+
+      escape(stepMatched&&['partial','error'].includes(stepCache?.status)?
+       (stepCache.failedStep===n+1?'이 단계부터 재현 불일치 · ':'재능 목록 검증 중단 · ')+
+        (stepCache.message||'경로 재현 오류'):
+       '각 단계의 재능 목록을 WASM에서 확인 중…')+'</div>')+
     '</div></li>';
   }).join('');
   const slots=x.finalSlots.map(a=>'<span class="wash-guide-slot">'+escape(talentName(a.id))+(a.locked?' 🔒':'')+'</span>').join('');
   return '<section class="wash-guide-route">'+
    '<div class="wash-guide-heading"><div><span class="wash-guide-eyebrow">'+(displayIndex===0?'발견 경로 중 세수단 최소':'추가 경로 '+(displayIndex+1))+'</span>'+
    '<h4>'+escape(Number(x.estimatedPills??0).toLocaleString())+'개 <small>세수단</small></h4></div>'+
-   '<div class="wash-guide-summary"><span>총 세수 '+escape(x.estimatedWashes??'—')+'회</span>'+
+   '<div class="wash-guide-summary"><span>출발 재능 슬롯 '+escape(initialOpen)+'칸</span>'+
+   '<span>총 세수 '+escape(x.estimatedWashes??'—')+'회</span>'+
    '<span>치환 '+escape(x.exchanges??'—')+'회</span>'+
    '<span>'+escape(x.complete?'목표 전부 확보':'목표 미완성')+'</span>'+
    (budgetKnown?'<span>'+(affordable?'완료 후 '+escape(remaining.toLocaleString())+'개 남음':'보유량 초과 · '+escape(shortage.toLocaleString())+'개 부족')+'</span>':'')+'</div></div>'+
@@ -5938,7 +5962,7 @@ function inspectAutoStepRoutes(sourceKey,report){
   if(!Array.isArray(route.actions)||!route.actions.length)continue;
   const key=sourceKey+':'+route.index,fingerprint=JSON.stringify(route.actions);
   const existing=state.autoStepStates[key];
-  if(existing?.fingerprint===fingerprint&&(existing.status==='done'||existing.status==='pending'||existing.status==='error'))continue;
+  if(existing?.fingerprint===fingerprint&&(existing.status==='done'||existing.status==='partial'||existing.status==='pending'||existing.status==='error'))continue;
   state.autoStepStates[key]={fingerprint,status:'pending'};
   inspectQueue=inspectQueue.catch(()=>{}).then(async()=>{
    if(!valid())return;
@@ -5948,8 +5972,8 @@ function inspectAutoStepRoutes(sourceKey,report){
     // Grant consumables only to this disposable inspection WASM copy.
     // The player's original bag and the route's recorded pill cost are untouched.
     const replayStart={...initial,has_bag_pills:true,
-     bag_pills:Math.max(Number(initial.bag_pills)||0,
-      (Number(route.estimatedPills)||0)+5000)};
+     bag_pills:Math.max(100000,Number(initial.bag_pills)||0,
+      (Number(route.estimatedPills)||0)+10000)};
     const applied=await washRouteInspectEngine.call('set-state',replayStart);
     if(!valid())return;
     if(!applied||Number(applied.role_id)!==Number(initial.role_id)||
@@ -5961,9 +5985,15 @@ function inspectAutoStepRoutes(sourceKey,report){
      washes:route.estimatedWashes,pills:route.estimatedPills
     });
     if(!valid())return;
-    if(!output?.verified||output.stepSlots?.length!==route.actions.length)
-     throw Error('단계별 재능 상태 검증 실패');
-    state.autoStepStates[key]={fingerprint,status:'done',stepSlots:output.stepSlots};
+    if(!output||!Array.isArray(output.stepSlots))throw Error('WASM에서 단계별 상태를 받지 못했습니다');
+    const complete=output.verified===true&&output.stepSlots.length===route.actions.length;
+    state.autoStepStates[key]={
+     fingerprint,status:complete?'done':'partial',
+     stepSlots:output.stepSlots,stepOpenedSlots:output.stepOpenedSlots||[],
+     startOpenedSlots:output.startOpenedSlots,
+     failedStep:output.failedStep,
+     message:complete?'':String(output.error||'최종 상태 검증 불일치')
+    };
    }catch(error){
     if(!valid())return;
     state.autoStepStates[key]={fingerprint,status:'error',message:String(error?.message||error)};
