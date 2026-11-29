@@ -1601,21 +1601,38 @@ if(sub==='auto'){
    const hintedOpen=openHint?Number(openHint[0])-150:null;
    if(verifiedOpen!=null)displayedOpen=verifiedOpen;
    else if(hintedOpen!=null)displayedOpen=hintedOpen;
+   const measured=stepVerified?stepCache.stepCounters?.[n]:null;
+   // A complete native replay gives authoritative post-action wash and pill
+   // counters, including actions whose source omits wash_no/pills_after.
+   const measuredWash=Number.isSafeInteger(measured?.wash)&&measured.wash>=0?
+    measured.wash:null;
+   const measuredPills=Number.isSafeInteger(measured?.pills)&&measured.pills>=0?
+    measured.pills:null;
+   const stepWash=measuredWash??detail.wash;
+   const stepPills=measuredPills??detail.pills;
    const openNote=kind==='open_slot'?
     '<div class="wash-guide-open-event">🔓 재능 슬롯 '+escape(prevOpen)+
-    '칸 → '+escape(displayedOpen)+'칸 개방 · 세수 '+escape(detail.wash??0)+'회차</div>':
+    '칸 → '+escape(displayedOpen)+'칸 개방 · 세수 '+escape(stepWash??'확인 중')+'회차</div>':
     (verifiedOpen!=null?'<div class="wash-guide-open-count">현재 재능 '+escape(verifiedOpen)+'칸 개방</div>':'');
    const importance=['exchange','open_slot','lock','unlock','keep'].includes(kind)?' important':'';
    const verb=kind==='wash_to'||kind==='wash_until'?'여기까지 세수':
     kind==='lock'?'재능 잠금':kind==='unlock'?'잠금 해제':
     kind==='exchange'?'재능 치환':kind==='open_slot'?'슬롯 개방':
     kind==='keep'?'목표 재능 유지':kind==='skip'?'건너뛰기':detail.label;
-   const wash=detail.wash==null?'':'<span>세수 '+escape(detail.wash)+'회차</span>';
-   const pills=detail.pills==null?'':'<span>누적 세수단 '+escape(Number(detail.pills).toLocaleString())+'개</span>';
-   const stepRemaining=ownedPills!=null&&detail.pills!=null?
-    '<span>잔여 세수단 '+escape(Math.max(0,ownedPills-Number(detail.pills)).toLocaleString())+'개'+(Number(detail.pills)>ownedPills?' · '+escape((Number(detail.pills)-ownedPills).toLocaleString())+'개 부족':'')+'</span>':'';
-   const previousWash=n?Number(x.actions[n-1]?.wash_no??0):0;
-   const currentWash=detail.wash==null?null:Number(detail.wash);
+   // Always render all three metrics. Unverified missing values remain
+   // visibly pending rather than silently disappearing or being invented.
+   const wash='<span>세수 '+(stepWash==null?'확인 중':escape(stepWash)+'회차')+'</span>';
+   const pills='<span>누적 세수단 '+(stepPills==null?'확인 중':escape(Number(stepPills).toLocaleString())+'개')+'</span>';
+   const remaining=ownedPills!=null&&stepPills!=null?
+    Math.max(0,ownedPills-Number(stepPills)):null;
+   const stepRemaining='<span>잔여 세수단 '+
+    (remaining==null?(ownedPills==null?'보유량 미확인':'확인 중'):
+     escape(remaining.toLocaleString())+'개'+
+     (Number(stepPills)>ownedPills?' · '+escape((Number(stepPills)-ownedPills).toLocaleString())+'개 부족':''))+'</span>';
+   const previousVerified=n&&stepVerified?stepCache.stepCounters?.[n-1]?.wash:null;
+   const previousRaw=n?Number(x.actions[n-1]?.wash_no??0):0;
+   const previousWash=Number.isSafeInteger(previousVerified)?previousVerified:previousRaw;
+   const currentWash=stepWash==null?null:Number(stepWash);
    const newWashes=currentWash!==null&&currentWash>previousWash?
     '<div class="wash-guide-timing">이전 단계에서 '+escape((currentWash-previousWash).toLocaleString())+'회 더 세수한 뒤 진행</div>':'';
    return '<li class="wash-guide-step'+importance+'"><span class="wash-guide-number">'+(n+1)+'</span>'+
@@ -6005,6 +6022,7 @@ function inspectAutoStepRoutes(sourceKey,report){
     state.autoStepStates[key]={
      fingerprint,status:complete?'done':'partial',
      stepSlots:output.stepSlots,stepOpenedSlots:output.stepOpenedSlots||[],
+     stepCounters:output.stepCounters||[],
      startOpenedSlots:output.startOpenedSlots,
      failedStep:output.failedStep,
      message:complete?'':String(output.error||'최종 상태 검증 불일치')
