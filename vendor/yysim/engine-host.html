@@ -511,7 +511,7 @@ try{
    }
    return null;
   };
-  const stepSlots=[],stepOpenedSlots=[];
+  const stepSlots=[],stepOpenedSlots=[],stepCounters=[];
   const snapshot=()=>wasmGetState().talents.map(t=>({
    id:Number(t.id),locked:t.locked===true}));
   const openCount=()=>Math.max(0,Math.min(4,Number(wasmGetState().zizhi)-150));
@@ -581,13 +581,20 @@ try{
    }
    stepSlots.push(snapshot());
    stepOpenedSlots.push(openCount());
+   // Audited counters from the SAME native WASM state as the slot snapshot.
+   // Action metadata is sometimes missing on lock/exchange/final actions.
+   const at=wasmGetState();
+   stepCounters.push({
+    wash:Number(at.total_wash)-startWash,
+    pills:Number(at.total_pills)-startPills
+   });
   }
   }catch(error){
    failedStep=stepSlots.length+1;
    failedMessage=String(error?.message||error);
   }
   if(failedStep!==null){
-   send(requestId,true,{verified:false,stepSlots,stepOpenedSlots,
+   send(requestId,true,{verified:false,stepSlots,stepOpenedSlots,stepCounters,
     startOpenedSlots,failedStep,error:failedMessage});
    return
   }
@@ -600,7 +607,8 @@ try{
      finalSlots.some((t,i)=>Number(t.id)!==Number(result.talents[i]?.id)||
       Boolean(t.locked)!==Boolean(result.talents[i]?.locked)))
    throw Error('원본 최종 재능 슬롯이 경로 기록과 다릅니다');
-  send(requestId,true,{verified:true,stepSlots,stepOpenedSlots,startOpenedSlots});
+  send(requestId,true,{verified:true,stepSlots,stepOpenedSlots,
+   stepCounters,startOpenedSlots});
   return
  }
  if(op==='wash'){
