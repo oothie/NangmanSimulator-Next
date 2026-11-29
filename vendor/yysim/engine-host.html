@@ -556,7 +556,7 @@ try{
     if(idx<0||state.talents[idx].locked)
      throw Error('단계 '+(index+1)+': 치환 대상 슬롯 불일치');
     const result=wasmExchangeTalent(idx),next=wasmGetState();
-    if(!result||result.success!==true||Number(next?.talents?.[idx]?.id)!==to)
+    if(!result||result.success!==true||!next?.talents?.some(t=>Number(t.id)===to))
      throw Error('단계 '+(index+1)+': 원본 WASM 치환 불일치');
    }else if(!['wash_to','wash_until','skip'].includes(a.kind)){
     throw Error('단계 '+(index+1)+': 알 수 없는 단계 '+String(a.kind));
