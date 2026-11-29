@@ -486,6 +486,95 @@ try{
   send(requestId,true,{results:Array.isArray(results)?results:[],state:wasmGetState(),limit});
   return
  }
+ if(op==='inspect-route'){
+  // Read-only route visualization on a disposable WASM iframe.
+  // Replays each native action exactly, including 'keep' = lock.
+  const actions=payload?.actions,finalSlots=payload?.finalSlots;
+  const expectedWash=Number(payload?.washes),expectedPills=Number(payload?.pills);
+  if(!Array.isArray(actions)||actions.length>800||
+     !Array.isArray(finalSlots)||actions.length===0||
+     !Number.isInteger(expectedWash)||expectedWash<0||expectedWash>7000)
+   throw Error('단계별 재능 검증 요청이 올바르지 않습니다');
+  const begin=wasmGetState();
+  if(!begin||!Array.isArray(begin.talents))throw Error('검증 시작 상태 없음');
+  const startWash=Number(begin.total_wash)||0,startPills=Number(begin.total_pills)||0;
+  const byName=new Map(Object.entries(TALENT_DATA||{}).filter(([,v])=>v?.name)
+   .map(([id,v])=>[String(v.name),Number(id)]));
+  const getId=(a,keys)=>{
+   for(const k of keys){
+    const value=a?.[k];
+    if(value==null||value==='')continue;
+    const direct=Number(value);
+    if(Number.isSafeInteger(direct)&&direct>0)return direct;
+    const named=byName.get(String(value));
+    if(named)return named;
+   }
+   return null;
+  };
+  const stepSlots=[],snapshot=()=>wasmGetState().talents.map(t=>({
+   id:Number(t.id),locked:t.locked===true}));
+  let last=0;
+  for(const [index,a] of actions.entries()){
+   const target=Number(a?.wash_no??last);
+   if(!Number.isInteger(target)||target<last||target>7000)
+    throw Error('단계 '+(index+1)+': 세수 회차 역행');
+   while(Number(wasmGetState().total_wash)-startWash<target){
+    const before=Number(wasmGetState().total_wash);
+    const washed=wasmDoWash();
+    if(!washed||washed.error||Number(wasmGetState().total_wash)!==before+1)
+     throw Error('단계 '+(index+1)+': 원본 WASM 세수 실패');
+    if((Number(wasmGetState().total_wash)-startWash)%40===0)
+     await new Promise(resolve=>setTimeout(resolve,0));
+   }
+   last=target;
+   if(a.kind==='lock'||a.kind==='unlock'||a.kind==='keep'){
+    const id=getId(a,['talent_id','talent']);
+    const state=wasmGetState();
+    const entry=state.talents.find(t=>Number(t.id)===id);
+    if(!entry)throw Error('단계 '+(index+1)+': 대상 재능이 슬롯에 없음');
+    const locked=a.kind!=='unlock';
+    if(!wasmSetState({...state,talents:state.talents.map(t=>
+      Number(t.id)===id?{...t,locked}:t)}))
+     throw Error('단계 '+(index+1)+': 잠금 상태 적용 실패');
+   }else if(a.kind==='open_slot'){
+    const match=String(a.note||'').match(/15[1-4]/);
+    if(!match)throw Error('단계 '+(index+1)+': 개방 슬롯 미확인');
+    const goal=Number(match[0]);
+    let state=wasmGetState();
+    while(Number(state.zizhi)<goal){
+     const next={...state,zizhi:Number(state.zizhi)+1,
+      str_gift:Number(state.str_gift||0)+100,
+      con_gift:Number(state.con_gift||0)+100};
+     if(!wasmSetState(next))throw Error('단계 '+(index+1)+': 슬롯 개방 실패');
+     state=wasmGetState();
+    }
+    if(Number(state.zizhi)!==goal)throw Error('단계 '+(index+1)+': 개방 슬롯 불일치');
+   }else if(a.kind==='exchange'){
+    const from=getId(a,['from_id','from']);
+    const to=getId(a,['to_id','to','talent']);
+    const state=wasmGetState(),idx=state.talents.findIndex(t=>Number(t.id)===from);
+    if(idx<0||state.talents[idx].locked)
+     throw Error('단계 '+(index+1)+': 치환 대상 슬롯 불일치');
+    const result=wasmExchangeTalent(idx),next=wasmGetState();
+    if(!result||result.success!==true||Number(next?.talents?.[idx]?.id)!==to)
+     throw Error('단계 '+(index+1)+': 원본 WASM 치환 불일치');
+   }else if(!['wash_to','wash_until','skip'].includes(a.kind)){
+    throw Error('단계 '+(index+1)+': 알 수 없는 단계 '+String(a.kind));
+   }
+   stepSlots.push(snapshot());
+  }
+  const result=wasmGetState();
+  if(Number(result.total_wash)-startWash!==expectedWash)
+   throw Error('원본 세수 횟수와 경로 기록 불일치');
+  if(Number.isFinite(expectedPills)&&Number(result.total_pills)-startPills!==expectedPills)
+   throw Error('원본 세수단 소모량과 경로 기록 불일치');
+  if(finalSlots.length!==result.talents.length||
+     finalSlots.some((t,i)=>Number(t.id)!==Number(result.talents[i]?.id)||
+      Boolean(t.locked)!==Boolean(result.talents[i]?.locked)))
+   throw Error('원본 최종 재능 슬롯이 경로 기록과 다릅니다');
+  send(requestId,true,{verified:true,stepSlots});
+  return
+ }
  if(op==='wash'){
   const count=Number(payload?.count??1);
   if(!Number.isInteger(count)||count<1||count>100)throw Error('모의 세수는 1–100회 정수로 실행하세요');
