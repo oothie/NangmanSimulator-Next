@@ -22,8 +22,39 @@
   if(!/^[0-9]{1,8}$/.test(version))return false;
   return Number(version)===Number(header);
  }
- async function inflate(data){if(typeof DecompressionStream==='undefined')fail('이 브라우저는 압축 해제를 지원하지 않습니다. 최신 Chrome 또는 Edge를 사용하세요.');const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'));const reader=stream.getReader();let chunks=[],length=0;try{while(true){const {value,done}=await reader.read();if(done)break;length+=value.byteLength;if(length>maxData){await reader.cancel();fail('JSON 크기 제한 초과')}chunks.push(value)}}finally{reader.releaseLock()}const result=new Uint8Array(length);let offset=0;for(const chunk of chunks){result.set(chunk,offset);offset+=chunk.length}return result}
- async function convert(file){if(!file||file.size>maxFile||file.size<10)fail('HAR 크기가 올바르지 않습니다 (최대 36MB).');let obj;try{obj=JSON.parse(await file.text())}catch{fail('HAR JSON 형식 오류')}const entries=obj?.log?.entries;if(!Array.isArray(entries)||entries.length>10000)fail('ProxyPin HAR 파일이 아닙니다.');const ordered=entries.filter(e=>e&&typeof e==='object').sort((a,b)=>String(a.startedDateTime||'').localeCompare(String(b.startedDateTime||'')));
+ function inflateFallback(data){
+  const P=global.pako;
+  if(!P||typeof P.Inflate!=='function')fail('이 브라우저에서 압축 해제 엔진을 사용할 수 없습니다. Safari·Chrome·Firefox를 최신 버전으로 업데이트해 주세요.');
+  const worker=new P.Inflate();
+  let size=0,parts=[],overLimit=false;
+  worker.onData=chunk=>{
+   size+=chunk.length;
+   if(size>maxData){overLimit=true;return}
+   parts.push(chunk);
+  };
+  for(let i=0;i<data.length;i+=65536){
+   if(overLimit)break;
+   worker.push(data.subarray(i,Math.min(i+65536,data.length)),i+65536>=data.length);
+   if(worker.err)fail('세이브 압축 해제 실패');
+  }
+  if(overLimit)fail('JSON 크기 제한 초과');
+  if(!worker.ended||worker.err)fail('세이브 압축 데이터가 손상되었습니다.');
+  const result=new Uint8Array(size);
+  let offset=0;for(const part of parts){result.set(part,offset);offset+=part.length}
+  return result;
+ }
+ async function inflate(data){if(typeof DecompressionStream==='undefined')return inflateFallback(data);const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'));const reader=stream.getReader();let chunks=[],length=0;try{while(true){const {value,done}=await reader.read();if(done)break;length+=value.byteLength;if(length>maxData){await reader.cancel();fail('JSON 크기 제한 초과')}chunks.push(value)}}finally{reader.releaseLock()}const result=new Uint8Array(length);let offset=0;for(const chunk of chunks){result.set(chunk,offset);offset+=chunk.length}return result}
+ function readFileText(file){
+  if(typeof file.text==='function')return file.text();
+  return new Promise((resolve,reject)=>{
+   if(typeof FileReader==='undefined')return reject(Error('이 브라우저는 파일 읽기를 지원하지 않습니다.'));
+   const reader=new FileReader();
+   reader.onload=()=>resolve(String(reader.result||''));
+   reader.onerror=()=>reject(reader.error||Error('파일 읽기 실패'));
+   reader.readAsText(file,'utf-8');
+  });
+ }
+ async function convert(file){if(!file||file.size>maxFile||file.size<10)fail('HAR 크기가 올바르지 않습니다 (최대 36MB).');let obj;try{obj=JSON.parse(await readFileText(file))}catch{fail('HAR JSON 형식 또는 파일 읽기 오류')}const entries=obj?.log?.entries;if(!Array.isArray(entries)||entries.length>10000)fail('ProxyPin HAR 파일이 아닙니다.');const ordered=entries.filter(e=>e&&typeof e==='object').sort((a,b)=>String(a.startedDateTime||'').localeCompare(String(b.startedDateTime||'')));
  let account='',session='',area='',server=null,downloadCount=0,matchedCount=0,lastError='';for(const e of ordered){const req=e.request,res=e.response;if(!req||!res||res.status!==200||!source(req.url))continue;const h=headers(req),rh=headers(res);if(!h||!rh)continue;const acc=h.get('acc')||'',sess=h.get('session')||'',ar=h.get('area')||'',cmd=h.get('command');if(cmd==='startGame'&&rh.has('k')&&rh.has('s')){account='';session='';area='';server=null;try{if(acc.length<5||acc.length>128||!(/^[\x21-\x7e]+$/).test(acc))continue;const candidate=xxtea(b64(rh.get('k'),4096),keyFrom(acc,null));const clean=candidate.length===6&&candidate.every(c=>c>=33&&c<=126);if(clean&&/^[1-9][0-9]{0,5}$/.test(ar)&&rh.get('s')===sess&&sess){server=candidate;account=acc;session=sess;area=ar}}catch{}continue}
  if(cmd!=='download')continue;downloadCount++;if(!server||account!==acc||session!==sess||area!==ar||rh.get('plaintext')!=='1')continue;matchedCount++;
  try{let payload=JSON.parse(payloadText(res));if(payload.code!==0)continue;const fullKey=keyFrom(account,server),psw=xxtea(b64(payload.extra,4096),fullKey);if(psw.length!==8||!psw.every(c=>c>=33&&c<=126))continue;const inner=new Uint8Array(16);inner.set(psw);inner.set(utf('d3tczm6d'),8);const envelope=b64(payload.data,maxData);const envelopeVersion=textBytes(envelope.slice(0,8));if(!/^[0-9]{8}$/.test(envelopeVersion)||Number(envelopeVersion)===0)fail('세이브 버전 헤더 형식 불일치');const compressed=xxtea(envelope.subarray(8),inner);const jsonBytes=await inflate(compressed),jsonText=textBytes(jsonBytes),data=JSON.parse(jsonText);if(!data||typeof data!=='object'||!data.MainRole||Number(data.MainRole.ID)<0||!('Roles' in data)||!('Rnds' in data)||!('globalVariable' in data)||!saveVersion(envelopeVersion,data.DBVersion)||String(data.ServerID)!==area||data.EncryptID!==account)continue;server.fill(0);psw.fill(0);inner.fill(0);fullKey.fill(0);return new Blob([jsonBytes],{type:'application/json'})}catch(err){if(err.message?.startsWith('이 브라우저는'))throw err;lastError=String(err?.message||err).slice(0,100)}}
