@@ -809,6 +809,14 @@ button[data-export-csv],a[download$=".csv"]{display:none!important}
 .wash-guide-step.important{border-left:4px solid var(--gold)}
 .wash-guide-slots{display:flex;gap:9px;flex-wrap:wrap}
 .wash-guide-slot{padding:10px 13px;border:1px solid var(--border);background:var(--paper);border-radius:8px;font-weight:700;font-size:15px}
+.wash-guide-step-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:9px}
+.wash-guide-step-talent{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:49px;padding:7px 21px 7px 8px;border:1px solid var(--border);border-radius:7px;background:var(--paper);color:var(--text);font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.wash-guide-step-talent small{font-size:10px;color:var(--sub)}
+.wash-guide-step-talent.is-locked{border-color:var(--gold);background:var(--panel)}
+.wash-guide-step-lock{position:absolute;top:3px;right:4px;font-size:14px;line-height:1}
+.wash-guide-step-placeholder{margin-top:8px;color:var(--sub);font-size:12px}
+@media(max-width:580px){.wash-guide-step-slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 .wash-guide-alternative>summary{font-size:16px;padding:12px 0;cursor:pointer;font-weight:700}
 @media(max-width:640px){.wash-guide-route{padding:14px}.wash-guide-heading h4{font-size:29px}.wash-guide-step{padding:12px;grid-template-columns:36px minmax(0,1fr);gap:8px}.wash-guide-number{width:30px;height:30px}.wash-guide-step-body strong{font-size:16px}.wash-guide-step-detail{font-size:15px}}
 /* v1.3.1: embed regular wash using active site theme, never a fixed light iframe. */
@@ -1188,7 +1196,7 @@ html[data-theme="ink"] :is(
 <script src="./engine/yysim-auto-search.js?rev=1.3.1-all-grade-cost"></script>
 <script src="./engine/yysim-auto-progressive.js?rev=1.3.1-all-grade-cost"></script>
 <script src="./engine/yysim-target-catalog.js?rev=0.10.50"></script>
-<script src="./engine/yysim-route-replay.js?rev=1.3.1-extended-chain-v3"></script>
+<script src="./engine/yysim-route-replay.js?rev=20261129-step-talents"></script>
 <script src="./engine/yysim-wash-dashboard.js"></script>
 <script src="./engine/yysim-wash-history.js"></script>
 <script src="./engine/yysim-wash-batch.js"></script>
@@ -1328,6 +1336,7 @@ function invalidateWashLink(nextRoleId){
  if(!state)return;
  if(nextRoleId!=null&&state.origin==='save'&&state.linkedRoleId===nextRoleId)return;
  window.dispatchEvent(new Event('nangman-wash-cancel-extended'));
+ window.dispatchEvent(new Event('nangman-wash-cancel-inspection'));
  state.generation=(state.generation||0)+1;
  state.active=false;state.origin=null;state.linkedRoleId=null;state.nativeState=null;state.autoLinkRequested=null;state.lastConflict=null;state.bagPills=null;state.preview=null;state.autoResult=null;state.autoProgress=null;state.autoExpandedResult=null;state.autoExpandedStatus='idle';state.yyLinkedResult=null;state.yySelectedWashNos=[];state.previewNameIds=null;state.pathReports=null;state.constraints=null;state.constraintsDisplay='';state.constraints=null;state.constraintsDisplay='';state.liveTalents=[];
  state.undoStates=[];state.log=[];state.historyHiddenBefore=0;state.historyPage=1;state.output='선택 캐릭터 또는 세이브가 변경되었습니다. WASM을 다시 연결하세요.';
@@ -1544,6 +1553,19 @@ if(sub==='auto'){
   group.items.map(t=>'<button type="button" class="wash-auto-choice" data-yy-auto-id="'+t.id+'" aria-pressed="'+selectedTargets.includes(t.id)+'" title="'+escape(talent(t.id))+'">'+
    '<span class="wash-auto-label">'+escape(talentName(t.id))+'</span><span class="wash-auto-id">#'+t.id+'</span>'+
    '<span class="wash-auto-check" aria-hidden="true">'+(selectedTargets.includes(t.id)?'✓':'')+'</span></button>').join('')+'</div></details>').join('');
+ const renderStepTalents=slots=>{
+  if(!Array.isArray(slots))return '';
+  return '<div class="wash-guide-step-slots" aria-label="이 단계 직후 재능 목록">'+
+   slots.map((t,index)=>{
+    const id=Number(t?.id),valid=Number.isInteger(id)&&id>0;
+    const name=valid?talentName(id):'비어 있음';
+    const locked=t?.locked===true;
+    return '<div class="wash-guide-step-talent'+(locked?' is-locked':'')+'" title="'+
+     escape((index+1)+'번 '+name+(locked?' · 잠금':''))+'">'+
+     (locked?'<span class="wash-guide-step-lock" role="img" aria-label="잠금">🔒</span>':'')+
+     '<span>'+escape(name)+'</span>'+(valid?'<small>#'+escape(id)+'</small>':'')+'</div>';
+   }).join('')+'</div>';
+ };
  const renderCards=(report,analysis,sourceKey)=>{
   const analyzed=analysis,mapNames=report?.nameIds||{};
   return analyzed?.routes?.length?'<div class="wash-guide-results">'+
@@ -1560,6 +1582,8 @@ if(sub==='auto'){
   let replayError='';
   try{window.YYWashRouteReplay?.plan(x,mapNames)}catch(error){replayError=String(error.message||error)}
   const replayable=x.executable&&!!window.YYWashRouteReplay&&!replayError;
+  const stepCache=state.autoStepStates?.[sourceKey+':'+x.index];
+  const stepVerified=stepCache?.fingerprint===JSON.stringify(x.actions)&&stepCache.status==='done';
   const steps=(x.actions||[]).map((a,n)=>{
    const detail=api.describeAction(a,mapNames,talentName);
    const kind=String(detail.kind||a.kind||'');
@@ -1579,9 +1603,12 @@ if(sub==='auto'){
    return '<li class="wash-guide-step'+importance+'"><span class="wash-guide-number">'+(n+1)+'</span>'+
     '<div class="wash-guide-step-body">'+newWashes+'<strong>'+escape(verb)+'</strong>'+
     '<div class="wash-guide-step-detail">'+escape(detail.detail)+'</div>'+
-    '<div class="wash-guide-metrics">'+wash+pills+stepRemaining+'</div></div></li>';
+    '<div class="wash-guide-metrics">'+wash+pills+stepRemaining+'</div>'+ 
+    (stepVerified?renderStepTalents(stepCache.stepSlots?.[n]):
+     '<div class="wash-guide-step-placeholder">'+escape(stepCache?.status==='error'?'이 경로의 단계별 재능 상태를 검증할 수 없습니다.':'각 단계의 재능 목록을 WASM에서 확인 중…')+'</div>')+
+    '</div></li>';
   }).join('');
-  const slots=x.finalSlots.map(a=>'<span class="wash-guide-slot">'+escape(talentName(a.id))+(a.locked?' · 잠금':'')+'</span>').join('');
+  const slots=x.finalSlots.map(a=>'<span class="wash-guide-slot">'+escape(talentName(a.id))+(a.locked?' 🔒':'')+'</span>').join('');
   return '<section class="wash-guide-route">'+
    '<div class="wash-guide-heading"><div><span class="wash-guide-eyebrow">'+(displayIndex===0?'발견 경로 중 세수단 최소':'추가 경로 '+(displayIndex+1))+'</span>'+
    '<h4>'+escape(Number(x.estimatedPills??0).toLocaleString())+'개 <small>세수단</small></h4></div>'+
@@ -5840,6 +5867,9 @@ document.addEventListener('nangman-equip-navigate',event=>{
  equipDetail=null;equipmentLastOriginalTab=null;equipTab=target;v='equip';history.replaceState(null,'','#equip');render();
 });
 window.addEventListener('nangman-equip-request-loaded-save',()=>{if(save)window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:save}));});window.addEventListener('nangman-equip-update',()=>{if(v==='equip'){const p=$('equipPaper')?.value,n=$('equipNpc')?.value,c=$('equipPreviewCount')?.value;render();if(p&&$('equipPaper'))$('equipPaper').value=p;if(n&&$('equipNpc'))$('equipNpc').value=n;if(c&&$('equipPreviewCount'))$('equipPreviewCount').value=c;}});let washAutoWasRunning=false;
+window.addEventListener('nangman-wash-snapshots-updated',()=>{
+ if(v==='wash'&&sub==='auto')render();
+});
 window.addEventListener('nangman-wash-updated',()=>{
  if(v!=='wash'||sub!=='auto'){washAutoWasRunning=false;return;}
  const runtime=window.__washRuntime||{};
@@ -5882,7 +5912,7 @@ js.onerror=()=>window.dispatchEvent(new Event('nangman-wiki-source-error'));
 document.head.append(js);
 </script>
 <script type="module">
-import {washEngine,washSearchEngine} from './engine/local-engine-bridge.js?rev=1.3.1-extended-chain-v4';
+import {washEngine,washSearchEngine,washRouteInspectEngine} from './engine/local-engine-bridge.js?rev=20261129-step-talents';
 const state=window.__washRuntime={ready:false,active:false,error:'',output:'',loading:false,log:[],undoStates:[],generation:0};
 function syncWasmBag(obj){state.bagPills=obj?.has_bag_pills===true&&Number.isFinite(Number(obj.bag_pills))?Number(obj.bag_pills):null;}
 function announce(){window.dispatchEvent(new Event('nangman-wash-updated'))}
