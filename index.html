@@ -3562,25 +3562,57 @@ function characterCombatOriginal(role){
  }
 }
 
-const KOREAN_COMBAT_PART_NAMES={
+// Player-facing labels from the extracted Korean game equipment properties and
+// the archived yy-sim combat engine. Only translate presentation, never calculation keys.
+const KOREAN_COMBAT_PART_NAMES=Object.freeze({
+ hp:'기혈',atk:'공격',def:'방어',hit:'명중',dodge:'회피',parry:'막기',
+ speed:'속도',ren:'인내',renxing:'인내',neijin:'내경',neij:'내경',gangqi:'강기',gq_base:'강기',
+ str:'완력',con:'근골',dex:'신법',int:'내식',
+ hp_add:'기혈',atk_add:'공격',def_add:'방어',hit_add:'명중',dodge_add:'회피',
+ parry_add:'막기',speed_add:'속도',mp_back:'집기',mp_first:'진원',mp_f:'진원',
+ hp_back:'기혈 회복',blood:'흡혈',dmg_ref:'피해반사',dmg_off:'피해면역',
+ def_ign:'방어 관통',po_parry:'막기파기',po_dodge:'회피파기',
+ kang_debuff:'상태이상 저항',cure:'치료 효과',cure_sj:'받는 치료 효과',
+ sword_add:'검법 위력',blade_add:'도법 위력',stick_add:'창곤 위력',unarmed_add:'권각 위력',
+ atk_extend:'천상',xx_prob:'치명타 확률',xx_crit:'치명타 피해',xx:'치명타',
+ ng:'내공 수련',tl:'외공 수련',qg:'경공 수련',
+ typeAdd:'무학 계열 추가 보정',
  itNei:'내공 내식',hitTaolu:'외공 명중',hitQing:'경공 명중',
  dodgeNei:'내공 회피',dodgeTaolu:'외공 회피',dodgeQing:'경공 회피',
- parryQing:'경공 초식방어',speedNei:'내공 속도',speedTaolu:'외공 속도',speedQing:'경공 속도',
- hitNei:'내공 명중',parryNei:'내공 초식방어',parryTaolu:'외공 초식방어',
+ parryQing:'경공 막기',speedNei:'내공 속도',speedTaolu:'외공 속도',speedQing:'경공 속도',
+ hitNei:'내공 명중',parryNei:'내공 막기',parryTaolu:'외공 막기',
  atkNei:'내공 공격',atkTaolu:'외공 공격',atkQing:'경공 공격',
  defNei:'내공 방어',defTaolu:'외공 방어',defQing:'경공 방어',
- hpNei:'내공 기혈',hpTaolu:'외공 기혈',hpQing:'경공 기혈'
-};
-function koreanCombatPartName(key,local){
- const id=String(key),translated=local?.[id]||KOREAN_COMBAT_PART_NAMES[id];
+ hpNei:'내공 기혈',hpTaolu:'외공 기혈',hpQing:'경공 기혈',
+ neiHp:'내공 기혈',neiMpBack:'내공 집기',neiHit:'내공 명중',
+ neiDodge:'내공 회피',neiSpeed:'내공 속도',
+ taoluAtk:'외공 공격',taoluParry:'외공 막기',taoluHit:'외공 명중',
+ qingDodge:'경공 회피',qingSpeed:'경공 속도',qingParry:'경공 막기',qingHit:'경공 명중',
+ jmAtk:'경맥 공격',jmHp:'경맥 기혈',jmDef:'경맥 방어',jmHit:'경맥 명중',
+ jmParry:'경맥 막기',jmDodge:'경맥 회피',jmSpeed:'경맥 속도',
+ jmRen:'경맥 인내',jmMpBack:'경맥 집기',jmMpFirst:'경맥 진원',
+ base:'기본값',nei:'내공',xiuwei:'수련',zhao:'초식',jm:'경맥',
+ talent:'재능',life:'기예·비기',equip:'장비',hedao:'합도',body:'인물 기본'
+});
+const KOREAN_COMBAT_SOURCE_PART_NAMES=Object.freeze({
+ mpBackDetail:Object.freeze({base:'기본 집기',nei:'내공 집기',xiuwei:'수련 집기',
+  jm:'경맥 집기',talent:'재능 집기',life:'기예·비기 집기',equip:'장비 집기',hedao:'합도 집기'}),
+ mpFirstDetail:Object.freeze({body:'인물 기본 진원',zhao:'초식 진원',equip:'장비 진원',
+  talent:'재능 진원',jm:'경맥 진원',life:'기예·비기 진원',hedao:'합도 진원'})
+});
+function koreanCombatPartName(key,local,section){
+ const id=String(key);
+ const translated=KOREAN_COMBAT_SOURCE_PART_NAMES[section]?.[id]||
+  KOREAN_COMBAT_PART_NAMES[id]||local?.[id];
  if(translated)return translated;
  const m=/^(hit|dodge|parry|speed|atk|def|hp|it|ren|blood|mp)(Nei|Taolu|Qing)$/.exec(id);
  if(m){
   const source={Nei:'내공',Taolu:'외공',Qing:'경공'}[m[2]];
-  const type={hit:'명중',dodge:'회피',parry:'초식방어',speed:'속도',atk:'공격',def:'방어',hp:'기혈',it:'내식',ren:'인내',blood:'흡혈',mp:'내력'}[m[1]];
+  const type={hit:'명중',dodge:'회피',parry:'막기',speed:'속도',atk:'공격',
+   def:'방어',hp:'기혈',it:'내식',ren:'인내',blood:'흡혈',mp:'집기'}[m[1]];
   return source+' '+type;
  }
- return id;
+ return '미확인 능력치';
 }
 
 function characterCombatFinal(role){
@@ -3612,7 +3644,7 @@ function characterCombatFinal(role){
   const values=Object.entries(obj).filter(([,value])=>typeof value==='number'&&Number.isFinite(value));
   if(!values.length)return '';
   return '<details class="yy-combat-stage"><summary>'+escape(label)+' · '+values.length+'항목</summary>'+
-   '<div class="yy-combat-stage-grid">'+values.map(([field,value])=>'<div><span>'+escape(koreanCombatPartName(field,properties))+'</span><b>'+escape(fmt(value))+'</b></div>').join('')+
+   '<div class="yy-combat-stage-grid">'+values.map(([field,value])=>'<div><span>'+escape(koreanCombatPartName(field,properties,key))+'</span><b>'+escape(fmt(value))+'</b></div>').join('')+
    '</div></details>';
  }).filter(Boolean).join('');
  return '<section class="role-section yy-combat-final"><p class="wr-kicker">최종 전투 능력치</p>'+
