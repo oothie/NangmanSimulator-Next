@@ -44,7 +44,7 @@ export class LocalEngine {
  async call(op,payload,onProgress){
   const isBoot=op==='init';
   // Searches can take longer when the actual WASM enumerates locked branches.
-  const timeLimit=op==='auto-search'?(payload?.searchMode==='expanded'?615000:300000):60000;
+  const timeLimit=op==='inspect-route'?180000:op==='auto-search'?(payload?.searchMode==='expanded'?615000:300000):60000;
   const callOnce=async()=>{
    await this.mount();
    const requestId=++this.seq;
@@ -99,5 +99,5 @@ export const washEngine=new LocalEngine('./vendor/yysim/engine-host.html','yysim
 // Search operates on an independent WASM instance: failed branches cannot mutate the current wash simulator.
 export const washSearchEngine=new LocalEngine('./vendor/yysim/engine-host.html','yysim-wash');
 // Read-only route inspection uses its own isolated WASM state, never the live wash simulator.
-export const washRouteInspectEngine=new LocalEngine('./vendor/yysim/engine-host.html','yysim-wash');
+export const washRouteInspectEngine=new LocalEngine('./vendor/yysim/engine-host.html?inspectRev=20261129-native-steps','yysim-wash');
 export const equipmentEngine=new LocalEngine('./vendor/sanbujin/engine-host.html','sanbujin-equipment');
