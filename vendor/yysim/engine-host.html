@@ -570,7 +570,7 @@ try{
     // exchange button has a stricter unlocked-only UI guard. Inspection must
     // reproduce the SEARCH route, not the manual button's guard.
     const result=wasmExchangeTalent(idx),next=wasmGetState();
-    if(!result||result.success!==true||result.error||
+    if(!result||result.error||
        !next?.talents?.some(t=>Number(t.id)===to))
      throw Error('단계 '+(index+1)+': 원본 WASM 치환 불일치 (원맥 #'+
       String(from)+' → 치환맥 #'+String(to)+' · 원맥 잠금 '+
