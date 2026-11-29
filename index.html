@@ -855,6 +855,14 @@ button[data-export-csv],a[download$=".csv"]{display:none!important}
 .har-file-picker input[type=file]{position:absolute;inset:0;display:block;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;font-size:100px;z-index:1}
 .har-file-picker.is-disabled{opacity:.43;cursor:not-allowed}
 .har-file-picker.is-disabled input[type=file]{pointer-events:none}
+
+.har-ios-help{margin-top:13px;padding:12px 14px;border:1px solid var(--border);border-radius:8px;max-width:100%;overflow-wrap:anywhere}
+.har-ios-help>summary,.har-paste-help>summary{cursor:pointer;font-weight:600;line-height:1.6}
+.har-ios-help p,.har-paste-help p{margin:10px 0;font-size:13px;line-height:1.65;color:var(--sub)}
+.har-ios-help b{color:var(--text)}
+.har-paste-help{margin-top:12px}
+.har-paste-help textarea{display:block;box-sizing:border-box;width:100%;min-height:100px;margin:10px 0;padding:10px 12px;border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:6px;font:12px/1.4 ui-monospace,monospace;resize:vertical}
+.har-ios-help .har-file-picker{max-width:100%}
 </style><script defer src="./vendor/sanbujin/shared/app/nangman-no-csv.js?rev=v082"></script><style>
 /* v0.10.52: compact wash view. Calculation controls are not changed. */
 .layout:has(.wash-section){gap:12px;align-items:start}
@@ -1198,6 +1206,14 @@ function homeView(){
  '<div class="home-panel"><h2>HAR → JSON 변환</h2><p>한국판 ProxyPin HAR를 브라우저 안에서만 복호화합니다. 앱 버전과 세이브 데이터 버전을 구분하며, 기존 복호화 방식으로 검증되는 세이브 버전을 자동 인식합니다. JSON 파일을 다운로드할 뿐, 시뮬레이터에는 자동으로 적용되지 않습니다.</p>'+
  '<label class="btn primary har-file-picker'+(harBusy?' is-disabled':'')+'" id="homeHarSelect">'+(harBusy?'변환 중…':'HAR 파일 선택 · 변환')+'<input id="harFile" type="file" aria-label="ProxyPin HAR 파일 선택" '+(harBusy?'disabled':'')+'></label>'+
  (harDownloadBlob?'<button class="btn" id="homeHarDownload" type="button">save.json 다운로드</button>':'')+
+ '<details class="har-ios-help"><summary>아이폰에서 HAR가 회색으로 선택되지 않나요?</summary>'+
+ '<p>iPhone 파일 앱에서 원본 HAR를 복제한 다음 <b>파일 이름 변경</b>으로 마지막 <b>.har</b>를 <b>.json</b>으로 바꿔 주세요. 변경 확인 메시지가 나오면 <b>.json 사용</b>을 선택하세요. 파일 내용은 변경하지 않습니다.</p>'+
+ '<p>파일이 iCloud나 다른 클라우드에 있으면 먼저 <b>나의 iPhone</b>으로 복사한 후 선택해 주세요. 이 사이트는 이름과 무관하게 실제 HAR 내용을 검사합니다.</p>'+
+ '<label class="btn har-file-picker">이름을 바꾼 HAR 선택<input id="harIosFile" type="file" accept=".json,.txt,application/json,text/plain" aria-label="이름을 .json 또는 .txt로 바꾼 HAR 선택" '+(harBusy?'disabled':'')+'></label>'+
+ '<details class="har-paste-help"><summary>파일 앱에서도 선택이 안 되면: HAR 텍스트 붙여넣기</summary>'+
+ '<p>HAR 파일을 텍스트 편집기에서 열어 전체 내용을 복사하고 아래에 붙여넣으세요. 내용은 브라우저 안에서만 처리합니다.</p>'+
+ '<textarea id="harPasteText" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="HAR JSON 전체 내용 붙여넣기"></textarea>'+
+ '<button class="btn" id="harPasteConvert" type="button" '+(harBusy?'disabled':'')+'>붙여넣은 HAR 변환</button></details></details>'+
  '<div class="home-status micro">변환 결과를 시뮬레이터에 적용하려면 왼쪽에서 JSON 파일을 별도로 불러오세요.</div></div></div>'+
  '<div class="home-security"><b>개인정보 보호</b><p>HAR에는 계정 식별자·로그인 세션이 포함될 수 있습니다. HAR와 인증정보는 서버로 전송하거나 브라우저 저장소에 보관하지 않습니다. 변환된 JSON은 다운로드 전까지만 메모리에 임시 보관됩니다.</p></div>'+
  (homeNotice?'<div class="home-message" role="status">'+escape(homeNotice)+'</div>':'')+'</section>';
@@ -5059,6 +5075,13 @@ if(v==='drop'&&dropSelectedMode==='dungeon'&&$('dungeonTestHost')){
 if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
 if($('homeClearJson'))$('homeClearJson').onclick=clearHomeSave;
 if($('harFile'))$('harFile').onchange=e=>{const file=e.target.files?.[0];if(file)convertHomeHar(file)};
+if($('harIosFile'))$('harIosFile').onchange=e=>{const file=e.target.files?.[0];if(file)convertHomeHar(file)};
+if($('harPasteConvert'))$('harPasteConvert').onclick=()=>{
+ const text=$('harPasteText')?.value||'';
+ if(!text.trim()){homeNotice='HAR JSON을 붙여넣어 주세요.';const notice=document.querySelector('.home-message');if(notice)notice.textContent=homeNotice;else alert(homeNotice);return;}
+ if(new Blob([text]).size>36*1024*1024){homeNotice='HAR 크기가 36MB를 초과합니다.';const notice=document.querySelector('.home-message');if(notice)notice.textContent=homeNotice;else alert(homeNotice);return;}
+ convertHomeHar(new Blob([text],{type:'application/json'}));
+};
 if($('homeHarDownload'))$('homeHarDownload').onclick=downloadHomeJson;document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{sub=b.dataset.sub;render()});document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.role);invalidateWashLink(roles[selected]?.id);render()});document.querySelectorAll('[data-character-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.characterRole);characterTab='panel';invalidateWashLink(roles[selected]?.id);render()});const accountAll=document.querySelector('[data-account-all]');if(accountAll)accountAll.onclick=()=>{v='account';accountTab='summary';location.hash=v;render()};if($('downloadAccountCultivation'))$('downloadAccountCultivation').onclick=yyDownloadAccountCultivation;document.querySelectorAll('[data-account-tab]').forEach(b=>b.onclick=()=>{accountTab=b.dataset.accountTab;render()});document.querySelectorAll('[data-account-growth]').forEach(b=>b.onclick=()=>{accountGrowthMode=b.dataset.accountGrowth;render()});document.querySelectorAll('[data-loot-filter]').forEach(b=>b.onclick=()=>{accountLootFilter=b.dataset.lootFilter;accountMapVisible=36;render()});if($('accountMapMore'))$('accountMapMore').onclick=()=>{accountMapVisible+=36;render()};if($('accountMapSearch'))$('accountMapSearch').oninput=e=>{accountMapSearch=e.target.value;accountMapVisible=36;const pos=e.target.selectionStart;render();const field=$('accountMapSearch');if(field){field.focus();field.setSelectionRange(pos,pos)}};document.querySelectorAll('[data-character-jump]').forEach(el=>el.onclick=()=>{selected=Number(el.dataset.characterJump);invalidateWashLink(roles[selected]?.id);v='character';location.hash=v;characterTab='training';render()});if($('characterSearch'))$('characterSearch').oninput=e=>{characterFilter=e.target.value;const caret=e.target.selectionStart;render();const field=$('characterSearch');if(field){field.focus();field.setSelectionRange(caret,caret)}};if($('search'))$('search').oninput=e=>{filter=e.target.value;const i=e.target.selectionStart;render();const s=$('search');s.focus();s.setSelectionRange(i,i)};if($('marketQuery'))$('marketQuery').oninput=e=>{marketPanel='search';marketQuery=e.target.value;const caret=e.target.selectionStart;render();const field=$('marketQuery');if(field){field.focus();field.setSelectionRange(caret,caret)}};
 if($('marketPeriods'))$('marketPeriods').onchange=e=>{marketPeriods=Number(e.target.value);render()};
 if($('marketVipSelect'))$('marketVipSelect').onchange=e=>{marketVipOverride=Number(e.target.value);marketSimStep=0;marketAutoStep=0;marketSimActions=[];render()};
