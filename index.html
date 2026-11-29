@@ -5916,6 +5916,59 @@ import {washEngine,washSearchEngine,washRouteInspectEngine} from './engine/local
 const state=window.__washRuntime={ready:false,active:false,error:'',output:'',loading:false,log:[],undoStates:[],generation:0};
 function syncWasmBag(obj){state.bagPills=obj?.has_bag_pills===true&&Number.isFinite(Number(obj.bag_pills))?Number(obj.bag_pills):null;}
 function announce(){window.dispatchEvent(new Event('nangman-wash-updated'))}
+// A third, isolated native WASM instance reads the EXACT four slots after
+// each replayed route action. Search algorithms and their budgets are unchanged.
+let inspectEpoch=0,inspectQueue=Promise.resolve();
+function cancelAutoStepInspection(){
+ inspectEpoch++;
+ washRouteInspectEngine.cancel();
+ state.autoStepStates={};
+ state.autoStartState=null;
+}
+window.addEventListener('nangman-wash-cancel-inspection',cancelAutoStepInspection);
+function inspectAutoStepRoutes(sourceKey,report){
+ if(!report?.result?.routes||!state.autoStartState||!window.YYWashRouteReplay)return;
+ const generation=state.generation,epoch=inspectEpoch,initial=state.autoStartState;
+ const valid=()=>epoch===inspectEpoch&&generation===state.generation&&state.autoStartState===initial;
+ let parsed;
+ try{parsed=window.YYWashAutoSearch.routeOutcome(report.result,report.desiredIds)}
+ catch(_){return}
+ if(!state.autoStepStates)state.autoStepStates={};
+ for(const route of parsed.routes){
+  if(!Array.isArray(route.actions)||!route.actions.length)continue;
+  const key=sourceKey+':'+route.index,fingerprint=JSON.stringify(route.actions);
+  const existing=state.autoStepStates[key];
+  if(existing?.fingerprint===fingerprint&&(existing.status==='done'||existing.status==='pending'||existing.status==='error'))continue;
+  state.autoStepStates[key]={fingerprint,status:'pending'};
+  inspectQueue=inspectQueue.catch(()=>{}).then(async()=>{
+   if(!valid())return;
+   try{
+    window.YYWashRouteReplay.plan(route,report.nameIds||{});
+    await washRouteInspectEngine.call('init');
+    if(!valid())return;
+    const applied=await washRouteInspectEngine.call('set-state',initial);
+    if(!valid())return;
+    if(!applied||Number(applied.role_id)!==Number(initial.role_id)||
+       Number(applied.total_wash)!==Number(initial.total_wash)||
+       Number(applied.seed)!==Number(initial.seed))
+     throw Error('재능 목록 검사 시작 상태 불일치');
+    const output=await window.YYWashRouteReplay.run({
+     route,nameIds:report.nameIds||{},captureSlots:true,
+     call:(name,payload)=>washRouteInspectEngine.call(name,payload),
+     ensureSession:()=>{if(!valid())throw Error('세수 연결 변경')}
+    });
+    if(!valid())return;
+    if(!output?.verified||output.stepSlots?.length!==route.actions.length)
+     throw Error('단계별 재능 상태 검증 실패');
+    state.autoStepStates[key]={fingerprint,status:'done',stepSlots:output.stepSlots};
+   }catch(error){
+    if(!valid())return;
+    state.autoStepStates[key]={fingerprint,status:'error'};
+   }
+   if(valid())window.dispatchEvent(new Event('nangman-wash-snapshots-updated'));
+  });
+ }
+}
 let expandedRunId=0;
 function stopExpanded(reason='stopped'){
  expandedRunId++;
@@ -5975,6 +6028,7 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
   state.autoExpandedStatus='done';
   state.autoExpandedProgress=null;
   announce();
+  inspectAutoStepRoutes('extended',state.autoExpandedResult);
  }catch(error){
   if(!valid())return;
   state.autoExpandedStatus='error';
@@ -6010,6 +6064,7 @@ window.addEventListener('nangman-wash-command',async e=>{
   state.autoExpandedStatus='idle';
  }
  if(automaticSearch){
+  cancelAutoStepInspection();
   stopExpanded('stopped');
   state.autoExpandedResult=null;
   state.autoExpandedStatus='idle';
@@ -6079,6 +6134,8 @@ window.addEventListener('nangman-wash-command',async e=>{
    ensureSession();
    if(stored?.result?.nativeFunction==='wasmSearchWashRoutes'&&Array.isArray(stored.result.result?.routes)){
     state.autoResult=stored.result;state.autoDesiredIds=stored.desiredIds;state.autoOptions=stored.options;
+    state.autoStartState=applied;
+    inspectAutoStepRoutes('quick',state.autoResult);
     state.output='이전 자동 탐색 결과를 불러왔습니다.';
    }
   }catch(error){console.warn('세수 기록 복구 실패',error)}
@@ -6259,6 +6316,7 @@ window.addEventListener('nangman-wash-command',async e=>{
   // Preserve the exact same WASM input for both independent searches.
   const expandedStartState=await washEngine.call('state');
   ensureSession();
+  state.autoStartState=expandedStartState;
   expansionPlan={generation,source,options,initial:expandedStartState,colorSearch:isColor};
   let result;
   result=op==='washEngineAutoProgressive'?
@@ -6275,6 +6333,7 @@ window.addEventListener('nangman-wash-command',async e=>{
    throw Error('세수 자동 탐색 결과를 읽지 못했습니다');
   state.autoProgress=null;
   state.autoResult={...result,colorSearch:isColor};
+  inspectAutoStepRoutes('quick',state.autoResult);
   state.autoDesiredIds=options.desiredIds;
   state.autoOptions=options;
   window.NangmanSearchCache?.record(source.save,source.role,state.autoResult,options).catch(error=>console.warn('세수 기록 저장 실패',error));
