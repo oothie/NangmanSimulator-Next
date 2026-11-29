@@ -66,7 +66,7 @@ function plan(route,nameIds={}){
   throw Error('원본 경로의 총 치환 횟수와 실행 단계가 일치하지 않습니다');
  return planned;
 }
-async function run({route,nameIds,call,ensureSession=()=>{}}={}){
+async function run({route,nameIds,call,ensureSession=()=>{},captureSlots=false}={}){
  if(typeof call!=='function')throw Error('WASM 호출이 없습니다');
  const steps=plan(route,nameIds);
  ensureSession();
@@ -75,6 +75,8 @@ async function run({route,nameIds,call,ensureSession=()=>{}}={}){
   throw Error('실행 전 WASM 상태가 올바르지 않습니다');
  let applied=0;
  const audit=[];
+ const initialSlots=captureSlots?original.talents.map(t=>({id:Number(t.id),locked:t.locked===true})):null;
+ const stepSlots=captureSlots?[]:null;
  const intermediate=route.intermediateGoals===true;
  const encountered=new Set(intermediate?(route.goalIds||[]).filter(id=>original.talents.some(t=>Number(t.id)===Number(id))):[]);
  const acquired=intermediate?[...(route.goalIds||[]).filter(id=>encountered.has(id)).map(id=>({id,wash_no:0}))]:[];
@@ -154,6 +156,7 @@ async function run({route,nameIds,call,ensureSession=()=>{}}={}){
     exchangeDelta:Number(after.exchange_count||0)-Number(state.exchange_count||0),
     bagPillsBefore:state.has_bag_pills===true?Number(state.bag_pills):null,
     bagPillsAfter:after.has_bag_pills===true?Number(after.bag_pills):null});
+   if(captureSlots)stepSlots.push(after.talents.map(t=>({id:Number(t.id),locked:t.locked===true})));
    applied=index+1;
   }
   const state=await call('state');
@@ -181,6 +184,7 @@ async function run({route,nameIds,call,ensureSession=()=>{}}={}){
   const luckInitEvents=audit.filter(a=>!a.luckInitializedBefore&&a.luckInitializedAfter);
   ensureSession();
   return {original,state,steps:applied,verified:true,audit,
+   ...(captureSlots?{initialSlots,stepSlots}:{}),
    luckInitializedDuringReplay:luckInitEvents.length>0,
    luckInitActionKinds:luckInitEvents.map(e=>e.kind),
    pillsConsumed:beforePills!==null&&afterPills!==null?beforePills-afterPills:null};
