@@ -557,17 +557,25 @@ try{
     const from=getId(a,['from_id','from']);
     const to=getId(a,['to_id','to','talent']);
     const state=wasmGetState(),idx=state.talents.findIndex(t=>Number(t.id)===from);
-    if(idx<0||state.talents[idx].locked){
-     const where=idx<0?'원맥이 현재 슬롯에 없음':'원맥이 잠겨 있음';
+    if(idx<0){
+     const where='원맥이 현재 슬롯에 없음';
      const slots=state.talents.map((t,i)=>
       (i+1)+'번 '+Number(t.id)+(t.locked?' (잠금)':'')).join(', ');
      throw Error('단계 '+(index+1)+': 치환 대상 슬롯 불일치 ('+where+
       ' · 예상 원맥 #'+String(from??'미확인')+' · 현재 '+openCount()+
       '칸 · '+slots+')');
     }
+    // The original purple-anchor search calls wasmExchangeTalent(idx)
+    // directly, including for a locked conflict talent. The generic manual
+    // exchange button has a stricter unlocked-only UI guard. Inspection must
+    // reproduce the SEARCH route, not the manual button's guard.
     const result=wasmExchangeTalent(idx),next=wasmGetState();
-    if(!result||result.success!==true||!next?.talents?.some(t=>Number(t.id)===to))
-     throw Error('단계 '+(index+1)+': 원본 WASM 치환 불일치');
+    if(!result||result.success!==true||result.error||
+       !next?.talents?.some(t=>Number(t.id)===to))
+     throw Error('단계 '+(index+1)+': 원본 WASM 치환 불일치 (원맥 #'+
+      String(from)+' → 치환맥 #'+String(to)+' · 원맥 잠금 '+
+      (state.talents[idx].locked?'예':'아니오')+' · 결과 '+
+      String(result?.error||result?.success||'없음')+')');
    }else if(!['wash_to','wash_until','skip'].includes(a.kind)){
     throw Error('단계 '+(index+1)+': 알 수 없는 단계 '+String(a.kind));
    }
