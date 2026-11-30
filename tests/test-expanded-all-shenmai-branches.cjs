@@ -56,6 +56,26 @@ function setup(ids,opts={}){
  r=await triple248.api.run({desiredIds:[271,272,248,266],sourceRoutes:[sourceTriple]});
  assert.ok(r.verified>=1);
  assert.deepEqual(triple248.get(),triple248.initial);
+ // Pair 248 + 249: keep 九阴 by exchanging 玄阳 instead.
+ const pair248249=setup([271,272,248,249]);
+ const src248249={washes:0,pills:0,exchanges:1,actions:[
+  {kind:'exchange',wash_no:0,from_id:249,to_id:266},
+  {kind:'keep',talent_id:248} // intentionally missing wash_no
+ ]};
+ r=await pair248249.api.run({desiredIds:[271,272,249,266],
+  sourceRoutes:[src248249]});
+ assert.equal(r.verified,1);
+ assert.deepEqual(r.routes[0].final_slots.map(t=>t.id),[271,272,249,266]);
+ assert.deepEqual(pair248249.get(),pair248249.initial);
+ // Pair 248 + 250: exchange 九阴 to retain 混元.
+ const pair248250=setup([271,272,248,250]);
+ r=await pair248250.api.run({desiredIds:[271,272,248,266],
+  sourceRoutes:[{washes:0,pills:0,exchanges:1,actions:[
+   {kind:'exchange',from_id:248,to_id:266}
+  ]}]});
+ assert.equal(r.verified,1);
+ assert.deepEqual(r.routes[0].final_slots.map(t=>t.id),[271,272,248,266]);
+ assert.deepEqual(pair248250.get(),pair248250.initial);
  // Inconsistent pill totals must never certify a replay.
  const invalid=setup([271,272,249,250]);
  r=await invalid.api.run({desiredIds:[271,272,250,266],
