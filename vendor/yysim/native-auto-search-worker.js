@@ -244,51 +244,6 @@ self.addEventListener('message',async event=>{
    diagnostics={method:'expanded-chain-fallback',
     fallbackCause:String(error?.message||error)};
   }
-  // Quick search: the original optimizer can retain 玄阳(249) while
-  // replacing 混元(250), even when keeping 混元 and replacing 玄阳 would
-  // finish the *other* requested goal at the same cost. Compare those
-  // sibling routes without changing the native optimizer or user state.
-  if(!expanded&&ids.length===4&&(ids.includes(249)!==ids.includes(250))){
-   const goal=ids.includes(249)?249:250,sibling=goal===249?250:249;
-   try{
-    progress({phase:'shenmai-alternate',completed:2,total:4,
-     stage:'빠른 탐색 · 현양·혼원 반대 치환 경로 확인 중'});
-    if(!self.YYWashShenmaiAlternative)
-     importScripts('../../engine/yysim-shenmai-alternative.js?rev=20261130-quick-dual-shen-v1');
-    const siblingIds=ids.map(id=>id===goal?sibling:id);
-    const siblingResult=canonical().run({
-     getState:wasmGetState,setState:wasmSetState,search:wasmSearchWashRoutes
-    },{desired_ids:siblingIds,max_pad:maxPad,horizon,top_n:Math.min(20,topN+4)});
-    const alternate=await self.YYWashShenmaiAlternative.create({
-     talents:TALENT_DATA,getState:wasmGetState,setState:wasmSetState,
-     doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent
-    }).run({desiredIds:ids,sourceRoutes:siblingResult?.routes||[],
-     maxRoutes:Math.min(12,topN+4),maxWashes:Math.max(5000,horizon)});
-    const valid=route=>Number.isSafeInteger(Number(route?.pills))&&
-     Number(route.pills)>=0&&Array.isArray(route.final_slots)&&
-     ids.every(id=>route.final_slots.some(t=>Number(t.id)===id));
-    const combined=[...(result?.routes||[]),...alternate.routes].filter(valid)
-     .sort((a,b)=>Number(a.pills)-Number(b.pills)||
-      Number(a.washes)-Number(b.washes));
-    const seen=new Set();
-    result={...result,routes:combined.filter(route=>{
-     const signature=JSON.stringify([route.actions,route.final_slots,Number(route.pills)]);
-     if(seen.has(signature))return false;
-     seen.add(signature);return true;
-    }).slice(0,topN)};
-    if(result.routes.length)result.error=null;
-    diagnostics={...diagnostics,dualShenmai:{
-     siblingTarget:sibling,examined:siblingResult?.routes?.length||0,
-     attempted:alternate.attempted,verified:alternate.verified,
-     method:'opposite-shenmai-native-wasm-replay',
-     globalMinimumProven:false},returned:result.routes.length,
-     complete:result.routes.length};
-   }catch(error){
-    if(/복원|restore/i.test(String(error?.message||error)))throw error;
-    diagnostics={...diagnostics,dualShenmai:{
-     attempted:true,verified:0,error:String(error?.message||error)}};
-   }
-  }
   if(expanded&&Array.isArray(result?.routes)){
    // Merge independently verified chain routes with all native anchor/cost
    // candidates. Best-known cost never worsens as more stages finish.
