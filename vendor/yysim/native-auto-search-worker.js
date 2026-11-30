@@ -43,6 +43,9 @@ self.addEventListener('message',async event=>{
   const horizon=Number(request?.horizon??2500);
   const topN=Number(request?.top_n??8);
   const expanded=request?.search_mode==='expanded';
+  // Rollback phase 1: isolate the 2026-11-30 sibling-shenmai source replay.
+  // Preserve baseline native 4-purple and legacy expanded chain; quick is untouched.
+  const enableExpandedShenmaiSiblingReplay=false;
   const anchor=self.YYWashPurpleAnchorMixed?.requestShape(ids,TALENT_DATA);
   let bestExtendedRoutes=[];
   const publishPartial=(result,diagnostics,stage)=>{
@@ -129,7 +132,7 @@ self.addEventListener('message',async event=>{
   // provide real action routes. At every exchange step where two or more
   // shenmai coexist, replay all native-permitted replacement choices.
   // Quick search does not run these extra branches.
-  if(expanded&&ids.length===4){
+  if(expanded&&enableExpandedShenmaiSiblingReplay&&ids.length===4){
    const divine=[248,249,250],selected=ids.filter(id=>divine.includes(id));
    if(selected.length===1){
     try{
