@@ -45,10 +45,14 @@ function create({talents,getState,setState,doWash,exchangeTalent,guard}={}){
    throw Error('치환 추첨열이 원본 경로와 달라짐');
   const mapping={...node.mapping};
   if(alt){
-   // Exchanging Y rather than original X leaves X where original kept Y.
-   // Translate later original actions referring to Y into the retained X.
-   for(const k of Object.keys(mapping))if(mapping[k]===physicalFrom)mapping[k]=logicalFrom;
-   mapping[logicalFrom]=physicalFrom;
+   // Transpose both logical shenmai references, including previously
+   // implicit identity mappings. The old retained Y now means X, and
+   // the old removed X now maps to Y until its use is invalidated.
+   for(const logical of SHEN){
+    const previous=mapId(node.mapping,logical);
+    if(previous===logicalFrom)mapping[logical]=physicalFrom;
+    else if(previous===physicalFrom)mapping[logical]=logicalFrom;
+   }
   }
   return {
    next:after,mapping,
