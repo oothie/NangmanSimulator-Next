@@ -72,7 +72,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions){
   const c=cost(s),w=elapsed(s);
-  if(c<0||w<0||w>limit||c>=ceiling){pruned++;return}
+  if(c<0||w<0||w>limit||c>ceiling){pruned++;return}
   const hash=key(s);
   if(seen.has(hash)){pruned++;return}
   seen.add(hash);generated++;
@@ -149,7 +149,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   add(base,[]);
   while(heap.length&&expanded<maxNodes&&ceiling>0){
    const node=heap.pop();expanded++;
-   if(node.c>=ceiling)continue;
+   if(node.c>ceiling)continue;
    restore(node.s);
    if(complete(node.s)){accept(node);continue}
    const s=node.s,w=node.w,locks=(s.talents||[]).filter(t=>t.locked).length;
@@ -217,7 +217,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
      const previous=num(getState().total_wash),out=doWash();nativeWashes++;
      if(!out||out.error||num(getState().total_wash)!==previous+1)break;
      const next=cp(getState());
-     if(cost(next)>=ceiling)break;
+     if(cost(next)>ceiling)break;
      const targets=(next.talents||[]).filter(t=>!t.locked&&
       (goalSet.has(Number(t.id))||grade(t.id)>=2));
      let found=false;
