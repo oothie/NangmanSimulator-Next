@@ -99,7 +99,10 @@ function create({talents,getState,setState,doWash,exchangeTalent}={}){
      from:talents[String(actual)]?.name||actual,
      to:talents[String(added)]?.name||added});
    }else if(['wash_to','wash_until','skip'].includes(a.kind)){
-    rewritten.push({...a});
+    const originalId=resolve(a,['talent_id','talent']);
+    const translated=switched&&originalId!=null?rename(originalId,from,goal):originalId;
+    rewritten.push(translated!=null?{...a,talent_id:translated,
+     talent:talents[String(translated)]?.name||translated}:{...a});
    }else throw Error('지원하지 않는 원본 경로 동작');
   }
   const end=snapshot(),pills=Number(end.total_pills)-p0,
@@ -109,6 +112,9 @@ function create({talents,getState,setState,doWash,exchangeTalent}={}){
    throw Error('최종 4재능·비용·회차 불일치');
   return {...route,actions:rewritten,
    final_slots:end.talents.map(t=>({id:Number(t.id),locked:t.locked===true})),
+   // The source route's auxiliary projections describe the sibling goal.
+   // Keep only native-replayed actions and the actual final WASM slots.
+   steps:[],stream:[],order_ids:[],acquired_events:[],
    pills,washes,exchanges,optimal:false,
    verification:'native-wasm-dual-shenmai-replay'};
  }
