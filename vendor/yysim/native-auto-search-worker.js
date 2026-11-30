@@ -66,6 +66,68 @@ self.addEventListener('message',async event=>{
     partialResult:{result:{...result,routes:visibleRoutes},desiredIds:ids,maxPad,horizon,topN,nameIds,
      nativeFunction:'wasmSearchWashRoutes',nativeDiagnostics:diagnostics}});
   };
+  // Expanded-only: compare the three divine meridians as a family.
+  // Original native searches for the OTHER 248/249/250 target states
+  // provide real action routes. At every exchange step where two or more
+  // shenmai coexist, replay all native-permitted replacement choices.
+  // Quick search does not run these extra branches.
+  let shenmai=null,shenmaiFailure=null;
+  if(expanded&&ids.length===4){
+   const divine=[248,249,250],selected=ids.filter(id=>divine.includes(id));
+   if(selected.length===1){
+    try{
+     progress({phase:'expanded-all-shenmai-source',completed:2,total:4,
+      stage:'확장 탐색 · 구음/현양/혼원 3종 원본 경로 수집 중'});
+     if(!self.YYWashExpandedShenmaiBranches)
+      importScripts('../../engine/yysim-expanded-shenmai-branches.js?rev=20261130-all-shenmai-v1');
+     const candidates=[],signatures=new Set();
+     const siblingTargets=divine.filter(id=>id!==selected[0]);
+     const padList=[maxPad,20,60].filter((x,i,a)=>a.indexOf(x)===i);
+     let nativeCalls=0,searchErrors=[];
+     for(const sourceShen of siblingTargets){
+      const sourceIds=ids.map(id=>id===selected[0]?sourceShen:id);
+      for(const pad of padList){
+       try{
+        progress({phase:'expanded-all-shenmai-source',completed:2,total:4,
+         stage:'확장 탐색 · 신맥 '+sourceShen+' 목표 경로 비교 ('+(++nativeCalls)+')'});
+        const pass=canonical().run({
+         getState:wasmGetState,setState:wasmSetState,search:wasmSearchWashRoutes
+        },{desired_ids:sourceIds,max_pad:pad,
+         horizon:Math.max(horizon,4500),top_n:20});
+        for(const route of pass.routes||[]){
+         if(!Array.isArray(route?.actions)||!route.actions.length)continue;
+         const key=JSON.stringify([route.actions,route.final_slots,route.pills]);
+         if(signatures.has(key))continue;
+         signatures.add(key);
+         candidates.push(route);
+        }
+       }catch(error){
+        if(/복원|restore/i.test(String(error?.message||error)))throw error;
+        searchErrors.push(String(error?.message||error));
+       }
+       // Keep the UI responsive between expensive native search passes.
+       await new Promise(resolve=>setTimeout(resolve,0));
+      }
+     }
+     shenmai=await self.YYWashExpandedShenmaiBranches.create({
+      talents:TALENT_DATA,getState:wasmGetState,setState:wasmSetState,
+      doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent,guard:canonical()
+     }).run({desiredIds:ids,sourceRoutes:candidates,
+      maxSources:Math.min(20,candidates.length),maxBranches:32,
+      progress:data=>progress({...data,completed:2,total:4})});
+     shenmai.diagnostics={sourceRoutes:candidates.length,
+      nativeSearchCalls:nativeCalls,errors:searchErrors,
+      family:'248/249/250',mode:'expanded-only'};
+     if(shenmai.routes.length)publishPartial(shenmai,{
+      method:'expanded-native-all-shenmai-branch',
+      ...shenmai.diagnostics
+     },'확장 탐색 · 신맥 반대 치환 비용 검증 후보');
+    }catch(error){
+     if(/복원|restore/i.test(String(error?.message||error)))throw error;
+     shenmaiFailure=String(error?.message||error);
+    }
+   }
+  }
   let result,diagnostics,chain=null,chainFailure=null;
   if(expanded){
    // Private source states never leave the browser. The new generic graph
@@ -247,7 +309,7 @@ self.addEventListener('message',async event=>{
   if(expanded&&Array.isArray(result?.routes)){
    // Merge independently verified chain routes with all native anchor/cost
    // candidates. Best-known cost never worsens as more stages finish.
-   const joined=[...bestExtendedRoutes,...result.routes,...(chain?.routes||[])]
+   const joined=[...bestExtendedRoutes,...result.routes,...(chain?.routes||[]),...(shenmai?.routes||[])]
     .filter(route=>Number.isFinite(Number(route?.pills))&&
      ids.every(id=>(route.final_slots||[]).some(t=>Number(t.id)===id)))
     .sort((a,b)=>Number(a.pills)-Number(b.pills)||
@@ -260,6 +322,9 @@ self.addEventListener('message',async event=>{
    result.error=result.routes.length?null:result.error;
    diagnostics={...diagnostics,chainSearch:chain?.diagnostics||null,
     chainSearchError:chainFailure,
+    allShenmaiSearch:shenmai?.diagnostics||null,
+    allShenmaiVerified:shenmai?.verified||0,
+    allShenmaiError:shenmaiFailure,
     returned:result.routes.length,complete:result.routes.length};
   }
   if(expanded&&Array.isArray(result?.routes)&&result.routes.length>topN){
