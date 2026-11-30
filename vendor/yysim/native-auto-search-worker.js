@@ -298,11 +298,12 @@ self.addEventListener('message',async event=>{
     unsupportedNotProven:isMixed&&completeRoutes.length===0};
   }
   }catch(error){
-   if(!expanded||!chain?.routes?.length||
+   if(!expanded||(!chain?.routes?.length&&!shenmai?.routes?.length)||
       /복원|restore/i.test(String(error?.message||error)))throw error;
    // Retain the chain's independently replayed, complete native path
    // even when another expanded-only search method rejects a branch.
-   result={routes:chain.routes,scanned:chain.scanned,error:null};
+   result={routes:[...(chain?.routes||[]),...(shenmai?.routes||[])],
+    scanned:chain?.scanned||0,error:null};
    diagnostics={method:'expanded-chain-fallback',
     fallbackCause:String(error?.message||error)};
   }
