@@ -10,7 +10,7 @@
  for(let r=0;r<rounds;r++){const e=(sum>>>2)&3;for(let p=words-1;p>0;p--){const z=v[p-1],mix=((((z>>>5)^(y<<2))+((y>>>3)^(z<<4)))^((sum^y)+(k[(p&3)^e]^z)))>>>0;y=v[p]=(v[p]-mix)>>>0;}const z=v[words-1],mix=((((z>>>5)^(y<<2))+((y>>>3)^(z<<4)))^((sum^y)+(k[e]^z)))>>>0;y=v[0]=(v[0]-mix)>>>0;sum=(sum-delta)>>>0;}
  const len=v[words-1];if(len>(words-1)*4||len<(words-1)*4-3||len>maxData)fail('한국판 복호화 키 또는 길이 불일치');const out=new Uint8Array(len);for(let i=0;i<len;i++)out[i]=(v[i>>>2]>>>((i&3)*8))&255;v.fill(0);k.fill(0);return out}
  function headers(side){const m=new Map();const hs=side?.headers;if(!Array.isArray(hs)||hs.length>256)return null;for(const h of hs){const name=String(h.name||'').toLowerCase(),value=String(h.value??'');if(!name||name.length>80||value.length>4096||(m.has(name)&&m.get(name)!==value))return null;m.set(name,value)}return m}
- function source(url){try{const u=new URL(url);return u.protocol==='http:'&&u.hostname==='wlfy_korea.blue8.cn'&&!u.port&&u.pathname==='/api_command'&&!u.hash&&!u.username&&!u.password}catch{return false}}
+ function source(url){try{const u=new URL(url);return (u.protocol==='http:'||u.protocol==='https:')&&u.hostname==='wlfy_korea.blue8.cn'&&!u.port&&u.pathname==='/api_command'&&!u.hash&&!u.username&&!u.password}catch{return false}}
  function payloadText(res){const content=res?.content;if(!content||typeof content.text!=='string'||content.text.length>maxFile)return null;const raw=content.encoding==='base64'?atob(content.text):content.text;return raw}
  function textBytes(bytes){return decoder.decode(bytes)}
  // The 8-byte envelope prefix is a zero-padded save DBVersion, not the APK version.
@@ -44,15 +44,55 @@
   return result;
  }
  async function inflate(data){if(typeof DecompressionStream==='undefined')return inflateFallback(data);const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'));const reader=stream.getReader();let chunks=[],length=0;try{while(true){const {value,done}=await reader.read();if(done)break;length+=value.byteLength;if(length>maxData){await reader.cancel();fail('JSON 크기 제한 초과')}chunks.push(value)}}finally{reader.releaseLock()}const result=new Uint8Array(length);let offset=0;for(const chunk of chunks){result.set(chunk,offset);offset+=chunk.length}return result}
- function readFileText(file){
-  if(typeof file.text==='function')return file.text();
+ function fileBytes(file){
+  if(typeof file.arrayBuffer==='function')return file.arrayBuffer().then(x=>new Uint8Array(x));
   return new Promise((resolve,reject)=>{
-   if(typeof FileReader==='undefined')return reject(Error('이 브라우저는 파일 읽기를 지원하지 않습니다.'));
+   if(typeof FileReader==='undefined')return reject(Error('파일 읽기 API를 사용할 수 없습니다.'));
    const reader=new FileReader();
-   reader.onload=()=>resolve(String(reader.result||''));
+   reader.onload=()=>resolve(new Uint8Array(reader.result));
    reader.onerror=()=>reject(reader.error||Error('파일 읽기 실패'));
-   reader.readAsText(file,'utf-8');
+   reader.readAsArrayBuffer(file);
   });
+ }
+ function unzipHar(bytes){
+  const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const u16=p=>dv.getUint16(p,true),u32=p=>dv.getUint32(p,true);
+  // ZIP central directory is authoritative for data offsets and sizes.
+  let eocd=-1;
+  for(let p=bytes.length-22;p>=Math.max(0,bytes.length-65557);p--)
+   if(u32(p)===0x06054b50){eocd=p;break}
+  if(eocd<0)fail('ZIP 압축 파일 구조 오류');
+  const count=u16(eocd+10),central=u32(eocd+16);
+  if(count>1000||central>=bytes.length)fail('ZIP 파일 목록 오류');
+  let offset=central;
+  for(let i=0;i<count;i++){
+   if(offset+46>bytes.length||u32(offset)!==0x02014b50)fail('ZIP 파일 목록 손상');
+   const flags=u16(offset+8),method=u16(offset+10),compressed=u32(offset+20),size=u32(offset+24),nameLen=u16(offset+28),extra=u16(offset+30),comment=u16(offset+32),local=u32(offset+42);
+   if(offset+46+nameLen+extra+comment>bytes.length)fail('ZIP 파일 이름 손상');
+   const name=new TextDecoder().decode(bytes.subarray(offset+46,offset+46+nameLen));
+   offset+=46+nameLen+extra+comment;
+   if(!/\.(?:har|json|txt)$/i.test(name)||name.endsWith('/'))continue;
+   if(flags&1)fail('암호화된 ZIP은 지원하지 않습니다.');
+   if(size>maxFile||compressed>maxFile)fail('ZIP 내부 HAR 크기가 36MB를 초과합니다.');
+   if(local+30>bytes.length||u32(local)!==0x04034b50)fail('ZIP 내부 파일 오류');
+   const at=local+30+u16(local+26)+u16(local+28);
+   if(at+compressed>bytes.length)fail('ZIP 내부 데이터 손상');
+   const raw=bytes.subarray(at,at+compressed);
+   let result;
+   if(method===0)result=raw;
+   else if(method===8){if(!global.pako?.inflateRaw)fail('ZIP 압축 해제 모듈이 없습니다.');try{result=global.pako.inflateRaw(raw)}catch{fail('ZIP 내부 HAR 압축 해제 실패')}}
+   else fail('지원하지 않는 ZIP 압축 방식');
+   if(result.length!==size||size>maxFile)fail('ZIP 데이터 크기가 일치하지 않습니다.');
+   return decoder.decode(result);
+  }
+  fail('ZIP 안에 HAR 파일이 없습니다. HAR 하나를 압축해 주세요.');
+ }
+ async function readFileText(file){
+  const bytes=await fileBytes(file);
+  if(bytes.length>=4&&bytes[0]===80&&bytes[1]===75&&bytes[2]===3&&bytes[3]===4)return unzipHar(bytes);
+  let text=decoder.decode(bytes);
+  if(text.charCodeAt(0)===0xfeff)text=text.slice(1);
+  return text;
  }
  async function convert(file){if(!file||file.size>maxFile||file.size<10)fail('HAR 크기가 올바르지 않습니다 (최대 36MB).');let obj;try{obj=JSON.parse(await readFileText(file))}catch{fail('HAR JSON 형식 또는 파일 읽기 오류')}const entries=obj?.log?.entries;if(!Array.isArray(entries)||entries.length>10000)fail('ProxyPin HAR 파일이 아닙니다.');const ordered=entries.filter(e=>e&&typeof e==='object').sort((a,b)=>String(a.startedDateTime||'').localeCompare(String(b.startedDateTime||'')));
  let account='',session='',area='',server=null,downloadCount=0,matchedCount=0,lastError='';for(const e of ordered){const req=e.request,res=e.response;if(!req||!res||res.status!==200||!source(req.url))continue;const h=headers(req),rh=headers(res);if(!h||!rh)continue;const acc=h.get('acc')||'',sess=h.get('session')||'',ar=h.get('area')||'',cmd=h.get('command');if(cmd==='startGame'&&rh.has('k')&&rh.has('s')){account='';session='';area='';server=null;try{if(acc.length<5||acc.length>128||!(/^[\x21-\x7e]+$/).test(acc))continue;const candidate=xxtea(b64(rh.get('k'),4096),keyFrom(acc,null));const clean=candidate.length===6&&candidate.every(c=>c>=33&&c<=126);if(clean&&/^[1-9][0-9]{0,5}$/.test(ar)&&rh.get('s')===sess&&sess){server=candidate;account=acc;session=sess;area=ar}}catch{}continue}
