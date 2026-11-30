@@ -2564,7 +2564,8 @@ function marketStrategyMarkup(state,ko){
  const display=views?.plans;
  const label=id=>marketCatalogName(all.find(x=>x.id===id),ko);
  const plan=(mode,title,subtitle)=>{
-  const result=display?.[mode];
+  const preliminary=mode==='fastest'&&display?.candidate?.found&&!display?.fastest?.found;
+  const result=preliminary?display.candidate:display?.[mode];
   if(!result)return '<div class="market-plan-card"><strong>'+title+'</strong><p class="micro">계산 전</p></div>';
   const purchases=result.purchases||[];
   const totalAcquired=result.found?goal.quantity:Number(result.acquired||0);
@@ -2616,10 +2617,11 @@ function marketStrategyMarkup(state,ko){
     (x.kind==='reset'?' · 오전 5시 기준':x.acquired?' · 목표 상품 '+x.acquired+'개 구매':' · 구매 없음')+'</b>'+
     '<small>'+escape(marketDate(x.time))+' · 누적 '+escape(x.totalAcquired)+' / '+escape(goal.quantity)+'개</small></div></li>').join('');
   const status=result.found?'<div class="market-plan-date">'+
-   (mode==='fastest'&&result.proven===false?'검증된 실행 가능 시점 (최단 미확정): ':
+   (preliminary?'실행 가능한 구매 시점 (최단 경로 탐색 중): ':
+    mode==='fastest'&&result.proven===false?'검증된 실행 가능 시점 (최단 미확정): ':
     mode==='candidate'?'실행 가능한 전량 구매 시점: ':'전체 수량 획득: ')+
    escape(marketDate(result.when))+(mode==='fastest'&&result.proven===false?
-    ' · 탐색 상한으로 더 빠른 경로가 존재할 수 있음':result.proven===false?' · 최적성 미확정':'')+'</div>':
+    ' · 탐색 상한으로 더 빠른 경로가 존재할 수 있음':preliminary?' · 우선 발견한 경로를 먼저 표시합니다.':result.proven===false?' · 최적성 미확정':'')+'</div>':
    '<p class="market-plan-result">'+escape(result.error||'기간 내 전체 수량 획득 미확정')+'</p>';
   return '<article class="market-plan-card"><div class="market-plan-heading"><strong>'+title+
    '</strong><small>'+subtitle+'</small></div>'+status+
@@ -5257,7 +5259,7 @@ if($('marketStrategyRun'))$('marketStrategyRun').onclick=()=>{
    }else if(message.type==='candidate'){
     marketStrategyResults={plans:message.plans,anchor,target:shopId,quantity,
       vip,periods,forecastPeriods:message.forecastPeriods,save:importedSave,slots};
-    marketStrategyProgress='최단 기간 탐색 중';
+    marketStrategyProgress='실행 가능한 구매 경로를 먼저 표시했습니다. 최단 기간 추가 탐색 중…';
     render();
    }else if(message.type==='result'){
     marketStrategyResults={plans:message.plans,anchor,target:shopId,quantity,
