@@ -175,6 +175,12 @@ function currentShelf(saved,catalog){
    buyed:n(x?.Buyed)}).map(x=>({...x,buyed:n(saved?.find(y=>n(y?.ID??y?.id)===x.id)?.Buyed)}));
 }
 function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
+ // Normalize historical saves inside the engine too, including direct worker calls.
+ // Advance every elapsed free rotation; never merely remove the stale guard.
+ if(n(save?.RandShop?.Time)>0&&halfDay(now)>halfDay(n(save.RandShop.Time))){
+  const virtual=assumeAllFreeVisits(save,source,now,options);
+  if(virtual.applied)save=virtual.save;
+ }
  const src=source?.shops?.guishi||[];
  const shop=save?.RandShop||{},clock=n(shop.Time),rawSeed=save?.Rnds?.Sds?.guishishop;
  const numericSeed=Number(rawSeed);
@@ -870,7 +876,7 @@ function assumeAllFreeVisits(save,source,now=Math.floor(Date.now()/1000),options
  const replay=replayKoreanClientEvents(save,source,steps,options);
  if(replay.events.length!==count||replay.events.some(x=>x.auto!==true))
   throw Error('무료 자동 갱신 순차 재생이 중단되었습니다.');
- const next={...save,
+ const next={...save,UploadTime:target,
   RandShop:{...shop,Time:target,
    Items:replay.items.map(id=>({ID:id,Buyed:0})),
    // 05:00 KST is the quota reset; no assumed paid purchases.
