@@ -3449,20 +3449,20 @@ function yyRoleStatGrid(rows,kind){
  return '<div class="role-grid stat-grid '+(kind||'')+'">'+rows.map(([label,val,sub])=>
  '<div class="stat-cell"><span class="label">'+escape(label)+'</span><span class="value accent">'+escape(val??'—')+'</span>'+(sub?'<span class="sub">'+escape(sub)+'</span>':'')+'</div>').join('')+'</div>';
 }
-// 한국판 플레이어 문파 표기. 외부 소속 문자열이 있으면 우선 사용한다.
+// 주인공 문파는 저장값 MenPai 기준. 동료의 ShiLi는 문파가 아닌 소속 정보이다.
 const NANGMAN_SECT_KO=Object.freeze({
  0:'무문파',1:'소림사',2:'영월궁',3:'태을교',4:'천도문',
  5:'창랑문',6:'검왕각',7:'극락곡'
 });
-function koreanCharacterSect(raw,source){
+function koreanCharacterSect(raw,source,isMain=false){
+ const code=raw?.MenPai;
+ const id=(code===undefined||code===null||code==='')?null:Number(code);
+ const mapped=id!==null&&Number.isInteger(id)&&Object.prototype.hasOwnProperty.call(NANGMAN_SECT_KO,id)
+   ?NANGMAN_SECT_KO[id]:null;
  const named=[raw?.ShiLi,source?.sl,raw?.MenPaiName,raw?.SectName]
    .find(value=>typeof value==='string'&&value.trim()&&!/^(?:문파\s*#?\s*\d+|\d+)$/.test(value.trim()));
- if(named)return named.trim();
- const code=raw?.MenPai;
- if(code===undefined||code===null||code==='')return '—';
- const id=Number(code);
- return Number.isInteger(id)&&Object.prototype.hasOwnProperty.call(NANGMAN_SECT_KO,id)
-   ?NANGMAN_SECT_KO[id]:'문파 미확인 (ID '+String(code)+')';
+ if(isMain)return mapped||(id!==null?'문파 미확인 (ID '+String(code)+')':(named?.trim()||'—'));
+ return named?.trim()||mapped||(id!==null?'문파 미확인 (ID '+String(code)+')':'—');
 }
 function yyRoleSection(name,content,extra){
  return '<section class="role-section '+(extra||'')+'"><p class="wr-kicker">'+escape(name)+'</p>'+content+'</section>';
@@ -3773,7 +3773,7 @@ function characterCombatSubtotal(role){
 }
 function yyRolePanel(role){
  const a=role.raw||{},source=(window.CHAR_DATA||{})[String(role.id)]||{},gender=Number(a.Sex)===1?'남':Number(a.Sex)===2?'여':'—';
- const ident=[['ID',a.ID??role.id],[role.type==='주인공'?'문파':'소속',koreanCharacterSect(a,source)],['성별',gender],['나이',a.Age],['자질 경험치',a.ZiZhiExp],
+ const ident=[['ID',a.ID??role.id],[role.type==='주인공'?'문파':'소속',koreanCharacterSect(a,source,role.type==='주인공')],['성별',gender],['나이',a.Age],['자질 경험치',a.ZiZhiExp],
  ['수련점',(a.Point??'—')+' / 누적 '+(a.TotalPoint??'—')],['호감도',a.Favour],['세수 천장 저장값',a.TalLucky]];
  return yyRoleSection('신분',yyRoleStatGrid(ident,'identity-grid'))+
  characterCombatFinal(role)+
@@ -4887,11 +4887,11 @@ function characterView(){
   return '<div class="role-btn-group"><div class="role-btn-group-title">'+label+' <span>'+all.length+'</span></div>'+
    visible.map(({r,i})=>'<button type="button" class="role-btn '+(characterTab!=='account'&&i===selected?'active':'')+'" data-character-role="'+i+'" aria-pressed="'+(characterTab!=='account'&&i===selected)+'">'+
     '<span class="role-btn-avatar">'+escape(r.name.slice(0,1)||'?')+'</span><span class="role-btn-body"><strong class="role-btn-name">'+escape(r.name)+'</strong>'+
-    '<small class="role-btn-meta">Lv'+escape(r.level??'—')+' · '+escape(koreanCharacterSect(r.raw)||'ID '+r.id)+'</small></span></button>').join('')+'</div>';
+    '<small class="role-btn-meta">Lv'+escape(r.level??'—')+' · '+escape(koreanCharacterSect(r.raw,null,r.type==='주인공')||'ID '+r.id)+'</small></span></button>').join('')+'</div>';
  }).join('')+'</div></aside>';
  const identity=characterTab==='account'?'<header class="wr-hero"><h2 class="wr-name">계정 전체 기록</h2><p class="wr-hero-meta">모든 인물의 영구 성장 및 강호 진행 정보</p></header>':role?'<header class="wr-hero"><h2 class="wr-name">'+escape(role.name)+'</h2>'+
  '<p class="wr-hero-meta">'+escape(role.type)+' · Lv'+escape(raw.Level??role.level??'—')+
- (raw.MaxLevel?' / '+escape(raw.MaxLevel):'')+' · '+escape(koreanCharacterSect(raw))+
+ (raw.MaxLevel?' / '+escape(raw.MaxLevel):'')+' · '+escape(koreanCharacterSect(raw,null,role.type==='주인공'))+
  ' · 자질 '+escape(raw.ZiZhi??'—')+'</p></header>':
  '<header class="wr-hero"><h2 class="wr-name is-empty">캐릭터 미선택</h2><p class="wr-hero-meta">한국판 JSON 세이브를 불러오세요.</p></header>';
  let body='<p class="muted">세이브에 선택 가능한 캐릭터가 없습니다.</p>';
