@@ -79,7 +79,7 @@ self.addEventListener('message',async event=>{
      progress({phase:'expanded-all-shenmai-source',completed:2,total:4,
       stage:'확장 탐색 · 구음/현양/혼원 3종 원본 경로 수집 중'});
      if(!self.YYWashExpandedShenmaiBranches)
-      importScripts('../../engine/yysim-expanded-shenmai-branches.js?rev=20261130-all-shenmai-v1');
+      importScripts('../../engine/yysim-expanded-shenmai-branches.js?rev=20261130-all-shenmai-v2');
      const signatures=new Set(),seenResults=new Set();
      // Check the 249/250 pair first, because their alternative route
      // commonly resolves at the same cost; 248 is also exhaustively tried.
