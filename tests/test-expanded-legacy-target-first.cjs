@@ -1,5 +1,5 @@
-/* Regression: the original four-goal native route must be discovered
- * before the expensive expanded chain or other shenmai source searches.
+/* Regression: during staged rollback, the expanded legacy native pad passes
+ * still preserve a four-goal route after the independent chain pass.
  * Synthetic WASM fixture only; no real user save or seed is embedded.
  */
 'use strict';
@@ -73,11 +73,11 @@ async function run(mode){
 (async()=>{
  const expanded=await run('expanded');
  assert.equal(expanded.final?.ok,true);
- assert.equal(expanded.stages[0],'native:'+desired.join(','));
- assert.ok(expanded.stages.indexOf('chain')>0,
-  'original direct target result must precede expanded chain');
+ assert.equal(expanded.stages[0],'chain');
+ assert.ok(expanded.stages.some(stage=>stage==='native:'+desired.join(',')),
+  'expanded native pad passes must still search the original targets');
  assert.equal(expanded.early?.data?.bestPills,6082);
- assert.equal(expanded.initialBest,6082);
+ assert.equal(expanded.initialBest,Infinity);
  assert.equal(expanded.final.data.result.routes[0].pills,6082);
  assert.equal(expanded.restored,true);
  const quick=await run('quick');
@@ -86,5 +86,5 @@ async function run(mode){
  assert.equal(quick.initialBest,null);
  assert.equal(quick.early,undefined);
  assert.equal(quick.restored,true);
- console.log('expanded original-target-first and unchanged quick search passed');
+ console.log('expanded chain-first rollback, legacy 6082 route and unchanged quick search passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
