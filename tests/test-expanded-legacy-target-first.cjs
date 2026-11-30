@@ -1,5 +1,5 @@
-/* Regression: during staged rollback, the expanded legacy native pad passes
- * still preserve a four-goal route after the independent chain pass.
+/* Regression: phase-5 pure four-purple expanded mode uses native WASM pad
+ * passes without the later cost-graph chain; quick mode stays unchanged.
  * Synthetic WASM fixture only; no real user save or seed is embedded.
  */
 'use strict';
@@ -13,7 +13,7 @@ const catalog=Object.fromEntries([248,249,250,266,271,272].map(id=>
  [id,{name:'T'+id,pinzhi:4,type:id>=248&&id<=250?248:id}]));
 const initial={zizhi:154,total_wash:0,total_pills:0,bag_pills:50,
  has_bag_pills:true,talents:[271,272,249,250].map(id=>({id,locked:false}))};
-const nativeRoute={pills:6082,washes:920,exchanges:1,pad:0,
+const nativeRoute={pills:27,washes:920,exchanges:1,pad:0,
  final_slots:desired.map(id=>({id,locked:false})),
  actions:[{kind:'wash_to',wash_no:920}]};
 async function run(mode){
@@ -73,12 +73,13 @@ async function run(mode){
 (async()=>{
  const expanded=await run('expanded');
  assert.equal(expanded.final?.ok,true);
- assert.equal(expanded.stages[0],'chain');
+ assert.equal(expanded.stages[0],'native:'+desired.join(','));
+ assert.ok(!expanded.stages.includes('chain'),'pure four-purple mode must bypass expanded chain');
  assert.ok(expanded.stages.some(stage=>stage==='native:'+desired.join(',')),
   'expanded native pad passes must still search the original targets');
- assert.equal(expanded.early?.data?.bestPills,6082);
- assert.equal(expanded.initialBest,Infinity);
- assert.equal(expanded.final.data.result.routes[0].pills,6082);
+ assert.equal(expanded.early?.data?.bestPills,27);
+ assert.equal(expanded.initialBest,null);
+ assert.equal(expanded.final.data.result.routes[0].pills,27);
  assert.equal(expanded.restored,true);
  const quick=await run('quick');
  assert.equal(quick.final?.ok,true);
@@ -86,5 +87,5 @@ async function run(mode){
  assert.equal(quick.initialBest,null);
  assert.equal(quick.early,undefined);
  assert.equal(quick.restored,true);
- console.log('expanded chain-first rollback, legacy 6082 route and unchanged quick search passed');
+ console.log('expanded native-only 4-purple rollback and unchanged quick search passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
