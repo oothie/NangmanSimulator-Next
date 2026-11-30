@@ -67,6 +67,30 @@ self.addEventListener('message',async event=>{
      nativeFunction:'wasmSearchWashRoutes',nativeDiagnostics:diagnostics}});
   };
   let shenmai=null,shenmaiFailure=null;
+  let nativeBaseline=null,nativeBaselineFailure=null;
+  // Restore the legacy expanded target-first search before chain/sibling
+  // exploration. A large new three-shenmai branch must not starve an
+  // already-available four-purple route at the worker deadline.
+  if(expanded&&ids.length===4&&ids.every(id=>TALENT_DATA[String(id)]?.pinzhi===4)){
+   try{
+    progress({phase:'expanded-target-baseline',completed:2,total:4,
+     stage:'확장 탐색 · 기존 목표 4자맥 원본 경로 먼저 확인'});
+    const pass=canonical().run({getState:wasmGetState,setState:wasmSetState,
+     search:wasmSearchWashRoutes},{
+     desired_ids:ids,max_pad:maxPad,horizon:Math.max(horizon,4500),
+     top_n:Math.min(20,topN+8)});
+    const routes=(pass.routes||[]).filter(route=>
+     Number.isFinite(Number(route?.pills))&&Number(route.pills)>=0&&
+     ids.every(id=>(route.final_slots||[]).some(t=>Number(t.id)===id)));
+    nativeBaseline={pad:maxPad,routes,scanned:pass.scanned||0};
+    if(routes.length)publishPartial({routes},{
+     method:'expanded-original-target-first',pad:maxPad},
+     '확장 탐색 · 기존 원본 목표 4자맥 후보 보존');
+   }catch(error){
+    if(/복원|restore/i.test(String(error?.message||error)))throw error;
+    nativeBaselineFailure=String(error?.message||error);
+   }
+  }
   let result,diagnostics,chain=null,chainFailure=null;
   if(expanded){
    // Private source states never leave the browser. The new generic graph
@@ -275,8 +299,15 @@ self.addEventListener('message',async event=>{
    if(expanded&&ids.every(id=>TALENT_DATA[String(id)]?.pinzhi===4)){
     // Wider native WASM padding is searched in independent verified passes.
     // Keep the cheapest complete routes; a single pad is not monotonic.
-    const pads=[0,5,10,20,40,80,120];
-    const candidates=[],signatures=new Set();
+    const pads=[0,5,10,20,40,80,120]
+     .filter(pad=>pad!==nativeBaseline?.pad);
+    const candidates=[...(nativeBaseline?.routes||[])],signatures=new Set(
+     candidates.map(route=>JSON.stringify([route.actions,route.final_slots,
+      Number(route.pills)])));
+    if(candidates.length){
+     result={routes:candidates.slice().sort((a,b)=>Number(a.pills)-Number(b.pills))
+      .slice(0,topN),scanned:nativeBaseline.scanned||0,error:null};
+    }
     for(let i=0;i<pads.length;i++){
      const pad=pads[i];
      progress({phase:'expanded-pad',stage:'확장 탐색 · 자맥 경로 '+(i+1)+' / '+pads.length,
@@ -316,11 +347,11 @@ self.addEventListener('message',async event=>{
     unsupportedNotProven:isMixed&&completeRoutes.length===0};
   }
   }catch(error){
-   if(!expanded||(!chain?.routes?.length&&!shenmai?.routes?.length)||
+   if(!expanded||(!chain?.routes?.length&&!shenmai?.routes?.length&&!nativeBaseline?.routes?.length)||
       /복원|restore/i.test(String(error?.message||error)))throw error;
    // Retain the chain's independently replayed, complete native path
    // even when another expanded-only search method rejects a branch.
-   result={routes:[...(chain?.routes||[]),...(shenmai?.routes||[])],
+   result={routes:[...(nativeBaseline?.routes||[]),...(chain?.routes||[]),...(shenmai?.routes||[])],
     scanned:chain?.scanned||0,error:null};
    diagnostics={method:'expanded-chain-fallback',
     fallbackCause:String(error?.message||error)};
@@ -328,7 +359,7 @@ self.addEventListener('message',async event=>{
   if(expanded&&Array.isArray(result?.routes)){
    // Merge independently verified chain routes with all native anchor/cost
    // candidates. Best-known cost never worsens as more stages finish.
-   const joined=[...bestExtendedRoutes,...result.routes,...(chain?.routes||[]),...(shenmai?.routes||[])]
+   const joined=[...bestExtendedRoutes,...result.routes,...(nativeBaseline?.routes||[]),...(chain?.routes||[]),...(shenmai?.routes||[])]
     .filter(route=>Number.isFinite(Number(route?.pills))&&
      ids.every(id=>(route.final_slots||[]).some(t=>Number(t.id)===id)))
     .sort((a,b)=>Number(a.pills)-Number(b.pills)||
@@ -344,6 +375,8 @@ self.addEventListener('message',async event=>{
     allShenmaiSearch:shenmai?.diagnostics||null,
     allShenmaiVerified:shenmai?.verified||0,
     allShenmaiError:shenmaiFailure,
+    originalTargetBaseline:{found:nativeBaseline?.routes?.length||0,
+     failure:nativeBaselineFailure},
     returned:result.routes.length,complete:result.routes.length};
   }
   if(expanded&&Array.isArray(result?.routes)&&result.routes.length>topN){
