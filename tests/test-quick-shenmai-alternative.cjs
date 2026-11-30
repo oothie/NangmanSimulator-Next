@@ -46,5 +46,17 @@ const api=root.YYWashShenmaiAlternative.create({
  failExchange=false;
  out=await api.run({desiredIds:[271,272,249,266],sourceRoutes:[source]});
  assert.equal(out.verified,0); // no opposite switch requested
- console.log('quick shenmai alternative: 10 assertions passed');
+ // Reverse goal: retain 249 by exchanging 250 in an otherwise
+ // symmetrical native route that originally retained 250.
+ state=copy(initial);
+ const reverse={...source,actions:[
+  {kind:'exchange',wash_no:0,from_id:249,to_id:266},
+  {kind:'keep',wash_no:0,talent_id:250}
+ ]};
+ out=await api.run({desiredIds:[271,272,249,266],sourceRoutes:[reverse]});
+ assert.equal(out.verified,1);
+ assert.deepEqual(out.routes[0].final_slots.map(t=>t.id),[271,272,249,266]);
+ assert.equal(out.routes[0].actions[0].from_id,250);
+ assert.deepEqual(state,initial);
+ console.log('quick shenmai alternative: 14 assertions passed');
 })().catch(error=>{console.error(error);process.exitCode=1});
