@@ -43,6 +43,11 @@ self.addEventListener('message',async event=>{
   const horizon=Number(request?.horizon??2500);
   const topN=Number(request?.top_n??8);
   const expanded=request?.search_mode==='expanded';
+  // Rollback phase 5: for pure four-purple targets, use the earlier native
+  // padded WASM search without running the later chain event graph first.
+  // Mixed-grade expanded search and original quick mode are untouched.
+  const nativeFourPurple=expanded&&ids.length===4&&
+   ids.every(id=>TALENT_DATA[String(id)]?.pinzhi===4);
   // Rollback phase 1: isolate the 2026-11-30 sibling-shenmai source replay.
   // Preserve baseline native 4-purple and legacy expanded chain; quick is untouched.
   const enableExpandedShenmaiSiblingReplay=false;
@@ -76,7 +81,7 @@ self.addEventListener('message',async event=>{
   // expanded chain. Original target searches still run in the unchanged
   // main expanded pad passes below; quick mode is unchanged.
   let result,diagnostics,chain=null,chainFailure=null;
-  if(expanded){
+  if(expanded&&!nativeFourPurple){
    // Private source states never leave the browser. The new generic graph
    // is strictly extended-only; the existing fast-search path is untouched.
    try{
@@ -364,7 +369,8 @@ self.addEventListener('message',async event=>{
     allShenmaiSearch:shenmai?.diagnostics||null,
     allShenmaiVerified:shenmai?.verified||0,
     allShenmaiError:shenmaiFailure,
-    originalTargetBaseline:{found:nativeBaseline?.routes?.length||0,
+    fourPurpleMode:nativeFourPurple?'legacy-native-pad-only':'other',
+     originalTargetBaseline:{found:nativeBaseline?.routes?.length||0,
      failure:nativeBaselineFailure},
     returned:result.routes.length,complete:result.routes.length};
   }
