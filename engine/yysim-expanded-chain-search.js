@@ -33,22 +33,6 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   return new Set(rows.filter(x=>x?.can_exchange===true&&
    Number.isInteger(Number(x?.index))).map(x=>Number(x.index)));
  };
- const SHEN=new Set([248,249,250]);
- const divineCount=st=>(st.talents||[]).filter(t=>SHEN.has(Number(t.id))).length;
- const isDivine=slot=>SHEN.has(Number(slot?.id));
- // Native exchange removes the selected slot and appends the replacement.
- const addedByNative=(before,after,index)=>{
-  const remaining=(before.talents||[]).filter((_t,j)=>j!==index).map(t=>Number(t.id));
-  return (after?.talents||[]).map(t=>Number(t.id))
-   .find(id=>!remaining.includes(id))??null;
- };
- const canProbe=(st,index,eligible)=>{
-  const slot=st.talents?.[index];
-  const divinePair=isDivine(slot)&&divineCount(st)>=2;
-  // For coexistence of two+ shenmai, consult the *actual WASM* even
-  // when the regular UI guard rejects a locked slot.
-  return !!slot&&(divinePair||(!slot.locked&&(!eligible||eligible.has(index))));
- };
  const name=id=>String(talents[String(id)]?.name||id);
  const grade=id=>Number(talents[String(id)]?.pinzhi||0);
  const key=s=>canonical(s);
@@ -72,7 +56,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions){
   const c=cost(s),w=elapsed(s);
-  if(c<0||w<0||w>limit||c>ceiling){pruned++;return}
+  if(c<0||w<0||w>limit||c>=ceiling){pruned++;return}
   const hash=key(s);
   if(seen.has(hash)){pruned++;return}
   seen.add(hash);generated++;
@@ -109,12 +93,12 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     if(!checked(old))return false;
    }else if(a.kind==='exchange'){
     const old=cp(getState()),i=old.talents.findIndex(t=>Number(t.id)===Number(a.from_id));
-    if(i<0)return false;
+    if(i<0||old.talents[i].locked)return false;
     const eligible=eligibleIndices();
-    if(!canProbe(old,i,eligible))return false;
+    if(eligible&&!eligible.has(i))return false;
     const ret=exchangeTalent(i),next=getState();exchangeAttempts++;
     if(!ret||ret.success!==true||ret.error||key(next)===key(old)||
-      Number(addedByNative(old,next,i))!==Number(a.to_id))return false;
+      Number(next.talents[i]?.id)!==Number(a.to_id))return false;
    }else return false;
   }
   return complete(getState())&&elapsed(getState())===route.washes&&
@@ -149,7 +133,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   add(base,[]);
   while(heap.length&&expanded<maxNodes&&ceiling>0){
    const node=heap.pop();expanded++;
-   if(node.c>ceiling)continue;
+   if(node.c>=ceiling)continue;
    restore(node.s);
    if(complete(node.s)){accept(node);continue}
    const s=node.s,w=node.w,locks=(s.talents||[]).filter(t=>t.locked).length;
@@ -176,7 +160,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     const id=Number(slot.id);
     if(unique.has(id))continue;
     unique.add(id);
-    if(!slot.locked&&(locks<3||(num(s.zizhi)===154&&locks===3)))
+    if(!slot.locked&&locks<3)
      change(node,old=>({...old,talents:old.talents.map(t=>
       Number(t.id)===id?{...t,locked:true}:t)}),
       {kind:'lock',talent_id:id,talent:name(id),wash_no:w,pills_after:node.c});
@@ -185,18 +169,17 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       Number(t.id)===id?{...t,locked:false}:t)}),
       {kind:'unlock',talent_id:id,talent:name(id),wash_no:w,pills_after:node.c});
    }
-   // Ordinary conflicts retain the standard unlocked-only gate.
-   // When 2+ shenmai coexist, probe all of them with the ORIGINAL WASM,
-   // including locked ones: a declined exchange is simply not a branch.
+   // Probe only native conflict-eligible, unlocked slots. This matches
+   // the normal in-game exchange operation and route replay rules.
    restore(s);
    const eligible=eligibleIndices();
    for(let i=0;i<(s.talents||[]).length;i++){
-    if(!canProbe(s,i,eligible))continue;
+    if(s.talents[i].locked||(eligible&&!eligible.has(i)))continue;
     restore(s);
     const before=cp(getState()),from=Number(before.talents[i].id);
     const ret=exchangeTalent(i);exchangeAttempts++;
-    const after=cp(getState()),to=addedByNative(before,after,i);
-    if(!ret||ret.success!==true||ret.error||!Number.isInteger(to)||
+    const after=cp(getState()),to=Number(after.talents[i]?.id);
+    if(!ret||ret.success!==true||ret.error||!Number.isInteger(to)||from===to||
        key(before)===key(after)||cost(after)<node.c)continue;
     add(after,flush(node.actions,s).concat({
      kind:'exchange',from_id:from,to_id:to,from:name(from),to:name(to),
@@ -217,7 +200,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
      const previous=num(getState().total_wash),out=doWash();nativeWashes++;
      if(!out||out.error||num(getState().total_wash)!==previous+1)break;
      const next=cp(getState());
-     if(cost(next)>ceiling)break;
+     if(cost(next)>=ceiling)break;
      const targets=(next.talents||[]).filter(t=>!t.locked&&
       (goalSet.has(Number(t.id))||grade(t.id)>=2));
      let found=false;
