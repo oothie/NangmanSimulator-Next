@@ -80,13 +80,21 @@ self.addEventListener('message',async event=>{
       stage:'확장 탐색 · 구음/현양/혼원 3종 원본 경로 수집 중'});
      if(!self.YYWashExpandedShenmaiBranches)
       importScripts('../../engine/yysim-expanded-shenmai-branches.js?rev=20261130-all-shenmai-v1');
-     const candidates=[],signatures=new Set();
-     const siblingTargets=divine.filter(id=>id!==selected[0]);
+     const signatures=new Set(),seenResults=new Set();
+     // Check the 249/250 pair first, because their alternative route
+     // commonly resolves at the same cost; 248 is also exhaustively tried.
+     const siblingTargets=[249,250,248].filter(id=>id!==selected[0]);
      const padList=[maxPad,20,60].filter((x,i,a)=>a.indexOf(x)===i);
-     let nativeCalls=0,searchErrors=[];
+     const branchEngine=self.YYWashExpandedShenmaiBranches.create({
+      talents:TALENT_DATA,getState:wasmGetState,setState:wasmSetState,
+      doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent,guard:canonical()
+     });
+     const foundRoutes=[];
+     let nativeCalls=0,searchErrors=[],sourceCount=0,attempts=0,limited=false;
      for(const sourceShen of siblingTargets){
       const sourceIds=ids.map(id=>id===selected[0]?sourceShen:id);
       for(const pad of padList){
+       const fresh=[];
        try{
         progress({phase:'expanded-all-shenmai-source',completed:2,total:4,
          stage:'확장 탐색 · 신맥 '+sourceShen+' 목표 경로 비교 ('+(++nativeCalls)+')'});
@@ -98,30 +106,40 @@ self.addEventListener('message',async event=>{
          if(!Array.isArray(route?.actions)||!route.actions.length)continue;
          const key=JSON.stringify([route.actions,route.final_slots,route.pills]);
          if(signatures.has(key))continue;
-         signatures.add(key);
-         candidates.push(route);
+         signatures.add(key);sourceCount++;fresh.push(route);
+        }
+        if(fresh.length){
+         const verified=await branchEngine.run({
+          desiredIds:ids,sourceRoutes:fresh,maxSources:Math.min(20,fresh.length),
+          maxBranches:32,
+          progress:data=>progress({...data,completed:2,total:4})});
+         attempts+=verified.attempted;limited||=!!verified.limited;
+         for(const route of verified.routes){
+          const key=JSON.stringify([route.actions,route.final_slots,route.pills]);
+          if(seenResults.has(key))continue;
+          seenResults.add(key);foundRoutes.push(route);
+         }
+         if(foundRoutes.length)publishPartial({routes:foundRoutes},{
+          method:'expanded-native-all-shenmai-branch',
+          sourceRoutes:sourceCount,nativeSearchCalls:nativeCalls,
+          family:'248/249/250',mode:'expanded-only'
+         },'확장 탐색 · 검증된 구음/현양/혼원 반대 치환 후보 발견');
         }
        }catch(error){
         if(/복원|restore/i.test(String(error?.message||error)))throw error;
         searchErrors.push(String(error?.message||error));
        }
-       // Keep the UI responsive between expensive native search passes.
+       // Native zero cost cannot be improved and is an exact lower bound.
+       if(foundRoutes.some(route=>Number(route.pills)===0))break;
        await new Promise(resolve=>setTimeout(resolve,0));
       }
+      if(foundRoutes.some(route=>Number(route.pills)===0))break;
      }
-     shenmai=await self.YYWashExpandedShenmaiBranches.create({
-      talents:TALENT_DATA,getState:wasmGetState,setState:wasmSetState,
-      doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent,guard:canonical()
-     }).run({desiredIds:ids,sourceRoutes:candidates,
-      maxSources:Math.min(20,candidates.length),maxBranches:32,
-      progress:data=>progress({...data,completed:2,total:4})});
-     shenmai.diagnostics={sourceRoutes:candidates.length,
-      nativeSearchCalls:nativeCalls,errors:searchErrors,
-      family:'248/249/250',mode:'expanded-only'};
-     if(shenmai.routes.length)publishPartial(shenmai,{
-      method:'expanded-native-all-shenmai-branch',
-      ...shenmai.diagnostics
-     },'확장 탐색 · 신맥 반대 치환 비용 검증 후보');
+     shenmai={routes:foundRoutes.sort((a,b)=>a.pills-b.pills||
+      a.washes-b.washes),attempted:attempts,verified:foundRoutes.length,
+      limited,globalMinimumProven:false,
+      diagnostics:{sourceRoutes:sourceCount,nativeSearchCalls:nativeCalls,
+       errors:searchErrors,family:'248/249/250',mode:'expanded-only'}};
     }catch(error){
      if(/복원|restore/i.test(String(error?.message||error)))throw error;
      shenmaiFailure=String(error?.message||error);
