@@ -66,12 +66,40 @@ self.addEventListener('message',async event=>{
     partialResult:{result:{...result,routes:visibleRoutes},desiredIds:ids,maxPad,horizon,topN,nameIds,
      nativeFunction:'wasmSearchWashRoutes',nativeDiagnostics:diagnostics}});
   };
+  let shenmai=null,shenmaiFailure=null;
+  let result,diagnostics,chain=null,chainFailure=null;
+  if(expanded){
+   // Private source states never leave the browser. The new generic graph
+   // is strictly extended-only; the existing fast-search path is untouched.
+   try{
+    if(!self.YYWashExpandedChain)
+     importScripts('../../engine/yysim-expanded-chain-search.js?rev=20261130-expanded-shenmai-chain-v4');
+    chain=await self.YYWashExpandedChain.run({
+     desiredIds:ids,talents:TALENT_DATA,
+     getState:wasmGetState,setState:wasmSetState,
+     doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent,
+     getConflicts:wasmGetConflicts,
+     guard:canonical(),horizon:Math.max(horizon,6000),topN,
+     nodeLimit:4200,
+     onVerifiedCandidate:routes=>publishPartial({routes},
+      {method:'expanded-native-event-chain'},
+      '확장 탐색 · 임시 잠금·해제·치환으로 더 저렴한 경로 확인'),
+     progress:data=>progress({...data,completed:2,total:4})
+    });
+    publishPartial(chain,{...chain.diagnostics},
+     '확장 탐색 · 임시 재능·연쇄 치환 분기 완료');
+   }catch(error){
+    // State-restoration failures cannot be ignored; other failures must
+    // not erase already confirmed native routes.
+    if(/복원|restore/i.test(String(error?.message||error)))throw error;
+    chainFailure=String(error?.message||error);
+   }
+  }
   // Expanded-only: compare the three divine meridians as a family.
   // Original native searches for the OTHER 248/249/250 target states
   // provide real action routes. At every exchange step where two or more
   // shenmai coexist, replay all native-permitted replacement choices.
   // Quick search does not run these extra branches.
-  let shenmai=null,shenmaiFailure=null;
   if(expanded&&ids.length===4){
    const divine=[248,249,250],selected=ids.filter(id=>divine.includes(id));
    if(selected.length===1){
@@ -144,34 +172,6 @@ self.addEventListener('message',async event=>{
      if(/복원|restore/i.test(String(error?.message||error)))throw error;
      shenmaiFailure=String(error?.message||error);
     }
-   }
-  }
-  let result,diagnostics,chain=null,chainFailure=null;
-  if(expanded){
-   // Private source states never leave the browser. The new generic graph
-   // is strictly extended-only; the existing fast-search path is untouched.
-   try{
-    if(!self.YYWashExpandedChain)
-     importScripts('../../engine/yysim-expanded-chain-search.js?rev=20261130-expanded-shenmai-chain-v4');
-    chain=await self.YYWashExpandedChain.run({
-     desiredIds:ids,talents:TALENT_DATA,
-     getState:wasmGetState,setState:wasmSetState,
-     doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent,
-     getConflicts:wasmGetConflicts,
-     guard:canonical(),horizon:Math.max(horizon,6000),topN,
-     nodeLimit:4200,
-     onVerifiedCandidate:routes=>publishPartial({routes},
-      {method:'expanded-native-event-chain'},
-      '확장 탐색 · 임시 잠금·해제·치환으로 더 저렴한 경로 확인'),
-     progress:data=>progress({...data,completed:2,total:4})
-    });
-    publishPartial(chain,{...chain.diagnostics},
-     '확장 탐색 · 임시 재능·연쇄 치환 분기 완료');
-   }catch(error){
-    // State-restoration failures cannot be ignored; other failures must
-    // not erase already confirmed native routes.
-    if(/복원|restore/i.test(String(error?.message||error)))throw error;
-    chainFailure=String(error?.message||error);
    }
   }
   try{
