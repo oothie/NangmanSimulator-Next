@@ -71,29 +71,10 @@ self.addEventListener('message',async event=>{
   };
   let shenmai=null,shenmaiFailure=null;
   let nativeBaseline=null,nativeBaselineFailure=null;
-  // Restore the legacy expanded target-first search before chain/sibling
-  // exploration. A large new three-shenmai branch must not starve an
-  // already-available four-purple route at the worker deadline.
-  if(expanded&&ids.length===4&&ids.every(id=>TALENT_DATA[String(id)]?.pinzhi===4)){
-   try{
-    progress({phase:'expanded-target-baseline',completed:2,total:4,
-     stage:'확장 탐색 · 기존 목표 4자맥 원본 경로 먼저 확인'});
-    const pass=canonical().run({getState:wasmGetState,setState:wasmSetState,
-     search:wasmSearchWashRoutes},{
-     desired_ids:ids,max_pad:maxPad,horizon:Math.max(horizon,4500),
-     top_n:Math.min(20,topN+8)});
-    const routes=(pass.routes||[]).filter(route=>
-     Number.isFinite(Number(route?.pills))&&Number(route.pills)>=0&&
-     ids.every(id=>(route.final_slots||[]).some(t=>Number(t.id)===id)));
-    nativeBaseline={pad:maxPad,routes,scanned:pass.scanned||0};
-    if(routes.length)publishPartial({routes},{
-     method:'expanded-original-target-first',pad:maxPad},
-     '확장 탐색 · 기존 원본 목표 4자맥 후보 보존');
-   }catch(error){
-    if(/복원|restore/i.test(String(error?.message||error)))throw error;
-    nativeBaselineFailure=String(error?.message||error);
-   }
-  }
+  // Rollback phase 2: restore pre-2026-11-30 execution order.
+  // Do not execute an extra target-first WASM pass before the legacy
+  // expanded chain. Original target searches still run in the unchanged
+  // main expanded pad passes below; quick mode is unchanged.
   let result,diagnostics,chain=null,chainFailure=null;
   if(expanded){
    // Private source states never leave the browser. The new generic graph
