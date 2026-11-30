@@ -166,10 +166,17 @@ function create({talents,getState,setState,doWash,exchangeTalent,guard}={}){
   if(ids.length!==4||!Array.isArray(current?.talents))
    return {routes:[],attempted:0,verified:0,limited:false};
   const start=clone(current),key=signature(start);
+  // A search plan must not fail simply because the real account holds
+  // fewer pills than the *virtual* route's expected cost. Keep the entire
+  // original state for restoration and replay only with disposable stock.
+  const replayStart=clone(start);
+  replayStart.has_bag_pills=true;
+  replayStart.bag_pills=Math.max(100000,
+   Number.isFinite(Number(start.bag_pills))?Number(start.bag_pills):0);
   const found=[];let attempted=0,limited=false;
   try{
    for(const route of (sourceRoutes||[]).slice(0,maxSources)){
-    const check=await walk(start,route,ids,maxBranches);
+    const check=await walk(replayStart,route,ids,maxBranches);
     attempted+=check.attempted;
     limited ||=!!check.truncated;
     found.push(...check.routes);
