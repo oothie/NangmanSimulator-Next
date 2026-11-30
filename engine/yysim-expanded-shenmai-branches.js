@@ -67,8 +67,10 @@ function create({talents,getState,setState,doWash,exchangeTalent,guard}={}){
   const w0=Number(initial.total_wash)||0,p0=Number(initial.total_pills)||0;
   let nodes=[{snapshot:clone(initial),mapping:{},actions:[],changed:0}];
   const successes=[];let attempts=0,truncated=false;
+  let lastTarget=0;
   for(let step=0;step<route.actions.length;step++){
-   const a=route.actions[step],target=num(a?.wash_no)??0;
+   const a=route.actions[step],target=num(a?.wash_no)??lastTarget;
+   lastTarget=target;
    if(target<0||target>7000)break;
    const next=[];
    for(const node of nodes){
