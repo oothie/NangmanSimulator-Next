@@ -80,7 +80,19 @@
    const raw=bytes.subarray(at,at+compressed);
    let result;
    if(method===0)result=raw;
-   else if(method===8){if(!global.pako?.inflateRaw)fail('ZIP 압축 해제 모듈이 없습니다.');try{result=global.pako.inflateRaw(raw)}catch{fail('ZIP 내부 HAR 압축 해제 실패')}}
+   else if(method===8){
+    if(!global.pako?.Inflate)fail('ZIP 압축 해제 모듈이 없습니다.');
+    const inflater=new global.pako.Inflate({raw:true}),parts=[];let total=0,overflow=false;
+    inflater.onData=part=>{total+=part.length;if(total>maxFile){overflow=true;return}parts.push(part)};
+    for(let j=0;j<raw.length;j+=65536){
+     if(overflow)break;
+     inflater.push(raw.subarray(j,Math.min(j+65536,raw.length)),j+65536>=raw.length);
+     if(inflater.err)fail('ZIP 내부 HAR 압축 해제 실패');
+    }
+    if(overflow||total>maxFile)fail('ZIP 압축 해제 크기 제한 초과');
+    if(!inflater.ended)fail('ZIP 내부 HAR 데이터 손상');
+    result=new Uint8Array(total);let n=0;for(const part of parts){result.set(part,n);n+=part.length}
+   }
    else fail('지원하지 않는 ZIP 압축 방식');
    if(result.length!==size||size>maxFile)fail('ZIP 데이터 크기가 일치하지 않습니다.');
    return decoder.decode(result);
