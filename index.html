@@ -5241,7 +5241,7 @@ if($('marketStrategyRun'))$('marketStrategyRun').onclick=()=>{
  const quantity=marketStrategyGoal(target,save).quantity;
  if(quantity<=0)return;
  const requestId=marketStrategyJob,vip=marketVipOverride,periods=marketStrategyPeriods,
-   slots=marketEffectiveSlots(),shopId=marketStrategyTarget,sourceSave=context.sourceSave;
+   slots=marketEffectiveSlots(),shopId=marketStrategyTarget,sourceSave=context.sourceSave,importedSave=save;
  marketStrategyResults=null;
  marketStrategyProgress='시드 분석 및 탐색 준비 중…';
  try{
@@ -5256,12 +5256,12 @@ if($('marketStrategyRun'))$('marketStrategyRun').onclick=()=>{
     const status=$('marketStrategyStatus');if(status)status.textContent=marketStrategyProgress;
    }else if(message.type==='candidate'){
     marketStrategyResults={plans:message.plans,anchor,target:shopId,quantity,
-      vip,periods,forecastPeriods:message.forecastPeriods,save:sourceSave,slots};
+      vip,periods,forecastPeriods:message.forecastPeriods,save:importedSave,slots};
     marketStrategyProgress='최단 기간 탐색 중';
     render();
    }else if(message.type==='result'){
     marketStrategyResults={plans:message.plans,anchor,target:shopId,quantity,
-      vip,periods,forecastPeriods:message.forecastPeriods,save:sourceSave,slots};
+      vip,periods,forecastPeriods:message.forecastPeriods,save:importedSave,slots};
     worker.terminate();marketStrategyWorker=null;
     const found=Object.values(message.plans||{}).some(plan=>plan?.found);
     marketStrategyProgress=found?'탐색 완료 · 결과를 표시합니다.':
