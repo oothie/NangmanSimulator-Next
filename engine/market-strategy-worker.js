@@ -1,12 +1,13 @@
 /* Off-main-thread, cancelable ghost-market strategy runner. */
 'use strict';
 self.window=self;
-importScripts('./daily-market.js?rev=market-evening-quota-compact-20261125','../vendor/yysim/daily_data.js');
+importScripts('./daily-market.js?rev=market-historical-20261130','../vendor/yysim/daily_data.js');
 self.onmessage=event=>{
  const m=event.data||{};
  if(m.type!=='calculate')return;
  try{
   const state=self.NangmanMarket.predict(m.save,self.DAILY_DATA,m.anchor,{slots:m.slots});
+  if(!state.seedOk)throw Error('암시장 계산에 필요한 저장 데이터 또는 갱신 이력을 복원하지 못했습니다.');
   const options={vip:m.vip,quantity:m.quantity,periods:m.periods,maxStates:m.maxStates||300000};
   self.postMessage({type:'progress',requestId:m.requestId,expanded:0,
    limit:options.maxStates,stage:'전체 수량 구매 경로 탐색 중'});
