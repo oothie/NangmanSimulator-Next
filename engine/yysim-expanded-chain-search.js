@@ -12,8 +12,7 @@ class Heap{
  pop(){const a=this.a,v=a[0],x=a.pop();if(a.length){let i=0;while(i*2+1<a.length){let c=i*2+1;if(c+1<a.length&&a[c+1].priority<a[c].priority)c++;if(a[c].priority>=x.priority)break;a[i]=a[c];i=c}a[i]=x}return v}
 }
 async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,guard,
- horizon=6000,nodeLimit=3400,topN=8,initialBest=Infinity,
- getConflicts=null,
+ horizon=4500,nodeLimit=3400,topN=8,initialBest=Infinity,
  onVerifiedCandidate=null,progress=()=>{}}={}){
  if(!Array.isArray(desiredIds)||desiredIds.length<1||desiredIds.length>4||
   new Set(desiredIds.map(Number)).size!==desiredIds.length)throw Error('체인 탐색 목표 오류');
@@ -23,16 +22,9 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  const originalKey=canonical(original),base=cp(original);
  base.has_bag_pills=true;base.bag_pills=Math.max(num(base.bag_pills),100000);
  const washStart=num(base.total_wash),pillStart=num(base.total_pills);
- const limit=Math.min(7000,Math.max(100,Number(horizon)||6000));
+ const limit=Math.min(6500,Math.max(100,Number(horizon)||4500));
  const maxNodes=Math.min(12000,Math.max(200,Number(nodeLimit)||3400));
  const goals=desiredIds.map(Number),goalSet=new Set(goals);
- const eligibleIndices=()=>{
-  if(typeof getConflicts!=='function')return null;
-  const rows=getConflicts();
-  if(!Array.isArray(rows))return new Set();
-  return new Set(rows.filter(x=>x?.can_exchange===true&&
-   Number.isInteger(Number(x?.index))).map(x=>Number(x.index)));
- };
  const name=id=>String(talents[String(id)]?.name||id);
  const grade=id=>Number(talents[String(id)]?.pinzhi||0);
  const key=s=>canonical(s);
@@ -93,11 +85,9 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     if(!checked(old))return false;
    }else if(a.kind==='exchange'){
     const old=cp(getState()),i=old.talents.findIndex(t=>Number(t.id)===Number(a.from_id));
-    if(i<0||old.talents[i].locked)return false;
-    const eligible=eligibleIndices();
-    if(eligible&&!eligible.has(i))return false;
+    if(i<0)return false;
     const ret=exchangeTalent(i),next=getState();exchangeAttempts++;
-    if(!ret||ret.success!==true||ret.error||key(next)===key(old)||
+    if(!ret||ret.error||key(next)===key(old)||
       Number(next.talents[i]?.id)!==Number(a.to_id))return false;
    }else return false;
   }
@@ -141,20 +131,6 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     change(node,old=>({...old,zizhi:num(old.zizhi)+1,
      str_gift:num(old.str_gift)+100,con_gift:num(old.con_gift)+100}),
      {kind:'open_slot',note:'자질 '+(num(s.zizhi)+1),wash_no:w,pills_after:node.c});
-   // A full release is a distinct timing strategy used by native
-   // multi-stage routes. Emit ordinary replayable unlock operations, but
-   // create the combined state directly to avoid wasting the bounded
-   // queue on every intermediate permutation of the same release.
-   if(locks>=2){
-    const released={...s,talents:s.talents.map(t=>({...t,locked:false}))};
-    if(checked(released)&&key(released)!==key(s)){
-     const actions=flush(node.actions,s);
-     for(const t of s.talents.filter(t=>t.locked))
-      actions.push({kind:'unlock',talent_id:Number(t.id),
-       talent:name(Number(t.id)),wash_no:w,pills_after:node.c});
-     add(cp(getState()),actions);
-    }
-   }
    const unique=new Set();
    for(const slot of s.talents||[]){
     const id=Number(slot.id);
@@ -169,17 +145,13 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       Number(t.id)===id?{...t,locked:false}:t)}),
       {kind:'unlock',talent_id:id,talent:name(id),wash_no:w,pills_after:node.c});
    }
-   // Probe only native conflict-eligible, unlocked slots. This matches
-   // the normal in-game exchange operation and route replay rules.
-   restore(s);
-   const eligible=eligibleIndices();
+   // Probe every actual native exchange; do not guess any output talent.
    for(let i=0;i<(s.talents||[]).length;i++){
-    if(s.talents[i].locked||(eligible&&!eligible.has(i)))continue;
     restore(s);
     const before=cp(getState()),from=Number(before.talents[i].id);
     const ret=exchangeTalent(i);exchangeAttempts++;
     const after=cp(getState()),to=Number(after.talents[i]?.id);
-    if(!ret||ret.success!==true||ret.error||!Number.isInteger(to)||from===to||
+    if(!ret||ret.error||!Number.isInteger(to)||from===to||
        key(before)===key(after)||cost(after)<node.c)continue;
     add(after,flush(node.actions,s).concat({
      kind:'exchange',from_id:from,to_id:to,from:name(from),to:name(to),
@@ -195,24 +167,20 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    if(expanded<=Math.min(maxNodes,1000)){
     restore(s);
     const quotas=new Map(),maxScan=Math.min(limit-w,
-     expanded<=12?5800:expanded<100?1400:expanded<400?420:120);
+     expanded<100?1200:expanded<400?360:90);
     for(let k=1;k<=maxScan;k++){
      const previous=num(getState().total_wash),out=doWash();nativeWashes++;
      if(!out||out.error||num(getState().total_wash)!==previous+1)break;
      const next=cp(getState());
      if(cost(next)>=ceiling)break;
      const targets=(next.talents||[]).filter(t=>!t.locked&&
-      (goalSet.has(Number(t.id))||grade(t.id)>=2));
+      (goalSet.has(Number(t.id))||grade(t.id)>=4));
      let found=false;
      for(const t of targets){
       const id=Number(t.id),count=quotas.get(id)||0;
-      if(count<(goalSet.has(id)?5:2)&&
-       (count===0||k>=40*count)){
-       quotas.set(id,count+1);found=true
-      }
+      if(count<3){quotas.set(id,count+1);found=true}
      }
-     if(found||[50,200,600,1200,2400,3600,4800].includes(k))
-      add(next,node.actions);
+     if(found||k===50||k===200||k===600)add(next,node.actions);
     }
    }
    if(expanded%60===0){
