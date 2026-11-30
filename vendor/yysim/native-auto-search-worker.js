@@ -104,6 +104,11 @@ self.addEventListener('message',async event=>{
      doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent,
      getConflicts:wasmGetConflicts,
      guard:canonical(),horizon:Math.max(horizon,6000),topN,
+     // Target-first verified routes give a legitimate upper bound. Keep
+     // equal-cost nodes: their last zero-pill exchange may be different.
+     initialBest:nativeBaseline?.routes?.length?
+      Math.min(...nativeBaseline.routes.map(route=>Number(route.pills))):
+      Infinity,
      nodeLimit:4200,
      onVerifiedCandidate:routes=>publishPartial({routes},
       {method:'expanded-native-event-chain'},
