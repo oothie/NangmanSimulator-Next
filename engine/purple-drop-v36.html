@@ -12929,7 +12929,7 @@ function recalc(){const st=$('v6Status'),out=$('v9Groups');out.innerHTML='';if(!
    for(const t of targets){const base=occurrences.filter(e=>e._global<=t._global).length;
     view.push(`<div class="v9-claim"><b>${esc(t.place)} ${t.turn}회차${t.boss?' · '+esc(t.boss):''} · 자색</b>`);
     const minOrdinal=1+occurrences.filter(e=>e.place===t.place&&(e.turn<t.turn||(e.turn===t.turn&&e._seq<t._seq))).length;
-    for(const k of Array.from({length:Math.min(6,occurrences.length-minOrdinal+1)},(_,i)=>minOrdinal+i)){
+    for(const k of Array.from({length:Math.max(0,occurrences.length-minOrdinal+1)},(_,i)=>minOrdinal+i)){
      const r=plan(t,k,occurrences),seed=eds(id,k);
      const op=seed?window.__purpleDropOptions?.preview(id,seed.value):null;
      const optionLine=op?.slots?.length?op.slots.map(x=>`옵션 ${x.position} ${esc(x.name)} ${esc(formatPropValue(x.key,Number(x.value)))}`).join(' · '):'옵션 후보 계산 불가';
