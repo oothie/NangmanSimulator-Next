@@ -11793,10 +11793,10 @@ function rkPaintXl237(h,o,e,cfg){
     data=props.map(p=>{const c=rkXlCurve237(baseEq,p,RK237.xlMud,1000);const best=c?.front?.filter(x=>x.mud<=RK237.xlMud).reduce((prev,x)=>!prev||x.total>prev.total?x:prev,null);return{prop:p,best}});
     o._rkBudgetAll360={key:cacheKey,data};
    }
-   body=data.map(({prop:p,best})=>best?
-    '<tr><td>'+esc(propLabel218(p))+'</td><td>'+best.mud+'</td><td><b>'+esc(formatPropValue(p,best.total))+'</b></td><td>'+
+   body=data.map(({prop:p,best})=>{const g=best?rkRefineGradeFromTotal256(bcfg,p,best.total):null;const badge=g?`<span class="rk-grade256 is-${g.key}"><b>${g.label}</b><small>${g.rounded}%</small></span>`:'';return best?
+    '<tr><td>'+esc(propLabel218(p))+'</td><td>'+best.mud+'</td><td><b>'+esc(formatPropValue(p,best.total))+'</b> '+badge+'</td><td>'+
     (best.steps.map(t=>t.at+'번째 · '+t.slot+'번 슬롯 · '+esc(propLabel218(t.prop))+' '+esc(formatPropValue(t.prop,t.v))+' · '+t.mud+' 연금니').join('<br>')||'정련 없음')+'</td></tr>':
-    '<tr><td>'+esc(propLabel218(p))+'</td><td colspan="3">해당 예산 내 결과 없음</td></tr>').join('');
+    '<tr><td>'+esc(propLabel218(p))+'</td><td colspan="3">해당 예산 내 결과 없음</td></tr>'}).join('');
   }else body='<tr><td colspan="4">계산할 옵션을 하나 선택하세요.</td></tr>';
  }else{
   if(RK237.mode==='hit'&&o?.xl)body=rkSearchXlHitRow272(o,prop,bcfg);
