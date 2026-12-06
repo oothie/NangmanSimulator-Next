@@ -40,7 +40,7 @@ const server=http.createServer((req,res)=>{
   await page.locator('[data-view="wash"]').click();
   await page.locator('[data-sub="auto"]').click();
   await page.waitForSelector('.wash-dual-panel');
-  const state=await page.evaluate(()=>{
+  const state=await page.evaluate(async()=>{
    const ids=[271,272,250,266];
    const actions=[
     {kind:'unlock',talent_id:265,wash_no:0,pills_after:0},
@@ -84,6 +84,7 @@ const server=http.createServer((req,res)=>{
     stepCounters:actions.map((a)=>({wash:a.wash_no,pills:a.pills_after}))
    };
    window.dispatchEvent(new Event('nangman-wash-updated'));
+   await new Promise(resolve=>setTimeout(resolve,100));
    const latestPanel=[...document.querySelectorAll('.wash-dual-panel')][1];
    result.unlockSnippet=(latestPanel?.textContent||'').slice(0,1600);
    result.unlockInstruction=latestPanel?.textContent.includes('잠금을 모두 해제한 상태에서 시작합니다');
