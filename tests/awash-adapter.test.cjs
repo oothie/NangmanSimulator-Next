@@ -26,6 +26,16 @@ const reverseAlias={...aliasRoute,steps:[{...aliasRoute.steps[0],
  carrierId:266,removedId:250}]};
 assert.equal(convert(reverseAlias,alternateStart,[249,266])
  .actions.find(x=>x.kind==='exchange').from_id,250);
+// If the original exchange reported an empty destination alias, restore it
+// from the exactly one new talent in its traced after-state.
+const missingTo={...aliasRoute,steps:[{...aliasRoute.steps[0],addedId:0}]};
+const recovered=convert(missingTo,alternateStart,[249,266]);
+assert.equal(recovered.actions.find(a=>a.kind==='exchange').from_id,250);
+assert.equal(recovered.actions.find(a=>a.kind==='exchange').to_id,266);
+const duplicateTo={...aliasRoute,steps:[{...aliasRoute.steps[0],
+ carrierId:266,removedId:266,addedId:266}]};
+assert.equal(convert(duplicateTo,alternateStart,[249,266])
+ .actions.find(a=>a.kind==='exchange').from_id,250);
 // Original AWASH may omit intermediate step traces while retaining a
 // complete final replay. The converter must not reject the carrier solely
 // because no earlier after-state populated its slot.
