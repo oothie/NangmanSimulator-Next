@@ -6041,6 +6041,8 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
   announce();
   try{
    const raw=window.NangmanAWashAdapter.snapshot(source,initial);
+   state.autoExpandedProgress={stage:'관성 개선 자동세맥 탐색 중'};
+   announce();
    const improved=await window.NangmanAWashRunner.search(raw,options.desiredIds,()=>{
     if(valid()){state.autoExpandedProgress={...state.autoExpandedProgress,stage:'관성 개선 탐색 중'};announce()}
    });
