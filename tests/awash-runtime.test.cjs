@@ -53,5 +53,42 @@ vm.runInContext(fs.readFileSync(path.join(shared,'awash-browser-worker.js'),'utf
  const conversion=convert(JSON.parse(JSON.stringify(found.result.route)),second,[271]);
  assert.equal(conversion.pills,found.result.route.pills);
  assert.equal(conversion.washes,found.result.route.washes);
- console.log('Original AWASH: native zero-cost route and nonzero wash route converted');
+ // Replay a nonzero route against the same production WASM; never trust the upstream "verified" flag.
+ native.start={...native.start,seed:second.seed,luck_seed:second.luck_seed,
+  luck_seed_inited:false,zizhi:second.zizhi,talents:[],born_rc:second.born_talent_rc};
+ assert.equal(vm.runInContext('wasmSetState(start)',nc),true);
+ const startState=JSON.parse(vm.runInContext('JSON.stringify(wasmGetState())',nc));
+ const washStart=startState.total_wash,pillStart=startState.total_pills;
+ for(const action of conversion.actions){
+  native.step=action;
+  let state=JSON.parse(vm.runInContext('JSON.stringify(wasmGetState())',nc));
+  while(state.total_wash-washStart<action.wash_no){
+   const result=vm.runInContext('wasmDoWash()',nc);
+   assert.ok(result&&!result.error,'production WASM wash');
+   state=JSON.parse(vm.runInContext('JSON.stringify(wasmGetState())',nc));
+  }
+  if(action.kind==='open_slot'){
+   native.nextZi=Number(action.note.match(/15[1-4]/)[0]);
+   assert.equal(vm.runInContext('(()=>{const s=wasmGetState();return wasmSetState({...s,zizhi:nextZi,str_gift:(s.str_gift||0)+100,con_gift:(s.con_gift||0)+100})})()',nc),true);
+  }else if(action.kind==='lock'||action.kind==='unlock'){
+   const id=action.talent_id,locked=action.kind==='lock';
+   const state=JSON.parse(vm.runInContext('JSON.stringify(wasmGetState())',nc));
+   assert.ok(state.talents.some(t=>t.id===id),'lock target exists');
+   native.updated={...state,talents:state.talents.map(t=>t.id===id?{...t,locked}:t)};
+   assert.equal(vm.runInContext('wasmSetState(updated)',nc),true);
+  }else if(action.kind==='exchange'){
+   const state=JSON.parse(vm.runInContext('JSON.stringify(wasmGetState())',nc));
+   const index=state.talents.findIndex(t=>t.id===action.from_id);
+   assert.ok(index>=0,'exchange source exists');
+   native.exchangeIndex=index;
+   const result=vm.runInContext('wasmExchangeTalent(exchangeIndex)',nc);
+   assert.ok(result&&!result.error);
+   assert.ok(JSON.parse(vm.runInContext('JSON.stringify(wasmGetState())',nc)).talents.some(t=>t.id===action.to_id));
+  }else assert.equal(action.kind,'wash_to');
+ }
+ const actualNonzero=JSON.parse(vm.runInContext('JSON.stringify(wasmGetState())',nc));
+ assert.equal(actualNonzero.total_pills-pillStart,conversion.pills,'native pill cost');
+ assert.equal(actualNonzero.total_wash-washStart,conversion.washes,'native wash count');
+ assert.deepEqual(actualNonzero.talents.map(t=>({id:t.id,locked:!!t.locked})),conversion.final_slots);
+ console.log('Original AWASH: zero/nonzero paths replayed against production Korean WASM');
 })().catch(e=>{console.error(e);process.exitCode=1});
