@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const {convert}=require('../engine/awash-adapter.js');
+const shared=path.resolve(__dirname,'../vendor/awash/web/shared');
+const sandbox={console,TextEncoder,TextDecoder,URL,setTimeout,clearTimeout,atob,btoa,WebAssembly,performance,navigator:{hardwareConcurrency:2}};
+sandbox.self=sandbox;sandbox.window=sandbox;
+const context=vm.createContext(sandbox);
+sandbox.importScripts=(...files)=>files.forEach(name=>vm.runInContext(fs.readFileSync(path.resolve(shared,name),'utf8'),context,{filename:name}));
+vm.runInContext(fs.readFileSync(path.join(shared,'awash-browser-worker.js'),'utf8'),context);
+(async()=>{
+ const messages=[];sandbox.postMessage=m=>messages.push(m);
+ const raw={seed:12345,born_talent_rc:0,luck_seed:12345,luck_seed_inited:true,tal_lucky:0,zizhi:151,role_id:10044,sex:1,vip:1,role_level:100,talents:[{id:271,locked:false}]};
+ await sandbox.onmessage({data:{type:'search',id:1,request:{raw,targets:[271],options:{budget:1000000,limits:{maxRuntimeMs:30000}}}}});
+ const reply=messages.find(m=>m.type==='result'||m.type==='error');
+ assert.equal(reply?.type,'result',reply?.error);
+ assert.equal(reply.result.ok,true);
+ assert.equal(reply.result.route.pills,0);
+ const route=convert(JSON.parse(JSON.stringify(reply.result.route)),raw,[271]);
+ assert.equal(route.pills,0);
+ assert.ok(route.final_slots.some(t=>t.id===271));
+ console.log('Original AWASH browser worker executed and converted successfully');
+})().catch(e=>{console.error(e);process.exitCode=1});
