@@ -155,7 +155,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   initialReleaseBranches=0,
   timedProbeScans=0,timedProbeHits=0,
   lateGoalReserves=0,lateCarrierReserves=0,lateReserveAccepted=0,
-  maxGoalCoexistence=0,nativeGoalExchangeHits=0,sampledWhitePrecursors=0;
+  maxGoalCoexistence=0,nativeGoalExchangeHits=0,sampledWhitePrecursors=0,
+  whiteClosureAttempts=0,whiteClosureExchangeHits=0;
  const timedProbeBands=new Map(),visitedTimeBands=new Set(),goalMaskCounters=new Map(),lockedGoalMasks=new Map();
  let timeCursor=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
@@ -250,6 +251,65 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       add(cp(getState()),acts);
      }
     }finally{restore(prior)}
+   }
+   // Replaying a rare WHITE conflict event only as a heap candidate is
+   // insufficient: large low-cost frontiers can starve the next necessary
+   // purple exchange. Verify a small native lock->wash->exchange microchain
+   // immediately, retaining all its intermediate states as normal nodes.
+   // No role/seed/appearance wash number is encoded in this rule.
+   if(!skipTerminalClosure&&w<limit&&whiteClosureAttempts<96){
+    const locksNow=(s.talents||[]).filter(t=>t.locked).length;
+    const open=Math.min(4,Math.max(0,num(s.zizhi)-150));
+    const whiteCandidates=(s.talents||[]).filter(t=>
+     !t.locked&&eligibleWhite(t.id));
+    if(locksNow<open&&whiteCandidates.length){
+     const originalNative=cp(getState());
+     for(const white of whiteCandidates.slice(0,2)){
+      if(whiteClosureAttempts>=96||timeExpired())break;
+      whiteClosureAttempts++;
+      const wid=Number(white.id),candidate=cp(s);
+      candidate.talents=candidate.talents.map(t=>Number(t.id)===wid?
+       {...t,locked:true}:t);
+      try{
+       if(!checked(candidate))continue;
+       const source=cp(getState()),acts=flush(actions,s).concat({
+        kind:'lock',talent_id:wid,talent:name(wid),
+        wash_no:w,pills_after:c
+       });
+       add(source,acts,true);
+       restore(source);
+       for(let probe=1;probe<=Math.min(8,limit-w);probe++){
+        if(timeExpired())break;
+        const prior=num(getState().total_wash),ret=doWash();
+        const washed=cp(getState());nativeWashes++;
+        if(!ret||ret.error||num(washed.total_wash)!==prior+1||
+            cost(washed)>ceiling)break;
+        add(washed,acts,true);
+        for(const index of exchangeCandidates(washed,talents)){
+         const t=washed.talents[index];
+         if(grade(t.id)!==4||
+          Number(talents[String(t.id)]?.type)!==
+          Number(talents[String(wid)]?.type))continue;
+         restore(washed);
+         let exchange;
+         try{exchange=exchangeTalent(index)}catch(_){continue}
+         exchangeAttempts++;
+         const after=cp(getState()),
+          target=exchangeDestination(washed,after,Number(t.id));
+         if(!exchange||exchange.error||!Number.isInteger(target)||
+           key(after)===key(washed))continue;
+         whiteClosureExchangeHits++;
+         add(after,flush(acts,washed).concat({
+          kind:'exchange',from_id:Number(t.id),to_id:target,
+          from_index:index,from:name(t.id),to:name(target),
+          wash_no:elapsed(washed),pills_after:cost(after)
+         }),true);
+        }
+        restore(washed);
+       }
+      }finally{restore(originalNative)}
+     }
+    }
    }
    // Native terminal closure: three locked final goals often require a
    // zero-pill exchange of a shenmai carrier followed by ONE further wash.
@@ -625,7 +685,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
   timedProbeScans,timedProbeHits,
   lateGoalReserves,lateCarrierReserves,lateReserveAccepted,
-  sampledWhitePrecursors,maxGoalCoexistence,nativeGoalExchangeHits,
+  sampledWhitePrecursors,whiteClosureAttempts,whiteClosureExchangeHits,
+  maxGoalCoexistence,nativeGoalExchangeHits,
   goalMasks:Object.fromEntries(goalMaskCounters),
   lockedGoalMasks:Object.fromEntries(lockedGoalMasks),
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
