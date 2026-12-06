@@ -104,6 +104,7 @@ self.addEventListener('message',async event=>{
      getState:wasmGetState,setState:wasmSetState,doWash:wasmDoWash,
      guard:canonical(),initialBest:quickBound,
      nodeLimit:1000,deepSearch:false,timeBudgetMs:20000,
+     expandedPolicies:true,
      onVerifiedCandidate:routes=>publishPartial({routes},
       {method:'expanded-color-prepass'},
       '확장 탐색 · 비용순 선행 경로 검증 완료'),
@@ -236,6 +237,7 @@ self.addEventListener('message',async event=>{
     desiredIds:ids,horizon:expanded?Math.max(horizon,4500):horizon,
     topN,talents:TALENT_DATA,nodeLimit:expanded?(colorGoals?4200:48000):18000,
     deepSearch:expanded,timeBudgetMs:expanded&&colorGoals?85000:0,
+    expandedPolicies:expanded&&colorGoals,
     initialBest:expanded&&colorGoals?Math.min(quickBound,
      ...(colorPrepass?.routes||[]).map(route=>Number(route.pills))):Infinity,
     getState:wasmGetState,setState:wasmSetState,doWash:wasmDoWash,
@@ -292,6 +294,7 @@ self.addEventListener('message',async event=>{
        Math.min(baselineCost,quickBound,
         ...(colorPrepass?.routes||[]).map(route=>Number(route.pills))):baselineCost,
       deepSearch:expanded,timeBudgetMs:expanded&&colorGoals?65000:0,
+      expandedPolicies:expanded&&colorGoals,
       nodeLimit:expanded?(colorGoals?3800:28000):Number.isFinite(baselineCost)?
        (anchor.purple.length===1?1400:1000):
        (anchor.purple.length===1?3600:1800),
