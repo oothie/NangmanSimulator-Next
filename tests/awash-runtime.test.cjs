@@ -38,5 +38,20 @@ vm.runInContext(fs.readFileSync(path.join(shared,'awash-browser-worker.js'),'utf
  assert.equal(actual.total_pills,route.pills);
  assert.equal(actual.total_wash,route.washes);
  assert.deepEqual(actual.talents.map(t=>({id:t.id,locked:!!t.locked})),route.final_slots);
- console.log('Original AWASH browser worker executed, converted and replayed against native WASM');
+ // A nontrivial synthetic wash route must carry actual RNG state, not only an upgrade.
+ const second={...raw,seed:184736291,luck_seed:0,luck_seed_inited:false,talents:[]};
+ const oldCount=messages.length;
+ await sandbox.onmessage({data:{type:'search',id:2,request:{raw:second,targets:[271],options:{
+  budget:1000000,concurrency:1,horizon:500,earlyReturnOnRoute:true,pityQuality:true,seedQuality:true,
+  stopOnFirstRoute:true,infiniteOptions:{nMax:20,count:5},
+  limits:{maxRuntimeMs:45000,maxExpandedNodes:100000,maxWashSteps:200000,maxUniqueStates:100000},
+  runtime:{beamWidth:50,maxDepth:60}}}}});
+ const found=messages.slice(oldCount).find(m=>m.id===2&&(m.type==='result'||m.type==='error'));
+ assert.equal(found?.type,'result',found?.error);
+ assert.ok(found.result.route?.pills>0,'nontrivial synthetic wash route expected');
+ assert.ok(found.result.route.steps?.some(step=>step.op==='wash'));
+ const conversion=convert(JSON.parse(JSON.stringify(found.result.route)),second,[271]);
+ assert.equal(conversion.pills,found.result.route.pills);
+ assert.equal(conversion.washes,found.result.route.washes);
+ console.log('Original AWASH: native zero-cost route and nonzero wash route converted');
 })().catch(e=>{console.error(e);process.exitCode=1});
