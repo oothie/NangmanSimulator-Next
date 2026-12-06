@@ -103,7 +103,7 @@ self.addEventListener('message',async event=>{
      topN,talents:TALENT_DATA,allowMixed:true,
      getState:wasmGetState,setState:wasmSetState,doWash:wasmDoWash,
      guard:canonical(),initialBest:quickBound,
-     nodeLimit:1000,deepSearch:false,timeBudgetMs:20000,
+     nodeLimit:1000,deepSearch:false,timeBudgetMs:12000,
      expandedPolicies:true,
      onVerifiedCandidate:routes=>publishPartial({routes},
       {method:'expanded-color-prepass'},
@@ -122,7 +122,7 @@ self.addEventListener('message',async event=>{
    // is strictly extended-only; the existing fast-search path is untouched.
    try{
     if(!self.YYWashExpandedChain)
-     importScripts('../../engine/yysim-expanded-chain-search.js?rev=20261206-colored-deadline-v2');
+     importScripts('../../engine/yysim-expanded-chain-search.js?rev=20261206-precursor-replay-v3');
     chain=await self.YYWashExpandedChain.run({
      desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,
@@ -137,7 +137,7 @@ self.addEventListener('message',async event=>{
       nativeBaseline?.routes?.length?
        Math.min(...nativeBaseline.routes.map(route=>Number(route.pills))):
        Infinity,
-     nodeLimit:colorGoals?320:4200,timeBudgetMs:colorGoals?35000:0,
+     nodeLimit:colorGoals?1800:4200,timeBudgetMs:colorGoals?75000:0,
      onVerifiedCandidate:routes=>publishPartial({routes},
       {method:'expanded-native-event-chain'},
       '확장 탐색 · 임시 잠금·해제·치환으로 더 저렴한 경로 확인'),
@@ -236,7 +236,7 @@ self.addEventListener('message',async event=>{
    result=await self.YYWashColorOnly.run({
     desiredIds:ids,horizon:expanded?Math.max(horizon,4500):horizon,
     topN,talents:TALENT_DATA,nodeLimit:expanded?(colorGoals?4200:48000):18000,
-    deepSearch:expanded,timeBudgetMs:expanded&&colorGoals?85000:0,
+    deepSearch:expanded,timeBudgetMs:expanded&&colorGoals?45000:0,
     expandedPolicies:expanded&&colorGoals,
     initialBest:expanded&&colorGoals?Math.min(quickBound,
      ...(colorPrepass?.routes||[]).map(route=>Number(route.pills))):Infinity,
@@ -257,7 +257,7 @@ self.addEventListener('message',async event=>{
     talents:TALENT_DATA,
     getState:wasmGetState,setState:wasmSetState,search:wasmSearchWashRoutes,
     doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent,
-    guard:canonical(),expanded,timeBudgetMs:expanded&&colorGoals?90000:0,
+    guard:canonical(),expanded,timeBudgetMs:expanded&&colorGoals?70000:0,
     initialBest:expanded&&colorGoals?Math.min(quickBound,
      ...(colorPrepass?.routes||[]).map(route=>Number(route.pills)),
      ...(chain?.routes||[]).map(route=>Number(route.pills))):Infinity,
@@ -293,7 +293,7 @@ self.addEventListener('message',async event=>{
       guard:canonical(),allowMixed:true,initialBest:expanded&&colorGoals?
        Math.min(baselineCost,quickBound,
         ...(colorPrepass?.routes||[]).map(route=>Number(route.pills))):baselineCost,
-      deepSearch:expanded,timeBudgetMs:expanded&&colorGoals?65000:0,
+      deepSearch:expanded,timeBudgetMs:expanded&&colorGoals?30000:0,
       expandedPolicies:expanded&&colorGoals,
       nodeLimit:expanded?(colorGoals?3800:28000):Number.isFinite(baselineCost)?
        (anchor.purple.length===1?1400:1000):
