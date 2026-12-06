@@ -23,7 +23,7 @@ const server=http.createServer((req,res)=>{
  try{
   const page=await browser.newPage();
   const issues=[],awashNetwork=[];page.on('pageerror',e=>issues.push(String(e)));
-  page.on('request',request=>{if(/cunsesjh|yanyu_ios_guanxing|awash-browser-worker/.test(request.url()))awashNetwork.push(request.url())});
+  page.on('request',request=>{if(/cunsesjh|yanyu_ios_guanxing|awash-browser-worker|awash-mixed-bridge-worker/.test(request.url()))awashNetwork.push(request.url())});
   page.on('requestfailed',q=>issues.push('requestfailed '+q.url()+' '+q.failure()?.errorText));
   page.on('response',q=>{if(q.status()>=400)issues.push('http '+q.status()+' '+q.url())});
   page.on('console',m=>{if(m.type()==='error')issues.push('console '+m.text())});
@@ -58,12 +58,28 @@ const server=http.createServer((req,res)=>{
   assert.equal(shenmaiAlias.normal.to_id,266,'production bridge should preserve shenmai destination');
   assert.equal(shenmaiAlias.recovered.to_id,266,'production bridge should recover missing exchange destination');
 
+  const mixed=await page.evaluate(async()=>{
+   const saveState={seed:12345,born_talent_rc:0,luck_seed:12345,
+    luck_seed_inited:true,tal_lucky:0,zizhi:154,role_id:10044,
+    sex:1,vip:1,role_level:100,
+    talents:[184,191,271,272].map(id=>({id,locked:true,Lock:true}))};
+   const baseline=NangmanAWashAdapter.unlocked(saveState);
+   const goals=[184,191,271,272];
+   const found=await NangmanAWashRunner.search(baseline,goals);
+   if(!found?.route)throw Error('mixed-grade AWASH returned no route');
+   const route=NangmanAWashAdapter.convert(found.route,baseline,goals);
+   return {pills:route.pills,goals:route.final_slots.map(t=>t.id),
+    locks:route.final_slots.filter(t=>t.locked).length};
+  });
+  assert.equal(mixed.pills,0);
+  assert.deepEqual(mixed.goals,[184,191,271,272]);
+  assert.equal(mixed.locks,0,'saved locks should not be inherited');
   const korean=await page.evaluate(()=>window.NANGMAN_TALENT_NAMES_KO?.['271']||
    (window.YYWashTargetCatalog||[]).flatMap(group=>group.items||[])
     .find(item=>Number(item.id)===271)?.ko||'');
   assert.match(korean,/[가-힣]/,'Korean talent localization must be available on the live site');
   assert.equal(issues.filter(s=>/AWASH|ReferenceError: NangmanAWash/.test(s)).length,0);
-  assert.ok(awashNetwork.some(u=>u.includes('/vendor/awash/web/shared/awash-browser-worker.js')), 'worker must be loaded from local vendor path');
+  assert.ok(awashNetwork.some(u=>u.includes('/vendor/awash/web/shared/awash-mixed-bridge-worker.js')), 'worker must be loaded from local vendor path');
    assert.equal(awashNetwork.filter(u=>u.includes('cdn.jsdelivr.net')||u.includes('githubusercontent')||u.includes('github.com/cunsesjh')).length,0,'no AWASH CDN requests allowed');
   console.log('PASS AWASH browser worker, site script bootstrap, synthetic result conversion',result);
  }finally{await browser.close()}
