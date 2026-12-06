@@ -5816,6 +5816,11 @@ function sendSaveToTiger(force=false){
 function updateTigerVisibility(){
  const host=document.getElementById('tigerDropHost');
  if(!host)return;
+ // The view is recreated on tab changes, so its previous iframe is detached.
+ // Never reuse a detached browsing context: recreate it and wait for ready.
+ if(tigerFrame&&!tigerFrame.isConnected){
+  tigerFrame=null;tigerReady=false;tigerVersion=-1;
+ }
  if(!tigerFrame){
   tigerFrame=document.createElement('iframe');
   tigerFrame.className='tiger-drop-frame';tigerFrame.title='형산 호골 드랍 및 고기 절약 최적 경로';
