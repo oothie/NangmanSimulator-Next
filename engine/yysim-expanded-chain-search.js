@@ -86,7 +86,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  const heap=new Heap(),stageHeap=new Heap(),seen=new Set(),
   openedNodes=new Set(),routeKeys=new Set(),routes=[];
  let expanded=0,generated=0,pruned=0,nativeWashes=0,exchangeAttempts=0,
-  replayRejected=0,exchangeRejected=0,
+  replayRejected=0,exchangeRejected=0,sampledGoals=0,
+  sampledCarriers=0,maxSampleWash=0,
   stageExpanded=0,costExpanded=0,earlyCompleted=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions){
@@ -306,10 +307,13 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
          (!colorSearch||count===0||k-(lastSighting.get(id)||0)>=spacing)){
        quotas.set(id,count+1);lastSighting.set(id,k);found=true;
        if(colorSearch){
+        maxSampleWash=Math.max(maxSampleWash,w+k);
         if(target){
-         goalSamples++;goalBands.set(targetBandKey,targetBandUsed+1);
+         goalSamples++;sampledGoals++;
+         goalBands.set(targetBandKey,targetBandUsed+1);
         }else{
-         carrierSamples++;carrierBands.set(bandKey,bandUsed+1);
+         carrierSamples++;sampledCarriers++;
+         carrierBands.set(bandKey,bandUsed+1);
          carrierIdBands.add(precursorBandKey);
         }
        }
@@ -342,6 +346,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   remainingCandidates:heap.length+stageHeap.length,
   costFrontierExpanded:costExpanded,stageFrontierExpanded:stageExpanded,
   earlyCompletedCandidates:earlyCompleted,
+  sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
+  latestSampledWash:maxSampleWash,
   coloredEventSampling:'time-banded-grade-balanced',
   verifiedBest:Number.isFinite(proven)?proven:null,
   limited:expanded>=maxNodes||heap.length>0||stageHeap.length>0,
