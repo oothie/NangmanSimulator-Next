@@ -4,7 +4,23 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const dir=path.resolve(__dirname,'../vendor/awash/web/shared');
 const sandbox={console,TextEncoder,TextDecoder,URL,WebAssembly,atob,btoa,
- performance,setTimeout,clearTimeout,navigator:{hardwareConcurrency:2}};
+ performance,setTimeout,clearTimeout,navigator:{hardwareConcurrency:2},
+ location:{href:'http://localhost/shared/awash-mixed-bridge-worker.js'}};
+sandbox.Worker=class {
+ constructor(url){
+  const file=path.basename(new URL(url).pathname);
+  const child={...sandbox,location:{href:String(url)}};
+  child.self=child;child.window=child;
+  const context=vm.createContext(child);
+  child.importScripts=(...files)=>files.forEach(name=>
+   vm.runInContext(fs.readFileSync(path.resolve(dir,name),'utf8'),context,{filename:name}));
+  child.postMessage=data=>queueMicrotask(()=>this.onmessage?.({data}));
+  vm.runInContext(fs.readFileSync(path.join(dir,file),'utf8'),context,{filename:file});
+  this.child=child;
+ }
+ postMessage(data){queueMicrotask(()=>this.child.onmessage({data}));}
+ terminate(){this.onmessage=null;}
+};
 sandbox.self=sandbox;sandbox.window=sandbox;
 const context=vm.createContext(sandbox);
 sandbox.importScripts=(...names)=>names.forEach(name=>{
