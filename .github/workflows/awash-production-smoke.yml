@@ -22,8 +22,10 @@ jobs:
         run: |
           node scripts/build-public-v114.cjs
           test -s dist-public/vendor/awash/web/shared/awash-browser-worker.js
+          test -s dist-public/vendor/awash/web/shared/awash-mixed-bridge-worker.js
           test -s dist-public/vendor/awash/web/shared/awash-browser-checkpoint-worker.js
           test -s dist-public/vendor/awash/web/awash/wash_search_core.js
+          grep -F 'unknown-or-invalid-target' dist-public/vendor/awash/web/awash/wash_search_core.js >/dev/null
           ! grep -R -l 'cdn.jsdelivr.net/gh/cunsesjh' dist-public/engine/awash-*.js
       - name: Confirm Cloudflare Pages has published the integrated script files
         shell: bash
@@ -33,7 +35,8 @@ jobs:
           for n in $(seq 1 36); do
             if curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/engine/awash-runner.js?check=$GITHUB_SHA" | grep -F 'NangmanAWashRunner' >/dev/null &&
                curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/vendor/awash/web/shared/awash-browser-worker.js?check=$GITHUB_SHA" | grep -F 'importScripts' >/dev/null &&
-               curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/vendor/awash/web/awash/wash_search_core.js?check=$GITHUB_SHA" | grep -F "WashSearchV2" >/dev/null &&
+               curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/vendor/awash/web/shared/awash-mixed-bridge-worker.js?check=$GITHUB_SHA" | grep -F "WashSearchV2.search" >/dev/null &&
+               curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/vendor/awash/web/awash/wash_search_core.js?check=$GITHUB_SHA" | grep -F "unknown-or-invalid-target" >/dev/null &&
                curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/index.html?check=$GITHUB_SHA" | grep -F 'engine/awash-merge.js' >/dev/null; then
               ready=1; break
             fi
