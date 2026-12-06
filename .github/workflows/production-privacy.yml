@@ -6,6 +6,8 @@ on:
       - '.github/workflows/production-privacy.yml'
       - 'tests/public-live-privacy.cjs'
       - 'scripts/build-public-v114.cjs'
+      - 'functions/**'
+      - '_routes.json'
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,5 +20,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Probe production URLs for prohibited files
-        run: node tests/public-live-privacy.cjs
+      - name: Verify deny rules locally
+        run: node tests/public-asset-middleware.test.cjs
+      - name: Wait for current Pages deployment and confirm no internal asset URLs are public
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 18); do
+            if node tests/public-live-privacy.cjs; then exit 0; fi
+            sleep 12
+          done
+          echo "Cloudflare Pages still publicly exposes at least one internal artifact"
+          exit 1
