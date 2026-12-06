@@ -17,7 +17,7 @@ async function search(raw,targets,onProgress){
   function finish(fn,value){if(settled)return;settled=true;clearTimeout(timer);worker.terminate();if(active?.worker===worker)active=null;fn(value)}
   active={worker,cancel:()=>finish(reject,new DOMException('탐색 중단','AbortError'))};
   timer=setTimeout(()=>finish(reject,Error('관성 개선 탐색 시간 초과')),620000);
-  worker.onerror=()=>finish(reject,Error('관성 개선 엔진 실행 오류'));
+  worker.onerror=event=>finish(reject,Error('관성 개선 엔진 실행 오류: '+String(event?.message||'워커 로딩 실패').slice(0,220)));
   worker.onmessage=({data:m})=>{
    if(m?.id!==1)return;
    if(m.type==='result')finish(resolve,m.result);
