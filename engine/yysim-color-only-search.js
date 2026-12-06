@@ -53,12 +53,15 @@ class Heap{
 }
 async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
  doWash,guard,progress=()=>{},nodeLimit=18000,allowMixed=false,
- initialBest=Infinity,onVerifiedCandidate=null,deepSearch=false}={}){
+ initialBest=Infinity,onVerifiedCandidate=null,deepSearch=false,
+ timeBudgetMs=0}={}){
  const supplemental=allowMixed&&mixedShape(desiredIds,talents);
  if(!(supplemental||shape(desiredIds,talents)))
   throw Error('원본 WASM 비용순 탐색에서 지원하지 않는 목표 조합입니다');
  if([getState,setState,doWash].some(f=>typeof f!=='function')||!guard?.canonicalJson)
   throw Error('세수 WASM 상태 및 세수 함수가 준비되지 않았습니다');
+ const deadline=Number(timeBudgetMs)>0?Date.now()+Number(timeBudgetMs):Infinity;
+ const timeExpired=()=>Date.now()>=deadline;
  const source=clone(getState());
  const before=guard.canonicalJson(source);
  const base=clone(source);
@@ -200,6 +203,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
    }
   }
   for(let offset=0;offset<=maxWashes;offset++){
+   if(timeExpired())break;
    current=clone(getState());
    const at=washNo(current);
    for(const id of desiredIds){
@@ -256,6 +260,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   restore(base);
   add(clone(getState()),[]);
   while(queue.length&&explored<maxNodes){
+   if(timeExpired())break;
    const node=queue.pop();explored++;
    if(node.cost>best)break;
    restore(node.state);
@@ -352,6 +357,8 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
       let hits=0;
       for(let step=0;step<lookaheadWashLimit&&
           node.washes+step<maxWashes;step++){
+       if(timeExpired())break;
+       if(timeExpired())break;
        const beforeWash=washNo(getState());
        nativeWashes++;
        const washed=doWash(),scanState=getState();
@@ -442,7 +449,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   nodeLimitReached:explored>=maxNodes,remainingCandidates:queue.length,
   simulatedWashes:nativeWashes,lookaheadNodes,lookaheadHits,
   lookaheadGoalSightings:Object.fromEntries(lookaheadSightings),
-  lookaheadProfiles:lookaheadSeen.size,
+  lookaheadProfiles:lookaheadSeen.size,timeBudgetReached:timeExpired(),
   lowestObservedPills:Number.isFinite(best)?best:null});
  return {routes,scanned:nativeWashes,diagnostics,
   error:routes.length?null:'원본 WASM 비용순 탐색 범위에서 목표 재능을 모두 보유하는 경로를 찾지 못했습니다. 최솟값은 확정되지 않았습니다.'};
