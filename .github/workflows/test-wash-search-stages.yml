@@ -19,3 +19,4 @@ jobs:
       - run: node --check tests/wash-search-stage-browser.cjs
       - run: npm install --no-save --ignore-scripts playwright-core
       - run: node tests/wash-search-stage-browser.cjs
+      - run: node tests/wash-route-inspection-browser.cjs
