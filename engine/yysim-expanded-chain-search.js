@@ -49,6 +49,19 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   return c*1000000+Math.max(0,500000-progress*500)+
    Math.min(999,Math.max(0,w)/10);
  };
+ const coloredStagePriority=(s,c,w)=>{
+  // A second frontier explores plausible later milestones without forcing
+  // the cost-first frontier to exhaust every early low-pill branch.
+  // Never use this heuristic to prove minimality or to prune a state.
+  const held=goals.filter(id=>ids(s).includes(id)).length;
+  const goalLocks=locked(s);
+  const otherLocks=(s.talents||[]).filter(t=>t.locked&&
+   !goalSet.has(Number(t.id))).length;
+  const carriers=(s.talents||[]).filter(t=>grade(t.id)===4&&
+   !goalSet.has(Number(t.id))).length;
+  return c*120-held*14000-goalLocks*12000-
+   Math.min(otherLocks,3)*8000-Math.min(carriers,3)*4000+w/100;
+ };
  const key=s=>canonical(s);
  const restore=s=>{
   if(!setState(cp(s))||key(getState())!==key(s))
@@ -65,8 +78,10 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    next.push({kind:'wash_to',wash_no:w,pills_after:cost(s)});
   return next;
  };
- const heap=new Heap(),seen=new Set(),routeKeys=new Set(),routes=[];
- let expanded=0,generated=0,pruned=0,nativeWashes=0,exchangeAttempts=0;
+ const heap=new Heap(),stageHeap=new Heap(),seen=new Set(),
+  openedNodes=new Set(),routeKeys=new Set(),routes=[];
+ let expanded=0,generated=0,pruned=0,nativeWashes=0,exchangeAttempts=0,
+  stageExpanded=0,costExpanded=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions){
   const c=cost(s),w=elapsed(s);
@@ -76,7 +91,9 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   seen.add(hash);generated++;
   const priority=colorSearch?coloredPriority(s,c,w):
    c*1000-locked(s)*30-goals.filter(id=>ids(s).includes(id)).length*10+w/1000;
-  heap.push({s:cp(s),actions,c,w,priority});
+  const node={s:cp(s),actions,c,w,nodeId:generated};
+  heap.push({...node,priority});
+  if(colorSearch)stageHeap.push({...node,priority:coloredStagePriority(s,c,w)});
  }
  function change(node,produce,action){
   const updated=produce(cp(node.s));
@@ -147,9 +164,26 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   restore(base);
   if(complete(base))accept({s:base,actions:[],c:0,w:0});
   add(base,[]);
-  while(heap.length&&expanded<maxNodes&&ceiling>0){
+  while((heap.length||stageHeap.length)&&expanded<maxNodes&&ceiling>0){
    if(timeExpired())break;
-   const node=heap.pop();expanded++;
+   // Alternate independent frontiers: cost-first dominates, milestone
+   // exploration reserves one out of every three expansions.
+   const preferStage=colorSearch&&expanded%3===2;
+   let node=null,fromStage=false;
+   for(const stage of [preferStage,!preferStage]){
+    const source=stage?stageHeap:heap;
+    while(source.length){
+     const next=source.pop();
+     if(!openedNodes.has(next.nodeId)){
+      node=next;fromStage=stage;break;
+     }
+    }
+    if(node)break;
+   }
+   if(!node)break;
+   openedNodes.add(node.nodeId);
+   expanded++;
+   if(fromStage)stageExpanded++;else costExpanded++;
    if(mixedGrades?node.c>ceiling:node.c>=ceiling)continue;
    restore(node.s);
    if(complete(node.s)){accept(node);continue}
@@ -244,8 +278,10 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  Object.assign(stats,{expandedStates:expanded,nodeBudget:maxNodes,
   generatedStates:generated,prunedStates:pruned,
   simulatedWashes:nativeWashes,exchangeAttempts,
-  remainingCandidates:heap.length,verifiedBest:Number.isFinite(proven)?proven:null,
-  limited:expanded>=maxNodes||heap.length>0,
+  remainingCandidates:heap.length+stageHeap.length,
+  costFrontierExpanded:costExpanded,stageFrontierExpanded:stageExpanded,
+  verifiedBest:Number.isFinite(proven)?proven:null,
+  limited:expanded>=maxNodes||heap.length>0||stageHeap.length>0,
   timeBudgetReached:timeExpired()});
  return {routes:routes.sort((a,b)=>a.pills-b.pills||a.washes-b.washes),
   scanned:nativeWashes,diagnostics:stats,error:routes.length?null:'확장 체인 탐색 한도 내 완성 경로 없음'};
