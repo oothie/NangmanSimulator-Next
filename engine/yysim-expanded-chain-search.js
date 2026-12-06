@@ -12,12 +12,14 @@ class Heap{
  pop(){const a=this.a,v=a[0],x=a.pop();if(a.length){let i=0;while(i*2+1<a.length){let c=i*2+1;if(c+1<a.length&&a[c+1].priority<a[c].priority)c++;if(a[c].priority>=x.priority)break;a[i]=a[c];i=c}a[i]=x}return v}
 }
 async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,guard,
- horizon=4500,nodeLimit=3400,topN=8,initialBest=Infinity,
+ horizon=4500,nodeLimit=3400,topN=8,initialBest=Infinity,timeBudgetMs=0,
  onVerifiedCandidate=null,progress=()=>{}}={}){
  if(!Array.isArray(desiredIds)||desiredIds.length<1||desiredIds.length>4||
   new Set(desiredIds.map(Number)).size!==desiredIds.length)throw Error('체인 탐색 목표 오류');
  if([getState,setState,doWash,exchangeTalent].some(f=>typeof f!=='function')||
   typeof guard?.canonicalJson!=='function')throw Error('원본 WASM 체인 탐색 연결 실패');
+ const deadline=Number(timeBudgetMs)>0?Date.now()+Number(timeBudgetMs):Infinity;
+ const timeExpired=()=>Date.now()>=deadline;
  const original=cp(getState()),canonical=guard.canonicalJson;
  const originalKey=canonical(original),base=cp(original);
  base.has_bag_pills=true;base.bag_pills=Math.max(num(base.bag_pills),100000);
@@ -139,6 +141,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   if(complete(base))accept({s:base,actions:[],c:0,w:0});
   add(base,[]);
   while(heap.length&&expanded<maxNodes&&ceiling>0){
+   if(timeExpired())break;
    const node=heap.pop();expanded++;
    if(mixedGrades?node.c>ceiling:node.c>=ceiling)continue;
    restore(node.s);
@@ -187,6 +190,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
      hasLowGrade?(expanded<80?240:expanded<180?120:40):
      expanded<100?1200:expanded<400?360:90);
     for(let k=1;k<=maxScan;k++){
+     if(timeExpired())break;
      const previous=num(getState().total_wash),out=doWash();nativeWashes++;
      if(!out||out.error||num(getState().total_wash)!==previous+1)break;
      const next=cp(getState());
@@ -225,7 +229,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   generatedStates:generated,prunedStates:pruned,
   simulatedWashes:nativeWashes,exchangeAttempts,
   remainingCandidates:heap.length,verifiedBest:Number.isFinite(proven)?proven:null,
-  limited:expanded>=maxNodes||heap.length>0});
+  limited:expanded>=maxNodes||heap.length>0,
+  timeBudgetReached:timeExpired()});
  return {routes:routes.sort((a,b)=>a.pills-b.pills||a.washes-b.washes),
   scanned:nativeWashes,diagnostics:stats,error:routes.length?null:'확장 체인 탐색 한도 내 완성 경로 없음'};
 }
