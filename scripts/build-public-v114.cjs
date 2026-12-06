@@ -4,7 +4,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'dist-public');
 const allowed=new Set(['data','engine','shared','i18n','vendor','assets','icons']);
-const disallowed=/^(?:assets\/archive_parts\/|(?:data\/market-reference-saves\.js)|tests\/|checkpoints\/|docs\/|release-reports\/)/;
+const disallowed=/^(?:assets\/archive_parts\/|data\/market-reference-saves\.js|vendor\/nangman-v350\/inventory\.json|vendor\/sanbujin\/drops\/(?:dungeon-v2-audit|dungeon-v3-(?:cross-audit|inverse|reverse-exact)|tomb-compare)\.js|tests\/|checkpoints\/|docs\/|release-reports\/)/;
 const forbidden=/\.(?:zip|apk|sqlite|db|bak|map|md|csv|log)$/i;
 const exts=/\.(?:html|css|js|json|svg|png|webp|jpg|jpeg|woff2|woff|wasm|txt|licence|license)$/i;
 if(fs.existsSync(out))fs.rmSync(out,{recursive:true,force:true});
