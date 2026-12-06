@@ -14,7 +14,7 @@ function forward(raw,targets,options){
  let locks=ids.filter(id=>state.talents.includes(id));
  let washes=0,pills=0,steps=[];
  const budget=Number(options?.budget)||1000000;
- const horizon=Math.max(1,Math.min(7000,Number(options?.horizon)||2000));
+ const horizon=Math.max(1,Math.min(7000,Number(options?.mixedHorizon||options?.horizon)||2000));
  let count=0,cost=0,segmentLocks=locks.slice();
  const flush=()=>{
   if(!count)return;
