@@ -496,8 +496,11 @@ try{
   return
  }
  if(op==='inspect-route'){
-  // Read-only route visualization on a disposable WASM iframe.
-  // Replays each native action exactly, including 'keep' = lock.
+  // Display-only replay on the isolated WASM iframe. The original native
+  // solver may number route actions relative to zero OR in absolute source
+  // wash counters. A saved locked talent can also be an implicit release in
+  // the native source. Try these interpretations independently and accept
+  // ONLY an exact end-to-end WASM replay, never fabricated slot snapshots.
   const actions=payload?.actions,finalSlots=payload?.finalSlots;
   const expectedWash=Number(payload?.washes),expectedPills=Number(payload?.pills);
   if(!Array.isArray(actions)||actions.length>800||
@@ -505,8 +508,9 @@ try{
      !Number.isInteger(expectedWash)||expectedWash<0||expectedWash>7000)
    throw Error('단계별 재능 검증 요청이 올바르지 않습니다');
   const begin=wasmGetState();
-  if(!begin||!Array.isArray(begin.talents))throw Error('검증 시작 상태 없음');
-  const startWash=Number(begin.total_wash)||0,startPills=Number(begin.total_pills)||0;
+  if(!begin||!Array.isArray(begin.talents))
+   throw Error('검증 시작 상태 없음');
+  const initialWash=Number(begin.total_wash)||0,initialPills=Number(begin.total_pills)||0;
   const byName=new Map(Object.entries(TALENT_DATA||{}).filter(([,v])=>v?.name)
    .map(([id,v])=>[String(v.name),Number(id)]));
   const getId=(a,keys)=>{
@@ -520,104 +524,125 @@ try{
    }
    return null;
   };
-  const stepSlots=[],stepOpenedSlots=[],stepCounters=[];
-  const snapshot=()=>wasmGetState().talents.map(t=>({
-   id:Number(t.id),locked:t.locked===true}));
-  const openCount=()=>Math.max(0,Math.min(4,Number(wasmGetState().zizhi)-150));
-  const startOpenedSlots=openCount();
-  let last=0,failedStep=null,failedMessage='';
+  const originalSignature=window.YYWashNativeSearchGuard?.canonicalJson?.(begin)||
+   JSON.stringify(begin);
+  const signature=source=>window.YYWashNativeSearchGuard?.canonicalJson?.(source)||
+   JSON.stringify(source);
+  const startOpenedSlots=Math.max(0,Math.min(4,Number(begin.zizhi)-150));
+  const savedLockedIds=begin.talents.filter(t=>t.locked).map(t=>Number(t.id));
+  const replay=async({offset=0,releaseSavedLocks=false})=>{
+   const stepSlots=[],stepOpenedSlots=[],stepCounters=[];
+   let failedStep=null,failedMessage='',last=0;
+   const prep=JSON.parse(JSON.stringify(begin));
+   if(releaseSavedLocks)
+    prep.talents=prep.talents.map(t=>({...t,locked:false}));
+   if(!wasmSetState(prep)||signature(wasmGetState())!==signature(prep))
+    return {verified:false,stepSlots,stepOpenedSlots,stepCounters,
+     startOpenedSlots,failedStep:1,error:'검증 출발 상태 복원 실패'};
+   const snapshot=()=>wasmGetState().talents.map(t=>({
+    id:Number(t.id),locked:t.locked===true}));
+   const openCount=()=>Math.max(0,Math.min(4,Number(wasmGetState().zizhi)-150));
+   try{
+    for(const [index,a] of actions.entries()){
+     const target=a?.wash_no==null?last:Number(a.wash_no)-offset;
+     if(!Number.isInteger(target)||target<last||target<0||target>7000)
+      throw Error('단계 '+(index+1)+': 세수 회차 역행 또는 기준 회차 불일치');
+     while(Number(wasmGetState().total_wash)-initialWash<target){
+      const before=Number(wasmGetState().total_wash),out=wasmDoWash();
+      if(!out||out.error||Number(wasmGetState().total_wash)!==before+1)
+       throw Error('단계 '+(index+1)+': 원본 WASM 세수 실패');
+      if((Number(wasmGetState().total_wash)-initialWash)%40===0)
+       await new Promise(resolve=>setTimeout(resolve,0));
+     }
+     last=target;
+     if(a.kind==='lock'||a.kind==='unlock'||a.kind==='keep'){
+      const id=getId(a,['talent_id','talent']),current=wasmGetState();
+      if(!current.talents.some(t=>Number(t.id)===id))
+       throw Error('단계 '+(index+1)+': 잠금 대상 재능이 현재 슬롯에 없음 (#'+id+')');
+      const locked=a.kind!=='unlock';
+      const next={...current,talents:current.talents.map(t=>
+       Number(t.id)===id?{...t,locked}:t)};
+      if(!wasmSetState(next))
+       throw Error('단계 '+(index+1)+': 잠금 상태 적용 실패');
+     }else if(a.kind==='open_slot'){
+      const match=String(a.note||'').match(/15[1-4]/);
+      if(!match)throw Error('단계 '+(index+1)+': 개방 슬롯 미확인');
+      const goal=Number(match[0]);let current=wasmGetState();
+      while(Number(current.zizhi)<goal){
+       const next={...current,zizhi:Number(current.zizhi)+1,
+        str_gift:Number(current.str_gift||0)+100,
+        con_gift:Number(current.con_gift||0)+100};
+       if(!wasmSetState(next))
+        throw Error('단계 '+(index+1)+': 슬롯 개방 실패');
+       current=wasmGetState();
+      }
+      if(Number(current.zizhi)!==goal)
+       throw Error('단계 '+(index+1)+': 개방 슬롯 불일치');
+     }else if(a.kind==='exchange'){
+      const from=getId(a,['from_id','from']);
+      const to=getId(a,['to_id','to','talent']);
+      const current=wasmGetState();
+      const preferred=Number(a.from_index);
+      const indexInSlots=Number.isInteger(preferred)&&preferred>=0&&
+       preferred<current.talents.length&&
+       Number(current.talents[preferred].id)===from?preferred:
+       current.talents.findIndex(t=>Number(t.id)===from);
+      if(indexInSlots<0)
+       throw Error('단계 '+(index+1)+': 치환 대상 슬롯 불일치 (원맥 #'+
+        String(from??'미확인')+' · 현재 '+current.talents.map(t=>t.id).join(',')+')');
+      // Search routes may exchange a currently locked purple carrier.
+      const result=wasmExchangeTalent(indexInSlots),next=wasmGetState();
+      if(!result||result.error||
+         !next?.talents?.some(t=>Number(t.id)===to))
+       throw Error('단계 '+(index+1)+': 원본 WASM 치환 불일치 ('+
+        String(from)+' → '+String(to)+')');
+     }else if(!['wash_to','wash_until','skip'].includes(a.kind)){
+      throw Error('단계 '+(index+1)+': 알 수 없는 단계 '+String(a.kind));
+     }
+     stepSlots.push(snapshot());
+     stepOpenedSlots.push(openCount());
+     const now=wasmGetState();
+     stepCounters.push({wash:Number(now.total_wash)-initialWash,
+      pills:Number(now.total_pills)-initialPills});
+    }
+    const after=wasmGetState();
+    if(Number(after.total_wash)-initialWash!==expectedWash)
+     throw Error('최종 세수 회차가 원본 경로와 불일치');
+    if(Number.isFinite(expectedPills)&&
+       Number(after.total_pills)-initialPills!==expectedPills)
+     throw Error('최종 세수단 소모량이 원본 경로와 불일치');
+    if(finalSlots.length!==after.talents.length||
+       finalSlots.some((t,i)=>Number(t.id)!==Number(after.talents[i]?.id)||
+        Boolean(t.locked)!==Boolean(after.talents[i]?.locked)))
+     throw Error('최종 재능 슬롯이 원본 경로와 불일치');
+   }catch(error){
+    failedStep=stepSlots.length+1;
+    failedMessage=String(error?.message||error);
+   }
+   return {verified:failedStep===null,stepSlots,stepOpenedSlots,
+    stepCounters,startOpenedSlots,failedStep,
+    error:failedMessage,initialUnlockIds:releaseSavedLocks?savedLockedIds:[],
+    washNumbering:offset?'absolute':'relative'};
+  };
+  const variants=[{offset:0,releaseSavedLocks:false}];
+  if(initialWash>0)variants.push({offset:initialWash,releaseSavedLocks:false});
+  if(savedLockedIds.length){
+   variants.push({offset:0,releaseSavedLocks:true});
+   if(initialWash>0)variants.push({offset:initialWash,releaseSavedLocks:true});
+  }
+  let best=null;
   try{
-  for(const [index,a] of actions.entries()){
-   const target=Number(a?.wash_no??last);
-   if(!Number.isInteger(target)||target<last||target>7000)
-    throw Error('단계 '+(index+1)+': 세수 회차 역행');
-   while(Number(wasmGetState().total_wash)-startWash<target){
-    const before=Number(wasmGetState().total_wash);
-    const washed=wasmDoWash();
-    if(!washed||washed.error||Number(wasmGetState().total_wash)!==before+1)
-     throw Error('단계 '+(index+1)+': 원본 WASM 세수 실패');
-    if((Number(wasmGetState().total_wash)-startWash)%40===0)
-     await new Promise(resolve=>setTimeout(resolve,0));
+   for(const variant of variants){
+    const attempt=await replay(variant);
+    if(attempt.verified){best=attempt;break}
+    if(!best||attempt.stepSlots.length>best.stepSlots.length)
+     best=attempt;
    }
-   last=target;
-   if(a.kind==='lock'||a.kind==='unlock'||a.kind==='keep'){
-    const id=getId(a,['talent_id','talent']);
-    const state=wasmGetState();
-    const entry=state.talents.find(t=>Number(t.id)===id);
-    if(!entry)throw Error('단계 '+(index+1)+': 대상 재능이 슬롯에 없음');
-    const locked=a.kind!=='unlock';
-    if(!wasmSetState({...state,talents:state.talents.map(t=>
-      Number(t.id)===id?{...t,locked}:t)}))
-     throw Error('단계 '+(index+1)+': 잠금 상태 적용 실패');
-   }else if(a.kind==='open_slot'){
-    const match=String(a.note||'').match(/15[1-4]/);
-    if(!match)throw Error('단계 '+(index+1)+': 개방 슬롯 미확인');
-    const goal=Number(match[0]);
-    let state=wasmGetState();
-    while(Number(state.zizhi)<goal){
-     const next={...state,zizhi:Number(state.zizhi)+1,
-      str_gift:Number(state.str_gift||0)+100,
-      con_gift:Number(state.con_gift||0)+100};
-     if(!wasmSetState(next))throw Error('단계 '+(index+1)+': 슬롯 개방 실패');
-     state=wasmGetState();
-    }
-    if(Number(state.zizhi)!==goal)throw Error('단계 '+(index+1)+': 개방 슬롯 불일치');
-   }else if(a.kind==='exchange'){
-    const from=getId(a,['from_id','from']);
-    const to=getId(a,['to_id','to','talent']);
-    const state=wasmGetState(),idx=state.talents.findIndex(t=>Number(t.id)===from);
-    if(idx<0){
-     const where='원맥이 현재 슬롯에 없음';
-     const slots=state.talents.map((t,i)=>
-      (i+1)+'번 '+Number(t.id)+(t.locked?' (잠금)':'')).join(', ');
-     throw Error('단계 '+(index+1)+': 치환 대상 슬롯 불일치 ('+where+
-      ' · 예상 원맥 #'+String(from??'미확인')+' · 현재 '+openCount()+
-      '칸 · '+slots+')');
-    }
-    // The original purple-anchor search calls wasmExchangeTalent(idx)
-    // directly, including for a locked conflict talent. The generic manual
-    // exchange button has a stricter unlocked-only UI guard. Inspection must
-    // reproduce the SEARCH route, not the manual button's guard.
-    const result=wasmExchangeTalent(idx),next=wasmGetState();
-    if(!result||result.error||
-       !next?.talents?.some(t=>Number(t.id)===to))
-     throw Error('단계 '+(index+1)+': 원본 WASM 치환 불일치 (원맥 #'+
-      String(from)+' → 치환맥 #'+String(to)+' · 원맥 잠금 '+
-      (state.talents[idx].locked?'예':'아니오')+' · 결과 '+
-      String(result?.error||result?.success||'없음')+')');
-   }else if(!['wash_to','wash_until','skip'].includes(a.kind)){
-    throw Error('단계 '+(index+1)+': 알 수 없는 단계 '+String(a.kind));
-   }
-   stepSlots.push(snapshot());
-   stepOpenedSlots.push(openCount());
-   // Audited counters from the SAME native WASM state as the slot snapshot.
-   // Action metadata is sometimes missing on lock/exchange/final actions.
-   const at=wasmGetState();
-   stepCounters.push({
-    wash:Number(at.total_wash)-startWash,
-    pills:Number(at.total_pills)-startPills
-   });
+  }finally{
+   if(!wasmSetState(begin)||signature(wasmGetState())!==originalSignature)
+    throw Error('단계별 검증 후 원본 WASM 상태 복원 실패');
   }
-  }catch(error){
-   failedStep=stepSlots.length+1;
-   failedMessage=String(error?.message||error);
-  }
-  if(failedStep!==null){
-   send(requestId,true,{verified:false,stepSlots,stepOpenedSlots,stepCounters,
-    startOpenedSlots,failedStep,error:failedMessage});
-   return
-  }
-  const result=wasmGetState();
-  if(Number(result.total_wash)-startWash!==expectedWash)
-   throw Error('원본 세수 횟수와 경로 기록 불일치');
-  if(Number.isFinite(expectedPills)&&Number(result.total_pills)-startPills!==expectedPills)
-   throw Error('원본 세수단 소모량과 경로 기록 불일치');
-  if(finalSlots.length!==result.talents.length||
-     finalSlots.some((t,i)=>Number(t.id)!==Number(result.talents[i]?.id)||
-      Boolean(t.locked)!==Boolean(result.talents[i]?.locked)))
-   throw Error('원본 최종 재능 슬롯이 경로 기록과 다릅니다');
-  send(requestId,true,{verified:true,stepSlots,stepOpenedSlots,
-   stepCounters,startOpenedSlots});
+  send(requestId,true,best);
   return
  }
  if(op==='wash'){
