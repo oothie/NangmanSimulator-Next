@@ -264,7 +264,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
      const targets=(next.talents||[]).filter(t=>!t.locked&&
       (goalSet.has(Number(t.id))||grade(t.id)>=4||
        // Retain observed intermediate lower-grade carrier events.
-       // The 3421-style route locks non-goal lower grades first.
+       // Some low-cost routes first retain non-goal lower-grade carriers.
        (colorSearch&&[2,3].includes(grade(t.id)))));
      let found=false;
      for(const t of targets){
