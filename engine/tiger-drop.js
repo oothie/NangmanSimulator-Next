@@ -251,7 +251,7 @@
                 '<div class="result-index"><strong>제 ' + (index + 1) + '회</strong><span>' +
                 (node.bait === 'tiger_meat' ? '호랑이 고기' : '일반 생고기') + '</span></div>' +
                 '<div class="encounter"><strong>' + escapeHtml(tigerName(encounter.tiger)) + '</strong><span>' +
-                (encounter.enraged ? '격노' : '일반') + ' · 호골 천장 누적 ' + integer(audit.boneMissesBefore, 0) + ' → ' + integer(audit.boneMissesAfter, 0) + '</span></div>' +
+                '호골 천장 누적 ' + integer(audit.boneMissesBefore, 0) + ' → ' + integer(audit.boneMissesAfter, 0) + '</span></div>' +
                 '<div class="drop-items">' + items + '</div>' +
                 '<div class="bone-total">누적 <strong>' + cumulative + '</strong>개 호골</div>' +
                 '</article>';
