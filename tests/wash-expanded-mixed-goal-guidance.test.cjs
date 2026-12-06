@@ -47,6 +47,12 @@ async function run(){
  assert.ok(route.actions.some(a=>a.kind==='exchange'),'native exchange must be replayed');
  assert.equal(live.total_wash,0,'the source WASM state must be restored');
  assert.equal(response.diagnostics.mixedGoalGuidance,true);
+ assert.equal(typeof response.diagnostics.lateGoalReserves,'number');
+ assert.equal(typeof response.diagnostics.lateCarrierReserves,'number');
+ assert.equal(typeof response.diagnostics.lateReserveAccepted,'number');
+ assert.ok(response.diagnostics.lateGoalReserves>=0);
+ assert.ok(response.diagnostics.lateReserveAccepted<=
+  response.diagnostics.lateGoalReserves+response.diagnostics.lateCarrierReserves);
  console.log('PASS mixed expanded: blue intermediate, native exchange, final goal coexistence, state restoration');
 }
 run().catch(error=>{console.error(error);process.exitCode=1});
