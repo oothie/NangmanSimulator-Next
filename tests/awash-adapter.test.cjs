@@ -51,6 +51,15 @@ const legacy={...aliasRoute,steps:[{...aliasRoute.steps[0],
  carrierId:null,removedId:250}]};
 assert.equal(convert(legacy,alternateStart,[249,266])
  .actions.find(x=>x.kind==='exchange').from_id,250);
+// Optimized AWASH candidates may have only finalTalents, not the last
+// per-step trace. Keep them unverified until Korean native WASM inspection.
+const noFinalTrace={washes:0,pills:0,finalTalents:[249,266],
+ steps:[{op:'exchange',carrierId:250,removedId:250,addedId:266,
+  lockIds:[249]}]};
+const recoveredFinal=convert(noFinalTrace,alternateStart,[249,266]);
+assert.equal(recoveredFinal.native_verified,false);
+assert.deepEqual(recoveredFinal.final_slots.map(s=>s.id),[249,266]);
+assert.throws(()=>convert({...noFinalTrace,finalTalents:null},alternateStart,[249,266]));
 const source={save:{DBVersion:60066},role:{raw:{ID:2}}};
 const raw=snapshot(source,initial);assert.equal(raw.save_version,60066);assert.equal(raw.seed,1);
 raw.talents[0].id=99;assert.equal(initial.talents[0].id,11);
