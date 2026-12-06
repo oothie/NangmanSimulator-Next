@@ -142,7 +142,9 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  let expanded=0,generated=0,pruned=0,nativeWashes=0,exchangeAttempts=0,
   replayRejected=0,exchangeRejected=0,exchangeCallsAvoided=0,sampledGoals=0,
   sampledCarriers=0,maxSampleWash=0,
-  stageExpanded=0,costExpanded=0,earlyCompleted=0;
+  stageExpanded=0,costExpanded=0,earlyCompleted=0,
+  timedProbeScans=0,timedProbeHits=0;
+ const timedProbeBands=new Map();
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions){
   const c=cost(s),w=elapsed(s);
@@ -313,6 +315,41 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
      kind:'exchange',from_id:from,to_id:to,from_index:i,
      from:name(from),to:name(to),wash_no:w,pills_after:cost(after)}));
    }
+   // Expanded-only: inspect legitimate delayed native exchanges. The
+   // same locked carrier can produce different outcomes after N washes,
+   // even when no notable target is seen during the wait. Time-banded
+   // quotas prevent one early carrier from exhausting every probe.
+   if(colorSearch&&w<limit&&exchangeCandidates(s,talents).length){
+    const band=Math.floor(w/160),used=timedProbeBands.get(band)||0;
+    if(used<8&&timedProbeScans<72){
+     timedProbeScans++;timedProbeBands.set(band,used+1);
+     restore(s);
+     for(let wait=1;wait<=Math.min(96,limit-w);wait++){
+      if(timeExpired())break;
+      const at=num(getState().total_wash),washed=doWash();nativeWashes++;
+      const delayed=cp(getState());
+      if(!washed||washed.error||num(delayed.total_wash)!==at+1||
+         cost(delayed)>ceiling)break;
+      for(const index of exchangeCandidates(delayed,talents)){
+       restore(delayed);
+       const before=cp(getState()),from=Number(before.talents[index].id);
+       let outcome;
+       try{outcome=exchangeTalent(index)}catch(_){exchangeRejected++;continue}
+       exchangeAttempts++;
+       const after=cp(getState()),to=exchangeDestination(before,after,from);
+       if(!outcome||outcome.error||key(before)===key(after)||
+          !Number.isInteger(to)||cost(after)>ceiling)continue;
+       timedProbeHits++;
+       add(after,flush(node.actions,delayed).concat({
+        kind:'exchange',from_id:from,to_id:to,from_index:index,
+        from:name(from),to:name(to),wash_no:elapsed(delayed),
+        pills_after:cost(after)
+       }));
+      }
+      restore(delayed);
+     }
+    }
+   }
    if(w>=limit)continue;
    restore(s);
    let before=num(getState().total_wash),ret=doWash();nativeWashes++;
@@ -415,6 +452,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   remainingCandidates:heap.length+stageHeap.length,
   costFrontierExpanded:costExpanded,stageFrontierExpanded:stageExpanded,
   earlyCompletedCandidates:earlyCompleted,
+  timedProbeScans,timedProbeHits,
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
   latestSampledWash:maxSampleWash,
   coloredEventSampling:'time-banded-grade-balanced',
