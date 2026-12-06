@@ -140,7 +140,7 @@
         while (heap.items.length) {
             var node = heap.pop();
             if (node.bones >= target) return { goal: node, explored: explored };
-            if (++explored > SEARCH_LIMIT) throw new Error('탐색 분기가 너무 많습니다，请降低목표 호골数后重试');
+            if (++explored > SEARCH_LIMIT) throw new Error('탐색 분기가 너무 많습니다. 목표 호골 수를 줄여 다시 시도해 주세요.');
             var baits = ['raw_meat', 'tiger_meat'];
             for (var index = 0; index < baits.length; index += 1) {
                 var bait = baits[index];
@@ -182,14 +182,14 @@
         var completed = 0;
         while (completed < target) {
             var chunkTarget = Math.min(ROLLING_CHUNK_SIZE, target - completed);
-            var label = '호골 순차 최적화 ' + (completed + 1) + '-' + (completed + chunkTarget) + ' 个호골';
+            var label = '호골 순차 최적화 ' + (completed + 1) + '-' + (completed + chunkTarget) + '개 호골';
             var result = await findRoute(chunkTarget, state, label);
             var chunk = reconstruct(result.goal);
             route = route.concat(chunk);
             explored += result.explored;
             completed += result.goal.bones;
             state = { seeds: result.goal.seeds, values: result.goal.values };
-            $('searchMessage').textContent = '완료 ' + completed + ' / ' + target + ' 个호골的구간별 최적화…';
+            $('searchMessage').textContent = '완료 ' + completed + ' / ' + target + '개 호골 구간별 최적화 완료';
             await new Promise(function (resolve) { window.setTimeout(resolve, 0); });
         }
         return { route: route, explored: explored, exact: false };
@@ -222,11 +222,11 @@
         });
         var summaries = [
             ['탐색 방식', exact ? '전체 경로 최적화' : '구간별 최적화'],
-            ['목표 호골', target + ' 个'],
+            ['목표 호골', target + '개'],
             ['총 먹이 주기', route.length + '회'],
-            ['일반 생고기', normalUses + ' 个'],
-            ['호랑이 고기', tigerUses + ' 个'],
-            ['途中호랑이 고기掉落', tigerMeatDrops + ' 个']
+            ['일반 생고기', normalUses + '개'],
+            ['호랑이 고기', tigerUses + '개'],
+            ['진행 중 획득한 호랑이 고기', tigerMeatDrops + '개']
         ];
         $('summaryGrid').innerHTML = summaries.map(function (entry) {
             return '<div class="summary-item"><span>' + escapeHtml(entry[0]) + '</span><strong>' + escapeHtml(entry[1]) + '</strong></div>';
@@ -247,9 +247,9 @@
                 '<div class="result-index"><strong>제 ' + (index + 1) + '회</strong><span>' +
                 (node.bait === 'tiger_meat' ? '호랑이 고기' : '일반 생고기') + '</span></div>' +
                 '<div class="encounter"><strong>' + escapeHtml(encounter.tiger || '호랑이') + '</strong><span>' +
-                (encounter.enraged ? '격노' : '일반') + ' · 호골保底计数 ' + integer(audit.boneMissesBefore, 0) + ' → ' + integer(audit.boneMissesAfter, 0) + '</span></div>' +
+                (encounter.enraged ? '격노' : '일반') + ' · 호골 천장 누적 ' + integer(audit.boneMissesBefore, 0) + ' → ' + integer(audit.boneMissesAfter, 0) + '</span></div>' +
                 '<div class="drop-items">' + items + '</div>' +
-                '<div class="bone-total">누적 <strong>' + cumulative + '</strong> 个호골</div>' +
+                '<div class="bone-total">누적 <strong>' + cumulative + '</strong>개 호골</div>' +
                 '</article>';
         }).join('');
         $('resultTitle').textContent = exact ? '최소 먹이 경로' : '추천 절약 경로';
@@ -257,7 +257,7 @@
         $('resultEmpty').hidden = true;
         $('resultContent').hidden = false;
         $('searchMessage').textContent = exact
-            ? '已找到총 먹이 주기次数最少、同长度下호랑이 고기用量最少的路线。'
+            ? '총 먹이 횟수를 최소화한 경로입니다. 횟수가 같다면 호랑이 고기를 덜 소비하는 경로를 우선합니다.'
             : '구간별 추천 경로입니다. 호골 20개를 초과하면 전체 최적 경로를 보장하지 않습니다.';
     }
     async function search() {
@@ -273,15 +273,15 @@
         button.textContent = '탐색 중…';
         $('resultContent').hidden = true;
         $('resultEmpty').hidden = false;
-        $('resultEmpty').textContent = '正在搜索최소 먹이 경로…';
+        $('resultEmpty').textContent = '최소 먹이 경로를 탐색하고 있습니다.';
         $('resultMeta').textContent = '계산 중';
-        $('searchMessage').textContent = '正在读取일반 생고기与호랑이 고기的混合分支…';
+        $('searchMessage').textContent = '일반 생고기와 호랑이 고기의 혼합 경로를 확인하고 있습니다.';
         try {
             await NangmanTigerEngine.ensure();
             var result = await buildRoute(target);
             render(result.route, target, result.explored, result.exact);
         } catch (error) {
-            console.error('[호골掉落]', error);
+            console.error('[호골 드랍]', error);
             $('resultMeta').textContent = '탐색 실패';
             $('resultEmpty').hidden = false;
             $('resultEmpty').textContent = error && error.message ? error.message : String(error);
@@ -297,7 +297,7 @@
       const id=Number(item && item.id);
       if(id===3065)return '호골';
       const name=String(item && item.name||('아이템 '+id));
-      const terms={'虎肉':'호랑이 고기','호골':'호골','生肉':'생고기','虎皮':'호피','虎鞭':'호랑이 채찍','白虎':'백호'};
+      const terms={'虎肉':'호랑이 고기','虎骨':'호골','生肉':'생고기','虎皮':'호피','虎鞭':'호랑이 채찍','白虎':'백호'};
       return terms[name]||name;
     }
     async function previewTable(){
