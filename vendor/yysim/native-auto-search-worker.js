@@ -102,6 +102,7 @@ self.addEventListener('message',async event=>{
      desiredIds:ids,horizon:Math.max(900,Math.min(horizon,2600)),
      topN,talents:TALENT_DATA,allowMixed:true,
      getState:wasmGetState,setState:wasmSetState,doWash:wasmDoWash,
+     exchangeTalent:wasmExchangeTalent,
      guard:canonical(),initialBest:quickBound,
      nodeLimit:1000,deepSearch:false,timeBudgetMs:12000,
      expandedPolicies:true,
@@ -241,6 +242,7 @@ self.addEventListener('message',async event=>{
     initialBest:expanded&&colorGoals?Math.min(quickBound,
      ...(colorPrepass?.routes||[]).map(route=>Number(route.pills))):Infinity,
     getState:wasmGetState,setState:wasmSetState,doWash:wasmDoWash,
+     exchangeTalent:wasmExchangeTalent,
     guard:canonical(),
     onVerifiedCandidate:expanded?routes=>publishPartial({routes},
      {method:'color-only-wasm-cost-first'},
@@ -290,6 +292,7 @@ self.addEventListener('message',async event=>{
        Math.min(horizon,Number.isFinite(baselineCost)?1800:2500),
       topN,talents:TALENT_DATA,
       getState:wasmGetState,setState:wasmSetState,doWash:wasmDoWash,
+     exchangeTalent:wasmExchangeTalent,
       guard:canonical(),allowMixed:true,initialBest:expanded&&colorGoals?
        Math.min(baselineCost,quickBound,
         ...(colorPrepass?.routes||[]).map(route=>Number(route.pills))):baselineCost,
