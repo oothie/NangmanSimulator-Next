@@ -27,7 +27,7 @@ function convert(route,initial,goals){
   for(const id of next)if(!locks.has(id))action('lock',{talent_id:id,talent:String(id)});
   locks=next;
  }
- for(const s of route.steps){
+ for(const [stepIndex,s] of route.steps.entries()){
   const op=s.op||s.type;
   if(op==='wash'){
    if(Array.isArray(s.keepIds))setLocks(s.keepIds);
@@ -59,7 +59,7 @@ function convert(route,initial,goals){
    const from=sources.find(id=>id!==to&&held(id))??
     (lostIds.length===1?lostIds[0]:null)??
     sources.find(id=>id!==to)??sources.find(held)??sources[0]??0;
-   if(!from||!to)throw Error('치환 단계의 출발/도착 재능이 누락됨');
+   if(!from||!to)throw Error('관성 경로 '+(stepIndex+1)+'번째 치환 단계의 재능 정보가 누락됨');
    // A same-ID exchange can be legitimate in the upstream search when the
    // source trace has a conflict substitution. Let native WASM decide whether
    // it is replayable; equality by itself is NOT an adapter error.
