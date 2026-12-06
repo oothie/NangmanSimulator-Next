@@ -6243,7 +6243,7 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
    announce();
    const improved=await window.NangmanAWashRunner.search(raw,options.desiredIds,()=>{
     if(valid()){state.autoExpandedProgress={...state.autoExpandedProgress,stage:'관성 개선 탐색 중'};announce()}
-   });
+   },{colorGoals:colorSearch});
    if(!valid())return;
    const candidate=window.NangmanAWashAdapter.convert(improved?.route,awashInitial,options.desiredIds);
    // A zero-action route is already satisfied at the unlocked starting state.
