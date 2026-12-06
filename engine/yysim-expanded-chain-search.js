@@ -59,8 +59,13 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    !goalSet.has(Number(t.id))).length;
   const carriers=(s.talents||[]).filter(t=>grade(t.id)===4&&
    !goalSet.has(Number(t.id))).length;
-  return c*120-held*14000-goalLocks*12000-
-   Math.min(otherLocks,3)*8000-Math.min(carriers,3)*4000+w/100;
+  // Stage frontier is intentionally NOT cost-ordered: the separate cost
+  // queue retains the low-pill guarantee of exploration order. High-cost
+  // late milestones must get a few expansions instead of starving behind
+  // thousands of zero-cost lock toggles.
+  return c*2-held*45000-goalLocks*40000-
+   Math.min(otherLocks,3)*14000-Math.min(carriers,3)*7000-
+   Math.min(w,2500);
  };
  const key=s=>canonical(s);
  const restore=s=>{
