@@ -121,7 +121,7 @@ function actionsToRoute(actions,final,base,original,desiredIds,window='last-purp
 async function run({desiredIds,maxPad=0,horizon=900,topN=8,
  talents,getState,setState,search,doWash,exchangeTalent,
  guard,progress=()=>{},expanded=false,onVerifiedCandidate=null,
- timeBudgetMs=0}={}){
+ timeBudgetMs=0,initialBest=Infinity}={}){
  const shape=requestShape(desiredIds,talents);
  if(!shape)throw Error('자맥 1~3개와 녹맥·파맥 1~3개를 합쳐 서로 다른 목표 2~4개를 선택하세요');
  if([getState,setState,search,doWash,exchangeTalent].some(x=>typeof x!=='function')||
@@ -867,7 +867,11 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
   }
  }
  const routes=[],recordedRouteKeys=new Set();
- let bestCompletedPills=Infinity;
+ // A quick route that was already replay-verified is a safe upper bound.
+ // It is NOT a route emitted by this engine; only complete replayable
+ // improvements/equal-cost candidates are emitted here.
+ let bestCompletedPills=expanded&&Number.isFinite(Number(initialBest))&&
+  Number(initialBest)>=0?Number(initialBest):Infinity;
  // Keep only the cheapest complete native-WASM routes. A valid route
  // supplies a final-state proof; cost is never estimated from a prefix.
  const bestCost=()=>bestCompletedPills;
@@ -895,7 +899,7 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
   windows:['purple-between','last-purple-after']};
  // Never prune without a complete original-WASM four-target result.
  const reachedIncumbent=()=>{
-  if(!routes.length)return false;
+  if(!routes.length&&!Number.isFinite(bestCost()))return false;
   const best=bestCost();
   if(count(getState(),'total_pills')-count(initial,'total_pills')<best)return false;
   diagnostics.prunedByCost=(diagnostics.prunedByCost||0)+1;
