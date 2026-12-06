@@ -120,6 +120,14 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   const key=guard.canonicalJson(state);
   if(seen.has(key)){pruned++;return}
   seen.add(key);generated++;
+  // In colored expanded searches a finished candidate may otherwise wait
+  // behind thousands of cheaper filler states. Replay it NOW and tighten
+  // the incumbent only if every original WASM action reproduces exactly.
+  // Quick mode still uses its original enqueue-and-pop logic.
+  if(expandedPolicies&&present(state,desiredIds)){
+   acceptComplete(state,actions,cost,washes);
+   return;
+  }
   const held=desiredIds.filter(id=>(state.talents||[]).some(t=>Number(t.id)===id&&t.locked)).length;
   const node={state,actions,cost,washes,held,nodeId:++queueId};
   queue.push(node);
@@ -196,6 +204,32 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
    pills(final)-startPills===route.pills&&
    present(final,desiredIds)&&
    guard.canonicalJson(final.talents)===guard.canonicalJson(route.final_slots);
+ }
+ let completedEarly=0,completedReplayRejected=0;
+ function acceptComplete(state,actions,cost,washes){
+  const recorded=actions.map(a=>({...a}));
+  if(washes>Number(recorded.at(-1)?.wash_no??0))
+   recorded.push({kind:'wash_to',wash_no:washes,pills_after:cost});
+  const route={order_ids:[...desiredIds],final_slots:clone(state.talents),
+   actions:recorded,pills:cost,washes,
+   exchanges:recorded.filter(a=>a.kind==='exchange').length,
+   pad:0,optimal:cost===0,native_verified:false,
+   strategy:supplemental?'원본 WASM 자맥·녹파맥 통합 비용순 경로':
+    '원본 WASM 비용순 녹·파맥 탐색'};
+  const live=clone(getState());
+  let verified=false;
+  try{verified=verifyRoute(route)}catch(_){}
+  finally{restore(live)}
+  if(!verified){completedReplayRejected++;return}
+  completedEarly++;
+  route.native_verified=true;
+  if(cost<best){best=cost;routes.length=0}
+  if(cost===best&&routes.length<topN){
+   const signature=JSON.stringify([route.actions,route.final_slots]);
+   if(!routes.some(r=>JSON.stringify([r.actions,r.final_slots])===signature))
+    routes.push(route);
+   notifyCandidate();
+  }
  }
  let lastBroadcast='';
  function notifyCandidate(){
@@ -634,7 +668,8 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   lookaheadGoalSightings:Object.fromEntries(lookaheadSightings),
   lookaheadProfiles:lookaheadSeen.size,
   lookaheadStageUses:Object.fromEntries(lookaheadStageUses),
-  lookaheadSkippedByStage,timeBudgetReached:timeExpired(),
+  lookaheadSkippedByStage,completedEarly,completedReplayRejected,
+  timeBudgetReached:timeExpired(),
   lowestObservedPills:Number.isFinite(best)?best:null});
  return {routes,scanned:nativeWashes,diagnostics,
   error:routes.length?null:'원본 WASM 비용순 탐색 범위에서 목표 재능을 모두 보유하는 경로를 찾지 못했습니다. 최솟값은 확정되지 않았습니다.'};
