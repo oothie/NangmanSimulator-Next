@@ -1249,7 +1249,7 @@ const $=id=>document.getElementById(id),escape=s=>String(s??'').replace(/[&<>"']
 
 function homeView(){
  return '<section class="home-wrap"><h1>낭만강호 통합 시뮬레이터</h1><p class="home-intro">세이브 JSON을 불러오거나 HAR를 변환해 별도로 저장할 수 있습니다.</p>'+
- '<div class="version-update"><strong>v1.5.0 업데이트</strong><span>호골 드랍표·최소 먹이 경로 추가 · 형산 호랑이 드랍 전용 탭 분리 · 암시장 구매 상한 안내 · 세수 빠른/확장탐색 결과 표시 및 재능 등급 색상 개선</span></div>'+ 
+ '<div class="version-update"><strong>v1.5.0 업데이트</strong><span>호골 드랍표·최소 먹이 경로 추가 · 형산 호랑이 드랍 전용 탭 분리 · 암시장 구매 상한 안내 · 세수 확장탐색 개선</span></div>'+ 
  '<div class="home-grid"><div class="home-panel"><h2>세이브 불러오기</h2><p>JSON 파일을 불러오면 인물·장비·세수·드랍 등 모든 탭에 동일하게 적용됩니다.</p>'+
  '<button class="btn primary" id="homeLoadJson" type="button">JSON 세이브 불러오기</button>'+
  (save?'<button class="btn" id="homeClearJson" type="button">세이브 해제</button>':'')+
@@ -2902,7 +2902,7 @@ function dailyView(){
  const timingNote=dailyTab==='ghost'?
   '<p class="micro" style="font-size:14px;line-height:1.65"><b>암시장 정시 갱신 안내:</b> 매일 08:00·20:00 정시가 지나도 상품이 자동으로 확정 교체되는 것은 아닙니다. <b>게임에 접속하여 암시장을 열고 실제 상품 목록을 확인해야</b> 해당 시점의 무료 갱신이 적용됩니다. 암시장을 확인하지 않은 정시 갱신은 소급하여 누적 적용되지 않습니다. 사이트의 정시 갱신 예측은 그때마다 실제로 암시장을 확인하는 상황을 가정합니다.</p>':'';
  return '<div class="module-wrap">'+moduleHero('일일 콘텐츠','')+
- tabRow(opts,dailyTab,'daily')+'<div class="module-panel"><h3>'+title+'</h3>'+timingNote+(dailyTab==='ghost'?'<p class="micro" style="font-size:14px;line-height:1.65"><b>상품 구매가 다음 갱신에 영향을 주나요?</b> 상품을 구매 제한 수량까지 모두 구입해야 해당 상품이 다음 갱신의 후보 목록에서 제외됩니다. 행상인의 일반 상품은 구매 상한이 수천 개에 달해 사실상 제외되기 어렵습니다. 반면 희귀 상품 13종은 구매 상한이 1~2개이므로, 한도까지 구매하면 이후 후보 목록이 달라질 수 있습니다.</p>':'')+body+'</div></div>';
+ tabRow(opts,dailyTab,'daily')+'<div class="module-panel"><h3>'+title+'</h3>'+timingNote+(dailyTab==='ghost'?'<p class="micro" style="font-size:14px;line-height:1.65"><b>상품 구매가 다음 갱신에 영향을 주나요?</b> 상품을 구매 제한 수량까지 모두 구입해야 해당 상품이 다음 갱신의 후보 목록에서 제외됩니다. 암시장의 일반 상품은 구매 상한이 수천 개에 달해 사실상 제외되기 어렵습니다. 반면 희귀 상품 13종은 구매 상한이 존재하므로, 경로 탐색 과정 중 물품을 한도까지 구매하면 이후 후보 목록이 달라질 수 있습니다.</p>':'')+body+'</div></div>';
 }
 function characterNumber(raw,key){
  const value=raw?.[key];
