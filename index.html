@@ -6162,7 +6162,7 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
    routes:state.autoResult.result.routes.filter(route=>
     options.desiredIds.every(id=>(route.final_slots||[]).some(t=>Number(t.id)===id)))}}:null;
  state.autoExpandedResult=quickBaseline?.result?.routes?.length?quickBaseline:null;
- state.autoExpandedProgress={stage:'확장 탐색 WASM 준비 중'};
+ state.autoExpandedProgress={stage:state.autoExpandedResult?'빠른 탐색의 검증된 경로 표시 · 확장탐색에서 추가 비교 중':'확장 탐색 WASM 준비 중'};
  state.autoExpandedError='';
  state.autoExpandedAWashNotice='';
  announce();
@@ -6229,7 +6229,7 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
    state.autoExpandedResult={...result,colorSearch,
     result:{...result.result,routes:deduped}};
   }else state.autoExpandedResult={...result,colorSearch};
-  state.autoExpandedProgress={stage:'확장 탐색 결과 표시 완료 · 관성 개선 탐색 대기'};
+  state.autoExpandedProgress={stage:colorSearch?'혼합·녹파맥 경로 비교 완료 · 관성 개선 탐색 대기':'확장 탐색 결과 표시 완료 · 관성 개선 탐색 대기'};
   announce();
   inspectAutoStepRoutes('extended',state.autoExpandedResult);
   // Show the existing expanded routes BEFORE initializing AWASH. Otherwise
