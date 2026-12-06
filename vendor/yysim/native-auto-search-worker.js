@@ -43,6 +43,11 @@ self.addEventListener('message',async event=>{
   const horizon=Number(request?.horizon??2500);
   const topN=Number(request?.top_n??8);
   const expanded=request?.search_mode==='expanded';
+  // Mixed or green/blue-only expanded searches use a bounded early stage
+  // and then compare independent native search methods. Purple-only routes
+  // use exactly their existing branch and limits.
+  const colorGoals=ids.some(id=>[2,3].includes(Number(TALENT_DATA[String(id)]?.pinzhi)));
+  const mixedGoals=colorGoals&&ids.some(id=>Number(TALENT_DATA[String(id)]?.pinzhi)===4);
   // Rollback phase 5: for pure four-purple targets, use the earlier native
   // padded WASM search without running the later chain event graph first.
   // Mixed-grade expanded search and original quick mode are untouched.
@@ -92,13 +97,14 @@ self.addEventListener('message',async event=>{
      getState:wasmGetState,setState:wasmSetState,
      doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent,
      getConflicts:wasmGetConflicts,
-     guard:canonical(),horizon:Math.max(horizon,6000),topN,
+     guard:canonical(),horizon:colorGoals?Math.min(Math.max(horizon,900),2400):
+      Math.max(horizon,6000),topN,
      // Target-first verified routes give a legitimate upper bound. Keep
      // equal-cost nodes: their last zero-pill exchange may be different.
      initialBest:nativeBaseline?.routes?.length?
       Math.min(...nativeBaseline.routes.map(route=>Number(route.pills))):
       Infinity,
-     nodeLimit:4200,
+     nodeLimit:colorGoals?320:4200,
      onVerifiedCandidate:routes=>publishPartial({routes},
       {method:'expanded-native-event-chain'},
       '확장 탐색 · 임시 잠금·해제·치환으로 더 저렴한 경로 확인'),
@@ -196,7 +202,7 @@ self.addEventListener('message',async event=>{
   if(self.YYWashColorOnly?.shape(ids,TALENT_DATA)){
    result=await self.YYWashColorOnly.run({
     desiredIds:ids,horizon:expanded?Math.max(horizon,4500):horizon,
-    topN,talents:TALENT_DATA,nodeLimit:expanded?48000:18000,
+    topN,talents:TALENT_DATA,nodeLimit:expanded?(colorGoals?4200:48000):18000,
     deepSearch:expanded,
     getState:wasmGetState,setState:wasmSetState,doWash:wasmDoWash,
     guard:canonical(),
@@ -247,7 +253,7 @@ self.addEventListener('message',async event=>{
       getState:wasmGetState,setState:wasmSetState,doWash:wasmDoWash,
       guard:canonical(),allowMixed:true,initialBest:baselineCost,
       deepSearch:expanded,
-      nodeLimit:expanded?28000:Number.isFinite(baselineCost)?
+      nodeLimit:expanded?(colorGoals?3800:28000):Number.isFinite(baselineCost)?
        (anchor.purple.length===1?1400:1000):
        (anchor.purple.length===1?3600:1800),
       onVerifiedCandidate:expanded?routes=>{
