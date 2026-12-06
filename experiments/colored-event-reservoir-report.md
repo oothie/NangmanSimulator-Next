@@ -47,3 +47,12 @@
 - CI https://github.com/oothie/NangmanSimulator-Next/actions/runs/47653954249 성공.
 - 로컬 독립 AWASH JS 엔진 또한 최초 잠금 유지/해제 병렬 시작을 제거하고 전체 해제만 사용. 내부 HTML과 테스트 파일은 로컬 ZIP에 포함.
 - 이전 분석의 '시작 잠금 2개 유지가 필수'라는 표현은 기존 경로 조건에 대해 잘못된 해석이므로 정정함. 실제 상호건 3421 완주/최소값 검증은 여전히 미완료.
+
+## Internal algorithm follow-up (synthetic-only)
+- Explicit **non-goal purple carrier locks** are necessary after a lower-grade conflict carrier is locked. The private JS branch previously omitted this lock-mask shape; it now includes it.
+- An exchange destination can change on a wash with **no newly sampled talent**; the private JS engine now tests source-valid exchanges on each nearby wash instead of only at first/last time-band observations.
+- A rare white precursor must remain an admissible candidate when its talent family has an ordinary purple successor.
+- The independent native WASM experimental chain now evaluates bounded lower-grade carrier → purple carrier lock → delayed native exchange transitions. A synthetic, unrelated milestone sequence validates action-by-action replay and full state restoration.
+- Same-grade late reservoir keys include talent ID and a frequency-aware, per-band cap; early common carriers cannot consume all later microchain opportunities.
+- GitHub Actions https://github.com/oothie/NangmanSimulator-Next/actions/runs/47655242609: experimental gate passed. The known main-branch worker-routing fixture mismatch remains nonblocking and unresolved.
+- **No genuine user save, seeds, accounts, or inferred private source path is included in this experiment.** The actual full target-cost route remains unverified.
