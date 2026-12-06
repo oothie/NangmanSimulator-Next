@@ -47,7 +47,7 @@ async function run(id,ids,targets,opts={}){
  // a pre-filled save state.
  const probeRaw={seed:12345,born_talent_rc:0,luck_seed:12345,
   luck_seed_inited:true,tal_lucky:0,zizhi:154,role_id:10044,
-  sex:1,vip:1,role_level:100,talents:[]};
+  sex:1,vip:1,role_level:100,talents:[170,171,172,173].map(id=>({id,locked:false}))};
  const adapter=sandbox.WashSearchV2.createRuleAdapter(probeRaw);
  let state=adapter.start.state, firstLow=null;
  for(let i=0;i<30&&!firstLow;i++){
@@ -57,7 +57,7 @@ async function run(id,ids,targets,opts={}){
    .find(id=>[2,3].includes(adapter.quality(id)))||null;
  }
  assert.ok(firstLow,'expected at least one green or blue talent in 30 synthetic washes');
- const {reply:acquired}=await run(50,[],[firstLow],{
+ const {reply:acquired}=await run(50,[170,171,172,173],[firstLow],{
   limits:{maxRuntimeMs:10000,maxExpandedNodes:50000,maxWashSteps:80000,
    maxUniqueStates:50000},runtime:{beamWidth:80,maxDepth:80,
    maxRunWashes:90,maxPolicyWashes:80000}
@@ -70,7 +70,7 @@ async function run(id,ids,targets,opts={}){
  assert.ok(acquired.result.route.washes>0,'unheld low target requires washing');
  // A mixed objective must preserve an unlocked green currently held and
  // acquire a second, genuinely absent green/blue target by washing.
- const dualRaw={...probeRaw,talents:[{id:184,locked:false}]};
+ const dualRaw={...probeRaw,talents:[184,170,171,172].map(id=>({id,locked:false}))};
  const dualAdapter=sandbox.WashSearchV2.createRuleAdapter(dualRaw);
  let dualState=dualAdapter.start.state,missingLow=null;
  for(let i=0;i<35&&!missingLow;i++){
@@ -80,7 +80,7 @@ async function run(id,ids,targets,opts={}){
    .find(id=>id!==184&&[2,3].includes(dualAdapter.quality(id)))||null;
  }
  assert.ok(missingLow,'need a second green/blue target in source sequence');
- const {reply:dual}=await run(51,[184],[184,missingLow],{
+ const {reply:dual}=await run(51,[184,170,171,172],[184,missingLow],{
   limits:{maxRuntimeMs:15000,maxExpandedNodes:60000,
    maxWashSteps:100000,maxUniqueStates:60000},
   runtime:{beamWidth:100,maxDepth:100,maxRunWashes:100,maxPolicyWashes:100000}
@@ -147,7 +147,7 @@ async function run(id,ids,targets,opts={}){
    'native must end with every mixed target');
   console.log('Native mixed replay PASS',goals,route.pills,'pills');
  }
- await replayNative([],acquired.result,[firstLow]);
- await replayNative([184],dual.result,[184,missingLow]);
+ await replayNative([170,171,172,173],acquired.result,[firstLow]);
+ await replayNative([184,170,171,172],dual.result,[184,missingLow]);
  console.log('Mixed-grade held-target routes and all-unlocked baseline passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
