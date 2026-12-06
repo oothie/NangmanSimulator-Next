@@ -32,5 +32,21 @@ const probes=[
   else console.log('LIVE_BLOCKED',probe.path,'http',r.status);
  }
  assert.equal(blocked,0,'the live site must not serve private/research artifacts');
- console.log('PASS live-site privacy probes:',probes.length);
+ const publicRuntime=[
+  {path:'/index.html',signature:/낭만강호 통합 시뮬레이터/},
+  {path:'/engine/awash-runner.js',signature:/NangmanAWashRunner/},
+  {path:'/vendor/yysim/engine-host.html',signature:/wasm|WASM/i},
+  {path:'/engine/purple-drop-v36.html',signature:/자색|장비/}
+ ];
+ for(const asset of publicRuntime){
+  const url=new URL(asset.path,base);
+  url.searchParams.set('privacyAudit',String(stamp));
+  const response=await fetch(url,{signal:AbortSignal.timeout(15000)});
+  const body=await response.text();
+  assert.ok(response.ok&&asset.signature.test(body),
+   'normal simulator runtime asset unavailable: '+asset.path);
+  console.log('LIVE_RUNTIME_OK',asset.path,'http',response.status);
+ }
+ console.log('PASS live-site privacy probes:',probes.length,
+  'forbidden routes; '+publicRuntime.length+' application assets retained');
 })().catch(error=>{console.error(error.message);process.exitCode=1});
