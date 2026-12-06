@@ -1,0 +1,22 @@
+name: Live Cloudflare Pages privacy probe
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/production-privacy.yml'
+      - 'tests/public-live-privacy.cjs'
+      - 'scripts/build-public-v114.cjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Probe production URLs for prohibited files
+        run: node tests/public-live-privacy.cjs
