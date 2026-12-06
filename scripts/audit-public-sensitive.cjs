@@ -35,7 +35,9 @@ function scan(scope,base){
    if(!ent.isFile())continue;
    const full=path.join(dir,ent.name),rel=path.relative(base,full).replaceAll('\\','/');
    counts[scope]++;
-   if(nameBlock.test(rel)||/\.(?:env|env\.local|credentials\.json)$/i.test(ent.name))
+   // A source module implementing browser-local storage is not a saved artifact.
+   const safeModule=rel==='shared/private-save-cache.js'||rel==='shared/private-wash-search.js';
+   if((nameBlock.test(rel)&&!safeModule)||/\.(?:env|env\.local|credentials\.json)$/i.test(ent.name))
     add(scope,rel,'private-or-export filename');
    if(extBlock.test(rel))add(scope,rel,'unsafe artifact extension');
    if(!textExt.test(rel))continue;
