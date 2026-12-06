@@ -4,6 +4,7 @@
  */
 'use strict';
 const assert=require('node:assert/strict');
+const deep=(a,b)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),JSON.parse(JSON.stringify(b)));
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const ctx={};ctx.self=ctx;ctx.setTimeout=setTimeout;ctx.clearTimeout=clearTimeout;
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,
@@ -41,8 +42,8 @@ let current=clone(initial);
  assert.equal(result.routes[0].pills,5);
  assert.equal(result.routes[0].washes,1);
  assert.equal(result.routes[0].native_verified,true);
- assert.deepEqual(result.routes[0].final_slots.map(t=>t.id),
+ deep(result.routes[0].final_slots.map(t=>t.id),
   [271,272,250,266]);
- assert.deepEqual(current,initial);
+ deep(current,initial);
  console.log('expanded equal-cost shenmai native route regression passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
