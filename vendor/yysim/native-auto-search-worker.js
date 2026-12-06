@@ -47,7 +47,6 @@ self.addEventListener('message',async event=>{
   // and then compare independent native search methods. Purple-only routes
   // use exactly their existing branch and limits.
   const colorGoals=ids.some(id=>[2,3].includes(Number(TALENT_DATA[String(id)]?.pinzhi)));
-  const mixedGoals=colorGoals&&ids.some(id=>Number(TALENT_DATA[String(id)]?.pinzhi)===4);
   // Rollback phase 5: for pure four-purple targets, use the earlier native
   // padded WASM search without running the later chain event graph first.
   // Mixed-grade expanded search and original quick mode are untouched.
