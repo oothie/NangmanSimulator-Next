@@ -137,14 +137,15 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    next.push({kind:'wash_to',wash_no:w,pills_after:cost(s)});
   return next;
  };
- const heap=new Heap(),stageHeap=new Heap(),seen=new Set(),
+ const heap=new Heap(),stageHeap=new Heap(),timeHeaps=new Map(),seen=new Set(),
   openedNodes=new Set(),routeKeys=new Set(),routes=[];
  let expanded=0,generated=0,pruned=0,nativeWashes=0,exchangeAttempts=0,
   replayRejected=0,exchangeRejected=0,exchangeCallsAvoided=0,sampledGoals=0,
   sampledCarriers=0,maxSampleWash=0,
-  stageExpanded=0,costExpanded=0,earlyCompleted=0,
+  stageExpanded=0,costExpanded=0,timeExpanded=0,maxExpandedWash=0,earlyCompleted=0,
   timedProbeScans=0,timedProbeHits=0;
- const timedProbeBands=new Map();
+ const timedProbeBands=new Map(),visitedTimeBands=new Set();
+ let timeCursor=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions){
   const c=cost(s),w=elapsed(s);
@@ -164,7 +165,13 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    c*1000-locked(s)*30-goals.filter(id=>ids(s).includes(id)).length*10+w/1000;
   const node={s:cp(s),actions,c,w,nodeId:generated};
   heap.push({...node,priority});
-  if(colorSearch)stageHeap.push({...node,priority:coloredStagePriority(s,c,w)});
+  if(colorSearch){
+   stageHeap.push({...node,priority:coloredStagePriority(s,c,w)});
+   // Preserve low-pill candidates across different real wash-time strata.
+   const band=Math.floor(w/120);
+   if(!timeHeaps.has(band))timeHeaps.set(band,new Heap());
+   timeHeaps.get(band).push({...node,priority:c*1000+w/1000});
+  }
  }
  function change(node,produce,action){
   const updated=produce(cp(node.s));
@@ -245,27 +252,41 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   add(base,[]);
   // Colored routes can complete at the incumbent pill cost through
   // zero-pill native exchange/lock actions, including an incumbent of 0.
-  while((heap.length||stageHeap.length)&&expanded<maxNodes&&
+  while((heap.length||stageHeap.length||(colorSearch&&[...timeHeaps.values()].some(q=>q.length)))&&expanded<maxNodes&&
         (colorSearch||ceiling>0)){
    if(timeExpired())break;
-   // Alternate independent frontiers: cost-first dominates, milestone
-   // exploration reserves one out of every three expansions.
-   const preferStage=colorSearch&&expanded%3===2;
-   let node=null,fromStage=false;
-   for(const stage of [preferStage,!preferStage]){
-    const source=stage?stageHeap:heap;
-    while(source.length){
-     const next=source.pop();
-     if(!openedNodes.has(next.nodeId)){
-      node=next;fromStage=stage;break;
-     }
+   // A cost queue is still the majority. The other two queues find
+   // intermediate milestones and delayed native carrier opportunities.
+   const take=q=>{
+    while(q?.length){
+     const v=q.pop();if(!openedNodes.has(v.nodeId))return v;
     }
-    if(node)break;
+    return null;
+   };
+   const takeTime=()=>{
+    const bands=[...timeHeaps.keys()].sort((a,b)=>a-b);
+    for(let j=0;j<bands.length;j++){
+     const band=bands[(timeCursor++)%bands.length];
+     const v=take(timeHeaps.get(band));
+     if(v){visitedTimeBands.add(band);return v}
+    }
+    return null;
+   };
+   const order=!colorSearch?['cost']:
+    expanded%5===4?['time','cost','stage']:
+    expanded%5===3?['stage','cost','time']:['cost','stage','time'];
+   let node=null,origin='cost';
+   for(const which of order){
+    const v=which==='time'?takeTime():
+     take(which==='stage'?stageHeap:heap);
+    if(v){node=v;origin=which;break}
    }
    if(!node)break;
    openedNodes.add(node.nodeId);
-   expanded++;
-   if(fromStage)stageExpanded++;else costExpanded++;
+   expanded++;maxExpandedWash=Math.max(maxExpandedWash,node.w);
+   if(origin==='time')timeExpanded++;
+   else if(origin==='stage')stageExpanded++;
+   else costExpanded++;
    if(colorSearch?node.c>ceiling:node.c>=ceiling)continue;
    restore(node.s);
    if(complete(node.s)){accept(node);continue}
@@ -451,6 +472,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   replayRejected,exchangeRejected,exchangeCallsAvoided,
   remainingCandidates:heap.length+stageHeap.length,
   costFrontierExpanded:costExpanded,stageFrontierExpanded:stageExpanded,
+  timeFrontierExpanded:timeExpanded,visitedTimeBands:visitedTimeBands.size,maxExpandedWash,
   earlyCompletedCandidates:earlyCompleted,
   timedProbeScans,timedProbeHits,
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
