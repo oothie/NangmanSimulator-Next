@@ -42,5 +42,31 @@ async function run(id,ids,targets,opts={}){
   assert.equal(converted.final_slots.some(x=>x.locked),false,
    'preexisting locks must never survive as forced initial locks');
  }
+ // Generate a missing low-grade target using the real original wash source
+ // so the mixed planner must actually WASH to acquire it, not just echo
+ // a pre-filled save state.
+ const probeRaw={seed:12345,born_talent_rc:0,luck_seed:12345,
+  luck_seed_inited:true,tal_lucky:0,zizhi:154,role_id:10044,
+  sex:1,vip:1,role_level:100,talents:[]};
+ const adapter=sandbox.WashSearchV2.createRuleAdapter(probeRaw);
+ let state=adapter.start.state, firstLow=null;
+ for(let i=0;i<30&&!firstLow;i++){
+  const draw=adapter.wash(state,[]);
+  state=draw.state;
+  firstLow=(draw.generatedEvents||[]).map(e=>Number(e.id))
+   .find(id=>[2,3].includes(adapter.quality(id)))||null;
+ }
+ assert.ok(firstLow,'expected at least one green or blue talent in 30 synthetic washes');
+ const {reply:acquired}=await run(50,[],[firstLow],{
+  limits:{maxRuntimeMs:10000,maxExpandedNodes:50000,maxWashSteps:80000,
+   maxUniqueStates:50000},runtime:{beamWidth:80,maxDepth:80,
+   maxRunWashes:90,maxPolicyWashes:80000}
+ });
+ console.log('Mixed-grade missing target probe',firstLow,{
+  ok:acquired.result.ok,pills:acquired.result.route?.pills,
+  stopReason:acquired.result.stopReason
+ });
+ assert.equal(acquired.result.ok,true,'mixed planner must acquire an unheld green/blue target');
+ assert.ok(acquired.result.route.washes>0,'unheld low target requires washing');
  console.log('Mixed-grade held-target routes and all-unlocked baseline passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
