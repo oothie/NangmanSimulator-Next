@@ -1,0 +1,53 @@
+/* Korean AWASH extensions. The original worker and RNG/transitions stay
+ * unchanged. Mixed grade targets run through the original WashSearchV2
+ * engine with the all-grade goal acceptance in wash_search_core.js.
+ * All computation stays inside this same-origin Web Worker. */
+'use strict';
+importScripts('./awash-browser-worker.js');
+const upstreamHandler=self.onmessage;
+self.onmessage=async event=>{
+ const message=event.data||{};
+ if(message.type!=='search')return upstreamHandler(event);
+ const request=message.request||{};
+ const targets=Array.isArray(request.targets)?request.targets.map(Number):[];
+ const mixed=targets.some(id=>{
+  const talent=self.TALENT_DATA?.[String(id)];
+  return talent&&Number(talent.pinzhi)!==4;
+ });
+ if(!mixed)return upstreamHandler(event);
+ try{
+  if(!targets.length||targets.length>4||targets.some(id=>!self.TALENT_DATA?.[String(id)]))
+   throw Error('혼합 재능 목표가 올바르지 않습니다');
+  // Do not force-lock saved talents. The client also sends an unlocked
+  // snapshot; this is an independent worker-side normalization.
+  const raw={...(request.raw||{}),talents:(request.raw?.talents||[]).map(t=>
+   t&&typeof t==='object'?{...t,locked:false,Lock:false}:t)};
+  const o=request.options||{};
+  const result=self.WashSearchV2.search(raw,targets,{
+   budget:Math.max(1,Number(o.budget)||1000000),
+   limits:{maxRuntimeMs:Math.min(600000,Number(o.limits?.maxRuntimeMs)||600000),
+    maxExpandedNodes:Math.min(500000,Number(o.limits?.maxExpandedNodes)||500000),
+    maxWashSteps:Math.min(2000000,Number(o.limits?.maxWashSteps)||2000000),
+    maxUniqueStates:Math.min(300000,Number(o.limits?.maxUniqueStates)||300000)},
+   runtime:{beamWidth:Math.min(150,Number(o.runtime?.beamWidth)||150),
+    chainBeamWidth:Math.min(24,Number(o.runtime?.chainBeamWidth)||24),
+    maxDepth:Math.min(150,Number(o.runtime?.maxDepth)||150),
+    maxRunWashes:Math.min(1000,Number(o.runtime?.maxRunWashes)||1000),
+    maxPolicyWashes:Math.min(300000,Number(o.runtime?.maxPolicyWashes)||300000)}
+  },{
+   onProgress:()=>self.postMessage({type:'progress',id:message.id})
+  });
+  if(result.route){
+   const route=result.route;
+   const replay=self.WashSearchV2.replay(raw,targets,route.steps,true);
+   if(!replay.ok||replay.pills!==route.pills||replay.washes!==route.washes||
+      replay.trace?.length!==route.steps.length)
+    throw Error('혼합 탐색 경로의 원본 재현 불일치');
+   route.steps=route.steps.map((s,i)=>({...s,after:replay.trace[i]}));
+   route.finalTalents=replay.finalTalents;
+  }
+  self.postMessage({type:'result',id:message.id,result});
+ }catch(error){
+  self.postMessage({type:'error',id:message.id,error:String(error?.message||error)});
+ }
+};
