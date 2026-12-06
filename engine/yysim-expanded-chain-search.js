@@ -211,7 +211,10 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   restore(base);
   if(complete(base))accept({s:base,actions:[],c:0,w:0});
   add(base,[]);
-  while((heap.length||stageHeap.length)&&expanded<maxNodes&&ceiling>0){
+  // Colored routes can complete at the incumbent pill cost through
+  // zero-pill native exchange/lock actions, including an incumbent of 0.
+  while((heap.length||stageHeap.length)&&expanded<maxNodes&&
+        (colorSearch||ceiling>0)){
    if(timeExpired())break;
    // Alternate independent frontiers: cost-first dominates, milestone
    // exploration reserves one out of every three expansions.
