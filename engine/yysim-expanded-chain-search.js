@@ -81,7 +81,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  const heap=new Heap(),stageHeap=new Heap(),seen=new Set(),
   openedNodes=new Set(),routeKeys=new Set(),routes=[];
  let expanded=0,generated=0,pruned=0,nativeWashes=0,exchangeAttempts=0,
-  stageExpanded=0,costExpanded=0;
+  stageExpanded=0,costExpanded=0,earlyCompleted=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions){
   const c=cost(s),w=elapsed(s);
@@ -89,6 +89,14 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   const hash=key(s);
   if(seen.has(hash)){pruned++;return}
   seen.add(hash);generated++;
+  // Completed colored routes should not wait behind thousands of cheap
+  // intermediate states in either frontier. Validate the actual replay
+  // immediately, then tighten the verified incumbent for later branches.
+  if(colorSearch&&complete(s)){
+   earlyCompleted++;
+   accept({s:cp(s),actions,c,w});
+   return;
+  }
   const priority=colorSearch?coloredPriority(s,c,w):
    c*1000-locked(s)*30-goals.filter(id=>ids(s).includes(id)).length*10+w/1000;
   const node={s:cp(s),actions,c,w,nodeId:generated};
@@ -280,6 +288,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   simulatedWashes:nativeWashes,exchangeAttempts,
   remainingCandidates:heap.length+stageHeap.length,
   costFrontierExpanded:costExpanded,stageFrontierExpanded:stageExpanded,
+  earlyCompletedCandidates:earlyCompleted,
   verifiedBest:Number.isFinite(proven)?proven:null,
   limited:expanded>=maxNodes||heap.length>0||stageHeap.length>0,
   timeBudgetReached:timeExpired()});
