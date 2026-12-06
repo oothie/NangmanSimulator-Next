@@ -98,11 +98,22 @@ const server=http.createServer((req,res)=>{
   assert.equal(state.oldHoldText,false,'blanket verification-hold wording must be removed');
   assert.ok(state.shownSnapshots>=1,'successful prefix snapshots must still show');
   assert.equal(state.unlockInstruction,true);
-  const [download]=await Promise.all([
-   page.waitForEvent('download',{timeout:10000}),
-   page.locator('.wash-dual-panel').nth(1)
-    .locator('[data-yy-export-route]').first().click()
-  ]);
+  let download;
+  try{
+   [download]=await Promise.all([
+    page.waitForEvent('download',{timeout:6000}),
+    page.locator('.wash-dual-panel').nth(1)
+     .locator('[data-yy-export-route]').first().click()
+   ]);
+  }catch(error){
+   console.error('Synthetic export failure diagnostics',JSON.stringify({
+    errors,
+    attachedHandler:await page.locator('.wash-dual-panel').nth(1)
+     .locator('[data-yy-export-route]').first().evaluate(el=>typeof el.onclick),
+    exportCount:await page.locator('[data-yy-export-route]').count()
+   }));
+   throw error;
+  }
   const exported=fs.readFileSync(await download.path(),'utf8').replace(/^\uFEFF/,'');
   assert.ok(exported.includes('출발 전 기존 잠금 모두 해제'),
    'TXT must include the verified unlock-all prelude');
