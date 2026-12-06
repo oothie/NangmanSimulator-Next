@@ -93,5 +93,61 @@ async function run(id,ids,targets,opts={}){
  assert.ok(dual.result.route.pills>0);
  assert.ok(dual.result.route.finalTalents.includes(184));
  assert.ok(dual.result.route.finalTalents.includes(missingLow));
+ // Independently replay a real nonzero-cost mixed result on the Korean
+ // production WASM, including lock toggles and exact pill accounting.
+ const native={console,TextEncoder,TextDecoder,URL,WebAssembly,atob,btoa,performance,
+  setTimeout,clearTimeout};
+ native.self=native;native.window=native;
+ const nc=vm.createContext(native);
+ for(const f of ['wasm_data.js','core_glue.js','data.js'])
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../vendor/yysim',f),'utf8'),nc,{filename:f});
+ assert.equal(await vm.runInContext('initWasm()',nc),true);
+ assert.equal(vm.runInContext('wasmInitEngine(TALENT_DATA,ZZ_DATA)',nc),true);
+ async function replayNative(initialIds,awashResult,goals){
+  const raw={seed:12345,born_talent_rc:0,luck_seed:12345,
+   luck_seed_inited:true,tal_lucky:0,zizhi:154,role_id:10044,
+   sex:1,vip:1,role_level:100,talents:initialIds.map(id=>({id,locked:false}))};
+  const route=convert(JSON.parse(JSON.stringify(awashResult.route)),raw,goals);
+  native.start={mode:'seed',seed:raw.seed,luck_seed:raw.luck_seed,
+   luck_seed_inited:true,role_id:raw.role_id,salt:0,born_rc:0,
+   has_born_talent:true,rng_variant:'73324',zizhi:154,sex:1,
+   vip:1,talents:raw.talents,total_wash:0,total_pills:0,total_talent_bars:0,
+   bag_pills:100000,has_bag_pills:true,pity_count:0,gold_count:0,
+   quality_counts:{1:0,2:0,3:0,4:0},exchange_count:0,
+   str_gift:0,con_gift:0,dex_gift:0,int_gift:0,
+   role_level:100,role_stats:{str_val:50,con:50,dex:50,int_val:50},global_vars:{}};
+  assert.equal(vm.runInContext('wasmSetState(start)',nc),true);
+  const state=()=>JSON.parse(vm.runInContext('JSON.stringify(wasmGetState())',nc));
+  const initial=state(),startW=initial.total_wash,startP=initial.total_pills;
+  for(const act of route.actions){
+   while(state().total_wash-startW<act.wash_no){
+    const result=vm.runInContext('wasmDoWash()',nc);
+    assert.ok(result&&!result.error,'native mixed wash');
+   }
+   if(act.kind==='lock'||act.kind==='unlock'){
+    const current=state();
+    native.update={...current,talents:current.talents.map(t=>
+     Number(t.id)===act.talent_id?{...t,locked:act.kind==='lock'}:t)};
+    assert.equal(vm.runInContext('wasmSetState(update)',nc),true);
+   }else if(act.kind==='exchange'){
+    native.exchangeIndex=state().talents.findIndex(t=>t.id===act.from_id);
+    assert.ok(native.exchangeIndex>=0);
+    const result=vm.runInContext('wasmExchangeTalent(exchangeIndex)',nc);
+    assert.ok(result&&!result.error,'native mixed exchange');
+   }else if(act.kind==='open_slot'){
+    native.nextZi=Number(act.note.match(/15[1-4]/)[0]);
+    native.update={...state(),zizhi:native.nextZi};
+    assert.equal(vm.runInContext('wasmSetState(update)',nc),true);
+   }
+  }
+  const end=state();
+  assert.equal(end.total_wash-startW,route.washes,'native wash count');
+  assert.equal(end.total_pills-startP,route.pills,'native pill count');
+  for(const id of goals)assert.ok(end.talents.some(t=>Number(t.id)===id),
+   'native must end with every mixed target');
+  console.log('Native mixed replay PASS',goals,route.pills,'pills');
+ }
+ await replayNative([],acquired.result,[firstLow]);
+ await replayNative([184],dual.result,[184,missingLow]);
  console.log('Mixed-grade held-target routes and all-unlocked baseline passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
