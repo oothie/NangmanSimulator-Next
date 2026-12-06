@@ -1,0 +1,46 @@
+name: Vendor original AWASH improved engine
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/vendor-awash-runtime.yml'
+      - 'tools/install-awash-runtime.py'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: vendor-awash-main
+  cancel-in-progress: false
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reproduce and install upstream runtime at pinned commit
+        run: |
+          set -euo pipefail
+          python3 tools/install-awash-runtime.py
+          test -s vendor/awash/web/shared/awash-browser-worker.js
+          test -s vendor/awash/web/shared/awash-browser-checkpoint-worker.js
+          test -s vendor/awash/web/awash/initial_route_engine/wasm_data.js
+          node --check vendor/awash/web/shared/awash-browser-worker.js
+          node --check vendor/awash/web/shared/awash-browser-checkpoint-worker.js
+          node tests/awash-adapter.test.cjs
+          node tests/awash-runtime.test.cjs
+      - name: Commit exact upstream sources to public simulator repository
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vendor/awash/web
+          if ! git diff --cached --quiet; then
+            git commit -m "Vendor pinned iOS Guanxing improved AWASH original source (21 files)"
+            git push origin HEAD:main
+          fi
