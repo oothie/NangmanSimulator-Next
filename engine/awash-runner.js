@@ -2,12 +2,14 @@
 (function(root){
 'use strict';
 const workerURL=new URL('../vendor/awash/web/shared/awash-browser-worker.js',document.currentScript.src);
-let active=null;
-function cancel(){if(active)active.cancel()}
+let active=null,epoch=0;
+function cancel(){epoch++;if(active)active.cancel()}
 async function search(raw,targets,onProgress){
  cancel();
+ const token=epoch;
  // Check availability before handing any local character data to the worker.
  const response=await fetch(workerURL,{method:'HEAD',cache:'no-cache',credentials:'same-origin'});
+ if(token!==epoch)throw new DOMException('탐색 중단','AbortError');
  if(!response.ok||!/javascript|ecmascript/i.test(response.headers.get('content-type')||''))throw Error('관성 개선 엔진 실행 파일 미설치');
  return new Promise((resolve,reject)=>{
   const worker=new Worker(workerURL);
