@@ -6153,7 +6153,15 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
   window.__nangmanWashSaveSource?.()?.role?.id===source.role.id;
  state.autoExpandedStatus='running';
  let lastExpandedPaint=0,lastExpandedPhase='';
- state.autoExpandedResult=null;
+ // The quick result is already independently confirmed by the original
+ // native worker. For color goals use it as a visible initial incumbent while
+ // expanded searches try to improve it. Never show an empty expanded panel
+ // while a complete quick route is already known.
+ const quickBaseline=colorSearch&&state.autoResult?.result?.routes?.length?
+  {...state.autoResult,result:{...state.autoResult.result,
+   routes:state.autoResult.result.routes.filter(route=>
+    options.desiredIds.every(id=>(route.final_slots||[]).some(t=>Number(t.id)===id)))}}:null;
+ state.autoExpandedResult=quickBaseline?.result?.routes?.length?quickBaseline:null;
  state.autoExpandedProgress={stage:'확장 탐색 WASM 준비 중'};
  state.autoExpandedError='';
  state.autoExpandedAWashNotice='';
@@ -6182,8 +6190,23 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
    const {partialResult,...visible}=progress||{};
    state.autoExpandedProgress={...visible,
     elapsedSeconds:Math.floor((performance.now()-started)/1000)};
-   if(partialResult&&Array.isArray(partialResult.result?.routes))
-    state.autoExpandedResult={...partialResult,colorSearch};
+   if(partialResult&&Array.isArray(partialResult.result?.routes)){
+    if(colorSearch&&state.autoExpandedResult?.result?.routes?.length){
+     const joined=[...state.autoExpandedResult.result.routes,
+      ...partialResult.result.routes]
+      .filter(route=>options.desiredIds.every(id=>
+       (route.final_slots||[]).some(t=>Number(t.id)===id)))
+      .sort((a,b)=>Number(a.pills)-Number(b.pills)||
+       Number(a.washes)-Number(b.washes));
+     const seen=new Set();
+     const chosen=joined.filter(route=>{
+      const key=JSON.stringify([route.actions,route.final_slots,route.pills]);
+      if(seen.has(key))return false;seen.add(key);return true;
+     }).slice(0,options.topN||8);
+     state.autoExpandedResult={...partialResult,colorSearch,
+      result:{...partialResult.result,routes:chosen}};
+    }else state.autoExpandedResult={...partialResult,colorSearch};
+   }
    const phase=String(progress?.phase||''),now=performance.now();
    if(partialResult||phase!==lastExpandedPhase||now-lastExpandedPaint>650){
     lastExpandedPaint=now;lastExpandedPhase=phase;announce();
@@ -6193,7 +6216,19 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
   if(!result||!Array.isArray(result.result?.routes)||
      result.nativeFunction!=='wasmSearchWashRoutes')
    throw Error('확장 탐색 결과를 검증할 수 없습니다');
-  state.autoExpandedResult={...result,colorSearch};
+  if(colorSearch&&state.autoExpandedResult?.result?.routes?.length){
+   const native=[...state.autoExpandedResult.result.routes,...result.result.routes]
+    .filter(route=>options.desiredIds.every(id=>
+     (route.final_slots||[]).some(t=>Number(t.id)===id)))
+    .sort((a,b)=>Number(a.pills)-Number(b.pills)||
+     Number(a.washes)-Number(b.washes));
+   const seen=new Set(),deduped=native.filter(route=>{
+    const key=JSON.stringify([route.actions,route.final_slots,route.pills]);
+    if(seen.has(key))return false;seen.add(key);return true;
+   }).slice(0,options.topN||8);
+   state.autoExpandedResult={...result,colorSearch,
+    result:{...result.result,routes:deduped}};
+  }else state.autoExpandedResult={...result,colorSearch};
   state.autoExpandedProgress={stage:'확장 탐색 결과 표시 완료 · 관성 개선 탐색 대기'};
   announce();
   inspectAutoStepRoutes('extended',state.autoExpandedResult);
@@ -6221,7 +6256,9 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
     if(!valid())return;
     if(check?.verified!==true)throw Error('관성 개선 경로의 한국판 재현 불일치');
     candidate.native_verified=true;
-    state.autoExpandedResult={...result,colorSearch,result:window.NangmanAWashMerge.merge(result.result,candidate)};
+    const current=state.autoExpandedResult?.result||result.result;
+    state.autoExpandedResult={...result,colorSearch,
+     result:window.NangmanAWashMerge.merge(current,candidate)};
    }
    state.autoExpandedAWashNotice=candidate?.actions?.length?'관성 개선 탐색 완료 · 한국판 검증 경로 추가':'관성 개선 탐색 완료 · 추가 경로 없음';
   }catch(error){
@@ -6234,8 +6271,10 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
   inspectAutoStepRoutes('extended',state.autoExpandedResult);
  }catch(error){
   if(!valid())return;
-  state.autoExpandedStatus='error';
-  state.autoExpandedError=String(error?.message||error);
+  const retained=colorSearch&&state.autoExpandedResult?.result?.routes?.length;
+  state.autoExpandedStatus=retained?'done':'error';
+  state.autoExpandedError=retained?'':String(error?.message||error);
+  if(retained)state.autoExpandedAWashNotice='추가 후보 탐색 제한 · 기존에 검증된 경로 유지';
   state.autoExpandedProgress=null;
   announce();
  }finally{clearInterval(ticker)}
