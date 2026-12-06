@@ -86,6 +86,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  const heap=new Heap(),stageHeap=new Heap(),seen=new Set(),
   openedNodes=new Set(),routeKeys=new Set(),routes=[];
  let expanded=0,generated=0,pruned=0,nativeWashes=0,exchangeAttempts=0,
+  replayRejected=0,exchangeRejected=0,
   stageExpanded=0,costExpanded=0,earlyCompleted=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions){
@@ -157,7 +158,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    strategy:'확장 WASM 임시 잠금·해제·연쇄 치환 비용순 탐색'};
   const previous=cp(getState());
   let valid=false;
-  try{valid=replay(route)}finally{restore(previous)}
+  try{valid=replay(route)}catch(_){replayRejected++}
+  finally{restore(previous)}
   if(!valid||route.pills>proven)return;
   route.native_verified=true;
   if(route.pills<proven){proven=route.pills;routes.length=0;routeKeys.clear()}
@@ -230,7 +232,9 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    for(let i=0;i<(s.talents||[]).length;i++){
     restore(s);
     const before=cp(getState()),from=Number(before.talents[i].id);
-    const ret=exchangeTalent(i);exchangeAttempts++;
+    let ret;
+    try{ret=exchangeTalent(i)}catch(_){exchangeRejected++;continue}
+    exchangeAttempts++;
     const after=cp(getState()),to=Number(after.talents[i]?.id);
     if(!ret||ret.error||!Number.isInteger(to)||from===to||
        key(before)===key(after)||cost(after)<node.c)continue;
@@ -334,6 +338,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  Object.assign(stats,{expandedStates:expanded,nodeBudget:maxNodes,
   generatedStates:generated,prunedStates:pruned,
   simulatedWashes:nativeWashes,exchangeAttempts,
+  replayRejected,exchangeRejected,
   remainingCandidates:heap.length+stageHeap.length,
   costFrontierExpanded:costExpanded,stageFrontierExpanded:stageExpanded,
   earlyCompletedCandidates:earlyCompleted,
