@@ -16,6 +16,7 @@ jobs:
       - run: node tests/wash-route-grade-badges.test.cjs
       - run: node tests/awash-adapter.test.cjs
       - run: node tests/awash-native-exchange.test.cjs
+      - run: node tests/awash-mixed-forward-policies.test.cjs
       - run: node tests/awash-mixed.test.cjs
       - run: node tests/awash-merge.test.cjs
       - run: node tests/test-expanded-legacy-target-first.cjs
