@@ -26,4 +26,5 @@ jobs:
         run: |
           command -v google-chrome || command -v chromium
           npm install --no-save --ignore-scripts playwright-core
+      - run: node tests/wash-search-stage-browser.cjs
       - run: node tests/awash-ui-browser.cjs
