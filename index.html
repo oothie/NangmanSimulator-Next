@@ -6201,8 +6201,18 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
      Number(applied?.total_wash)!==Number(initial.total_wash)||
      Number(applied?.total_pills)!==Number(initial.total_pills))
    throw Error('확장 탐색의 초기 세수 상태가 빠른 탐색과 다릅니다');
+  // Only genuinely replay-verified quick routes can bound the additional
+  // colored search. Passing a cost never replaces independent final-state
+  // validation and never affects purple-only expanded requests.
+  const verifiedQuick=(colorSearch?state.autoResult?.result?.routes||[]:[])
+   .filter(route=>route?.native_verified===true&&
+    options.desiredIds.every(id=>(route.final_slots||[]).some(t=>Number(t.id)===id))&&
+    Number.isFinite(Number(route.pills))&&Number(route.pills)>=0);
+  const quickBest=verifiedQuick.length?
+   Math.min(...verifiedQuick.map(route=>Number(route.pills))):null;
   const result=await washSearchEngine.call('auto-search',{
-   ...options,searchMode:'expanded'
+   ...options,searchMode:'expanded',
+   ...(quickBest!=null?{initial_best:quickBest}:{})
   },progress=>{
    if(!valid()||state.autoExpandedStatus!=='running')return;
    const {partialResult,...visible}=progress||{};
