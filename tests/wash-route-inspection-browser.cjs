@@ -86,6 +86,7 @@ const server=http.createServer((req,res)=>{
    window.dispatchEvent(new Event('nangman-wash-snapshots-updated'));
    await new Promise(resolve=>setTimeout(resolve,30));
    const latestPanel=[...document.querySelectorAll('.wash-dual-panel')][1];
+   result.renderDebug=window.__washStepDebug;
    result.stateCache={
     status:state.autoStepStates['extended:0']?.status,
     initialUnlockIds:state.autoStepStates['extended:0']?.initialUnlockIds,
