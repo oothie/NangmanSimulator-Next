@@ -205,6 +205,11 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     const id=Number(slot.id);
     if(unique.has(id))continue;
     unique.add(id);
+    // Colored chains only retain goals or plausible green/blue/purple
+    // carrier talents. White non-goals are not useful locks, and creating
+    // them floods the zero-pill search frontier with dead-end states.
+    if(!slot.locked&&colorSearch&&!goalSet.has(id)&&
+       ![2,3,4].includes(grade(id)))continue;
     if(!slot.locked&&locks<3)
      change(node,old=>({...old,talents:old.talents.map(t=>
       Number(t.id)===id?{...t,locked:true}:t)}),
