@@ -12,6 +12,8 @@ const data={
  11:{name:'filler-a',pinzhi:1,type:11},
  12:{name:'filler-b',pinzhi:1,type:12},
  13:{name:'filler-c',pinzhi:1,type:13},
+ 195:{name:'common-earlier-precursor',pinzhi:2,type:183},
+ 264:{name:'unused-purple-partner',pinzhi:4,type:183},
  196:{name:'lower-grade-precursor',pinzhi:2,type:182},
  263:{name:'purple-carrier',pinzhi:4,type:182},
  272:{name:'purple-target',pinzhi:4,type:272}
@@ -19,15 +21,15 @@ const data={
 (async()=>{
  const r=await root.YYWashExpandedChain.run({
   desiredIds:[196,272],talents:data,horizon:854,nodeLimit:450,initialBest:3421,
-  timeBudgetMs:8000,topN:3,
+  timeBudgetMs:10000,topN:3,
   getState:()=>copy(live),
   setState:s=>(live=copy(s),true),
   doWash:()=>{
    const kept=live.talents.filter(t=>t.locked);
    const w=live.total_wash+1;
-   let draw=[11,12,13];
-   if(!kept.length&&w===83)draw=[196,11,12];
-   if(kept.some(t=>t.id===196)&&w===102)draw=[263,11,12];
+   let draw=[195,11,12];
+   if(!kept.length&&w===119)draw=[196,11,12];
+   if(kept.some(t=>t.id===196)&&w===138)draw=[263,11,12];
    const existing=new Set(kept.map(t=>t.id));
    live.talents=kept.concat(draw.filter(id=>!existing.has(id))
     .map(id=>({id,locked:false}))).slice(0,live.zizhi-150);
@@ -36,7 +38,7 @@ const data={
    return {success:true};
   },
   exchangeTalent:i=>{
-   if(live.talents[i]?.id!==263||live.total_wash<119||
+   if(live.talents[i]?.id!==263||live.total_wash<155||
     !live.talents.some(t=>t.id===196&&t.locked)||
     !live.talents.some(t=>t.id===263&&t.locked))
     return {error:'native carrier exchange not yet allowed'};
@@ -47,14 +49,14 @@ const data={
  });
  assert.ok(r.routes.length,'cannot retain late lower-grade precursor and delayed purple exchange '+JSON.stringify(r.diagnostics));
  const first=r.routes[0];
- assert.equal(first.pills,427);
- assert.equal(first.washes,119);
+ assert.equal(first.pills,535);
+ assert.equal(first.washes,155);
  assert.equal(first.exchanges,1);
  assert.equal(first.native_verified,true);
- assert.ok(first.actions.some(a=>a.kind==='lock'&&a.talent_id===196&&a.wash_no===83));
- assert.ok(first.actions.some(a=>a.kind==='lock'&&a.talent_id===263&&a.wash_no===102));
+ assert.ok(first.actions.some(a=>a.kind==='lock'&&a.talent_id===196&&a.wash_no===155));
+ assert.ok(first.actions.some(a=>a.kind==='lock'&&a.talent_id===263&&a.wash_no===138));
  assert.ok(first.actions.some(a=>a.kind==='exchange'&&a.to_id===272&&a.wash_no===119));
  assert.deepEqual(copy(live),initial,'entire saved state must be restored');
- console.log('PASS: late two-stage native carrier 83/102/119 -> exact replay',
+ console.log('PASS: late two-stage native carrier 119/138/155 -> exact replay',
  {pills:first.pills,washes:first.washes,exchanges:first.exchanges});
 })().catch(e=>{console.error(e);process.exitCode=1});
