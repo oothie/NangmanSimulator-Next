@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "include": [
+    "/.github/*",
+    "/tests/*",
+    "/tools/*",
+    "/scripts/*",
+    "/functions/*",
+    "/release-reports/*",
+    "/docs/*",
+    "/checkpoints/*",
+    "/assets/archive_parts/*",
+    "/private-saves/*",
+    "/local-saves/*",
+    "/README.md",
+    "/ENGINE_ASSETS_README.md",
+    "/.gitignore",
+    "/_routes.json",
+    "/save.json",
+    "/latest_save.json",
+    "/ProxyPin.har",
+    "/.env",
+    "/vendor/nangman-v350/inventory.json",
+    "/vendor/sanbujin/drops/dungeon-v2-audit.js",
+    "/vendor/sanbujin/drops/dungeon-v3-cross-audit.js",
+    "/vendor/sanbujin/drops/dungeon-v3-inverse.js",
+    "/vendor/sanbujin/drops/dungeon-v3-reverse-exact.js",
+    "/vendor/sanbujin/drops/tomb-compare.js"
+  ],
+  "exclude": []
+}
