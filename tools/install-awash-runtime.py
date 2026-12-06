@@ -38,6 +38,24 @@ def main():
             target=dest/(filename if filename.startswith("web/") else "web/"+filename)
             target.parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(src/filename,target)
-        print("Installed",len(FILES),"AWASH runtime files from",PIN)
+        # Korean-target extension: upstream source rejects all non-purple
+        # goals. Keep the original search mechanics; allow valid grades 1..4
+        # so the local mixed worker can use original transitions and replay.
+        core=dest/"web/awash/wash_search_core.js"
+        original=core.read_text(encoding="utf-8")
+        guard="            if (!adapter.knownTalent(id) || adapter.quality(id) !== 4) {"
+        changed="""            // Korean simulator extension: any available washable talent is a
+            // legal goal (purple, green, blue or mixed); the original search
+            // engine still owns transitions, locks and exchange mechanics.
+            if (!adapter.knownTalent(id) || adapter.quality(id) < 1
+                || adapter.quality(id) > 4) {"""
+        if original.count(guard)!=1:
+            raise RuntimeError("Pinned upstream guard moved; manually review mixed support")
+        original=original.replace(guard,changed)
+        original=original.replace("'unknown-or-non-purple-target:' + id",
+            "'unknown-or-invalid-target:' + id")
+        core.write_text(original,encoding="utf-8")
+        print("Installed",len(FILES),"AWASH runtime files from",PIN,
+            "with Korean mixed-goal source extension")
 if __name__=="__main__":
     main()
