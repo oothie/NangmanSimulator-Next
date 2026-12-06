@@ -388,7 +388,13 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
        const novel=presentMissing.filter(id=>
         (perGoal.get(id)||0)<3&&!observedHere.has(id));
        if(novel.length){
-        add(clone(scanState),node.actions);
+        // Jumped states must carry their actual wash position into route replay.
+        // Without this marker a later lock replays before the target talent
+        // is present, so the native verification rejects valid candidates.
+        add(clone(scanState),node.actions.concat({
+         kind:'wash_to',wash_no:washNo(scanState)-startWash,
+         pills_after:spent
+        }));
         hits++;lookaheadHits++;
         for(const id of novel){
          perGoal.set(id,(perGoal.get(id)||0)+1);
@@ -419,7 +425,13 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
      const found=(scanState.talents||[]).some(t=>
       desiredIds.includes(Number(t.id))&&!t.locked);
      if(found){
-      add(clone(scanState),node.actions);
+      // Jumped states must carry their actual wash position into route replay.
+        // Without this marker a later lock replays before the target talent
+        // is present, so the native verification rejects valid candidates.
+        add(clone(scanState),node.actions.concat({
+         kind:'wash_to',wash_no:washNo(scanState)-startWash,
+         pills_after:spent
+        }));
       lookaheadHits++;
       if(++hits>=3)break;
      }
