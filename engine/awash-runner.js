@@ -21,7 +21,7 @@ async function search(raw,targets,onProgress,{colorGoals=false}={}){
   worker.onmessage=({data:m})=>{
    if(m?.id!==1)return;
    if(m.type==='result')finish(resolve,m.result);
-   else if(m.type==='error')finish(reject,Error('관성 개선 엔진 계산 오류'));
+   else if(m.type==='error')finish(reject,Error('관성 개선 엔진 계산 오류: '+String(m.error||'상세 정보 없음').slice(0,280)));
    else if(m.type==='progress')onProgress?.();
   };
   const budget=1000000;
