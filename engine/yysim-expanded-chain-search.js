@@ -210,11 +210,12 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     const id=Number(slot.id);
     if(unique.has(id))continue;
     unique.add(id);
-    // Colored chains only retain goals or plausible green/blue/purple
-    // carrier talents. White non-goals are not useful locks, and creating
-    // them floods the zero-pill search frontier with dead-end states.
-    if(!slot.locked&&colorSearch&&!goalSet.has(id)&&
-       ![2,3,4].includes(grade(id)))continue;
+    // A temporary white lock can also change the native wash RNG stream.
+    // Allow ONE white filler lock in colored expanded chains. Additional
+    // white locks cause excessive zero-pill toggle states; the original
+    // purple-only search is unaffected.
+    if(!slot.locked&&colorSearch&&!goalSet.has(id)&&grade(id)===1&&
+       (s.talents||[]).some(t=>t.locked&&grade(t.id)===1))continue;
     if(!slot.locked&&locks<3)
      change(node,old=>({...old,talents:old.talents.map(t=>
       Number(t.id)===id?{...t,locked:true}:t)}),
