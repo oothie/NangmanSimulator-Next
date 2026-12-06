@@ -151,7 +151,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  const timedProbeBands=new Map(),visitedTimeBands=new Set(),goalMaskCounters=new Map(),lockedGoalMasks=new Map();
  let timeCursor=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
- function add(s,actions){
+ function add(s,actions,skipTerminalClosure=false){
   const c=cost(s),w=elapsed(s);
   if(c<0||w<0||w>limit||(colorSearch?c>ceiling:c>=ceiling)){pruned++;return}
   const hash=key(s);
@@ -240,6 +240,37 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
        wash_no:w,pills_after:c
       })));
       add(cp(getState()),acts);
+     }
+    }finally{restore(prior)}
+   }
+   // Native terminal closure: three locked final goals often require a
+   // zero-pill exchange of a shenmai carrier followed by ONE further wash.
+   // Explore these concrete transitions immediately instead of starving
+   // them behind thousands of earlier low-cost nodes. No guessed outcomes.
+   if(!skipTerminalClosure&&goals.length===4&&lockedGoals.length>=3){
+    const prior=cp(getState());
+    try{
+     const missing=goals.filter(id=>!ids(s).includes(id));
+     if(missing.length){
+      for(const i of exchangeCandidates(s,talents)){
+       restore(s);
+       const before=cp(getState()),from=Number(before.talents[i]?.id);
+       let ret;
+       try{ret=exchangeTalent(i)}catch(_){continue}
+       const after=cp(getState()),to=exchangeDestination(before,after,from);
+       if(!ret||ret.error||!missing.includes(to)||key(before)===key(after))continue;
+       add(after,flush(actions,s).concat({
+        kind:'exchange',from_id:from,to_id:to,from_index:i,
+        from:name(from),to:name(to),wash_no:w,pills_after:cost(after)
+       }),true);
+      }
+     }
+     if(w<limit){
+      restore(s);
+      const before=num(getState().total_wash),ret=doWash();
+      const after=cp(getState());
+      if(ret&&!ret.error&&num(after.total_wash)===before+1)
+       add(after,flush(actions,s),true);
      }
     }finally{restore(prior)}
    }
