@@ -121,7 +121,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    if(!Number.isInteger(target)||target<last||target>limit)return false;
    while(elapsed(getState())<target){
     const before=num(getState().total_wash),ret=doWash();nativeWashes++;
-    if(!ret||ret.error||num(getState().total_wash)!==before+1)return false;
+    const after=getState();
+    if(!ret||ret.error||num(after?.total_wash)!==before+1)return false;
    }
    if(elapsed(getState())!==target)return false;
    last=target;
@@ -265,11 +266,10 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     for(let k=1;k<=maxScan;k++){
      if(timeExpired())break;
      const previous=num(getState().total_wash),out=doWash();nativeWashes++;
-     if(!out||out.error||num(getState().total_wash)!==previous+1)break;
-     // wasmGetState already returns a snapshot. Do not deep-copy its
-     // global-variable payload on EVERY skipped wash. Only accepted
-     // candidates are cloned into the frontier by add().
+     // One WASM get_state per simulated wash instead of two. Its returned
+     // snapshot is already parsed and owned by this JavaScript caller.
      const next=getState();
+     if(!out||out.error||num(next?.total_wash)!==previous+1)break;
      if(colorSearch?cost(next)>ceiling:cost(next)>=ceiling)break;
      const targets=(next.talents||[]).filter(t=>!t.locked&&
       (goalSet.has(Number(t.id))||grade(t.id)>=4||
