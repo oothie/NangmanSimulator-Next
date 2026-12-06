@@ -823,6 +823,20 @@ button[data-export-csv],a[download$=".csv"]{display:none!important}
  background:var(--wash-grade-bg);
  color:var(--wash-grade-color);
 }
+/* White-grade talents use a white tile, not a gray grade tint.
+   Keep the ordinary text color instead of forcing white lettering. */
+.wash-guide-step-talent[data-wash-grade="1"],
+.wash-guide-slot[data-wash-grade="1"]{
+ background:#fff;
+ border-color:#d6d2cc;
+ color:var(--text);
+}
+[data-theme="ink"] .wash-guide-step-talent[data-wash-grade="1"],
+[data-theme="ink"] .wash-guide-slot[data-wash-grade="1"]{
+ background:color-mix(in srgb,#fff 12%,var(--panel));
+ border-color:color-mix(in srgb,#fff 42%,var(--border));
+ color:var(--text);
+}
 .wash-guide-step-talent[data-wash-grade="2"],
 .wash-guide-slot[data-wash-grade="2"]{--wash-grade-color:#287d54}
 .wash-guide-step-talent[data-wash-grade="3"],
