@@ -84,9 +84,12 @@ const server=http.createServer((req,res)=>{
     stepCounters:actions.map((a)=>({wash:a.wash_no,pills:a.pills_after}))
    };
    window.dispatchEvent(new Event('nangman-wash-updated'));
-   result.unlockInstruction=[...document.querySelectorAll('.wash-dual-panel')][1]?.textContent.includes('잠금을 모두 해제한 상태에서 시작합니다');
+   const latestPanel=[...document.querySelectorAll('.wash-dual-panel')][1];
+   result.unlockSnippet=(latestPanel?.textContent||'').slice(0,1600);
+   result.unlockInstruction=latestPanel?.textContent.includes('잠금을 모두 해제한 상태에서 시작합니다');
    return result;
   });
+  console.log('Synthetic route panel data:',JSON.stringify(state));
   assert.equal(state.isVisible,true,'native result card must survive failed inspection');
   assert.equal(state.hasLastStep,true,'later route steps must remain readable');
   assert.equal(state.hasExporter,true,'route export remains functional');
