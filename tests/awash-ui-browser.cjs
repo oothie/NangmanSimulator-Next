@@ -22,7 +22,8 @@ const server=http.createServer((req,res)=>{
  const browser=await chromium.launch({executablePath:chrome,headless:true,args:['--no-sandbox']});
  try{
   const page=await browser.newPage();
-  const issues=[];page.on('pageerror',e=>issues.push(String(e)));
+  const issues=[],awashNetwork=[];page.on('pageerror',e=>issues.push(String(e)));
+  page.on('request',request=>{if(/cunsesjh|yanyu_ios_guanxing|awash-browser-worker/.test(request.url()))awashNetwork.push(request.url())});
   page.on('requestfailed',q=>issues.push('requestfailed '+q.url()+' '+q.failure()?.errorText));
   page.on('response',q=>{if(q.status()>=400)issues.push('http '+q.status()+' '+q.url())});
   page.on('console',m=>{if(m.type()==='error')issues.push('console '+m.text())});
@@ -46,6 +47,8 @@ const server=http.createServer((req,res)=>{
     .find(item=>Number(item.id)===271)?.ko||'');
   assert.match(korean,/[가-힣]/,'Korean talent localization must be available on the live site');
   assert.equal(issues.filter(s=>/AWASH|ReferenceError: NangmanAWash/.test(s)).length,0);
+  assert.ok(awashNetwork.some(u=>u.includes('/vendor/awash/web/shared/awash-browser-worker.js')), 'worker must be loaded from local vendor path');
+  assert.equal(awashNetwork.filter(u=>/cdn\\.jsdelivr|githubusercontent|github\\.com\\/cunsesjh/.test(u)).length,0,'no AWASH CDN requests allowed');
   console.log('PASS AWASH browser worker, site script bootstrap, synthetic result conversion',result);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{if(server.listening)server.close()});
