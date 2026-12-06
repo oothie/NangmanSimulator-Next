@@ -1178,6 +1178,8 @@ html[data-theme="ink"] :is(
 <script src="./engine/wash-chain-core.js"></script>
 <script src="./engine/wash-goal-audit.js"></script>
 <script src="./engine/yysim-auto-search.js?rev=1.3.1-all-grade-cost"></script>
+<script src="./engine/awash-adapter.js"></script>
+<script src="./engine/awash-runner.js"></script>
 <script src="./engine/yysim-auto-progressive.js?rev=1.3.1-all-grade-cost"></script>
 <script src="./engine/yysim-target-catalog.js?rev=0.10.50"></script>
 <script src="./engine/yysim-route-replay.js?rev=20261129-step-talents"></script>
@@ -1626,7 +1628,7 @@ if(sub==='auto'){
    .map(a=>Number(String(a.note||'').match(/15[1-4]/)?.[0]||150)-150));
   const missingOpening=Array.isArray(x.finalSlots)&&x.finalSlots.length>recordedOpening;
   return '<section class="wash-guide-route">'+
-   '<div class="wash-guide-heading"><div><span class="wash-guide-eyebrow">'+(displayIndex===0?'발견 경로 중 세수단 최소':'추가 경로 '+(displayIndex+1))+'</span>'+
+   '<div class="wash-guide-heading"><div><span class="wash-guide-eyebrow">'+(displayIndex===0?'발견 경로 중 세수단 최소':'추가 경로 '+(displayIndex+1))+ (x.source?.engine_source==='awash'?' · 관성 개선 탐색':'')+'</span>'+
    '<h4>'+escape(Number(x.estimatedPills??0).toLocaleString())+'개 <small>세수단</small></h4></div>'+
    '<div class="wash-guide-summary"><span>출발 재능 슬롯 '+escape(initialOpen)+'칸</span>'+
    '<span>총 세수 '+escape(x.estimatedWashes??'—')+'회</span>'+
@@ -1725,7 +1727,7 @@ if(sub==='auto'){
    (state.loading?'계산 중':result?'완료':state.error?'오류':'대기')+'</span></div>'+
    (resultStatus||'<p class="micro">자동탐색을 실행하면 빠른 탐색 결과가 먼저 표시됩니다.</p>')+
    budgetStatus+card+'</section>'+
-   '<section class="wash-dual-panel"><div class="wash-dual-heading"><div><strong>확장 탐색</strong><small>추가 WASM 후보 · 최대 10분</small></div><span class="wash-dual-state">'+
+   '<section class="wash-dual-panel"><div class="wash-dual-heading"><div><strong>확장 탐색</strong><small>기존 확장 → 관성 개선</small></div><span class="wash-dual-state">'+
    (state.autoExpandedStatus==='running'?'탐색 중':state.autoExpandedStatus==='done'?'완료':
     state.autoExpandedStatus==='stopped'?'중단':
     state.autoExpandedStatus==='error'?'오류':'대기')+'</span></div>'+
@@ -1734,6 +1736,7 @@ if(sub==='auto'){
     (state.autoExpandedProgress?.bestPills==null?'':' · 현재 후보 '+escape(state.autoExpandedProgress.bestPills)+'개')+
     ' · 경과 '+escape(state.autoExpandedProgress?.elapsedSeconds??0)+'초'+
     '</p><button type="button" class="btn" id="yyAutoStopExtended">확장 탐색 중단</button>':'')+
+   (state.autoExpandedAWashNotice?'<p class="micro">'+escape(state.autoExpandedAWashNotice)+'</p>':'')+
    (state.autoExpandedStatus==='error'?'<p class="notice">'+escape(state.autoExpandedError||'확장 탐색 실패')+'</p>':'')+
    (state.autoExpandedStatus==='stopped'?'<p class="micro">확장 탐색을 중단했습니다. 빠른 탐색 결과는 유지됩니다.</p>':'')+
    (expandedMinPills!=null?
@@ -5977,6 +5980,7 @@ function inspectAutoStepRoutes(sourceKey,report){
 let expandedRunId=0;
 function stopExpanded(reason='stopped'){
  expandedRunId++;
+ window.NangmanAWashRunner?.cancel();
  washSearchEngine.cancel();
  if(state.autoExpandedStatus==='running')state.autoExpandedStatus=reason;
  state.autoExpandedProgress=null;
@@ -5993,6 +5997,7 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
  state.autoExpandedResult=null;
  state.autoExpandedProgress={stage:'확장 탐색 WASM 준비 중'};
  state.autoExpandedError='';
+ state.autoExpandedAWashNotice='';
  announce();
  const started=performance.now();
  const ticker=setInterval(()=>{
@@ -6030,6 +6035,31 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
      result.nativeFunction!=='wasmSearchWashRoutes')
    throw Error('확장 탐색 결과를 검증할 수 없습니다');
   state.autoExpandedResult={...result,colorSearch};
+  inspectAutoStepRoutes('extended',state.autoExpandedResult);
+  state.autoExpandedProgress={stage:'관성 개선 탐색 준비 중'};
+  announce();
+  try{
+   const raw=window.NangmanAWashAdapter.snapshot(source,initial);
+   const improved=await window.NangmanAWashRunner.search(raw,options.desiredIds,()=>{
+    if(valid()){state.autoExpandedProgress={...state.autoExpandedProgress,stage:'관성 개선 탐색 중'};announce()}
+   });
+   if(!valid())return;
+   const candidate=window.NangmanAWashAdapter.convert(improved?.route,initial,options.desiredIds);
+   if(candidate){
+    state.autoExpandedProgress={stage:'관성 경로 한국판 WASM 재현 검증 중'};announce();
+    await washSearchEngine.call('set-state',{...initial,has_bag_pills:true,bag_pills:Math.max(100000,candidate.pills+10000)});
+    if(!valid())return;
+    const check=await washSearchEngine.call('inspect-route',{actions:candidate.actions,finalSlots:candidate.final_slots,washes:candidate.washes,pills:candidate.pills});
+    if(!valid())return;
+    if(check?.verified!==true)throw Error('관성 개선 경로의 한국판 재현 불일치');
+    candidate.native_verified=true;
+    state.autoExpandedResult={...result,colorSearch,result:{...result.result,routes:[...result.result.routes,candidate]}};
+   }
+   state.autoExpandedAWashNotice=candidate?'관성 개선 탐색 완료 · 한국판 검증 경로 추가':'관성 개선 탐색 완료 · 추가 경로 없음';
+  }catch(error){
+   if(!valid())return;
+   state.autoExpandedAWashNotice=window.YYWashAutoSearch.koreanError(error?.message,'관성 개선 탐색 실패 · 기존 경로 유지');
+  }
   state.autoExpandedStatus='done';
   state.autoExpandedProgress=null;
   announce();
