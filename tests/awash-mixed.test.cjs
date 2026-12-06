@@ -111,7 +111,7 @@ async function run(id,ids,targets,opts={}){
   native.start={mode:'seed',seed:raw.seed,luck_seed:raw.luck_seed,
    luck_seed_inited:true,role_id:raw.role_id,salt:0,born_rc:0,
    has_born_talent:true,rng_variant:'73324',zizhi:154,sex:1,
-   vip:1,talents:raw.talents,total_wash:0,total_pills:0,total_talent_bars:0,
+   vip:1,talents:raw.talents,tal_lucky:0,total_wash:0,total_pills:0,total_talent_bars:0,
    bag_pills:100000,has_bag_pills:true,pity_count:0,gold_count:0,
    quality_counts:{1:0,2:0,3:0,4:0},exchange_count:0,
    str_gift:0,con_gift:0,dex_gift:0,int_gift:0,
