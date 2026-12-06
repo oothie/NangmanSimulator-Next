@@ -170,5 +170,27 @@ async function run(id,ids,targets,opts={}){
  await replayNative([170,171,172,173],blueResult.result,[blueTarget]);
  await replayNative([170,171,172,173],acquired.result,[firstLow]);
  await replayNative([184,170,171,172],dual.result,[184,missingLow]);
+ // Real mixed blue+green route: preserve an initially held grade-2 talent
+ // while acquiring a grade-3 target by washing, then native-replay both.
+ let blueMixedState=dualAdapter.start.state,mixedBlue=null;
+ for(let i=0;i<100&&!mixedBlue;i++){
+  const draw=dualAdapter.wash(blueMixedState,[184]);
+  blueMixedState=draw.state;
+  mixedBlue=(draw.generatedEvents||[]).map(e=>Number(e.id))
+   .find(id=>dualAdapter.quality(id)===3)||null;
+ }
+ assert.ok(mixedBlue,'blue target should appear within 100 source washes');
+ const {reply:mixedBlueResult}=await run(53,[184,170,171,172],[184,mixedBlue],{
+  limits:{maxRuntimeMs:15000,maxExpandedNodes:80000,
+   maxWashSteps:150000,maxUniqueStates:80000},
+  runtime:{beamWidth:100,maxDepth:100,maxRunWashes:120,maxPolicyWashes:150000}
+ });
+ console.log('Green+blue mixed acquisition',mixedBlue,{
+  ok:mixedBlueResult.result.ok,pills:mixedBlueResult.result.route?.pills,
+  stopReason:mixedBlueResult.result.stopReason
+ });
+ assert.equal(mixedBlueResult.result.ok,true,
+  'green+blue combined search should acquire the missing blue goal');
+ await replayNative([184,170,171,172],mixedBlueResult.result,[184,mixedBlue]);
  console.log('Mixed-grade held-target routes and all-unlocked baseline passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
