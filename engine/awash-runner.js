@@ -1,0 +1,36 @@
+/* Dedicated, same-origin improved search worker. */
+(function(root){
+'use strict';
+const workerURL=new URL('../vendor/awash/web/shared/awash-browser-worker.js',document.currentScript.src);
+let active=null;
+function cancel(){if(active)active.cancel()}
+async function search(raw,targets,onProgress){
+ cancel();
+ // Check availability before handing any local character data to the worker.
+ const response=await fetch(workerURL,{method:'HEAD',cache:'no-cache',credentials:'same-origin'});
+ if(!response.ok||!/javascript|ecmascript/i.test(response.headers.get('content-type')||''))throw Error('관성 개선 엔진 실행 파일 미설치');
+ return new Promise((resolve,reject)=>{
+  const worker=new Worker(workerURL);
+  let settled=false,timer;
+  function finish(fn,value){if(settled)return;settled=true;clearTimeout(timer);worker.terminate();if(active?.worker===worker)active=null;fn(value)}
+  active={worker,cancel:()=>finish(reject,new DOMException('탐색 중단','AbortError'))};
+  timer=setTimeout(()=>finish(reject,Error('관성 개선 탐색 시간 초과')),620000);
+  worker.onerror=()=>finish(reject,Error('관성 개선 엔진 실행 오류'));
+  worker.onmessage=({data:m})=>{
+   if(m?.id!==1)return;
+   if(m.type==='result')finish(resolve,m.result);
+   else if(m.type==='error')finish(reject,Error('관성 개선 엔진 계산 오류'));
+   else if(m.type==='progress')onProgress?.();
+  };
+  const budget=1000000;
+  worker.postMessage({type:'search',id:1,request:{raw,targets,budget,options:{
+   budget,concurrency:2,horizon:2000,earlyReturnOnRoute:true,pityQuality:true,seedQuality:true,stopOnFirstRoute:true,
+   incumbentMaxRuntimeMs:120000,infiniteOptions:{nMax:100,count:30},
+   frontierOptions:{intervalSeeder:true,boundaryLanding:false,maxStates:300000,maxRounds:0,maxWashes:700,maxJump:600,allowLongLock:true,chainLimit:15,legacyMaxStates:200,legacyMaxRounds:1},
+   limits:{maxRuntimeMs:600000,maxExpandedNodes:500000,maxWashSteps:2000000,maxUniqueStates:300000},
+   runtime:{beamWidth:150,chainBeamWidth:24,maxDepth:150,maxRunWashes:1000,maxPolicyWashes:300000}
+  }}});
+ });
+}
+root.NangmanAWashRunner={search,cancel};
+})(window);
