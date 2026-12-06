@@ -32,3 +32,14 @@ jobs:
         continue-on-error: true
       - run: node tests/wash-route-grade-badges.test.cjs
         continue-on-error: true
+      # Baseline comparison from the unmodified production branch.
+      - name: Checkout main baseline separately
+        run: |
+          git fetch --depth=1 origin main
+          git worktree add --detach /tmp/nangman-baseline FETCH_HEAD
+      - name: Baseline worker routing (known nonblocking)
+        run: cd /tmp/nangman-baseline && node tests/wash-expanded-color-worker-routing.test.cjs
+        continue-on-error: true
+      - name: Baseline equal-cost purple case (known nonblocking)
+        run: cd /tmp/nangman-baseline && node tests/test-expanded-equal-cost-shenmai.cjs
+        continue-on-error: true
