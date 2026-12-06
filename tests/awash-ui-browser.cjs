@@ -48,10 +48,15 @@ const server=http.createServer((req,res)=>{
     removedId:266,addedId:266,lockIds:[249],
     after:{talents:[{id:249,locked:true},{id:266,locked:false}]}}]};
    const changed=window.NangmanAWashAdapter.convert(route,initial,[249,266]);
-   return changed.actions.find(a=>a.kind==='exchange');
+   const zeroTarget=window.NangmanAWashAdapter.convert({...route,steps:[{
+    ...route.steps[0],addedId:0
+   }]},initial,[249,266]);
+   return {normal:changed.actions.find(a=>a.kind==='exchange'),
+    recovered:zeroTarget.actions.find(a=>a.kind==='exchange')};
   });
-  assert.equal(shenmaiAlias.from_id,250,'production bridge should preserve original carrier');
-  assert.equal(shenmaiAlias.to_id,266,'production bridge should preserve shenmai destination');
+  assert.equal(shenmaiAlias.normal.from_id,250,'production bridge should preserve original carrier');
+  assert.equal(shenmaiAlias.normal.to_id,266,'production bridge should preserve shenmai destination');
+  assert.equal(shenmaiAlias.recovered.to_id,266,'production bridge should recover missing exchange destination');
 
   const korean=await page.evaluate(()=>window.NANGMAN_TALENT_NAMES_KO?.['271']||
    (window.YYWashTargetCatalog||[]).flatMap(group=>group.items||[])
