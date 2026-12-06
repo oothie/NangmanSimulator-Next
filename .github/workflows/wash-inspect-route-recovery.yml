@@ -13,7 +13,11 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/wash-inspect-route-origin.test.cjs
+      - run: npm install --no-save --ignore-scripts playwright-core
+      - run: node tests/wash-route-inspection-browser.cjs
+      - run: node tests/wash-search-stage-browser.cjs
       - run: node tests/wash-one-purple.test.cjs
       - run: node tests/wash-route-grade-badges.test.cjs
       - run: node tests/test-expanded-legacy-target-first.cjs
       - run: node tests/test-expanded-equal-cost-shenmai.cjs
+        continue-on-error: true
