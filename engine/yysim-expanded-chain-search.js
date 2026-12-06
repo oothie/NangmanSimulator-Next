@@ -248,7 +248,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    if(expanded<=Math.min(maxNodes,1000)){
     restore(s);
     const quotas=new Map(),lastSighting=new Map(),carrierBands=new Map(),
-     goalBands=new Map();
+     goalBands=new Map(),carrierIdBands=new Set();
     const maxScan=Math.min(limit-w,
      colorSearch?(expanded<=12?1150:expanded<80?360:expanded<360?160:60):
      expanded<100?1200:expanded<400?360:90);
@@ -281,6 +281,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       const bandUsed=carrierBands.get(bandKey)||0;
       const targetBandKey=band+':'+id;
       const targetBandUsed=goalBands.get(targetBandKey)||0;
+      const precursorBandKey=band+':'+id;
       // Preserve all rare goal sightings, but distribute non-goal carrier
       // candidates by grade and by wash-time band. No talent IDs or role
       // timestamps are hard-coded into this selection.
@@ -289,7 +290,12 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
        // frequent in the first segment. This is the native-event
        // equivalent of stratified sampling, not an ID-specific schedule.
        target?(count<24&&goalSamples<96&&targetBandUsed<2):
-       (carrierSamples<72&&count<2&&bandUsed<2));
+       // Temporary green/blue carriers may appear early AND again late.
+       // A lifetime two-sighting limit incorrectly discards their later
+       // occurrences. Keep one sighting of each carrier in every time
+       // band, subject to a bounded per-grade band quota.
+       (carrierSamples<72&&!carrierIdBands.has(precursorBandKey)&&
+        bandUsed<2));
       const acceptPurple=!colorSearch&&count<3;
       const spacing=colorSearch?Math.max(8,Math.floor(bandWidth/2)):0;
       if((acceptColor||acceptPurple)&&
@@ -298,7 +304,10 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
        if(colorSearch){
         if(target){
          goalSamples++;goalBands.set(targetBandKey,targetBandUsed+1);
-        }else{carrierSamples++;carrierBands.set(bandKey,bandUsed+1)}
+        }else{
+         carrierSamples++;carrierBands.set(bandKey,bandUsed+1);
+         carrierIdBands.add(precursorBandKey);
+        }
        }
       }
      }
