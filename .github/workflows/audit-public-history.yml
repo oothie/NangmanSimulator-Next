@@ -1,0 +1,33 @@
+name: Audit public Git history for personal save exports
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/audit-public-history.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Inspect every reachable commit's historical filenames
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re,subprocess
+          files=subprocess.check_output(['git','log','--all','--pretty=format:','--name-only'],text=True).splitlines()
+          names=sorted(set(x.strip() for x in files if x.strip()))
+          sensitive=re.compile(r'(^|/)(?:latest[_-]?save\w*|actual[_-]?save\w*|personal[_-]?save\w*|user[_-]?save\w*|ProxyPin[^/]*\.har|[^/]*\.(?:har|sqlite|sqlite3|db|pem|p12|pfx))$',re.I)
+          likely=[p for p in names if sensitive.search(p)]
+          risky_archive=[p for p in names if p.lower().endswith(('.zip','.7z','.apk'))]
+          print('HISTORICAL_FILENAME_AUDIT',{'unique_files':len(names),'sensitive':len(likely),'archived_binaries':len(risky_archive)})
+          for p in likely[:80]:print('HISTORICAL_REVIEW',p)
+          for p in risky_archive[:40]:print('HISTORICAL_ARCHIVE_REVIEW',p)
+          if likely:raise SystemExit('Historical save/HAR/credential filename(s) found in public history')
+          PY
