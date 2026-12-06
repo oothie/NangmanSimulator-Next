@@ -18,6 +18,8 @@ jobs:
           node-version: '22'
       - name: Verify source privacy and prohibitive filenames
         run: node scripts/check-public-privacy.cjs
+      - name: Test Pages access rules before deployment
+        run: node tests/public-asset-middleware.test.cjs
       - name: Build complete public deployment
         run: node scripts/build-public-v114.cjs
       - name: Audit every public file and release artifact
