@@ -273,7 +273,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       // timestamps are hard-coded into this selection.
       const acceptColor=colorSearch&&(
        target?(count<4&&goalSamples<24):
-       (carrierSamples<36&&count<2&&bandUsed<2));
+       (carrierSamples<72&&count<2&&bandUsed<2));
       const acceptPurple=!colorSearch&&count<3;
       const spacing=colorSearch?Math.max(8,Math.floor(bandWidth/2)):0;
       if((acceptColor||acceptPurple)&&
