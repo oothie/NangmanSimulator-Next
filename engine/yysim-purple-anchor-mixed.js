@@ -120,12 +120,18 @@ function actionsToRoute(actions,final,base,original,desiredIds,window='last-purp
 }
 async function run({desiredIds,maxPad=0,horizon=900,topN=8,
  talents,getState,setState,search,doWash,exchangeTalent,
- guard,progress=()=>{},expanded=false,onVerifiedCandidate=null}={}){
+ guard,progress=()=>{},expanded=false,onVerifiedCandidate=null,
+ timeBudgetMs=0}={}){
  const shape=requestShape(desiredIds,talents);
  if(!shape)throw Error('자맥 1~3개와 녹맥·파맥 1~3개를 합쳐 서로 다른 목표 2~4개를 선택하세요');
  if([getState,setState,search,doWash,exchangeTalent].some(x=>typeof x!=='function')||
     !guard?.run||!guard?.statesEqual)
   throw Error('원본 WASM 세수·잠금·치환 함수가 준비되지 않았습니다');
+ // Expanded mixed search must yield to other independently verified
+ // searches; quick mode and all-purple native WASM never use this deadline.
+ const deadline=expanded&&Number(timeBudgetMs)>0?
+  Date.now()+Number(timeBudgetMs):Infinity;
+ const timeExpired=()=>Date.now()>=deadline;
  const originalState=getState();
  if(!originalState)throw Error('세이브 기반 원본 세수 상태가 없습니다');
  // Hypothetical route cost must not be limited by how many pills the
@@ -375,6 +381,7 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
   // of the purple interval rather than only the first four events.
   const candidatesInWindow=[];
   for(let wash=mark.wash+1;wash<=boundary;wash++){
+   if(timeExpired())break;
    const before=count(getState(),'total_wash');
    const washed=doWash();
    if(!washed||washed.error||count(getState(),'total_wash')!==before+1)break;
@@ -415,6 +422,7 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
    diagnostics.betweenSampledWashes.push(
     ...chosen.map(x=>x.time).slice(0,24-diagnostics.betweenSampledWashes.length));
   for(const candidate of chosen){
+   if(timeExpired())break;
    // Already-spent native pills are a strict lower bound on final cost.
    const best=bestCost();
    if(count(candidate.state,'total_pills')-count(initial,'total_pills')>=best){
@@ -603,6 +611,7 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
         }
         const held=new Set(shape.colors.filter(id=>idsOf(getState()).includes(id)));
         for(let extra=0;extra<=horizon;extra++){
+   if(timeExpired())break;
          if(held.size===shape.colors.length&&hasAll(getState(),desiredIds)){
           const final=getState();
           const verifiedRoute=actionsToRoute(combined,final,initial,native,
@@ -715,6 +724,7 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
   }
   }
   for(const mark of selected){
+   if(timeExpired())break;
    try{
     diagnostics.betweenAnchorDepths=diagnostics.betweenAnchorDepths||[];
     diagnostics.betweenAnchorDepths.push(
@@ -777,6 +787,7 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
   }
   const events=[];
   for(let offset=1;offset<=horizon;offset++){
+   if(timeExpired())break;
    const at=count(getState(),'total_wash'),ret=doWash();
    if(!ret||ret.error||count(getState(),'total_wash')!==at+1)break;
    diagnostics.scannedWashes++;
@@ -801,6 +812,7 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
   diagnostics.deferredColorSightings=(diagnostics.deferredColorSightings||0)+events.length;
   diagnostics.deferredColorExamined=(diagnostics.deferredColorExamined||0)+candidates.length;
   for(const event of candidates){
+   if(timeExpired())break;
    if(count(event.state,'total_pills')-count(initial,'total_pills')>=
       bestCost())continue;
    try{
@@ -818,6 +830,7 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
       pills_after:count(getState(),'total_pills')-count(initial,'total_pills')});
     }
     for(let extra=0;extra<=horizon;extra++){
+   if(timeExpired())break;
      if(held.size===shape.colors.length&&hasAll(getState(),desiredIds)){
       const complete=actionsToRoute(actions,getState(),initial,native,
        desiredIds,'purple-color-delayed-lock');
@@ -943,12 +956,14 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
    diagnostics.purpleNativeCalls=0;
    diagnostics.purpleAttemptResults=[];
    for(const order of permutations(shape.purple)){
+   if(timeExpired())break;
     const key=order.join(',');
     if(attempted.has(key))continue;
     attempted.add(key);
     diagnostics.purpleAttempts++;
     const matching=[];
     for(const pad of paddingModes){
+   if(timeExpired())break;
      restore(initial);
      let attempt;
      try{
@@ -1106,6 +1121,7 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
    '원본 자맥 경로 '+diagnostics.purpleNativeReturned+
    '개가 반환됐지만 세이브 기반 원본 WASM 재현이 모두 실패했습니다');
   for(const native of baseline?.routes||[]){
+   if(timeExpired())break;
    let replayed;
    const marks=[];
    try{replayed=replay(native,m=>marks.push(m));diagnostics.replayed++}
@@ -1176,6 +1192,7 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
    const from=count(getState(),'total_wash');
    // Nearest following green/blue event wins for this purple backbone.
    for(let offset=1;offset<=horizon;offset++){
+   if(timeExpired())break;
     if(reachedIncumbent())break;
     const before=getState(),w=doWash();
     if(!w||w.error||count(getState(),'total_wash')<=count(before,'total_wash')){
@@ -1244,6 +1261,7 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
   };
   return retry;
  }
+ diagnostics.timeBudgetReached=timeExpired();
  routes.sort((a,b)=>a.pills-b.pills||a.washes-b.washes);
  return {routes:routes.slice(0,topN),scanned:diagnostics.scannedWashes,
   diagnostics,error:routes.length?null:
