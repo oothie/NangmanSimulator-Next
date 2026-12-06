@@ -86,18 +86,10 @@ const server=http.createServer((req,res)=>{
    window.dispatchEvent(new Event('nangman-wash-snapshots-updated'));
    await new Promise(resolve=>setTimeout(resolve,30));
    const latestPanel=[...document.querySelectorAll('.wash-dual-panel')][1];
-   result.renderDebug=window.__washStepDebug;
-   result.stateCache={
-    status:state.autoStepStates['extended:0']?.status,
-    initialUnlockIds:state.autoStepStates['extended:0']?.initialUnlockIds,
-    isMatched:state.autoStepStates['extended:0']?.fingerprint===JSON.stringify(route.actions),
-    textPosition:latestPanel?.innerHTML?.indexOf('원본 WASM 경로 재생 확인')
-   };
    result.unlockSnippet=(latestPanel?.textContent||'').slice(0,1600);
    result.unlockInstruction=latestPanel?.textContent.includes('잠금을 모두 해제한 상태에서 시작합니다');
    return result;
   });
-  console.log('Synthetic route panel data:',JSON.stringify(state));
   assert.equal(state.isVisible,true,'native result card must survive failed inspection');
   assert.equal(state.hasLastStep,true,'later route steps must remain readable');
   assert.equal(state.hasExporter,true,'route export remains functional');
