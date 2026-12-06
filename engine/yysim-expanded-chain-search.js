@@ -211,6 +211,21 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     goalSet.has(Number(t.id)));
    const obsolete=(s.talents||[]).filter(t=>t.locked&&
     !goalSet.has(Number(t.id)));
+   if(lockedGoals.length>=2&&num(s.zizhi)<154){
+    // Unlock the final talent slot without waiting for a potentially
+    // starving early-cost queue to revisit this milestone node.
+    const prior=cp(getState()),next=cp(s);
+    next.zizhi=num(s.zizhi)+1;
+    next.str_gift=num(s.str_gift)+100;
+    next.con_gift=num(s.con_gift)+100;
+    try{
+     if(checked(next))
+      add(cp(getState()),flush(actions,s).concat({
+       kind:'open_slot',note:'자질 '+next.zizhi,
+       wash_no:w,pills_after:c
+      }));
+    }finally{restore(prior)}
+   }
    if(lockedGoals.length>=2&&obsolete.length){
     const prior=cp(getState()),next=cp(s);
     const released=new Set(obsolete.map(t=>Number(t.id)));
