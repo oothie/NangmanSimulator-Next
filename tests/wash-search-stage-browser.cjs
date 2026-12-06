@@ -1,0 +1,79 @@
+/* Synthetic browser regression: quick route must remain visible while
+ * extended and AWASH stages run. No player saves or seeds are included. */
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const {chromium}=require('playwright-core');
+const root=path.resolve(__dirname,'..');
+const server=http.createServer((req,res)=>{
+ const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+ const file=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
+ if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end();return}
+ fs.readFile(file,(error,body)=>{
+  if(error){res.writeHead(404);res.end();return}
+  res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript',
+   '.css':'text/css','.png':'image/png'}[path.extname(file)]||'application/octet-stream'});
+  res.end(body);
+ });
+});
+(async()=>{
+ const live=process.env.LIVE_AWASH_URL;
+ if(!live)await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
+ const chrome=['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium'].find(fs.existsSync);
+ assert.ok(chrome,'Chromium missing');
+ const browser=await chromium.launch({executablePath:chrome,headless:true,args:['--no-sandbox']});
+ try{
+  const page=await browser.newPage();
+  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  await page.goto((live||'http://127.0.0.1:'+server.address().port+'/')+'#wash',
+   {waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>typeof YYWashAutoSearch?.routeOutcome==='function'&&
+   typeof render==='function'&&Boolean(window.__washRuntime),null,{timeout:30000});
+  const data=await page.evaluate(()=>{
+   // Minimal artificial character, used ONLY in browser memory.
+   save={MainRole:{ID:10044,Name:'합성인물',Lv:100,ZiZhi:154,Sex:1,
+    Talents:[{ID:265,Lock:false},{ID:266,Lock:false},{ID:189,Lock:false},{ID:174,Lock:false}]},
+    Items:[],XiSui:0};
+   roles=getRoles(save);
+   selected=0;v='wash';sub='auto';
+   const route={pills:0,washes:0,exchanges:0,pad:0,actions:[],
+    final_slots:[{id:271,locked:false}]};
+   const report={nativeFunction:'wasmSearchWashRoutes',desiredIds:[271],
+    result:{routes:[route],scanned:1},nameIds:{},colorSearch:false};
+   const state=window.__washRuntime;
+   Object.assign(state,{autoResult:report,autoDesiredIds:[271],
+    autoProgress:null,autoExpandedResult:null,
+    autoExpandedStatus:'running',autoExpandedProgress:{stage:'확장 경로 계산 중'},
+    autoExpandedAWashNotice:'',loading:false});
+   render();
+   const quick=document.querySelectorAll('.wash-dual-panel')[0];
+   const expanded=document.querySelectorAll('.wash-dual-panel')[1];
+   const quickVisible=!!quick?.querySelector('.wash-guide-route');
+   const firstShows=quick?.textContent.includes('세수단');
+   const secondRunning=expanded?.textContent.includes('확장 경로 계산 중');
+   state.autoExpandedResult=report;
+   state.autoExpandedStatus='running';
+   state.autoExpandedProgress={stage:'관성 개선 자동세맥 탐색 중'};
+   render();
+   const both=document.querySelectorAll('.wash-dual-panel');
+   const bothVisible=[...both].every(panel=>!!panel.querySelector('.wash-guide-route'));
+   const awashProgress=both[1]?.textContent.includes('관성 개선 자동세맥 탐색 중');
+   state.autoExpandedStatus='done';state.autoExpandedProgress=null;
+   render();
+   return {quickVisible,firstShows,secondRunning,bothVisible,awashProgress,
+    doneVisible:[...document.querySelectorAll('.wash-dual-panel')]
+     .every(panel=>!!panel.querySelector('.wash-guide-route'))};
+  });
+  assert.equal(data.quickVisible,true,'quick route must paint while expansion is in progress');
+  assert.equal(data.firstShows,true);
+  assert.equal(data.secondRunning,true);
+  assert.equal(data.bothVisible,true,'both search route lists must remain visible while AWASH runs');
+  assert.equal(data.awashProgress,true);
+  assert.equal(data.doneVisible,true,'both route lists must persist after improvement');
+  assert.deepEqual(errors.filter(e=>/SyntaxError|ReferenceError|TypeError/.test(e)),[],
+   'browser errors: '+errors.join(' | '));
+  console.log('PASS quick results visible before expanded and AWASH results');
+ }finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1}).finally(()=>{
+ if(server.listening)server.close();
+});
