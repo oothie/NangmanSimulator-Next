@@ -9,7 +9,7 @@ self.window=self;
 importScripts('./wasm_data.js?rev=0.10.30','./core_glue.js?rev=0.10.30',
  './data.js?rev=0.10.30','../../engine/yysim-native-search-guard.js?rev=0.10.61',
  '../../engine/yysim-purple-anchor-mixed.js?rev=20261206-colored-anchor-budget-v2',
- '../../engine/yysim-color-only-search.js?rev=20261206-colored-deferred-policies-v2');
+ '../../engine/yysim-color-only-search.js?rev=20261206-colored-lookahead-replay-v3');
 let initialized=null;
 const canonical=()=>self.YYWashNativeSearchGuard;
 const send=(id,kind,data)=>self.postMessage({kind,requestId:id,...data});
