@@ -47,4 +47,5 @@ jobs:
         run: |
           command -v google-chrome || command -v chromium
           npm install --no-save --ignore-scripts playwright-core
+          LIVE_AWASH_URL=https://nangman-sim.pages.dev/ node tests/wash-search-stage-browser.cjs
           LIVE_AWASH_URL=https://nangman-sim.pages.dev/ node tests/awash-ui-browser.cjs
