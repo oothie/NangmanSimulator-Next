@@ -31,3 +31,35 @@ jobs:
           for p in risky_archive[:40]:print('HISTORICAL_ARCHIVE_REVIEW',p)
           if likely:raise SystemExit('Historical save/HAR/credential filename(s) found in public history')
           PY
+      - name: Inspect historical ZIP contents for hidden save/HAR files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import io,re,subprocess,zipfile
+          objects=subprocess.check_output(['git','rev-list','--objects','--all'],text=True).splitlines()
+          icons=[]
+          for line in objects:
+              parts=line.split(' ',1)
+              if len(parts)!=2 or not parts[1].startswith('icon-packs/') or not parts[1].endswith('.zip'):continue
+              icons.append((parts[0],parts[1]))
+          audited=0;bad=[]
+          for sha,archive in sorted(set(icons)):
+              # Read icon pack metadata from the historical Git blob, without
+              # extracting anything to the public repo or CI artifacts.
+              blob=subprocess.check_output(['git','cat-file','blob',sha])
+              with zipfile.ZipFile(io.BytesIO(blob)) as z:
+                  for info in z.infolist():
+                      name=info.filename.replace('\\','/')
+                      if info.is_dir():continue
+                      if re.search(r'\.(?:har|json|db|sqlite|pem|key|csv|txt|log|zip)
+,name,re.I):
+                          bad.append((archive,name))
+                      elif re.search(r'(?:^|/)(?:save|account|secret|session)[^/]*',name,re.I):
+                          bad.append((archive,name))
+                      audited+=1
+          print('HISTORICAL_ICON_ARCHIVE_AUDIT',{'archives':len(icons),
+              'entries':audited,'suspected_personal_files':len(bad)})
+          for archive,name in bad[:20]:print('HISTORICAL_ARCHIVE_SUSPECT',archive,name)
+          if bad:raise SystemExit('A historical icon archive contains non-icon private-looking files')
+          PY
