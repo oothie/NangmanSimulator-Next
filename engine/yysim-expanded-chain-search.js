@@ -204,6 +204,28 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
      }finally{restore(prior)}
     }
    }
+   // When two final goals are locked, free obsolete non-goal carrier
+   // locks as one reversible zero-pill macro. Retain the carrier-locked
+   // source as a separate candidate; it may still lead to a better route.
+   const lockedGoals=(s.talents||[]).filter(t=>t.locked&&
+    goalSet.has(Number(t.id)));
+   const obsolete=(s.talents||[]).filter(t=>t.locked&&
+    !goalSet.has(Number(t.id)));
+   if(lockedGoals.length>=2&&obsolete.length){
+    const prior=cp(getState()),next=cp(s);
+    const released=new Set(obsolete.map(t=>Number(t.id)));
+    next.talents=next.talents.map(t=>released.has(Number(t.id))?
+     {...t,locked:false}:t);
+    try{
+     if(checked(next)){
+      const acts=flush(actions,s).concat(obsolete.map(t=>({
+       kind:'unlock',talent_id:Number(t.id),talent:name(Number(t.id)),
+       wash_no:w,pills_after:c
+      })));
+      add(cp(getState()),acts);
+     }
+    }finally{restore(prior)}
+   }
   }
  }
  function change(node,produce,action){
