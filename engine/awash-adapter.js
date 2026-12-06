@@ -37,9 +37,19 @@ function convert(route,initial,goals){
    setLocks(s.lockIds);
   }else if(op==='exchange'||op==='burn'){
    if(Array.isArray(s.lockIds))setLocks(s.lockIds);
-   const from=n(s.removedId||s.from||s.carrierId),to=n(s.addedId||s.to||s.id);
-   if(!from||!to||from===to)throw Error('치환 정보 오류');
-   action('exchange',{from_id:from,to_id:to,from:String(from),to:String(to)});
+   // Original AWASH replays exchange from carrierId, not necessarily removedId.
+   // For shenmai/alternative-chain steps removedId may equal addedId even
+   // while the carrier is the actual exchange source. Never discard that route.
+   const to=n(s.addedId??s.to??s.id);
+   const sources=[s.carrierId,s.from,s.removedId].filter(v=>v!=null&&v!=='')
+    .map(n).filter(id=>id>0&&slots.some(t=>talent(t)===id));
+   const from=sources.find(id=>id!==to)??sources[0]??0;
+   if(!from||!to)throw Error('치환 단계의 출발/도착 재능이 누락됨');
+   // A same-ID exchange can be legitimate in the upstream search when the
+   // source trace has a conflict substitution. Let native WASM decide whether
+   // it is replayable; equality by itself is NOT an adapter error.
+   action('exchange',{from_id:from,to_id:to,from:String(from),to:String(to),
+    carrier_id:s.carrierId==null?null:Number(s.carrierId)});
   }else if(op==='upgrade'){
    const target=n(s.toZizhi||s.zizhi);
    if(target<=zi||target>154)throw Error('슬롯 개방 정보 오류');
