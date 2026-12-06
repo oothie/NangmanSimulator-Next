@@ -2,7 +2,7 @@
     'use strict';
 
     var BONE_ID = 3065;
-    var TIGER_MEAT_NAME = '호랑이 고기';
+    var TIGER_MEAT_NAME = '虎肉';
     var EXACT_TARGET_LIMIT = 20;
     var ROLLING_CHUNK_SIZE = 10;
     var SEARCH_LIMIT = 120000;
@@ -140,7 +140,7 @@
         while (heap.items.length) {
             var node = heap.pop();
             if (node.bones >= target) return { goal: node, explored: explored };
-            if (++explored > SEARCH_LIMIT) throw new Error('目标路线分支过多，请降低目标호골数后重试');
+            if (++explored > SEARCH_LIMIT) throw new Error('탐색 분기가 너무 많습니다，请降低목표 호골数后重试');
             var baits = ['raw_meat', 'tiger_meat'];
             for (var index = 0; index < baits.length; index += 1) {
                 var bait = baits[index];
@@ -169,7 +169,7 @@
                 await new Promise(function (resolve) { window.setTimeout(resolve, 0); });
             }
         }
-        throw new Error('没有找到可执行的호골路线');
+        throw new Error('실행 가능한 호골 경로를 찾지 못했습니다');
     }
     async function buildRoute(target) {
         if (target <= EXACT_TARGET_LIMIT) {
@@ -218,11 +218,11 @@
         var tigerUses = route.length - normalUses;
         var tigerMeatDrops = 0;
         route.forEach(function (node) {
-            tigerMeatDrops += itemQuantity(node.run.items, function (item) { return item && item.name === TIGER_MEAT_NAME; });
+            tigerMeatDrops += itemQuantity(node.run.items, function (item) { return item && (item.name === TIGER_MEAT_NAME || item.name === '호랑이 고기'); });
         });
         var summaries = [
             ['탐색 방식', exact ? '전체 경로 최적화' : '구간별 최적화'],
-            ['目标호골', target + ' 个'],
+            ['목표 호골', target + ' 个'],
             ['총 먹이 주기', route.length + '회'],
             ['일반 생고기', normalUses + ' 个'],
             ['호랑이 고기', tigerUses + ' 个'],
@@ -239,7 +239,7 @@
             cumulative += gained;
             var items = (run.items || []).map(function (item) {
                 return '<span class="drop-token' + (Number(item.id) === BONE_ID ? ' is-bone' : '') + '">' +
-                    escapeHtml(item.name || ('아이템 ' + item.id)) + (Number(item.quantity) > 1 ? ' ×' + Number(item.quantity) : '') + '</span>';
+                    escapeHtml(localName(item)) + (Number(item.quantity) > 1 ? ' ×' + Number(item.quantity) : '') + '</span>';
             }).join('') || '<span class="drop-token is-empty">드랍 없음</span>';
             var encounter = run.encounter || {};
             var audit = run.audit || {};
@@ -258,7 +258,7 @@
         $('resultContent').hidden = false;
         $('searchMessage').textContent = exact
             ? '已找到총 먹이 주기次数最少、同长度下호랑이 고기用量最少的路线。'
-            : '已生成掉落准确的分段省肉路线；该路线不代表200个호골目标下的전체 경로 최적화。';
+            : '구간별 추천 경로입니다. 호골 20개를 초과하면 전체 최적 경로를 보장하지 않습니다.';
     }
     async function search() {
         if (!saveState) {
@@ -297,7 +297,7 @@
       const id=Number(item && item.id);
       if(id===3065)return '호골';
       const name=String(item && item.name||('아이템 '+id));
-      const terms={'虎肉':'호랑이 고기','虎骨':'호골','生肉':'생고기','虎皮':'호피','虎鞭':'호랑이 채찍','白虎':'백호'};
+      const terms={'虎肉':'호랑이 고기','호골':'호골','生肉':'생고기','虎皮':'호피','虎鞭':'호랑이 채찍','白虎':'백호'};
       return terms[name]||name;
     }
     async function previewTable(){
