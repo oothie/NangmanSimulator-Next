@@ -1632,9 +1632,6 @@ if(sub==='auto'){
   const affordable=x.complete&&budgetKnown&&x.estimatedPills<=ownedPills;
   const shortage=budgetKnown?Math.max(0,x.estimatedPills-ownedPills):null;
   const remaining=budgetKnown?Math.max(0,ownedPills-x.estimatedPills):null;
-  let replayError='';
-  try{window.YYWashRouteReplay?.plan(x,mapNames)}catch(error){replayError=String(error.message||error)}
-  const replayable=x.executable&&!!window.YYWashRouteReplay&&!replayError;
   const stepCache=state.autoStepStates?.[sourceKey+':'+x.index];
   const stepMatched=stepCache?.fingerprint===JSON.stringify(x.actions);
   const stepVerified=stepMatched&&['done','partial'].includes(stepCache.status);
@@ -1724,8 +1721,7 @@ if(sub==='auto'){
    (budgetKnown?'<span>'+(affordable?'완료 후 '+escape(remaining.toLocaleString())+'개 남음':'보유량 초과 · '+escape(shortage.toLocaleString())+'개 부족')+'</span>':'')+'</div></div>'+
    (missingOpening?'<p class="micro">이 경로는 최종 '+escape(x.finalSlots.length)+'칸이지만, 원본 경로에 해당 슬롯 개방 회차가 기록되지 않았습니다. 임의의 개방 시점은 표시하지 않습니다.</p>':'')+
    '<div class="wash-guide-actions"><button type="button" class="btn" data-yy-copy-route="'+i+'" data-yy-route-source="'+sourceKey+'">전체 경로 복사</button>'+
-   (x.complete?'<button type="button" class="btn" data-yy-replay-route="'+i+'" data-yy-route-source="'+sourceKey+'" '+(!replayable||state.loading?'disabled':'')+'>모의 실행으로 확인</button>':'')+'</div>'+
-   (replayError?'<p class="micro">모의 실행 제한: '+escape(replayError)+'</p>':'')+
+   (x.complete?'<button type="button" class="btn" data-yy-export-route="'+i+'" data-yy-route-source="'+sourceKey+'">경로 내보내기 (.txt)</button>':'')+'</div>'+
    (displayIndex>0?'<details class="wash-guide-alternative"><summary>다른 경로의 세수 단계 펼치기</summary>':'')+
    '<h5 class="wash-guide-section-title">따라 하기 · '+displayActions.length+'단계</h5>'+
    (steps?'<ol class="wash-guide-steps">'+steps+'</ol>':'<p>실행할 세수 단계가 없습니다.</p>')+
@@ -5463,16 +5459,16 @@ if($('yyAutoClear'))$('yyAutoClear').onclick=()=>{
  runtime.autoResult=null;runtime.autoExpandedResult=null;
  runtime.autoExpandedStatus='idle';render();
 };
-document.querySelectorAll('[data-yy-replay-route]').forEach(el=>el.onclick=()=>window.dispatchEvent(new CustomEvent('nangman-wash-command',{detail:{op:'washEngineReplayRoute',index:Number(el.dataset.yyReplayRoute),
- routeSource:el.dataset.yyRouteSource==='extended'?'extended':'quick'}})));
- document.querySelectorAll('[data-yy-copy-route]').forEach(el=>el.onclick=async()=>{
+document.querySelectorAll('[data-yy-copy-route],[data-yy-export-route]').forEach(el=>el.onclick=async()=>{
  try{
+  const exporting=el.hasAttribute('data-yy-export-route');
+  const routeIndex=Number(exporting?el.dataset.yyExportRoute:el.dataset.yyCopyRoute);
   const runtime=window.__washRuntime||{},api=window.YYWashAutoSearch;
   const report=el.dataset.yyRouteSource==='extended'?
    runtime.autoExpandedResult:runtime.autoResult;
   if(!api||!report)throw Error('먼저 해당 탐색 결과를 확인하세요');
   const rows=api.routeOutcome(report.result,report.desiredIds).routes;
-  const route=rows[Number(el.dataset.yyCopyRoute)];
+  const route=rows[routeIndex];
   if(!route)throw Error('복사할 경로를 찾을 수 없습니다');
   const nameOf=id=>characterTalentName(id)+' (#'+id+')';
   const textLines=['자동 세수 경로',
@@ -5512,7 +5508,18 @@ document.querySelectorAll('[data-yy-replay-route]').forEach(el=>el.onclick=()=>w
   });
   if(!route.actions.length)textLines.push('원본 실행 단계 없음');
   textLines.push('최종 재능: '+route.finalSlots.map(x=>nameOf(x.id)+(x.locked?' [잠금]':'')).join(' / '));
-  await navigator.clipboard.writeText(textLines.join('\n'));
+  const output=textLines.join('\n');
+  if(exporting){
+   // Download on demand; never upload a character save or store generated
+   // route text in the public repository or in a server endpoint.
+   const sourceLabel=sourceKey==='extended'?'확장탐색':'빠른탐색';
+   const filename='낭만강호_세수_'+sourceLabel+'_경로'+(routeIndex+1)+'.txt';
+   const blob=new Blob(['\uFEFF',output],{type:'text/plain;charset=utf-8'});
+   const url=URL.createObjectURL(blob),link=document.createElement('a');
+   link.href=url;link.download=filename;link.hidden=true;
+   document.body.appendChild(link);link.click();link.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }else await navigator.clipboard.writeText(output);
  }catch(error){alert(String(error.message||error))}
 });
 if($('yyAutoOwnedPills'))$('yyAutoOwnedPills').onchange=()=>{
