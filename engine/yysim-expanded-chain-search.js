@@ -170,7 +170,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   if(colorSearch){
    stageHeap.push({...node,priority:coloredStagePriority(s,c,w)});
    // Preserve low-pill candidates across different real wash-time strata.
-   const band=Math.floor(w/120);
+   const band=Math.floor(w/Math.max(10,Math.ceil(limit/16)));
    if(!timeHeaps.has(band))timeHeaps.set(band,new Heap());
    timeHeaps.get(band).push({...node,priority:c*1000+w/1000});
   }
@@ -296,8 +296,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     return null;
    };
    const order=!colorSearch?['cost']:
-    expanded%5===4?['time','cost','stage']:
-    expanded%5===3?['stage','cost','time']:['cost','stage','time'];
+    expanded%3===2?['time','stage','cost']:
+    expanded%3===1?['stage','time','cost']:['cost','time','stage'];
    let node=null,origin='cost';
    for(const which of order){
     const v=which==='time'?takeTime():
@@ -452,7 +452,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
        // Every target gets chances in later segments, even if it is
        // frequent in the first segment. This is the native-event
        // equivalent of stratified sampling, not an ID-specific schedule.
-       target?(count<24&&goalSamples<96&&targetBandUsed<2):
+       target?(count<12&&goalSamples<48&&targetBandUsed<1):
        // Temporary green/blue carriers may appear early AND again late.
        // A lifetime two-sighting limit incorrectly discards their later
        // occurrences. Keep one sighting of each carrier in every time
