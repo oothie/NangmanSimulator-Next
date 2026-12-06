@@ -74,6 +74,24 @@ const server=http.createServer((req,res)=>{
   assert.equal(mixed.pills,0);
   assert.deepEqual(mixed.goals,[184,191,271,272]);
   assert.equal(mixed.locks,0,'saved locks should not be inherited');
+  // Production-only synthetic test: acquire an initially missing green
+  // talent while the saved initial talents are all locked.
+  const fresh=await page.evaluate(async()=>{
+   const raw={seed:12345,born_talent_rc:0,luck_seed:12345,
+    luck_seed_inited:true,tal_lucky:0,zizhi:154,role_id:10044,
+    sex:1,vip:1,role_level:100,
+    talents:[170,171,172,173].map(id=>({id,locked:true,Lock:true}))};
+   const found=await NangmanAWashRunner.search(raw,[234]);
+   if(!found?.route)throw Error('local mixed-grade worker missed synthetic green target');
+   const output=NangmanAWashAdapter.convert(found.route,raw,[234]);
+   return {pills:output.pills,washes:output.washes,
+    ids:output.final_slots.map(x=>x.id),
+    originalLocksUntouched:raw.talents.every(x=>x.locked&&x.Lock)};
+  });
+  assert.ok(fresh.pills>0&&fresh.washes>0,'live mixed search must actually wash');
+  assert.ok(fresh.ids.includes(234),'live mixed search must acquire green target');
+  assert.equal(fresh.originalLocksUntouched,true,
+   'unlock simulation must not mutate original save data');
   const korean=await page.evaluate(()=>window.NANGMAN_TALENT_NAMES_KO?.['271']||
    (window.YYWashTargetCatalog||[]).flatMap(group=>group.items||[])
     .find(item=>Number(item.id)===271)?.ko||'');
