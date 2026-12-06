@@ -80,8 +80,9 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  const purpleFamilies=new Set(Object.entries(talents).filter(([id,t])=>
   Number(t?.pinzhi)===4&&![248,249,250].includes(Number(id)))
   .map(([,t])=>Number(t.type)).filter(Number.isFinite));
- const eligibleWhite=id=>grade(id)===1&&purpleFamilies.has(
+ const eligiblePrecursor=id=>grade(id)>=1&&grade(id)<=3&&purpleFamilies.has(
   Number(talents[String(id)]?.type));
+ const eligibleWhite=id=>grade(id)===1&&eligiblePrecursor(id);
  // Colored goals are explored by native transitions, not special-case
  // schedules for one character, talent name, or previously observed route.
  // The native purple-only search remains on its existing separate branch.
@@ -156,7 +157,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   timedProbeScans=0,timedProbeHits=0,
   lateGoalReserves=0,lateCarrierReserves=0,lateReserveAccepted=0,
   maxGoalCoexistence=0,nativeGoalExchangeHits=0,sampledWhitePrecursors=0,
-  whiteClosureAttempts=0,whiteClosureExchangeHits=0;
+  whiteClosureAttempts=0,whiteClosureExchangeHits=0,
+  coloredClosureAttempts=0,delayedPurpleLockProbes=0;
  const timedProbeBands=new Map(),visitedTimeBands=new Set(),goalMaskCounters=new Map(),lockedGoalMasks=new Map();
  let timeCursor=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
@@ -252,7 +254,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
      }
     }finally{restore(prior)}
    }
-   // Replaying a rare WHITE conflict event only as a heap candidate is
+   // Replaying a rare lower-grade conflict event only as a heap candidate is
    // insufficient: large low-cost frontiers can starve the next necessary
    // purple exchange. Verify a small native lock->wash->exchange microchain
    // immediately, retaining all its intermediate states as normal nodes.
@@ -261,12 +263,13 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     const locksNow=(s.talents||[]).filter(t=>t.locked).length;
     const open=Math.min(4,Math.max(0,num(s.zizhi)-150));
     const whiteCandidates=(s.talents||[]).filter(t=>
-     !t.locked&&eligibleWhite(t.id));
+     !t.locked&&eligiblePrecursor(t.id));
     if(locksNow<open&&whiteCandidates.length){
      const originalNative=cp(getState());
      for(const white of whiteCandidates.slice(0,2)){
       if(whiteClosureAttempts>=96||timeExpired())break;
       whiteClosureAttempts++;
+      if(grade(white.id)>1)coloredClosureAttempts++;
       const wid=Number(white.id),candidate=cp(s);
       candidate.talents=candidate.talents.map(t=>Number(t.id)===wid?
        {...t,locked:true}:t);
@@ -285,11 +288,57 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
         if(!ret||ret.error||num(washed.total_wash)!==prior+1||
             cost(washed)>ceiling)break;
         add(washed,acts,true);
+        const processedPurple=new Set();
         for(const index of exchangeCandidates(washed,talents)){
          const t=washed.talents[index];
          if(grade(t.id)!==4||
           Number(talents[String(t.id)]?.type)!==
           Number(talents[String(wid)]?.type))continue;
+         if(processedPurple.has(Number(t.id)))continue;
+         processedPurple.add(Number(t.id));
+         // Preserve the purple carrier itself before waiting for its native
+         // exchange outcome. This is essential when a lower-grade conflict
+         // is held first and the purple is held for several more washes.
+         if((washed.talents||[]).filter(x=>x.locked).length<
+            Math.min(4,Math.max(0,num(washed.zizhi)-150))){
+          const purpleLocked=cp(washed);
+          purpleLocked.talents[index].locked=true;
+          if(checked(purpleLocked)){
+           const sourcePurple=cp(getState()),purpleActs=
+            flush(acts,washed).concat({
+             kind:'lock',talent_id:Number(t.id),talent:name(t.id),
+             wash_no:elapsed(washed),pills_after:cost(washed)
+            });
+           add(sourcePurple,purpleActs,true);
+           restore(sourcePurple);
+           for(let wait=1;wait<=Math.min(32,limit-elapsed(washed));wait++){
+            if(timeExpired())break;
+            const priorWash=num(getState().total_wash),rr=doWash();
+            const waiting=cp(getState());nativeWashes++;
+            if(!rr||rr.error||num(waiting.total_wash)!==priorWash+1||
+               cost(waiting)>ceiling)break;
+            const pos=waiting.talents.findIndex(z=>
+             Number(z.id)===Number(t.id));
+            if(pos<0)break;
+            restore(waiting);
+            let secondExchange;
+            try{secondExchange=exchangeTalent(pos)}catch(_){continue}
+            exchangeAttempts++;
+            const afterSecond=cp(getState()),
+             outcome=exchangeDestination(waiting,afterSecond,Number(t.id));
+            delayedPurpleLockProbes++;
+            if(secondExchange&&!secondExchange.error&&
+               Number.isInteger(outcome)&&key(afterSecond)!==key(waiting)){
+             add(afterSecond,flush(purpleActs,waiting).concat({
+              kind:'exchange',from_id:Number(t.id),to_id:outcome,
+              from_index:pos,from:name(t.id),to:name(outcome),
+              wash_no:elapsed(waiting),pills_after:cost(afterSecond)
+             }),true);
+            }
+            restore(waiting);
+           }
+          }
+         }
          restore(washed);
          let exchange;
          try{exchange=exchangeTalent(index)}catch(_){continue}
@@ -686,6 +735,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   timedProbeScans,timedProbeHits,
   lateGoalReserves,lateCarrierReserves,lateReserveAccepted,
   sampledWhitePrecursors,whiteClosureAttempts,whiteClosureExchangeHits,
+  coloredClosureAttempts,delayedPurpleLockProbes,
   maxGoalCoexistence,nativeGoalExchangeHits,
   goalMasks:Object.fromEntries(goalMaskCounters),
   lockedGoalMasks:Object.fromEntries(lockedGoalMasks),
