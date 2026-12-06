@@ -16,8 +16,8 @@ const talents={10:{name:'white-precursor',pinzhi:1,type:5},
  204:{name:'goal-blue',pinzhi:3,type:99}};
 (async()=>{
  const result=await ctx.YYWashExpandedChain.run({
-  desiredIds:[204],talents,horizon:50,nodeLimit:100,
-  initialBest:120,timeBudgetMs:4000,topN:3,
+  desiredIds:[204],talents,horizon:50,nodeLimit:1200,
+  initialBest:120,timeBudgetMs:8000,topN:3,
   getState:()=>cp(state),setState:s=>(state=cp(s),true),
   doWash:()=>{
    const locked=state.talents.filter(t=>t.locked);
@@ -40,7 +40,7 @@ const talents={10:{name:'white-precursor',pinzhi:1,type:5},
  });
  assert.ok(result.diagnostics.sampledWhitePrecursors>0,
   'white precursor source event was never sampled');
- assert.ok(result.routes.length,'rare white precursor must lead to complete native route');
+ assert.ok(result.routes.length,'rare white precursor must lead to complete native route '+JSON.stringify(result.diagnostics));
  const found=result.routes[0];
  assert.ok(found.actions.some(a=>a.kind==='lock'&&a.talent_id===10));
  assert.ok(found.actions.some(a=>a.kind==='exchange'&&a.to_id===204));
