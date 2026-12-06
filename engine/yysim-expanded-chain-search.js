@@ -29,24 +29,25 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  const goals=desiredIds.map(Number),goalSet=new Set(goals);
  const name=id=>String(talents[String(id)]?.name||id);
  const grade=id=>Number(talents[String(id)]?.pinzhi||0);
- // The native four-purple solver does not call this expanded chain. Preserve
- // its original cost priority even if this module is reused in the future.
- // Mixed goals may need a blue/green objective BETWEEN purple anchors, with
- // temporary purple carriers and a delayed fourth-slot opening.
+ // Colored goals are explored by native transitions, not special-case
+ // schedules for one character, talent name, or previously observed route.
+ // The native purple-only search remains on its existing separate branch.
  const hasLowGrade=goals.some(id=>grade(id)===2||grade(id)===3);
  const mixedGrades=hasLowGrade&&goals.some(id=>grade(id)===4);
- const mixedPriority=(s,c,w)=>{
+ const colorSearch=hasLowGrade;
+ const coloredPriority=(s,c,w)=>{
+  // Cost dominates every tiebreaker. Non-goal locked intermediates can
+  // precede target talents on the cheapest valid route.
   const held=goals.filter(id=>ids(s).includes(id)).length;
   const kept=locked(s);
-  const carrier=(s.talents||[]).filter(t=>grade(t.id)===4&&
+  const intermediate=(s.talents||[]).filter(t=>t.locked&&
    !goalSet.has(Number(t.id))).length;
-  // Purple transformations can require two non-goal green/blue carriers
-  // locked BEFORE the first final goal is present.
-  const precursors=(s.talents||[]).filter(t=>t.locked&&
-   !goalSet.has(Number(t.id))&&[2,3].includes(grade(t.id))).length;
-  const tooEarlyFourth=held===0&&Number(s.zizhi)===154?1500:0;
-  return c*35-held*22000-kept*11000-carrier*3000-
-   Math.min(2,precursors)*9000+tooEarlyFourth+w/1000;
+  const carrier=(s.talents||[]).filter(t=>!goalSet.has(Number(t.id))&&
+   grade(t.id)===4).length;
+  const progress=Math.min(held,4)*80+Math.min(kept,3)*65+
+   Math.min(intermediate,3)*45+Math.min(carrier,4)*20;
+  return c*1000000+Math.max(0,500000-progress*500)+
+   Math.min(999,Math.max(0,w)/10);
  };
  const key=s=>canonical(s);
  const restore=s=>{
@@ -73,7 +74,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   const hash=key(s);
   if(seen.has(hash)){pruned++;return}
   seen.add(hash);generated++;
-  const priority=mixedGrades?mixedPriority(s,c,w):
+  const priority=colorSearch?coloredPriority(s,c,w):
    c*1000-locked(s)*30-goals.filter(id=>ids(s).includes(id)).length*10+w/1000;
   heap.push({s:cp(s),actions,c,w,priority});
  }
@@ -138,8 +139,10 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   if(typeof onVerifiedCandidate==='function')
    try{onVerifiedCandidate(cp(routes))}catch(_){}
  }
- const stats={method:'expanded-native-event-chain',costOptimalityUnproven:true,
-  mixedGoalGuidance:mixedGrades,lateCarrierSampling:mixedGrades};
+ const stats={method:colorSearch?'expanded-colored-native-cost-first-chain':
+   'expanded-native-event-chain',costOptimalityUnproven:true,
+  coloredCostFirst:colorSearch,mixedGoalGuidance:mixedGrades,
+  lateCarrierSampling:mixedGrades};
  try{
   restore(base);
   if(complete(base))accept({s:base,actions:[],c:0,w:0});
@@ -191,7 +194,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    if(expanded<=Math.min(maxNodes,1000)){
     restore(s);
     const quotas=new Map(),lastSighting=new Map(),maxScan=Math.min(limit-w,
-     hasLowGrade?(expanded<=12?1150:expanded<80?260:expanded<180?120:40):
+     colorSearch?(expanded<=12?1150:expanded<80?360:expanded<360?160:60):
      expanded<100?1200:expanded<400?360:90);
     for(let k=1;k<=maxScan;k++){
      if(timeExpired())break;
@@ -203,17 +206,17 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       (goalSet.has(Number(t.id))||grade(t.id)>=4||
        // Retain observed intermediate lower-grade carrier events.
        // The 3421-style route locks non-goal lower grades first.
-       (mixedGrades&&[2,3].includes(grade(t.id)))));
+       (colorSearch&&[2,3].includes(grade(t.id)))));
      let found=false;
      for(const t of targets){
       const id=Number(t.id),count=quotas.get(id)||0;
       // Earlier source code retained only the FIRST three purple carrier
       // sightings. Mixed searches must also examine later carriers, which
       // can turn into a target only after a different lock/exchange history.
-      const isPrecursor=mixedGrades&&!goalSet.has(id)&&grade(id)<4;
-      const limitPerId=mixedGrades?(isPrecursor?4:14):3;
-      const spacing=mixedGrades?Math.max(isPrecursor?40:14,
-       Math.floor(maxScan/(isPrecursor?9:18))):0;
+      const isPrecursor=colorSearch&&!goalSet.has(id)&&[2,3].includes(grade(id));
+      const limitPerId=colorSearch?(isPrecursor?5:14):3;
+      const spacing=colorSearch?Math.max(isPrecursor?30:14,
+       Math.floor(maxScan/(isPrecursor?11:18))):0;
       if(count<limitPerId&&
          (!mixedGrades||count===0||k-(lastSighting.get(id)||0)>=spacing)){
        quotas.set(id,count+1);lastSighting.set(id,k);found=true;
