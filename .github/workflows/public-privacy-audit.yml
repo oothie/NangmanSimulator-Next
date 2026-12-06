@@ -1,0 +1,33 @@
+name: Public repository and deployment privacy audit
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify source privacy and prohibitive filenames
+        run: node scripts/check-public-privacy.cjs
+      - name: Build complete public deployment
+        run: node scripts/build-public-v114.cjs
+      - name: Audit every public file and release artifact
+        run: node scripts/audit-public-sensitive.cjs
+      - name: Ensure private and diagnostic artifacts are not in the release
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e dist-public/tests
+          test ! -e dist-public/.github
+          test ! -e dist-public/README.md
+          test ! -e dist-public/vendor/nangman-v350/inventory.json
+          ! find dist-public -type f \( -iname '*.har' -o -iname '*save*.zip' -o -iname 'latest_save*.json' -o -iname '*account*.db' \) | grep .
