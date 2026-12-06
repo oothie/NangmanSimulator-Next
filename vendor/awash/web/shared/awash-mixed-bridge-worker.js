@@ -3,7 +3,7 @@
  * engine with the all-grade goal acceptance in wash_search_core.js.
  * All computation stays inside this same-origin Web Worker. */
 'use strict';
-importScripts('./awash-browser-worker.js');
+importScripts('./awash-browser-worker.js','./awash-mixed-forward.js');
 const upstreamHandler=self.onmessage;
 self.onmessage=async event=>{
  const message=event.data||{};
@@ -23,8 +23,15 @@ self.onmessage=async event=>{
   if(!targets.length||targets.length>4||targets.some(id=>!self.TALENT_DATA?.[String(id)]))
    throw Error('혼합 재능 목표가 올바르지 않습니다');
   const o=request.options||{};
+  // Try the original source RNG with progressive goal locks before the
+  // specialized beam search. This preserves green/blue goals that are
+  // otherwise pruned by purple-centric heuristics.
+  const forward=self.NangmanMixedForward.forward(raw,targets,o);
+  const originalBudget=Math.max(1,Number(o.budget)||1000000);
+  const restrictedBudget=forward?.route?.pills>1
+   ?Math.min(originalBudget,forward.route.pills-1):originalBudget;
   const result=self.WashSearchV2.search(raw,targets,{
-   budget:Math.max(1,Number(o.budget)||1000000),
+   budget:restrictedBudget,
    limits:{maxRuntimeMs:Math.min(600000,Number(o.limits?.maxRuntimeMs)||600000),
     maxExpandedNodes:Math.min(500000,Number(o.limits?.maxExpandedNodes)||500000),
     maxWashSteps:Math.min(2000000,Number(o.limits?.maxWashSteps)||2000000),
@@ -37,6 +44,20 @@ self.onmessage=async event=>{
   },{
    onProgress:()=>self.postMessage({type:'progress',id:message.id})
   });
+  // An original-replayed forward candidate always remains eligible if
+  // the beam cannot find a cheaper verified alternative.
+  if(forward?.route&&(!result.route||
+   forward.route.pills<result.route.pills||
+   (forward.route.pills===result.route.pills&&
+    forward.route.washes<result.route.washes))){
+   result.ok=true;
+   result.status='found';
+   result.provenOptimal=false;
+   result.route=forward.route;
+   result.searchMode=forward.searchMode;
+   result.stopReason=forward.stopReason;
+   result.metrics={...(result.metrics||{}),...forward.metrics};
+  }
   if(result.route){
    const route=result.route;
    const replay=self.WashSearchV2.replay(raw,targets,route.steps,true);
