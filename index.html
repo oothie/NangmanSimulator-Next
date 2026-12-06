@@ -5944,6 +5944,19 @@ import {washEngine,washSearchEngine,washRouteInspectEngine} from './engine/local
 const state=window.__washRuntime={ready:false,active:false,error:'',output:'',loading:false,log:[],undoStates:[],generation:0};
 function syncWasmBag(obj){state.bagPills=obj?.has_bag_pills===true&&Number.isFinite(Number(obj.bag_pills))?Number(obj.bag_pills):null;}
 function announce(){window.dispatchEvent(new Event('nangman-wash-updated'))}
+// Give the browser two real paint opportunities between quick, expanded,
+// and AWASH stages; hidden tabs must not deadlock on paused animation frames.
+function afterWashPaint(){
+ return new Promise(resolve=>{
+  let done=false;
+  const finish=()=>{if(done)return;done=true;clearTimeout(fallback);resolve()};
+  const fallback=setTimeout(finish,1200);
+  if(document.visibilityState==='hidden'||typeof requestAnimationFrame!=='function'){
+   setTimeout(finish,0);return;
+  }
+  requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(finish,0)));
+ });
+}
 // A third, isolated native WASM instance reads the EXACT four slots after
 // each replayed route action. Search algorithms and their budgets are unchanged.
 let inspectEpoch=0,inspectQueue=Promise.resolve();
@@ -6070,8 +6083,7 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
   inspectAutoStepRoutes('extended',state.autoExpandedResult);
   // Show the existing expanded routes BEFORE initializing AWASH. Otherwise
   // the worker starts in the same event-loop turn, blocking the first paint.
-  await new Promise(resolve=>requestAnimationFrame(()=>
-   requestAnimationFrame(()=>setTimeout(resolve,0))));
+  await afterWashPaint();
   if(!valid())return;
   try{
    const awashInitial=window.NangmanAWashAdapter.unlocked(initial);
@@ -6408,9 +6420,12 @@ window.addEventListener('nangman-wash-command',async e=>{
    throw Error('세수 자동 탐색 결과를 읽지 못했습니다');
   state.autoProgress=null;
   state.autoResult={...result,colorSearch:isColor};
-  inspectAutoStepRoutes('quick',state.autoResult);
   state.autoDesiredIds=options.desiredIds;
   state.autoOptions=options;
+  // Publish the quick route immediately, before potentially expensive
+  // per-step native replay and before the next independent search starts.
+  announce();
+  inspectAutoStepRoutes('quick',state.autoResult);
   window.NangmanSearchCache?.record(source.save,source.role,state.autoResult,options).catch(error=>console.warn('세수 기록 저장 실패',error));
   const analysis=api.routeOutcome(result.result,result.desiredIds);
   const isAnchored=result.nativeDiagnostics?.method==='purple-anchor-nearest-native-wash';
@@ -6672,14 +6687,12 @@ window.addEventListener('nangman-wash-command',async e=>{
    // completed quick panel appear for at least one actual frame, then start
    // the independently isolated expanded search.
    const plan=expansionPlan;
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    setTimeout(()=>{
-     if(state.generation!==plan.generation||
-        window.__nangmanWashSaveSource?.()?.save!==plan.source.save||
-        window.__nangmanWashSaveSource?.()?.role?.id!==plan.source.role.id)return;
-     startExpanded(plan);
-    },0);
-   }));
+   afterWashPaint().then(()=>{
+    if(state.generation!==plan.generation||
+       window.__nangmanWashSaveSource?.()?.save!==plan.source.save||
+       window.__nangmanWashSaveSource?.()?.role?.id!==plan.source.role.id)return;
+    startExpanded(plan);
+   });
   }
  }
 });
