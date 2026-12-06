@@ -454,7 +454,11 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
    // Existing unrelated locked talents can be released when more free
    // slots are needed; retaining them remains a separately explored path.
    for(const talent of state.talents||[]){
-    if(!talent.locked||desiredIds.includes(Number(talent.id)))continue;
+    // Expanded colored search may temporarily release even a completed
+    // goal if keeping it forces a more expensive future RNG stream.
+    // Quick search retains its original goal-preserving behavior.
+    if(!talent.locked||(!expandedPolicies&&
+       desiredIds.includes(Number(talent.id))))continue;
     restore(state);
     const id=Number(talent.id);
     const next={...state,talents:state.talents.map(t=>Number(t.id)===id?{...t,locked:false}:t)};
