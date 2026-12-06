@@ -1,7 +1,7 @@
 name: Test AWASH adapter
 on:
   push:
-    branches: [awash-integration]
+    branches: [awash-integration, main]
   workflow_dispatch:
 jobs:
   test:
