@@ -5,6 +5,26 @@
 (function(root){
 'use strict';
 const cp=x=>JSON.parse(JSON.stringify(x)),num=x=>Number(x||0);
+// Native exchanges can REMOVE a carrier slot and APPEND the resulting
+// talent. Its new index is not necessarily the removed slot's index.
+// Compare talent multisets, not positions, and retain same-ID RNG advances.
+function exchangeDestination(before,after,removedId){
+ const counts=new Map();
+ for(const t of before?.talents||[]){
+  const id=Number(t.id);counts.set(id,(counts.get(id)||0)+1);
+ }
+ const added=[];
+ for(const t of after?.talents||[]){
+  const id=Number(t.id),remaining=counts.get(id)||0;
+  if(remaining>0)counts.set(id,remaining-1);
+  else added.push(id);
+ }
+ if(added.length===1)return added[0];
+ if(added.length===0)return Number(removedId);
+ const last=after?.talents?.at(-1);
+ return last?Number(last.id):NaN;
+}
+
 const ids=s=>(s.talents||[]).map(t=>Number(t.id));
 class Heap{
  constructor(){this.a=[]}get length(){return this.a.length}
@@ -153,7 +173,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     if(i<0)return false;
     const ret=exchangeTalent(i),next=getState();exchangeAttempts++;
     if(!ret||ret.error||key(next)===key(old)||
-      Number(next.talents[i]?.id)!==Number(a.to_id))return false;
+      exchangeDestination(old,next,Number(a.from_id))!==Number(a.to_id))
+      return false;
    }else return false;
   }
   return complete(getState())&&elapsed(getState())===route.washes&&
@@ -246,8 +267,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     let ret;
     try{ret=exchangeTalent(i)}catch(_){exchangeRejected++;continue}
     exchangeAttempts++;
-    const after=cp(getState()),to=Number(after.talents[i]?.id);
-    if(!ret||ret.error||!Number.isInteger(to)||from===to||
+    const after=cp(getState()),to=exchangeDestination(before,after,from);
+    if(!ret||ret.error||!Number.isInteger(to)||
        key(before)===key(after)||cost(after)<node.c)continue;
     add(after,flush(node.actions,s).concat({
      kind:'exchange',from_id:from,to_id:to,from:name(from),to:name(to),
