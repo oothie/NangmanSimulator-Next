@@ -32,3 +32,9 @@
 - 실제 본인 세이브를 브라우저 메모리에서만 읽고 원본 WASM으로 전체 경로를 재생한 뒤 결과 비용과 잠금/치환 횟수를 대조해야 함.
 - 자맥 전용/빠른 탐색과 6049 회귀 및 전체 mixed 성능 측정 전까지 main 병합 금지.
 - 탐색 1800 상태와 75초 budget(현재 Worker 호출 인자) 내에서 얼마나 개선되는지는 실측 검증 필요.
+
+## 2026-12-06 종단 동등 비용 회귀 추가
+- `experiments/test-zero-cost-terminal-closure.cjs` 추가. 목표 3개 잠금 상태에서 네 번째 파맥을 추가 단약 없이 native 치환하여 완성하고 출발 상태를 복구하는 합성 테스트.
+- CI https://github.com/oothie/NangmanSimulator-Next/actions/runs/47652169631 에서 해당 회귀 PASS.
+- 혼합 목표 합성 및 상태 복구 회귀도 PASS. 오래된 worker-routing mock의 단약 예상값 8 대 현재 9는 아직 비차단 이슈로 보고, 완전 통과라 표기하지 않음.
+- 실제 상호건 세이브 전체 WASM 재생 및 3,421개 완성 확인은 여전히 미완료.
