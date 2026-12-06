@@ -18,6 +18,7 @@ jobs:
       - run: node experiments/test-zero-cost-terminal-closure.cjs
       - run: node experiments/test-initial-all-locks-released.cjs
       - run: node experiments/test-native-white-precursor-gap.cjs
+      - run: node experiments/test-native-two-stage-carrier-chain.cjs
       - run: node tests/wash-expanded-mixed-goal-guidance.test.cjs
       # Existing worker routing mock expects 8 but actual unchanged worker returns 9.
       # Keep the failure visible while allowing independent regressions to run.
