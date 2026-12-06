@@ -147,6 +147,27 @@ async function run(id,ids,targets,opts={}){
    'native must end with every mixed target');
   console.log('Native mixed replay PASS',goals,route.pills,'pills');
  }
+ // Force the grade-3 (blue) branch through a nontrivial native replay.
+ let blueState=adapter.start.state,blueTarget=null;
+ for(let i=0;i<90&&!blueTarget;i++){
+  const draw=adapter.wash(blueState,[]);
+  blueState=draw.state;
+  blueTarget=(draw.generatedEvents||[]).map(e=>Number(e.id))
+   .find(id=>adapter.quality(id)===3)||null;
+ }
+ assert.ok(blueTarget,'expected a blue talent in 90 draws');
+ const {reply:blueResult}=await run(52,[170,171,172,173],[blueTarget],{
+  limits:{maxRuntimeMs:15000,maxExpandedNodes:60000,maxWashSteps:100000,
+   maxUniqueStates:60000},runtime:{beamWidth:100,maxDepth:100,
+   maxRunWashes:100,maxPolicyWashes:100000}
+ });
+ console.log('Blue target source probe',blueTarget,{
+  ok:blueResult.result.ok,pills:blueResult.result.route?.pills,
+  stopReason:blueResult.result.stopReason
+ });
+ assert.equal(blueResult.result.ok,true,'blue target must be acquired by AWASH');
+ assert.ok(blueResult.result.route.pills>0);
+ await replayNative([170,171,172,173],blueResult.result,[blueTarget]);
  await replayNative([170,171,172,173],acquired.result,[firstLow]);
  await replayNative([184,170,171,172],dual.result,[184,missingLow]);
  console.log('Mixed-grade held-target routes and all-unlocked baseline passed');
