@@ -1,0 +1,46 @@
+/* Mixed-grade AWASH integration against the unmodified original worker
+ * and source WASM engine. All test states are synthetic; never use saves. */
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const dir=path.resolve(__dirname,'../vendor/awash/web/shared');
+const sandbox={console,TextEncoder,TextDecoder,URL,WebAssembly,atob,btoa,
+ performance,setTimeout,clearTimeout,navigator:{hardwareConcurrency:2}};
+sandbox.self=sandbox;sandbox.window=sandbox;
+const context=vm.createContext(sandbox);
+sandbox.importScripts=(...names)=>names.forEach(name=>{
+ const file=path.resolve(dir,name);
+ vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file});
+});
+vm.runInContext(fs.readFileSync(path.join(dir,'awash-mixed-bridge-worker.js'),'utf8'),context);
+const {convert,unlocked}=require('../engine/awash-adapter.js');
+async function run(id,ids,targets,opts={}){
+ const messages=[];
+ sandbox.postMessage=m=>messages.push(m);
+ const raw={seed:12345,born_talent_rc:0,luck_seed:12345,luck_seed_inited:true,
+  tal_lucky:0,zizhi:154,role_id:10044,sex:1,vip:1,role_level:100,
+  talents:ids.map(x=>({id:x,locked:true,Lock:true}))};
+ await sandbox.onmessage({data:{type:'search',id,request:{raw,targets,
+  options:{budget:100000,limits:{maxRuntimeMs:15000,maxExpandedNodes:5000,
+   maxWashSteps:20000,maxUniqueStates:5000},
+  runtime:{beamWidth:30,maxDepth:20,maxRunWashes:50,maxPolicyWashes:10000},...opts}}}});
+ const reply=messages.find(m=>m.id===id&&(m.type==='result'||m.type==='error'));
+ assert.equal(reply?.type,'result',reply?.error);
+ return {reply,raw};
+}
+(async()=>{
+ // One green, one blue, one purple: all grades work as final goals.
+ for(const [index,ids] of [[184,191],[184,191,271],[184,191,271,272],
+  [184,191,204],[184,191,266,271]].entries()){
+  const {reply,raw}=await run(index+1,ids,ids);
+  assert.equal(reply.result.ok,true,JSON.stringify(reply.result));
+  assert.equal(reply.result.route?.pills,0);
+  const converted=convert(JSON.parse(JSON.stringify(reply.result.route)),
+   unlocked(raw),ids);
+  assert.ok(converted);
+  assert.equal(converted.native_verified,false);
+  assert.deepEqual(converted.final_slots.map(x=>x.id),ids);
+  assert.equal(converted.final_slots.some(x=>x.locked),false,
+   'preexisting locks must never survive as forced initial locks');
+ }
+ console.log('Mixed-grade held-target routes and all-unlocked baseline passed');
+})().catch(e=>{console.error(e);process.exitCode=1});
