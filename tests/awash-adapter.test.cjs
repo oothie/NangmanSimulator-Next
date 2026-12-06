@@ -51,6 +51,19 @@ const legacy={...aliasRoute,steps:[{...aliasRoute.steps[0],
  carrierId:null,removedId:250}]};
 assert.equal(convert(legacy,alternateStart,[249,266])
  .actions.find(x=>x.kind==='exchange').from_id,250);
+// Exact four-purple goal combination reported in the Korean client:
+// rebirth, link, 혼원 and 술소; synthetic state only, no save/seed.
+const fourGoal=[271,272,250,266];
+const initialFour={zizhi:154,talents:[271,272,250,249].map(id=>({id,locked:false}))};
+const endFour=[271,272,250,266].map((id,index)=>({id,locked:index<3}));
+const fourRoute={washes:0,pills:0,steps:[{op:'exchange',carrierId:249,
+ removedId:266,addedId:266,lockIds:[271,272,250],
+ after:{talents:endFour}}]};
+const fourConverted=convert(fourRoute,initialFour,fourGoal);
+assert.equal(fourConverted.actions.find(a=>a.kind==='exchange').from_id,249);
+assert.equal(fourConverted.actions.find(a=>a.kind==='exchange').to_id,266);
+assert.deepEqual(fourConverted.order_ids,fourGoal);
+assert.equal(fourConverted.native_verified,false);
 // Optimized AWASH candidates may have only finalTalents, not the last
 // per-step trace. Keep them unverified until Korean native WASM inspection.
 const noFinalTrace={washes:0,pills:0,finalTalents:[249,266],
