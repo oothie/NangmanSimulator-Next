@@ -42,6 +42,17 @@ async function run(id,ids,targets,opts={}){
   assert.equal(converted.final_slots.some(x=>x.locked),false,
    'preexisting locks must never survive as forced initial locks');
  }
+ // The original four-purple solver must also ignore saved locks. This
+ // exercises the upstream branch, not just the mixed-grade branch.
+ const purples=[271,272,250,266];
+ const {reply:purpleResult}=await run(40,purples,purples,{
+  limits:{maxRuntimeMs:10000,maxExpandedNodes:20000,maxWashSteps:50000,
+   maxUniqueStates:20000},runtime:{beamWidth:50,maxDepth:40,
+   maxRunWashes:60,maxPolicyWashes:50000}
+ });
+ assert.equal(purpleResult.result.ok,true,'original purple AWASH branch should still execute');
+ assert.equal(purpleResult.result.route?.pills,0,'held four purple goals must cost zero');
+ console.log('Original four-purple unlocked baseline passed');
  // Generate a missing low-grade target using the real original wash source
  // so the mixed planner must actually WASH to acquire it, not just echo
  // a pre-filled save state.
