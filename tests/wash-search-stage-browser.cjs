@@ -30,25 +30,19 @@ const server=http.createServer((req,res)=>{
   try{
    await page.waitForFunction(()=>
     typeof window.YYWashAutoSearch?.routeOutcome==='function'&&
-    typeof window.render==='function'&&Boolean(window.__washRuntime),
-    null,{timeout:30000});
-  }catch(error){
-   console.log('Search stage bootstrap diagnostics',await page.evaluate(()=>({
-    title:document.title,hash:location.hash,
-    routeAdapter:typeof window.YYWashAutoSearch,
-    renderer:typeof window.render,washState:typeof window.__washRuntime,
-    scripts:document.scripts.length
-   })).catch(e=>({error:String(e)})));
-   console.log('Search stage browser faults',errors.slice(0,30));
-   throw error;
-  }
+    Boolean(window.__washRuntime),null,{timeout:30000});
+  // Exercise the real file-upload, wash-tab and auto-tab UI; the main
+  // renderer intentionally lives inside an IIFE, not on window.
+  const fakeSave={MainRole:{ID:10044,Name:'합성인물',Lv:100,
+   ZiZhi:154,Sex:1,Talents:[{ID:265,Lock:false},{ID:266,Lock:false},
+    {ID:189,Lock:false},{ID:174,Lock:false}]},
+   Items:[],XiSui:0};
+  await page.locator('#file').setInputFiles({name:'artificial-wash.json',
+   mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fakeSave))});
+  await page.locator('[data-view="wash"]').click();
+  await page.locator('[data-sub="auto"]').click();
+  await page.waitForSelector('.wash-dual-panel',{timeout:15000});
   const data=await page.evaluate(()=>{
-   // Minimal artificial character, used ONLY in browser memory.
-   save={MainRole:{ID:10044,Name:'합성인물',Lv:100,ZiZhi:154,Sex:1,
-    Talents:[{ID:265,Lock:false},{ID:266,Lock:false},{ID:189,Lock:false},{ID:174,Lock:false}]},
-    Items:[],XiSui:0};
-   roles=getRoles(save);
-   selected=0;v='wash';sub='auto';
    const route={pills:0,washes:0,exchanges:0,pad:0,actions:[],
     final_slots:[{id:271,locked:false}]};
    const report={nativeFunction:'wasmSearchWashRoutes',desiredIds:[271],
@@ -58,7 +52,7 @@ const server=http.createServer((req,res)=>{
     autoProgress:null,autoExpandedResult:null,
     autoExpandedStatus:'running',autoExpandedProgress:{stage:'확장 경로 계산 중'},
     autoExpandedAWashNotice:'',loading:false});
-   render();
+   window.dispatchEvent(new Event('nangman-wash-updated'));
    const quick=document.querySelectorAll('.wash-dual-panel')[0];
    const expanded=document.querySelectorAll('.wash-dual-panel')[1];
    const quickVisible=!!quick?.querySelector('.wash-guide-route');
@@ -67,12 +61,12 @@ const server=http.createServer((req,res)=>{
    state.autoExpandedResult=report;
    state.autoExpandedStatus='running';
    state.autoExpandedProgress={stage:'관성 개선 자동세맥 탐색 중'};
-   render();
+   window.dispatchEvent(new Event('nangman-wash-updated'));
    const both=document.querySelectorAll('.wash-dual-panel');
    const bothVisible=[...both].every(panel=>!!panel.querySelector('.wash-guide-route'));
    const awashProgress=both[1]?.textContent.includes('관성 개선 자동세맥 탐색 중');
    state.autoExpandedStatus='done';state.autoExpandedProgress=null;
-   render();
+   window.dispatchEvent(new Event('nangman-wash-updated'));
    return {quickVisible,firstShows,secondRunning,bothVisible,awashProgress,
     doneVisible:[...document.querySelectorAll('.wash-dual-panel')]
      .every(panel=>!!panel.querySelector('.wash-guide-route'))};
