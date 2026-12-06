@@ -26,7 +26,7 @@ async function search(raw,targets,onProgress){
   };
   const budget=1000000;
   worker.postMessage({type:'search',id:1,request:{raw,targets,budget,options:{
-   budget,concurrency:2,horizon:2000,earlyReturnOnRoute:true,pityQuality:true,seedQuality:true,stopOnFirstRoute:true,
+   budget,concurrency:2,horizon:2000,mixedHorizon:5000,earlyReturnOnRoute:true,pityQuality:true,seedQuality:true,stopOnFirstRoute:true,
    incumbentMaxRuntimeMs:120000,infiniteOptions:{nMax:100,count:30},
    frontierOptions:{intervalSeeder:true,boundaryLanding:false,maxStates:300000,maxRounds:0,maxWashes:700,maxJump:600,allowLongLock:true,chainLimit:15,legacyMaxStates:200,legacyMaxRounds:1},
    limits:{maxRuntimeMs:600000,maxExpandedNodes:500000,maxWashSteps:2000000,maxUniqueStates:300000},
