@@ -97,6 +97,18 @@ const server=http.createServer((req,res)=>{
   assert.equal(state.oldHoldText,false,'blanket verification-hold wording must be removed');
   assert.ok(state.shownSnapshots>=1,'successful prefix snapshots must still show');
   assert.equal(state.unlockInstruction,true);
+  const [download]=await Promise.all([
+   page.waitForEvent('download',{timeout:10000}),
+   page.locator('.wash-dual-panel').nth(1)
+    .locator('[data-yy-export-route]').first().click()
+  ]);
+  const exported=fs.readFileSync(await download.path(),'utf8').replace(/^\uFEFF/,'');
+  assert.ok(exported.includes('출발 전 기존 잠금 모두 해제'),
+   'TXT must include the verified unlock-all prelude');
+  assert.ok(exported.includes('누적 세수단 6,049')||
+    exported.includes('예상 세수단: 6049'),
+   'TXT must preserve full route cost');
+  assert.ok(exported.includes('최종 재능:'),'TXT must retain final talents');
   assert.deepEqual(errors.filter(e=>/SyntaxError|ReferenceError|TypeError/.test(e)),[],
    'browser errors: '+errors.join(' | '));
   console.log('PASS route display after partial step replay, late 6049-style action, export and explicit initial unlock',state);
