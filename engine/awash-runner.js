@@ -1,7 +1,7 @@
 /* Dedicated, same-origin improved search worker. */
 (function(root){
 'use strict';
-const workerURL=new URL('../vendor/awash/web/shared/awash-browser-worker.js',document.currentScript.src);
+const workerURL=new URL('../vendor/awash/web/shared/awash-mixed-bridge-worker.js',document.currentScript.src);
 let active=null,epoch=0;
 function cancel(){epoch++;if(active)active.cancel()}
 async function search(raw,targets,onProgress){
