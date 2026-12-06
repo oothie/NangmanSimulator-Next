@@ -20,6 +20,7 @@ jobs:
       - run: node tests/awash-mixed.test.cjs
       - run: node tests/awash-merge.test.cjs
       - run: node tests/test-expanded-legacy-target-first.cjs
+      - run: node tests/wash-expanded-mixed-goal-guidance.test.cjs
       - run: node --check engine/awash-runner.js
       - run: node tests/wash-one-purple.test.cjs
       - run: node tests/awash-runtime.test.cjs
