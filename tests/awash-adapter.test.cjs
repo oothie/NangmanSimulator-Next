@@ -1,12 +1,12 @@
 const assert=require('node:assert/strict');
-const {convert,snapshot}=require('../engine/awash-adapter.js');
+const {convert,snapshot,unlocked}=require('../engine/awash-adapter.js');
 const initial={zizhi:153,seed:1,role_id:2,talents:[{id:11,locked:true},{id:12,locked:false}]};
 const end=[{id:11,locked:true},{id:14,locked:false}];
 const route={washes:2,pills:6,steps:[{op:'wash',count:2,cost:6,keepIds:[11],after:{talents:[{id:11,locked:true},{id:13,locked:false}]}},{op:'exchange',removedId:13,addedId:14,lockIds:[11],after:{talents:end}}]};
 const result=convert(route,initial,[11,14]);
 assert.equal(result.pills,6);
 assert.deepEqual(result.final_slots,end);
-assert.equal(result.actions[1].from,'13');
+assert.equal(result.actions.find(a=>a.kind==='exchange').from,'13');
 assert.equal(result.native_verified,false);
 assert.throws(()=>convert({...route,pills:5},initial,[11,14]));
 assert.throws(()=>convert(route,initial,[99]));
@@ -80,4 +80,9 @@ assert.throws(()=>convert(trulyMissing,alternateStart,[249]),
 const source={save:{DBVersion:60066},role:{raw:{ID:2}}};
 const raw=snapshot(source,initial);assert.equal(raw.save_version,60066);assert.equal(raw.seed,1);
 raw.talents[0].id=99;assert.equal(initial.talents[0].id,11);
+assert.equal(raw.talents[0].locked,false,'saved locks cleared before AWASH search');
+assert.equal(raw.talents[0].Lock,false,'legacy Lock flag cleared before AWASH search');
+assert.equal(initial.talents[0].locked,true,'original game save object unchanged');
+assert.equal(unlocked(initial).talents[0].locked,false);
+assert.equal(unlocked({talents:[{id:11,Lock:true}]}).talents[0].Lock,false);
 console.log('AWASH adapter checks passed');
