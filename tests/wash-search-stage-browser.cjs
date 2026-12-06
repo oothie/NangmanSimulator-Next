@@ -55,6 +55,13 @@ const server=http.createServer((req,res)=>{
    const quick=document.querySelectorAll('.wash-dual-panel')[0];
    const expanded=document.querySelectorAll('.wash-dual-panel')[1];
    const quickVisible=!!quick?.querySelector('.wash-guide-route');
+   const colored=quick?.querySelector('.wash-guide-slot[data-wash-grade="4"]');
+   const visual=colored?{
+    color:getComputedStyle(colored).color,
+    background:getComputedStyle(colored).backgroundColor,
+    border:getComputedStyle(colored).borderTopColor,
+    badges:colored.querySelectorAll('.wash-grade').length
+   }:null;
    const quickText=quick?.textContent.slice(0,450)||'',panelCount=document.querySelectorAll('.wash-dual-panel').length;
    const firstShows=quick?.textContent.includes('세수단');
    const secondRunning=expanded?.textContent.includes('확장 경로 계산 중');
@@ -67,12 +74,16 @@ const server=http.createServer((req,res)=>{
    const awashProgress=both[1]?.textContent.includes('관성 개선 자동세맥 탐색 중');
    state.autoExpandedStatus='done';state.autoExpandedProgress=null;
    window.dispatchEvent(new Event('nangman-wash-updated'));
-   return {quickVisible,quickText,panelCount,firstShows,secondRunning,bothVisible,awashProgress,
+   return {quickVisible,visual,quickText,panelCount,firstShows,secondRunning,bothVisible,awashProgress,
     doneVisible:[...document.querySelectorAll('.wash-dual-panel')]
      .every(panel=>!!panel.querySelector('.wash-guide-route'))};
   });
   console.log('Stage panel diagnostics',JSON.stringify(data),'Browser errors',JSON.stringify(errors.slice(0,12)));
   assert.equal(data.quickVisible,true,'quick route must paint while expansion is in progress');
+  assert.ok(data.visual,'purple final talent must carry a full-card grade attribute');
+  assert.equal(data.visual.badges,0,'no inline grade badges next to talents');
+  assert.notEqual(data.visual.color,'rgb(0, 0, 0)','talent text receives colored grade');
+  assert.notEqual(data.visual.background,'rgba(0, 0, 0, 0)','whole card has a visible grade background');
   assert.equal(data.firstShows,true);
   assert.equal(data.secondRunning,true);
   assert.equal(data.bothVisible,true,'both search route lists must remain visible while AWASH runs');
