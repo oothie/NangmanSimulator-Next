@@ -160,7 +160,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   whiteClosureAttempts=0,whiteClosureExchangeHits=0,
   coloredClosureAttempts=0,delayedPurpleLockProbes=0;
  const timedProbeBands=new Map(),visitedTimeBands=new Set(),goalMaskCounters=new Map(),lockedGoalMasks=new Map(),
-  carrierClosureBands=new Map(),carrierClosureIdBands=new Map();
+  carrierClosureBands=new Map(),carrierClosureIdBands=new Map(),
+  novelCarrierBands=new Map(),everClosedCarrierIds=new Set();
  let timeCursor=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions,skipTerminalClosure=false){
@@ -273,9 +274,16 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       // Spread bounded carrier microchains across the ENTIRE wash horizon;
       // otherwise common early carriers consume the lifetime allowance
       // before a rare mid/late precursor ever appears.
-      if((carrierClosureBands.get(band)||0)>=12||
+      const firstSeen=!everClosedCarrierIds.has(Number(white.id));
+      const ordinaryBandFull=(carrierClosureBands.get(band)||0)>=12;
+      const reserveNovel=firstSeen&&
+       (novelCarrierBands.get(band)||0)<4;
+      if((ordinaryBandFull&&!reserveNovel)||
          (carrierClosureIdBands.get(idBand)||0)>=2)continue;
-      carrierClosureBands.set(band,(carrierClosureBands.get(band)||0)+1);
+      if(reserveNovel&&ordinaryBandFull)
+       novelCarrierBands.set(band,(novelCarrierBands.get(band)||0)+1);
+      else carrierClosureBands.set(band,(carrierClosureBands.get(band)||0)+1);
+      everClosedCarrierIds.add(Number(white.id));
       carrierClosureIdBands.set(idBand,(carrierClosureIdBands.get(idBand)||0)+1);
       whiteClosureAttempts++;
       if(grade(white.id)>1)coloredClosureAttempts++;
