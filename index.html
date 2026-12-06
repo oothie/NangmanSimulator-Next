@@ -6040,17 +6040,18 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
   state.autoExpandedProgress={stage:'관성 개선 탐색 준비 중'};
   announce();
   try{
-   const raw=window.NangmanAWashAdapter.snapshot(source,initial);
+   const awashInitial=window.NangmanAWashAdapter.unlocked(initial);
+   const raw=window.NangmanAWashAdapter.snapshot(source,awashInitial);
    state.autoExpandedProgress={stage:'관성 개선 자동세맥 탐색 중'};
    announce();
    const improved=await window.NangmanAWashRunner.search(raw,options.desiredIds,()=>{
     if(valid()){state.autoExpandedProgress={...state.autoExpandedProgress,stage:'관성 개선 탐색 중'};announce()}
    });
    if(!valid())return;
-   const candidate=window.NangmanAWashAdapter.convert(improved?.route,initial,options.desiredIds);
+   const candidate=window.NangmanAWashAdapter.convert(improved?.route,awashInitial,options.desiredIds);
    if(candidate){
     state.autoExpandedProgress={stage:'관성 경로 한국판 WASM 재현 검증 중'};announce();
-    await washSearchEngine.call('set-state',{...initial,has_bag_pills:true,bag_pills:Math.max(100000,candidate.pills+10000)});
+    await washSearchEngine.call('set-state',{...awashInitial,has_bag_pills:true,bag_pills:Math.max(100000,candidate.pills+10000)});
     if(!valid())return;
     const check=await washSearchEngine.call('inspect-route',{actions:candidate.actions,finalSlots:candidate.final_slots,washes:candidate.washes,pills:candidate.pills});
     if(!valid())return;
