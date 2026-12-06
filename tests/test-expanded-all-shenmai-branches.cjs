@@ -2,7 +2,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const root={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,
+const root={setTimeout,clearTimeout};root.self=root;vm.runInNewContext(fs.readFileSync(path.join(__dirname,
  '../engine/yysim-expanded-shenmai-branches.js'),'utf8'),root);
 const create=root.YYWashExpandedShenmaiBranches.create;
 const copy=x=>JSON.parse(JSON.stringify(x));
