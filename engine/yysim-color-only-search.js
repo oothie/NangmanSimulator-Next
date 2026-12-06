@@ -114,6 +114,15 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
  const timeExpired=()=>Date.now()>=deadline;
  const source=clone(getState());
  const before=guard.canonicalJson(source);
+ // Ordinary purple exchange can require WHITE conflict talent locked
+ // before purple is generated. Search only known ordinary purple families;
+ // no talent ID, RNG stream or observed wash number is hard-coded.
+ const ordinaryPurpleFamilies=new Set(Object.entries(talents||{}).
+  filter(([id,t])=>Number(t?.pinzhi)===4&&
+   ![248,249,250].includes(Number(id))).
+  map(([,t])=>Number(t.type)).filter(Number.isFinite));
+ const whiteConflict=id=>Number(talents[String(id)]?.pinzhi)===1&&
+  ordinaryPurpleFamilies.has(Number(talents[String(id)]?.type));
  const base=clone(source);
  base.has_bag_pills=true;
  base.bag_pills=Math.max(100000,num(base.bag_pills));
@@ -145,7 +154,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   (supplemental?Math.min(360,maxWashes):0);
  const lookaheadSeen=new Map(),lookaheadStageUses=new Map();
  const lookaheadSightings=new Map();
- let lookaheadSkippedByStage=0;
+ let lookaheadSkippedByStage=0,whiteConflictSightings=0;
  const diagnostics={method:supplemental?'mixed-color-first-wasm-cost':'color-only-wasm-cost-first',
   isMixed:true,desiredCount:desiredIds.length,
   incumbentUpperBound:Number.isFinite(best)?best:null,
@@ -614,7 +623,8 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
       lookaheadStageUses.set(stage,stageUsed+1);
       lookaheadNodes++;
       restore(state);
-      const perGoal=new Map(),observedHere=new Set();
+      const perGoal=new Map(),observedHere=new Set(),
+       seenCarrierBands=new Set();
       let hits=0,carrierHits=0,goalHits=0;
       for(let step=0;step<lookaheadWashLimit&&
           node.washes+step<maxWashes;step++){
@@ -632,15 +642,19 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
         .some(t=>Number(t.id)===id&&!t.locked));
        const extra=expandedPolicies?(scanState.talents||[])
         .filter(t=>!t.locked&&!desiredIds.includes(Number(t.id))&&
-         [2,3,4].includes(Number(talents[String(t.id)]?.pinzhi)))
+         ([2,3,4].includes(Number(talents[String(t.id)]?.pinzhi))||
+          whiteConflict(t.id)))
         .map(t=>Number(t.id)):[];
        const observed=[...new Set([...presentMissing,...extra])];
-       // A per-goal quota prevents a frequent green talent exhausting
-       // the entire jump before a rare purple/blue one can appear.
-       const novel=observed.filter(id=>
-        (perGoal.get(id)||0)<(desiredIds.includes(id)?3:1)&&
-        !observedHere.has(id)&&
-        (desiredIds.includes(id)||carrierHits<4));
+       // Per-ID time bands retain rare late white/blue precursors even
+       // when common early carriers consume the initial scan quota.
+       const scanBand=Math.floor((washNo(scanState)-startWash)/
+        Math.max(20,Math.ceil(lookaheadWashLimit/12)));
+       const novel=observed.filter(id=>{
+        if(observedHere.has(id))return false;
+        if(desiredIds.includes(id))return (perGoal.get(id)||0)<3;
+        return carrierHits<24&&!seenCarrierBands.has(scanBand+':'+id);
+       });
        if(novel.length){
         // Jumped states must carry their actual wash position into route replay.
         // Without this marker a later lock replays before the target talent
@@ -653,7 +667,12 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
         if(novel.some(id=>desiredIds.includes(id)))goalHits++;
         else carrierHits++;
         for(const id of novel){
-         perGoal.set(id,(perGoal.get(id)||0)+1);
+         if(desiredIds.includes(id))
+          perGoal.set(id,(perGoal.get(id)||0)+1);
+         else{
+          seenCarrierBands.add(scanBand+':'+id);
+          if(whiteConflict(id))whiteConflictSightings++;
+         }
          lookaheadSightings.set(id,(lookaheadSightings.get(id)||0)+1);
         }
        }
@@ -737,7 +756,8 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   lookaheadGoalSightings:Object.fromEntries(lookaheadSightings),
   lookaheadProfiles:lookaheadSeen.size,
   lookaheadStageUses:Object.fromEntries(lookaheadStageUses),
-  lookaheadSkippedByStage,completedEarly,completedReplayRejected,
+  lookaheadSkippedByStage,whiteConflictSightings,
+  completedEarly,completedReplayRejected,
   avoidedReplays,timeBudgetReached:timeExpired(),
   lowestObservedPills:Number.isFinite(best)?best:null});
  return {routes,scanned:nativeWashes,diagnostics,
