@@ -83,8 +83,8 @@ const server=http.createServer((req,res)=>{
     stepOpenedSlots:actions.map(()=>3),
     stepCounters:actions.map((a)=>({wash:a.wash_no,pills:a.pills_after}))
    };
-   window.dispatchEvent(new Event('nangman-wash-updated'));
-   await new Promise(resolve=>setTimeout(resolve,100));
+   window.dispatchEvent(new Event('nangman-wash-snapshots-updated'));
+   await new Promise(resolve=>setTimeout(resolve,30));
    const latestPanel=[...document.querySelectorAll('.wash-dual-panel')][1];
    result.unlockSnippet=(latestPanel?.textContent||'').slice(0,1600);
    result.unlockInstruction=latestPanel?.textContent.includes('잠금을 모두 해제한 상태에서 시작합니다');
