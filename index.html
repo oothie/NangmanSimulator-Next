@@ -2895,10 +2895,10 @@ function dailyMarketView(){
 }
 function dailyView(){
  if(dailyTab==='drop')dailyTab='ghost';
- const opts=[['ghost','암시장'],['merchant','행상']];
- const title={ghost:'암시장 예측',merchant:'행상인'}[dailyTab];
+ const opts=[['ghost','암시장'],['merchant','항산파 행상']];
+ const title={ghost:'암시장 예측',merchant:'항산파 행상'}[dailyTab];
  const body=dailyTab==='ghost'?dailyMarketView():
- '<p class="role-status-note">행상인 예측 기능은 준비 중입니다.</p>';
+ '<p class="role-status-note">항산파 기능은 준비중입니다.</p>';
  const timingNote=dailyTab==='ghost'?
   '<p class="micro" style="font-size:14px;line-height:1.65"><b>암시장 정시 갱신 안내:</b> 매일 08:00·20:00 정시가 지나도 상품이 자동으로 확정 교체되는 것은 아닙니다. <b>게임에 접속하여 암시장을 열고 실제 상품 목록을 확인해야</b> 해당 시점의 무료 갱신이 적용됩니다. 암시장을 확인하지 않은 정시 갱신은 소급하여 누적 적용되지 않습니다. 사이트의 정시 갱신 예측은 그때마다 실제로 암시장을 확인하는 상황을 가정합니다.</p>':'';
  return '<div class="module-wrap">'+moduleHero('일일 콘텐츠','')+
