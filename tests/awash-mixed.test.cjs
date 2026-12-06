@@ -68,5 +68,30 @@ async function run(id,ids,targets,opts={}){
  });
  assert.equal(acquired.result.ok,true,'mixed planner must acquire an unheld green/blue target');
  assert.ok(acquired.result.route.washes>0,'unheld low target requires washing');
+ // A mixed objective must preserve an unlocked green currently held and
+ // acquire a second, genuinely absent green/blue target by washing.
+ const dualRaw={...probeRaw,talents:[{id:184,locked:false}]};
+ const dualAdapter=sandbox.WashSearchV2.createRuleAdapter(dualRaw);
+ let dualState=dualAdapter.start.state,missingLow=null;
+ for(let i=0;i<35&&!missingLow;i++){
+  const draw=dualAdapter.wash(dualState,[184]);
+  dualState=draw.state;
+  missingLow=(draw.generatedEvents||[]).map(e=>Number(e.id))
+   .find(id=>id!==184&&[2,3].includes(dualAdapter.quality(id)))||null;
+ }
+ assert.ok(missingLow,'need a second green/blue target in source sequence');
+ const {reply:dual}=await run(51,[184],[184,missingLow],{
+  limits:{maxRuntimeMs:15000,maxExpandedNodes:60000,
+   maxWashSteps:100000,maxUniqueStates:60000},
+  runtime:{beamWidth:100,maxDepth:100,maxRunWashes:100,maxPolicyWashes:100000}
+ });
+ console.log('Mixed-grade acquisition+retention',missingLow,{
+  ok:dual.result.ok,pills:dual.result.route?.pills,
+  stopReason:dual.result.stopReason
+ });
+ assert.equal(dual.result.ok,true,'mixed planner must retain a green and acquire a new low target');
+ assert.ok(dual.result.route.pills>0);
+ assert.ok(dual.result.route.finalTalents.includes(184));
+ assert.ok(dual.result.route.finalTalents.includes(missingLow));
  console.log('Mixed-grade held-target routes and all-unlocked baseline passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
