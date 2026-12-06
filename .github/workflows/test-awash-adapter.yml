@@ -14,6 +14,9 @@ jobs:
       - run: python3 tools/install-awash-runtime.py
       - run: node --check vendor/awash/web/shared/awash-browser-worker.js
       - run: node tests/awash-adapter.test.cjs
+      - run: node tests/awash-merge.test.cjs
+      - run: node tests/test-expanded-shenmai-chain-native.cjs
+      - run: node tests/test-expanded-legacy-target-first.cjs
       - run: node --check engine/awash-runner.js
       - run: node tests/wash-one-purple.test.cjs
       - run: node tests/awash-runtime.test.cjs
