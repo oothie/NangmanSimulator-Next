@@ -1593,6 +1593,32 @@ if(sub==='auto'){
      (valid?'<small>#'+escape(id)+'</small>':'')+'</div>';
    }).join('')+'</div>';
  };
+
+ // Presentation-only grouping: never alter the executable WASM replay actions.
+ // Only consecutive plain washes with increasing verified source counters can
+ // share a displayed step. Lock, unlock, exchange, slot opening, wash-until
+ // and explicit notes always remain separate action boundaries.
+ function compactWashRouteActions(actions,failedStep=null){
+  const grouped=[];
+  for(let i=0;i<(actions||[]).length;i++){
+   const action=actions[i],previous=grouped[grouped.length-1];
+   const previousAction=previous?.action;
+   const wash=Number(action?.wash_no),before=Number(previousAction?.wash_no);
+   const pills=Number(action?.pills_after),previousPills=Number(previousAction?.pills_after);
+   const safeNumbers=action?.wash_no!=null&&previousAction?.wash_no!=null&&
+    action?.pills_after!=null&&previousAction?.pills_after!=null&&
+    Number.isSafeInteger(wash)&&Number.isSafeInteger(before)&&wash>before&&
+    Number.isSafeInteger(pills)&&Number.isSafeInteger(previousPills)&&pills>=previousPills;
+   const protectedStep=Number.isInteger(failedStep)&&failedStep>0&&
+    (i===failedStep-1||previous?.last===failedStep-1);
+   if(previous&&action?.kind==='wash_to'&&previousAction?.kind==='wash_to'&&
+      !String(action.note||'').trim()&&!String(previousAction.note||'').trim()&&
+      safeNumbers&&!protectedStep){
+    previous.last=i;previous.action=action;previous.count++;
+   }else grouped.push({first:i,last:i,action,count:1});
+  }
+  return grouped;
+ }
  const renderCards=(report,analysis,sourceKey)=>{
   const analyzed=analysis,mapNames=report?.nameIds||{};
   return analyzed?.routes?.length?'<div class="wash-guide-results">'+
@@ -1615,7 +1641,11 @@ if(sub==='auto'){
   const initialOpen=Number.isInteger(Number(stepCache?.startOpenedSlots))?
    Number(stepCache.startOpenedSlots):Math.max(0,Math.min(4,Number(state.autoStartState?.zizhi||150)-150));
   let displayedOpen=initialOpen;
-  const steps=(x.actions||[]).map((a,n)=>{
+  const displayActions=compactWashRouteActions(x.actions,stepVerified?Number(stepCache?.failedStep):null);
+  const steps=displayActions.map(({action:a,first,last,count},displayNumber)=>{
+   const n=last;
+   const groupPrevious=first>0?x.actions[first-1]:null;
+   const groupedWash=count>1;
    const detail=api.describeAction(a,mapNames,talentName);
    const kind=String(detail.kind||a.kind||'');
    const prevOpen=displayedOpen;
@@ -1639,7 +1669,7 @@ if(sub==='auto'){
     '칸 → '+escape(displayedOpen)+'칸 개방 · 세수 '+escape(stepWash??'확인 중')+'회차</div>':
     (verifiedOpen!=null?'<div class="wash-guide-open-count">현재 재능 '+escape(verifiedOpen)+'칸 개방</div>':'');
    const importance=['exchange','open_slot','lock','unlock','keep'].includes(kind)?' important':'';
-   const verb=kind==='wash_to'||kind==='wash_until'?'여기까지 세수':
+   const verb=groupedWash?'연속 세수':kind==='wash_to'||kind==='wash_until'?'여기까지 세수':
     kind==='lock'?'재능 잠금':kind==='unlock'?'잠금 해제':
     kind==='exchange'?'재능 치환':kind==='open_slot'?'슬롯 개방':
     kind==='keep'?'목표 재능 유지':kind==='skip'?'건너뛰기':detail.label;
@@ -1653,15 +1683,18 @@ if(sub==='auto'){
     (remaining==null?(ownedPills==null?'보유량 미확인':'확인 중'):
      escape(remaining.toLocaleString())+'개'+
      (Number(stepPills)>ownedPills?' · '+escape((Number(stepPills)-ownedPills).toLocaleString())+'개 부족':''))+'</span>';
-   const previousVerified=n&&stepVerified?stepCache.stepCounters?.[n-1]?.wash:null;
-   const previousRaw=n?Number(x.actions[n-1]?.wash_no??0):0;
+   const previousVerified=first>0&&stepVerified?stepCache.stepCounters?.[first-1]?.wash:null;
+   const previousRaw=first>0?Number(groupPrevious?.wash_no??0):0;
    const previousWash=Number.isSafeInteger(previousVerified)?previousVerified:previousRaw;
    const currentWash=stepWash==null?null:Number(stepWash);
    const newWashes=currentWash!==null&&currentWash>previousWash?
     '<div class="wash-guide-timing">이전 단계에서 '+escape((currentWash-previousWash).toLocaleString())+'회 더 세수한 뒤 진행</div>':'';
-   return '<li class="wash-guide-step'+importance+'"><span class="wash-guide-number">'+(n+1)+'</span>'+
-    '<div class="wash-guide-step-body">'+newWashes+'<strong>'+escape(verb)+'</strong>'+
-    '<div class="wash-guide-step-detail">'+escape(detail.detail)+'</div>'+openNote+
+   const shownDetail=groupedWash&&currentWash!=null&&currentWash>previousWash?
+    (previousWash+1)+'~'+currentWash+'회차까지 · 연속 '+(currentWash-previousWash)+'회 세수':
+    detail.detail;
+   return '<li class="wash-guide-step'+importance+'"><span class="wash-guide-number">'+(displayNumber+1)+'</span>'+
+    '<div class="wash-guide-step-body">'+(groupedWash?'':newWashes)+'<strong>'+escape(verb)+'</strong>'+
+    '<div class="wash-guide-step-detail">'+escape(shownDetail)+'</div>'+openNote+
     '<div class="wash-guide-metrics">'+wash+pills+stepRemaining+'</div>'+ 
     (stepVerified&&Array.isArray(stepCache.stepSlots?.[n])?
      renderStepTalents(stepCache.stepSlots[n]):
@@ -1694,7 +1727,7 @@ if(sub==='auto'){
    (x.complete?'<button type="button" class="btn" data-yy-replay-route="'+i+'" data-yy-route-source="'+sourceKey+'" '+(!replayable||state.loading?'disabled':'')+'>모의 실행으로 확인</button>':'')+'</div>'+
    (replayError?'<p class="micro">모의 실행 제한: '+escape(replayError)+'</p>':'')+
    (displayIndex>0?'<details class="wash-guide-alternative"><summary>다른 경로의 세수 단계 펼치기</summary>':'')+
-   '<h5 class="wash-guide-section-title">따라 하기 · '+x.actions.length+'단계</h5>'+
+   '<h5 class="wash-guide-section-title">따라 하기 · '+displayActions.length+'단계</h5>'+
    (steps?'<ol class="wash-guide-steps">'+steps+'</ol>':'<p>실행할 세수 단계가 없습니다.</p>')+
    '<h5 class="wash-guide-section-title">최종 보유 재능</h5>'+
    '<div class="wash-guide-slots">'+slots+'</div>'+
@@ -5458,14 +5491,21 @@ document.querySelectorAll('[data-yy-replay-route]').forEach(el=>el.onclick=()=>w
   let opened=Number.isInteger(Number(tracked?.startOpenedSlots))?
    Number(tracked.startOpenedSlots):Math.max(0,Math.min(4,Number(runtime.autoStartState?.zizhi||150)-150));
   textLines.push('초기 개방 슬롯: '+opened+'칸');
-  route.actions.forEach((action,i)=>{
+  const displaySteps=compactWashRouteActions(route.actions,
+   ['done','partial'].includes(tracked?.status)?Number(tracked?.failedStep):null);
+  displaySteps.forEach(({action,first,last,count},i)=>{
+   const groupedWash=count>1;
+   const previousWash=first>0?Number(route.actions[first-1]?.wash_no??0):0;
    const step=api.describeAction(action,report.nameIds||{},id=>nameOf(id).replace(/ \(#\d+\)$/, ''));
    const matched=String(action?.note||'').match(/15[1-4]/);
-   const current=Array.isArray(tracked?.stepOpenedSlots)&&Number.isInteger(tracked.stepOpenedSlots[i])?
-    tracked.stepOpenedSlots[i]:action?.kind==='open_slot'&&matched?Number(matched[0])-150:opened;
+   const current=Array.isArray(tracked?.stepOpenedSlots)&&Number.isInteger(tracked.stepOpenedSlots[last])?
+    tracked.stepOpenedSlots[last]:action?.kind==='open_slot'&&matched?Number(matched[0])-150:opened;
    const openChange=action?.kind==='open_slot'?
     ' · 슬롯 '+opened+'칸 → '+current+'칸 개방':'';
-   textLines.push((i+1)+'. '+step.label+' · '+step.detail+
+   const displayLabel=groupedWash?'연속 세수':step.label;
+   const displayDetail=groupedWash&&step.wash!=null&&step.wash>previousWash?
+    (previousWash+1)+'~'+step.wash+'회차 · 연속 '+(step.wash-previousWash)+'회 세수':step.detail;
+   textLines.push((i+1)+'. '+displayLabel+' · '+displayDetail+
     (step.wash==null?'':' · 세수 '+step.wash+'회차')+openChange+
     (step.pills==null?'':' · 누적 세수단 '+step.pills+' · 잔여 '+Math.max(0,Number(runtime.autoOwnedPills)-step.pills)+'개'+(step.pills>Number(runtime.autoOwnedPills)?' · '+(step.pills-Number(runtime.autoOwnedPills))+'개 부족':'')));
    opened=current;
