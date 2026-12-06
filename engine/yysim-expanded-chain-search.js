@@ -250,6 +250,28 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   restore(base);
   if(complete(base))accept({s:base,actions:[],c:0,w:0});
   add(base,[]);
+  // Independent zero-pill release of existing non-goal locks. When a save
+  // starts with several old locks, reaching the fully released state by
+  // separate heap pops needlessly consumes the bounded search frontier.
+  // Both the original locked state and the released state remain candidates.
+  let initialReleaseBranches=0;
+  if(colorSearch){
+   const removed=(base.talents||[]).filter(t=>t.locked&&
+    !goalSet.has(Number(t.id)));
+   if(removed.length){
+    const next=cp(base),released=new Set(removed.map(t=>Number(t.id)));
+    next.talents=next.talents.map(t=>
+     released.has(Number(t.id))?{...t,locked:false}:t);
+    restore(base);
+    if(checked(next)){
+     add(cp(getState()),removed.map(t=>({
+      kind:'unlock',talent_id:Number(t.id),talent:name(Number(t.id)),
+      wash_no:0,pills_after:0
+     })));
+     initialReleaseBranches++;
+    }
+   }
+  }
   // Colored routes can complete at the incumbent pill cost through
   // zero-pill native exchange/lock actions, including an incumbent of 0.
   while((heap.length||stageHeap.length||(colorSearch&&[...timeHeaps.values()].some(q=>q.length)))&&expanded<maxNodes&&
@@ -473,7 +495,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   remainingCandidates:heap.length+stageHeap.length,
   costFrontierExpanded:costExpanded,stageFrontierExpanded:stageExpanded,
   timeFrontierExpanded:timeExpanded,visitedTimeBands:visitedTimeBands.size,maxExpandedWash,
-  earlyCompletedCandidates:earlyCompleted,
+  earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
   timedProbeScans,timedProbeHits,
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
   latestSampledWash:maxSampleWash,
