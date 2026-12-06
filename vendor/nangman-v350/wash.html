@@ -854,6 +854,7 @@ function rolesOf(save){
  return a;
 }
 function roleObj(){if(!SAVE)return null;return rolesOf(SAVE).find(x=>+x[1].ID===+roleSel.value)?.[1]}
+function isMainRole(role){return !!(SAVE?.MainRole&&role&&+SAVE.MainRole.ID===+role.ID)}
 function luaRandom(seed,upper){
  let st=((BigInt(seed>>>0)<<16n)|0x330En)&MASK48;st=(st*MULT+INC)&MASK48;return Number((st>>17n)%BigInt(upper)+1n)
 }
@@ -897,11 +898,11 @@ function rawPurple(seed,eng){return draw(seed,PURPLE_IDS,PURPLE_W,eng.c,0)}
 function applySpecialVars(baseVars,role){
  const v={...(baseVars||{})};
  for(const r of SPECIAL_RULES){
-   const on=!!SPECIAL_STATE[r.key];
+   const on=!!SPECIAL_STATE[r.key]&&(!r.mainOnly||isMainRole(role));
    if(r.kind==="var")v[r.var]=on?r.value:0;
  }
  // 오온개공은 원본 조건 char_limit=101 + 근골60에 더해 명시 체크가 필요.
- v.__owon_enabled=!!SPECIAL_STATE.owon;
+ v.__owon_enabled=isMainRole(role)&&!!SPECIAL_STATE.owon;
  return v;
 }
 function specialAllowedOverride(t,c){
@@ -917,10 +918,14 @@ function specialAllowedOverride(t,c){
 function renderSpecialChecks(){
  const r=roleObj();
  if(!SAVE||!r){specialChecks.innerHTML='<div class="small">세이브와 캐릭터를 먼저 선택하세요.</div>';return}
- const isMain=+r.ID===1;
+ const isMain=isMainRole(r);
+ const card=document.getElementById('specialCard');
+ if(card)card.open=isMain;
  const vars=SAVE.globalVariable||{};
  let h="";
  for(const x of SPECIAL_RULES){
+   // Companion cards only contain genuinely companion-eligible conditions.
+   if(!isMain&&x.mainOnly)continue;
    let checked=false,disabled=false,note="";
    if(x.kind==="mainCon60"){
      const con=stat(r,"Con");
@@ -934,7 +939,6 @@ function renderSpecialChecks(){
      checked=!disabled && !!SPECIAL_STATE[x.key];
      note=disabled?"주인공 전용":`조건값 ${x.var}=${x.value}${x.note?` · ${x.note}`:""}`;
    }
-   if(disabled)SPECIAL_STATE[x.key]=false;
    const zhuangguWarn=x.key==="num_ZhuangGu"?`<br><span class="small">※ 장골주 자질을 원치 않으면 <b>장골주 10개 이상 복용 금지</b></span>`:"";
    const owonWarn=x.key==="owon"?`<br><span class="small">※ <b>주인공 + 근골 60 이상</b>에서만 등장</span>`:"";
    h+=`<label style="display:flex;gap:7px;align-items:flex-start;border:1px solid #d5d9de;border-radius:8px;padding:8px">
