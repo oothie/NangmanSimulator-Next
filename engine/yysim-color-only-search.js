@@ -91,11 +91,16 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
  // Rare purple events may be hundreds of washes apart. Concentrate the
  // additional scan budget on a handful of low-cost frontier states rather
  // than spreading short scans across many equivalent branches.
- const lookaheadNodeLimit=deepSearch?36:(supplemental?10:0);
+ // Colored expanded search reserves probes for routes that have already
+ // retained one or more goals/intermediate talents. Probing only the first
+ // low-pill empty-lock states misses late replacement chains.
+ const lookaheadNodeLimit=expandedPolicies&&deepSearch?48:
+  deepSearch?36:(supplemental?10:0);
  const lookaheadWashLimit=deepSearch?Math.min(950,maxWashes):
   (supplemental?Math.min(360,maxWashes):0);
- const lookaheadSeen=new Map();
+ const lookaheadSeen=new Map(),lookaheadStageUses=new Map();
  const lookaheadSightings=new Map();
+ let lookaheadSkippedByStage=0;
  const diagnostics={method:supplemental?'mixed-color-first-wasm-cost':'color-only-wasm-cost-first',
   isMixed:true,desiredCount:desiredIds.length,
   incumbentUpperBound:Number.isFinite(best)?best:null,
@@ -469,13 +474,24 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
      const locked=(state.talents||[]).filter(t=>t.locked)
       .map(t=>Number(t.id)).sort((a,b)=>a-b);
      const band=Math.floor(node.washes/160);
+     const lockedGoals=locked.filter(id=>desiredIds.includes(id)).length;
+     const retainedCarrier=locked.some(id=>!desiredIds.includes(id));
+     const stage=Math.min(4,lockedGoals+(retainedCarrier?1:0));
+     const stageUsed=lookaheadStageUses.get(stage)||0;
+     const stageCap=expandedPolicies?
+      Math.max(5,Math.ceil(lookaheadNodeLimit/3)):lookaheadNodeLimit;
+     // The canonical initial-state stream still receives multiple probes
+     // but cannot monopolize all deeper scans across the search.
+     const allowedStage=!expandedPolicies||stageUsed<stageCap||
+      explored>maxNodes*0.60;
      const key=[state.zizhi,locked.join(','),band].join(':');
      const sampled=lookaheadSeen.get(key)||0;
      // Two genuinely different native frontier states may reach the same
      // slot/locked mask through different RNG histories. Never collapse
      // their deeper scans merely because their visible talents match.
-     if(sampled<(expandedPolicies?3:2)){
+     if(allowedStage&&sampled<(expandedPolicies?3:2)){
       lookaheadSeen.set(key,sampled+1);
+      lookaheadStageUses.set(stage,stageUsed+1);
       lookaheadNodes++;
       restore(state);
       const perGoal=new Map(),observedHere=new Set();
@@ -526,7 +542,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
        if((goalHits>=12&&hits>=12)||
           missing.every(id=>(perGoal.get(id)||0)>=3))break;
       }
-     }
+     }else if(!allowedStage)lookaheadSkippedByStage++;
     }
    }else if(lookaheadNodes<lookaheadNodeLimit&&node.washes<maxWashes&&
       !state.talents.some(t=>desiredIds.includes(Number(t.id))&&!t.locked)){
@@ -598,7 +614,9 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   costFrontierExpanded,stageFrontierExpanded,
   simulatedWashes:nativeWashes,lookaheadNodes,lookaheadHits,
   lookaheadGoalSightings:Object.fromEntries(lookaheadSightings),
-  lookaheadProfiles:lookaheadSeen.size,timeBudgetReached:timeExpired(),
+  lookaheadProfiles:lookaheadSeen.size,
+  lookaheadStageUses:Object.fromEntries(lookaheadStageUses),
+  lookaheadSkippedByStage,timeBudgetReached:timeExpired(),
   lowestObservedPills:Number.isFinite(best)?best:null});
  return {routes,scanned:nativeWashes,diagnostics,
   error:routes.length?null:'원본 WASM 비용순 탐색 범위에서 목표 재능을 모두 보유하는 경로를 찾지 못했습니다. 최솟값은 확정되지 않았습니다.'};
