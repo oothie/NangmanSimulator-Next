@@ -278,7 +278,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
        });
        add(source,acts,true);
        restore(source);
-       for(let probe=1;probe<=Math.min(8,limit-w);probe++){
+       for(let probe=1;probe<=Math.min(32,limit-w);probe++){
         if(timeExpired())break;
         const prior=num(getState().total_wash),ret=doWash();
         const washed=cp(getState());nativeWashes++;
