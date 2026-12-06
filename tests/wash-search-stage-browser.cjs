@@ -55,6 +55,7 @@ const server=http.createServer((req,res)=>{
    const quick=document.querySelectorAll('.wash-dual-panel')[0];
    const expanded=document.querySelectorAll('.wash-dual-panel')[1];
    const quickVisible=!!quick?.querySelector('.wash-guide-route');
+   const quickText=quick?.textContent.slice(0,450)||'',panelCount=document.querySelectorAll('.wash-dual-panel').length;
    const firstShows=quick?.textContent.includes('세수단');
    const secondRunning=expanded?.textContent.includes('확장 경로 계산 중');
    state.autoExpandedResult=report;
@@ -66,10 +67,11 @@ const server=http.createServer((req,res)=>{
    const awashProgress=both[1]?.textContent.includes('관성 개선 자동세맥 탐색 중');
    state.autoExpandedStatus='done';state.autoExpandedProgress=null;
    window.dispatchEvent(new Event('nangman-wash-updated'));
-   return {quickVisible,firstShows,secondRunning,bothVisible,awashProgress,
+   return {quickVisible,quickText,panelCount,firstShows,secondRunning,bothVisible,awashProgress,
     doneVisible:[...document.querySelectorAll('.wash-dual-panel')]
      .every(panel=>!!panel.querySelector('.wash-guide-route'))};
   });
+  console.log('Stage panel diagnostics',JSON.stringify(data),'Browser errors',JSON.stringify(errors.slice(0,12)));
   assert.equal(data.quickVisible,true,'quick route must paint while expansion is in progress');
   assert.equal(data.firstShows,true);
   assert.equal(data.secondRunning,true);
