@@ -26,11 +26,20 @@ async function search(raw,targets,onProgress,{colorGoals=false}={}){
   };
   const budget=1000000;
   worker.postMessage({type:'search',id:1,request:{raw,targets,budget,options:{
-   budget,concurrency:2,horizon:2000,mixedHorizon:5000,earlyReturnOnRoute:true,pityQuality:true,seedQuality:true,stopOnFirstRoute:true,
+   budget,concurrency:2,horizon:2000,mixedHorizon:5000,
+   // Retain the original quick-stop contract for purple-only searches.
+   // Colored expanded searches must continue improving after an incumbent.
+   earlyReturnOnRoute:!colorGoals,pityQuality:true,seedQuality:true,
+   stopOnFirstRoute:!colorGoals,
    incumbentMaxRuntimeMs:colorGoals?45000:120000,infiniteOptions:{nMax:100,count:30},
-   frontierOptions:{intervalSeeder:true,boundaryLanding:false,maxStates:300000,maxRounds:0,maxWashes:700,maxJump:600,allowLongLock:true,chainLimit:15,legacyMaxStates:200,legacyMaxRounds:1},
+   frontierOptions:{intervalSeeder:true,boundaryLanding:false,maxStates:300000,maxRounds:0,
+    maxWashes:colorGoals?1700:700,maxJump:colorGoals?1100:600,
+    allowLongLock:true,chainLimit:colorGoals?28:15,
+    legacyMaxStates:200,legacyMaxRounds:1},
    limits:{maxRuntimeMs:colorGoals?180000:600000,maxExpandedNodes:colorGoals?160000:500000,maxWashSteps:colorGoals?650000:2000000,maxUniqueStates:colorGoals?120000:300000},
-   runtime:{beamWidth:colorGoals?100:150,chainBeamWidth:colorGoals?20:24,maxDepth:colorGoals?120:150,maxRunWashes:1000,maxPolicyWashes:colorGoals?120000:300000}
+   runtime:{beamWidth:colorGoals?120:150,chainBeamWidth:colorGoals?32:24,
+    maxDepth:colorGoals?150:150,maxRunWashes:colorGoals?1800:1000,
+    maxPolicyWashes:colorGoals?180000:300000}
   }}});
  });
 }
