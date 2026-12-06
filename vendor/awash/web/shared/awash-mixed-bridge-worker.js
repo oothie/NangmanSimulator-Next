@@ -36,11 +36,14 @@ self.onmessage=async event=>{
     maxExpandedNodes:Math.min(500000,Number(o.limits?.maxExpandedNodes)||500000),
     maxWashSteps:Math.min(2000000,Number(o.limits?.maxWashSteps)||2000000),
     maxUniqueStates:Math.min(300000,Number(o.limits?.maxUniqueStates)||300000)},
-   runtime:{beamWidth:Math.min(150,Number(o.runtime?.beamWidth)||150),
-    chainBeamWidth:Math.min(24,Number(o.runtime?.chainBeamWidth)||24),
-    maxDepth:Math.min(150,Number(o.runtime?.maxDepth)||150),
-    maxRunWashes:Math.min(1000,Number(o.runtime?.maxRunWashes)||1000),
-    maxPolicyWashes:Math.min(300000,Number(o.runtime?.maxPolicyWashes)||300000)}
+   // Forward the colored extended-search limits instead of silently
+   // reducing them to the legacy 1000-wash / 24-chain-width envelope.
+   // Purple-only calls still pass directly to the untouched upstream worker.
+   runtime:{beamWidth:Math.min(240,Number(o.runtime?.beamWidth)||150),
+    chainBeamWidth:Math.min(48,Number(o.runtime?.chainBeamWidth)||24),
+    maxDepth:Math.min(200,Number(o.runtime?.maxDepth)||150),
+    maxRunWashes:Math.min(2400,Number(o.runtime?.maxRunWashes)||1000),
+    maxPolicyWashes:Math.min(400000,Number(o.runtime?.maxPolicyWashes)||300000)}
   },{
    onProgress:()=>self.postMessage({type:'progress',id:message.id})
   });
