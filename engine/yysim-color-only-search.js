@@ -366,7 +366,12 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
     // At this cost, no further wash/lock action is needed.
     continue;
    }
-   if(node.cost>=best){pruned++;continue}
+   // Equal-cost expanded states can still complete through zero-pill
+   // open-slot, lock, unlock, or native exchange operations. Quick mode
+   // retains its existing pruning rule.
+   if(node.cost>best||(!expandedPolicies&&node.cost>=best)){
+    pruned++;continue;
+   }
    const state=node.state,at=washNo(state);
    // Opening a slot is zero-pill and may change future wash costs/stream.
    if(Number(state.zizhi)<154){
@@ -477,7 +482,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
    // A rare purple sighting can otherwise be buried under thousands of
    // cheaper intermediate one-wash nodes in a bounded mixed search.
    // Slot-opening and every ordinary wash step still remain in the heap.
-   if(deepSearch&&lookaheadNodes<lookaheadNodeLimit&&node.washes<maxWashes){
+   if(node.cost<best&&deepSearch&&lookaheadNodes<lookaheadNodeLimit&&node.washes<maxWashes){
     const missing=desiredIds.filter(id=>
      !(state.talents||[]).some(t=>Number(t.id)===id&&t.locked));
     if(missing.length){
@@ -520,7 +525,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
         failures++;break;
        }
        const spent=pills(scanState)-startPills;
-       if(spent>=best)break;
+       if(expandedPolicies?spent>best:spent>=best)break;
        const presentMissing=missing.filter(id=>(scanState.talents||[])
         .some(t=>Number(t.id)===id&&!t.locked));
        const extra=expandedPolicies?(scanState.talents||[])
@@ -557,7 +562,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
       }
      }else if(!allowedStage)lookaheadSkippedByStage++;
     }
-   }else if(lookaheadNodes<lookaheadNodeLimit&&node.washes<maxWashes&&
+   }else if(node.cost<best&&lookaheadNodes<lookaheadNodeLimit&&node.washes<maxWashes&&
       !state.talents.some(t=>desiredIds.includes(Number(t.id))&&!t.locked)){
     lookaheadNodes++;
     restore(state);
@@ -571,7 +576,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
       failures++;break;
      }
      const spent=pills(scanState)-startPills;
-     if(spent>=best)break;
+     if(expandedPolicies?spent>best:spent>=best)break;
      const found=(scanState.talents||[]).some(t=>
       desiredIds.includes(Number(t.id))&&!t.locked);
      if(found){
@@ -587,7 +592,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
      }
     }
    }
-   if(node.washes<maxWashes){
+   if(node.cost<best&&node.washes<maxWashes){
     restore(state);
     nativeWashes++;
     const washed=doWash(),next=getState();
