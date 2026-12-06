@@ -56,6 +56,10 @@
             }
         };
     }
+    function tigerName(value) {
+        const name=String(value==null?'':value).trim();
+        return ({'猛虎':'맹호','白虎':'백호','맹호':'맹호','백호':'백호'})[name] || name.replace(/猛虎/g,'맹호').replace(/白虎/g,'백호') || '맹호';
+    }
     function itemQuantity(items, predicate) {
         return (items || []).reduce(function (total, item) {
             return total + (predicate(item) ? Math.max(1, integer(item.quantity, 1)) : 0);
@@ -246,7 +250,7 @@
             return '<article class="result-card">' +
                 '<div class="result-index"><strong>제 ' + (index + 1) + '회</strong><span>' +
                 (node.bait === 'tiger_meat' ? '호랑이 고기' : '일반 생고기') + '</span></div>' +
-                '<div class="encounter"><strong>' + escapeHtml(encounter.tiger || '호랑이') + '</strong><span>' +
+                '<div class="encounter"><strong>' + escapeHtml(tigerName(encounter.tiger)) + '</strong><span>' +
                 (encounter.enraged ? '격노' : '일반') + ' · 호골 천장 누적 ' + integer(audit.boneMissesBefore, 0) + ' → ' + integer(audit.boneMissesAfter, 0) + '</span></div>' +
                 '<div class="drop-items">' + items + '</div>' +
                 '<div class="bone-total">누적 <strong>' + cumulative + '</strong>개 호골</div>' +
@@ -321,7 +325,7 @@
             const acquired=itemQuantity(run.items,item=>Number(item.id)===3065); bones+=acquired;
             const encounter=run.encounter||{}, audit=run.audit||{};
             const items=(run.items||[]).map(item=>localName(item)+(Number(item.quantity)>1?' ×'+item.quantity:'')).join(' · ')||'드랍 없음';
-            return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(String(encounter.tiger||'호랑이').replace('猛虎','호랑이').replace('白虎','백호'))+'</td><td>'+escapeHtml(items)+'</td><td>'+integer(audit.boneMissesBefore,0)+' → '+integer(audit.boneMissesAfter,0)+'</td><td>'+bones+'</td></tr>';
+            return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(tigerName(encounter.tiger))+'</td><td>'+escapeHtml(items)+'</td><td>'+integer(audit.boneMissesBefore,0)+' → '+integer(audit.boneMissesAfter,0)+'</td><td>'+bones+'</td></tr>';
           }).join('');
           const section=document.createElement('section');
           section.className='tiger-table-section';
