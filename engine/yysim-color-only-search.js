@@ -50,6 +50,31 @@ function mixedShape(ids,data){
  return families.every(x=>Number.isInteger(x)&&x>0)&&
   new Set(families).size===ids.length;
 }
+// Original source exchange eligibility, derived from talent families and
+// ordered slots. Destination talents are NEVER predicted by this function:
+// each eligible exchange still executes the original native engine.
+function exchangeCandidates(state,data){
+ const slots=state?.talents||[];
+ const type=id=>Number(data[String(id)]?.type);
+ const quality=id=>Number(data[String(id)]?.pinzhi);
+ if(slots.some(t=>!Number.isInteger(type(t.id))||type(t.id)<=0||
+    ![1,2,3,4].includes(quality(t.id))))
+  return slots.map((_,i)=>i); // Unknown metadata: do not prune.
+ const purpleCounts=new Map();
+ for(const slot of slots)if(quality(slot.id)===4){
+  const family=type(slot.id);
+  purpleCounts.set(family,(purpleCounts.get(family)||0)+1);
+ }
+ const first=new Map(),positions=[];
+ for(let i=0;i<slots.length;i++){
+  const slot=slots[i],family=type(slot.id),early=first.get(family);
+  if(quality(slot.id)===4&&
+     ((purpleCounts.get(family)||0)>=2||
+      (early?.locked&&quality(early.id)<4)))positions.push(i);
+  if(!first.has(family))first.set(family,slot);
+ }
+ return positions;
+}
 class Heap{
  constructor(){this.a=[];}
  get length(){return this.a.length}
@@ -127,7 +152,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   expandedStates:0,generatedStates:0,prunedStates:0,failedTransitions:0,
   nodeBudget:maxNodes,horizon:maxWashes,costOptimalityUnproven:true,
   deepSearch:deepSearch===true,temporaryLockBranches:0,
-  nativeExchangeBranches:0};
+  nativeExchangeBranches:0,exchangeSkippedByEligibility:0};
  const restore=s=>{
   if(!setState(clone(s))||guard.canonicalJson(getState())!==guard.canonicalJson(s))
    throw Error('세수 WASM 분기 상태를 복원하지 못했습니다');
@@ -163,8 +188,13 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
     (state.talents||[]).some(t=>Number(t.id)===id)).length;
    // This queue is for milestones, not an alternate pill-cost queue.
    // The main queue still gets two-thirds of expansions in cost order.
+   // Prioritize states with an ACTUAL exchangeable native carrier in the
+   // secondary frontier. Cost ordering and full route verification remain
+   // unaffected. Original purple-only solver does not enter this branch.
+   const opportunities=exchangeCandidates(state,talents).length;
    const stagePriority=cost*3-held*42000-observedGoals*30000-
-    tempLocks*14000-(hasCarrier?3000:0)-Math.min(washes,2500);
+    tempLocks*14000-(hasCarrier?3000:0)-Math.min(washes,2500)-
+    Math.min(2,opportunities)*60000;
    stageQueue.push({...node,stagePriority});
   }
  }
@@ -212,7 +242,11 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
     if(typeof exchangeTalent!=='function')return false;
     const current=clone(getState());
     const from=Number(action.from_id),to=Number(action.to_id);
-    const index=current.talents.findIndex(t=>Number(t.id)===from);
+    const selected=Number(action.from_index);
+    const index=Number.isInteger(selected)&&selected>=0&&
+     selected<current.talents.length&&
+     Number(current.talents[selected].id)===from?selected:
+     current.talents.findIndex(t=>Number(t.id)===from);
     if(index<0)return false;
     const exchange=exchangeTalent(index),after=getState();
     if(!exchange||exchange.error||
@@ -507,7 +541,10 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
    // Expanded-only: native exchange results are dynamically observed.
    // Never predict a replacement talent from a fixed table or seed shortcut.
    if(expandedPolicies&&typeof exchangeTalent==='function'){
-    for(let index=0;index<state.talents.length;index++){
+    const positions=exchangeCandidates(state,talents);
+    diagnostics.exchangeSkippedByEligibility+=
+     Math.max(0,state.talents.length-positions.length);
+    for(const index of positions){
      restore(state);
      const before=clone(getState()),from=Number(before.talents[index].id);
      let exchange;
@@ -520,8 +557,8 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
      add(next,node.actions.concat({
       kind:'wash_to',wash_no:at-startWash,pills_after:pills(before)-startPills
      },{
-      kind:'exchange',from_id:from,to_id:to,from:name(talents,from),
-      to:name(talents,to),wash_no:at-startWash,
+      kind:'exchange',from_id:from,to_id:to,from_index:index,
+      from:name(talents,from),to:name(talents,to),wash_no:at-startWash,
       pills_after:pills(next)-startPills
      }));
     }
