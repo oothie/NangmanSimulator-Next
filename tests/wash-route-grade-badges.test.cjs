@@ -31,4 +31,7 @@ assert.ok(html.includes('.wash-guide-step-talent[data-wash-grade]'), 'grade colo
 assert.ok(html.includes('.wash-guide-slot[data-wash-grade]'), 'grade color CSS for final tile included');
 assert.ok(!snapshot.includes('class="wash-grade'), 'no extra grade badge next to name');
 assert.ok(html.includes('[data-theme="ink"] .wash-guide-step-talent[data-wash-grade="4"]'),'dark theme contrast included');
+assert.ok(html.includes('.wash-guide-step-talent[data-wash-grade="1"]'), 'white-grade tile styles available');
+assert.match(html,/\.wash-guide-step-talent\[data-wash-grade="1"\],[\s\S]*?background:#fff;[\s\S]*?color:var\(--text\);/, 'white-grade background and unchanged text');
+assert.match(html,/\[data-theme="ink"\] \.wash-guide-step-talent\[data-wash-grade="1"\],[\s\S]*?color:var\(--text\);/, 'dark theme keeps normal text color');
 console.log('PASS wash route full-tile grade colors for quick and expanded paths');
