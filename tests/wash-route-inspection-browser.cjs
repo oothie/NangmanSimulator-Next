@@ -27,6 +27,7 @@ const server=http.createServer((req,res)=>{
  try{
   const page=await browser.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  page.on('dialog',dialog=>{errors.push('dialog: '+dialog.message());dialog.dismiss()});
   await page.goto('http://127.0.0.1:'+server.address().port+'/',
    {waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.__washRuntime&&
