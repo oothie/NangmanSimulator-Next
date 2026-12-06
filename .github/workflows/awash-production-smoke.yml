@@ -1,0 +1,38 @@
+name: AWASH production browser verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'engine/awash-*.js'
+      - 'tests/awash-ui-browser.cjs'
+      - '.github/workflows/awash-production-smoke.yml'
+  workflow_dispatch:
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm Cloudflare Pages has published the integrated script files
+        shell: bash
+        run: |
+          set -euo pipefail
+          ready=0
+          for n in $(seq 1 36); do
+            if curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/engine/awash-runner.js?check=$GITHUB_SHA" | grep -q 'NangmanAWashRunner' &&
+               curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/engine/awash-browser-worker.js?check=$GITHUB_SHA" | grep -q 'f42ab5db0ef2f109aec7ee1d50042b52f629cfee' &&
+               curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/index.html?check=$GITHUB_SHA" | grep -q 'engine/awash-merge.js'; then
+              ready=1; break
+            fi
+            sleep 8
+          done
+          test "$ready" = 1
+      - name: Run actual production-site browser search (synthetic data only)
+        run: |
+          command -v google-chrome || command -v chromium
+          npm install --no-save --ignore-scripts playwright-core
+          LIVE_AWASH_URL=https://nangman-sim.pages.dev/ node tests/awash-ui-browser.cjs
