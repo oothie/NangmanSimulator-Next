@@ -2033,6 +2033,7 @@ const equipmentTabs=[
  ['owned','보유 장비','nangman350:owned'],
  ['region','지역별 제작 목록','nangman350:region'],
  ['unique','유일템','nangman350:unique'],
+ ['max','제작·정련 최대치','max-tables'],
  ['jianwang','검왕각 수동','jianwang-manual'],
  ['jianwangAuto','검왕각 자동','jianwang-auto']
 ];
@@ -5679,6 +5680,7 @@ const equipmentStatus=Object.create(null);
 const equipmentFrames=new Map();
 let equipSaveVersion=0,equipmentLastOriginalTab=null;
 function sendSaveToEquipment(frame){
+ if(frame?.parentElement?.dataset?.equipmentTab==='max')return;
  if(!save||!frame?.contentWindow)return;
  try{frame.contentWindow.postMessage({kind:'nangman-equip-save',version:equipSaveVersion,save},location.origin)}
  catch(err){equipmentStatus[equipTab]='공통 세이브 전송 실패: '+err.message}
@@ -5866,6 +5868,14 @@ window.addEventListener('message',event=>{
  }else if(event.data.status==='error'&&event.data.version===dropSaveVersion){
   dropStatus='드랍 세이브 적용 오류: '+String(event.data.message||'알 수 없음');updateDropRuntimeStatus();
  }
+});
+window.addEventListener('message',event=>{
+ if(event.origin!==location.origin||event.data?.kind!=='nangman-max-sheet-height')return;
+ const frame=equipmentFrames.get('max');
+ if(event.source!==frame?.contentWindow)return;
+ const height=Number(event.data.height);
+ if(!Number.isFinite(height)||height<100||height>15000)return;
+ frame.style.height=Math.max(360,Math.ceil(height+18))+'px';
 });
 window.addEventListener('message',event=>{
  if(event.origin!==location.origin||event.data?.kind!=='nangman-equipment-height')return;
