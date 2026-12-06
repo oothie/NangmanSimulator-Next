@@ -1426,6 +1426,32 @@ function washSandbox(){
  (state.error?'<div class="notice">'+escape(state.error)+'</div>':'')+
  '<div class="history" style="max-height:280px;overflow:auto;white-space:pre-wrap">'+escape(state.output||'엔진 초기화 → 시험 상태 설정 → 세수 실행 순서로 진행하세요.')+'</div>'+slots+'</section>';
 }
+// Presentation-only grouping: never alter the executable WASM replay actions.
+// Only consecutive plain washes with increasing verified source counters can
+// share a displayed step. Lock, unlock, exchange, slot opening, wash-until
+// and explicit notes always remain separate action boundaries.
+function compactWashRouteActions(actions,failedStep=null){
+ const grouped=[];
+ for(let i=0;i<(actions||[]).length;i++){
+  const action=actions[i],previous=grouped[grouped.length-1];
+  const previousAction=previous?.action;
+  const wash=Number(action?.wash_no),before=Number(previousAction?.wash_no);
+  const pills=Number(action?.pills_after),previousPills=Number(previousAction?.pills_after);
+  const safeNumbers=action?.wash_no!=null&&previousAction?.wash_no!=null&&
+   action?.pills_after!=null&&previousAction?.pills_after!=null&&
+   Number.isSafeInteger(wash)&&Number.isSafeInteger(before)&&wash>before&&
+   Number.isSafeInteger(pills)&&Number.isSafeInteger(previousPills)&&pills>=previousPills;
+  const protectedStep=Number.isInteger(failedStep)&&failedStep>0&&
+   (i===failedStep-1||previous?.last===failedStep-1);
+  if(previous&&action?.kind==='wash_to'&&previousAction?.kind==='wash_to'&&
+     !String(action.note||'').trim()&&!String(previousAction.note||'').trim()&&
+     safeNumbers&&!protectedStep){
+   previous.last=i;previous.action=action;previous.count++;
+  }else grouped.push({first:i,last:i,action,count:1});
+ }
+ return grouped;
+}
+
 function wash(){
 if(sub!=='sim'&&sub!=='auto')sub='sim';
 const r=roles[selected];
@@ -1594,31 +1620,6 @@ if(sub==='auto'){
    }).join('')+'</div>';
  };
 
- // Presentation-only grouping: never alter the executable WASM replay actions.
- // Only consecutive plain washes with increasing verified source counters can
- // share a displayed step. Lock, unlock, exchange, slot opening, wash-until
- // and explicit notes always remain separate action boundaries.
- function compactWashRouteActions(actions,failedStep=null){
-  const grouped=[];
-  for(let i=0;i<(actions||[]).length;i++){
-   const action=actions[i],previous=grouped[grouped.length-1];
-   const previousAction=previous?.action;
-   const wash=Number(action?.wash_no),before=Number(previousAction?.wash_no);
-   const pills=Number(action?.pills_after),previousPills=Number(previousAction?.pills_after);
-   const safeNumbers=action?.wash_no!=null&&previousAction?.wash_no!=null&&
-    action?.pills_after!=null&&previousAction?.pills_after!=null&&
-    Number.isSafeInteger(wash)&&Number.isSafeInteger(before)&&wash>before&&
-    Number.isSafeInteger(pills)&&Number.isSafeInteger(previousPills)&&pills>=previousPills;
-   const protectedStep=Number.isInteger(failedStep)&&failedStep>0&&
-    (i===failedStep-1||previous?.last===failedStep-1);
-   if(previous&&action?.kind==='wash_to'&&previousAction?.kind==='wash_to'&&
-      !String(action.note||'').trim()&&!String(previousAction.note||'').trim()&&
-      safeNumbers&&!protectedStep){
-    previous.last=i;previous.action=action;previous.count++;
-   }else grouped.push({first:i,last:i,action,count:1});
-  }
-  return grouped;
- }
  const renderCards=(report,analysis,sourceKey)=>{
   const analyzed=analysis,mapNames=report?.nameIds||{};
   return analyzed?.routes?.length?'<div class="wash-guide-results">'+
