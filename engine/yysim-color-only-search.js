@@ -131,8 +131,12 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
    const hasCarrier=(state.talents||[]).some(t=>!t.locked&&
     !desiredIds.includes(Number(t.id))&&
     [2,3,4].includes(Number(talents[String(t.id)]?.pinzhi)));
-   const stagePriority=cost*60-held*16000-tempLocks*8500-
-    (hasCarrier?1800:0)+washes/100;
+   const observedGoals=desiredIds.filter(id=>
+    (state.talents||[]).some(t=>Number(t.id)===id)).length;
+   // This queue is for milestones, not an alternate pill-cost queue.
+   // The main queue still gets two-thirds of expansions in cost order.
+   const stagePriority=cost*3-held*42000-observedGoals*30000-
+    tempLocks*14000-(hasCarrier?3000:0)-Math.min(washes,2500);
    stageQueue.push({...node,stagePriority});
   }
  }
