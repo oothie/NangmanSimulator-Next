@@ -6049,7 +6049,9 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
    });
    if(!valid())return;
    const candidate=window.NangmanAWashAdapter.convert(improved?.route,awashInitial,options.desiredIds);
-   if(candidate){
+   // A zero-action route is already satisfied at the unlocked starting state.
+   // inspect-route deliberately rejects empty actions, so avoid a false error.
+   if(candidate?.actions?.length){
     state.autoExpandedProgress={stage:'관성 경로 한국판 WASM 재현 검증 중'};announce();
     await washSearchEngine.call('set-state',{...awashInitial,has_bag_pills:true,bag_pills:Math.max(100000,candidate.pills+10000)});
     if(!valid())return;
@@ -6059,7 +6061,7 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
     candidate.native_verified=true;
     state.autoExpandedResult={...result,colorSearch,result:window.NangmanAWashMerge.merge(result.result,candidate)};
    }
-   state.autoExpandedAWashNotice=candidate?'관성 개선 탐색 완료 · 한국판 검증 경로 추가':'관성 개선 탐색 완료 · 추가 경로 없음';
+   state.autoExpandedAWashNotice=candidate?.actions?.length?'관성 개선 탐색 완료 · 한국판 검증 경로 추가':'관성 개선 탐색 완료 · 추가 경로 없음';
   }catch(error){
    if(!valid())return;
    state.autoExpandedAWashNotice=window.YYWashAutoSearch.koreanError(error?.message,'관성 개선 탐색 실패 · 기존 경로 유지');
