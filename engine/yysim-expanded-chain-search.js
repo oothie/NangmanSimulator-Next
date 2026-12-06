@@ -26,6 +26,30 @@ function exchangeDestination(before,after,removedId){
 }
 
 const ids=s=>(s.talents||[]).map(t=>Number(t.id));
+// Source-validated exchange eligibility for colored routes. Never predicts
+// replacement outcomes; every candidate still uses the original WASM.
+// If metadata is incomplete, keep all slots rather than pruning a valid path.
+function exchangeCandidates(state,data){
+ const slots=state?.talents||[];
+ const type=id=>Number(data[String(id)]?.type);
+ const quality=id=>Number(data[String(id)]?.pinzhi);
+ if(slots.some(t=>!Number.isInteger(type(t.id))||type(t.id)<=0||
+    ![1,2,3,4].includes(quality(t.id))))
+  return slots.map((_,i)=>i);
+ const purpleCounts=new Map();
+ for(const slot of slots)if(quality(slot.id)===4){
+  const family=type(slot.id);purpleCounts.set(family,(purpleCounts.get(family)||0)+1);
+ }
+ const first=new Map(),positions=[];
+ for(let i=0;i<slots.length;i++){
+  const slot=slots[i],family=type(slot.id),early=first.get(family);
+  if(quality(slot.id)===4&&
+     ((purpleCounts.get(family)||0)>=2||
+      (early?.locked&&quality(early.id)<4)))positions.push(i);
+  if(!first.has(family))first.set(family,slot);
+ }
+ return positions;
+}
 class Heap{
  constructor(){this.a=[]}get length(){return this.a.length}
  push(v){const a=this.a;let i=a.length;a.push(v);while(i){const p=(i-1)>>1;if(a[p].priority<=v.priority)break;a[i]=a[p];i=p}a[i]=v}
@@ -94,7 +118,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   return c*2-held*45000-goalLocks*40000-
    Math.min(otherLocks,3)*14000-Math.min(carriers,3)*7000-
    Math.min(w,2500)-heldPurple*50000+
-   lockedColor*missingPurple*30000;
+   lockedColor*missingPurple*30000-
+   Math.min(2,exchangeCandidates(s,talents).length)*45000;
  };
  const key=s=>canonical(s);
  const restore=s=>{
@@ -115,7 +140,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  const heap=new Heap(),stageHeap=new Heap(),seen=new Set(),
   openedNodes=new Set(),routeKeys=new Set(),routes=[];
  let expanded=0,generated=0,pruned=0,nativeWashes=0,exchangeAttempts=0,
-  replayRejected=0,exchangeRejected=0,sampledGoals=0,
+  replayRejected=0,exchangeRejected=0,exchangeCallsAvoided=0,sampledGoals=0,
   sampledCarriers=0,maxSampleWash=0,
   stageExpanded=0,costExpanded=0,earlyCompleted=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
@@ -169,7 +194,12 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
      {...t,locked:a.kind==='lock'}:t);
     if(!checked(old))return false;
    }else if(a.kind==='exchange'){
-    const old=cp(getState()),i=old.talents.findIndex(t=>Number(t.id)===Number(a.from_id));
+    const old=cp(getState()),requestedIndex=Number(a.from_index);
+    const i=Number.isInteger(requestedIndex)&&requestedIndex>=0&&
+     requestedIndex<old.talents.length&&
+     Number(old.talents[requestedIndex].id)===Number(a.from_id)?
+     requestedIndex:old.talents.findIndex(t=>
+      Number(t.id)===Number(a.from_id));
     if(i<0)return false;
     const ret=exchangeTalent(i),next=getState();exchangeAttempts++;
     if(!ret||ret.error||key(next)===key(old)||
@@ -263,8 +293,14 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       Number(t.id)===id?{...t,locked:false}:t)}),
       {kind:'unlock',talent_id:id,talent:name(id),wash_no:w,pills_after:node.c});
    }
-   // Probe every actual native exchange; do not guess any output talent.
-   for(let i=0;i<(s.talents||[]).length;i++){
+   // The original source legality table avoids native calls on impossible
+   // carriers in colored searches. Actual exchange destinations are always
+   // computed by the native engine, never from this eligibility heuristic.
+   const positions=colorSearch?exchangeCandidates(s,talents):
+    (s.talents||[]).map((_,i)=>i);
+   if(colorSearch)exchangeCallsAvoided+=
+    Math.max(0,(s.talents||[]).length-positions.length);
+   for(const i of positions){
     restore(s);
     const before=cp(getState()),from=Number(before.talents[i].id);
     let ret;
@@ -274,8 +310,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     if(!ret||ret.error||!Number.isInteger(to)||
        key(before)===key(after)||cost(after)<node.c)continue;
     add(after,flush(node.actions,s).concat({
-     kind:'exchange',from_id:from,to_id:to,from:name(from),to:name(to),
-     wash_no:w,pills_after:cost(after)}));
+     kind:'exchange',from_id:from,to_id:to,from_index:i,
+     from:name(from),to:name(to),wash_no:w,pills_after:cost(after)}));
    }
    if(w>=limit)continue;
    restore(s);
@@ -375,7 +411,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  Object.assign(stats,{expandedStates:expanded,nodeBudget:maxNodes,
   generatedStates:generated,prunedStates:pruned,
   simulatedWashes:nativeWashes,exchangeAttempts,
-  replayRejected,exchangeRejected,
+  replayRejected,exchangeRejected,exchangeCallsAvoided,
   remainingCandidates:heap.length+stageHeap.length,
   costFrontierExpanded:costExpanded,stageFrontierExpanded:stageExpanded,
   earlyCompletedCandidates:earlyCompleted,
