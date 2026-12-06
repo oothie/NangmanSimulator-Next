@@ -300,7 +300,8 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
      routes.push({
       order_ids:[...desiredIds],final_slots:clone(node.state.talents),
       actions,pills:node.cost,washes:node.washes,
-      exchanges:0,pad:0,optimal:false,native_verified:true,
+      exchanges:actions.filter(a=>a.kind==='exchange').length,
+      pad:0,optimal:false,native_verified:true,
       strategy:supplemental?'원본 WASM 자맥·녹파맥 통합 비용순 경로':'원본 WASM 비용순 녹·파맥 탐색'
      });
      notifyCandidate();
@@ -428,7 +429,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
       lookaheadNodes++;
       restore(state);
       const perGoal=new Map(),observedHere=new Set();
-      let hits=0;
+      let hits=0,carrierHits=0,goalHits=0;
       for(let step=0;step<lookaheadWashLimit&&
           node.washes+step<maxWashes;step++){
        if(timeExpired())break;
@@ -452,7 +453,8 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
        // the entire jump before a rare purple/blue one can appear.
        const novel=observed.filter(id=>
         (perGoal.get(id)||0)<(desiredIds.includes(id)?3:1)&&
-        !observedHere.has(id));
+        !observedHere.has(id)&&
+        (desiredIds.includes(id)||carrierHits<4));
        if(novel.length){
         // Jumped states must carry their actual wash position into route replay.
         // Without this marker a later lock replays before the target talent
@@ -462,6 +464,8 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
          pills_after:spent
         }));
         hits++;lookaheadHits++;
+        if(novel.some(id=>desiredIds.includes(id)))goalHits++;
+        else carrierHits++;
         for(const id of novel){
          perGoal.set(id,(perGoal.get(id)||0)+1);
          lookaheadSightings.set(id,(lookaheadSightings.get(id)||0)+1);
@@ -469,7 +473,8 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
        }
        observedHere.clear();
        for(const id of observed)observedHere.add(id);
-       if(hits>=12||missing.every(id=>(perGoal.get(id)||0)>=3))break;
+       if((goalHits>=12&&hits>=12)||
+          missing.every(id=>(perGoal.get(id)||0)>=3))break;
       }
      }
     }
