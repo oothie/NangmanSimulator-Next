@@ -1,0 +1,26 @@
+name: Test AWASH adapter
+on:
+  push:
+    branches: [awash-integration]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 tools/install-awash-runtime.py
+      - run: node --check vendor/awash/web/shared/awash-browser-worker.js
+      - run: node tests/awash-adapter.test.cjs
+      - run: node tests/awash-merge.test.cjs
+      - run: node tests/test-expanded-legacy-target-first.cjs
+      - run: node --check engine/awash-runner.js
+      - run: node tests/wash-one-purple.test.cjs
+      - run: node tests/awash-runtime.test.cjs
+      - name: Install browser smoke dependency
+        run: |
+          command -v google-chrome || command -v chromium
+          npm install --no-save --ignore-scripts playwright-core
+      - run: node tests/awash-ui-browser.cjs
