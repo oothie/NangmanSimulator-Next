@@ -45,7 +45,7 @@ const locked=id=>live.talents.some(t=>t.id===id&&t.locked);
  assert.equal(best.washes,180);
  assert.equal(best.native_verified,true);
  assert.ok(best.actions.some(a=>a.kind==='open_slot'));
- assert.deepEqual(best.actions.filter(a=>a.kind==='unlock').slice(0,2).map(a=>a.talent_id),[11,12]);
+ assert.deepEqual(clone(best.actions.filter(a=>a.kind==='unlock').slice(0,2).map(a=>a.talent_id)),[11,12]);
  for(const [goal,w] of [[271,40],[272,90],[250,130]]){
   assert.ok(best.actions.some(a=>a.kind==='lock'&&a.talent_id===goal&&a.wash_no===w),
    'missing milestone '+goal+'/'+w);
