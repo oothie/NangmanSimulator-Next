@@ -5894,18 +5894,24 @@ document.addEventListener('nangman-equip-navigate',event=>{
  if(!equipmentTabs.some(x=>x[0]===target))return;
  equipDetail=null;equipmentLastOriginalTab=null;equipTab=target;v='equip';history.replaceState(null,'','#equip');render();
 });
-window.addEventListener('nangman-equip-request-loaded-save',()=>{if(save)window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:save}));});window.addEventListener('nangman-equip-update',()=>{if(v==='equip'){const p=$('equipPaper')?.value,n=$('equipNpc')?.value,c=$('equipPreviewCount')?.value;render();if(p&&$('equipPaper'))$('equipPaper').value=p;if(n&&$('equipNpc'))$('equipNpc').value=n;if(c&&$('equipPreviewCount'))$('equipPreviewCount').value=c;}});let washAutoWasRunning=false;
+window.addEventListener('nangman-equip-request-loaded-save',()=>{if(save)window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:save}));});window.addEventListener('nangman-equip-update',()=>{if(v==='equip'){const p=$('equipPaper')?.value,n=$('equipNpc')?.value,c=$('equipPreviewCount')?.value;render();if(p&&$('equipPaper'))$('equipPaper').value=p;if(n&&$('equipNpc'))$('equipNpc').value=n;if(c&&$('equipPreviewCount'))$('equipPreviewCount').value=c;}});let washAutoWasRunning=false,lastPaintedQuick=null,lastPaintedExtended=null;
 window.addEventListener('nangman-wash-snapshots-updated',()=>{
  if(v==='wash'&&sub==='auto')render();
 });
 window.addEventListener('nangman-wash-updated',()=>{
- if(v!=='wash'||sub!=='auto'){washAutoWasRunning=false;return;}
+ if(v!=='wash'||sub!=='auto'){
+  washAutoWasRunning=false;lastPaintedQuick=null;lastPaintedExtended=null;return;
+ }
  const runtime=window.__washRuntime||{};
- // Only automatic-search progress may request periodic redraws.
- // Render once more on completion/cancellation so final results are visible.
  const running=!!runtime.autoProgress||runtime.autoExpandedStatus==='running';
- if(running||washAutoWasRunning)render();
+ // Search output changes are independently paint-worthy even if the progress
+ // indicator was just cleared and the next search has not started yet.
+ const resultChanged=lastPaintedQuick!==runtime.autoResult||
+  lastPaintedExtended!==runtime.autoExpandedResult;
+ if(running||washAutoWasRunning||resultChanged)render();
  washAutoWasRunning=running;
+ lastPaintedQuick=runtime.autoResult;
+ lastPaintedExtended=runtime.autoExpandedResult;
 });window.__nangmanForwardSave=frame=>{if(save)frame.contentWindow.postMessage({kind:'nangman-save',save},location.origin)};$('homeBrand').onclick=()=>{v='home';location.hash='home';render()};$('file').onchange=async e=>{let f=e.target.files?.[0];if(!f)return;try{if(f.size>50e6)throw Error('파일 용량 50MB 초과');let obj=JSON.parse(await f.text());let root=obj?.data?.MainRole?obj.data:obj?.save?.MainRole?obj.save:obj;if(Array.isArray(root))root=root.find(x=>x&&typeof x==='object'&&!Array.isArray(x))||null;if(!root||typeof root!=='object'||Array.isArray(root))throw Error('한국판 세이브 객체를 찾지 못했습니다');save=root;filename=f.name;roles=getRoles(root);marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;sendSaveToDrop();try{await window.NangmanPrivateSave.store(root,f.name);sessionStorage.removeItem('nangman_shared_save_v1')}catch(err){console.warn('브라우저 로컬 세이브 저장 실패',err)}const embedded=$('nativeEngineFrame');if(embedded?.contentWindow)embedded.contentWindow.postMessage({kind:'nangman-save',save:root},location.origin);window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:root}));selected=0;render()}catch(err){alert('불러오기 실패: '+err.message)}};function theme(t){document.documentElement.dataset.theme=t;$('paper').classList.toggle('on',t==='paper');$('ink').classList.toggle('on',t==='ink');for(const frame of equipmentFrames.values())sendThemeToEquipment(frame,t);sendThemeToDrop(t);sendThemeToPurple(t);const washFrame=document.getElementById('washV350Frame');if(washFrame?.contentWindow)try{washFrame.contentWindow.postMessage({kind:'nangman-v350-theme',theme:t},location.origin)}catch(error){console.warn('세수 테마 전달 오류',error)}try{localStorage.setItem('nangman-theme',t)}catch{}}$('paper').onclick=()=>theme('paper');$('ink').onclick=()=>theme('ink');try{theme(localStorage.getItem('nangman-theme')==='ink'?'ink':'paper')}catch{theme('paper')}render();
 // Personal browser saves remain private per visitor; the v1.3.1 bundle
 // contains no preloaded example saves and must not delete visitor data.
