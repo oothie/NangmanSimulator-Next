@@ -5,7 +5,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const self={};
+const self={setTimeout,clearTimeout};self.self=self;
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,
  '../engine/yysim-expanded-shenmai-branches.js'),'utf8'),self);
 const clone=x=>JSON.parse(JSON.stringify(x));
