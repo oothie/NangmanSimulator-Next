@@ -4,7 +4,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const path=require('node:path'),source=fs.readFileSync(path.resolve(__dirname,'../engine/yysim-expanded-chain-search.js'),'utf8');
-const root={};vm.runInNewContext(source,{self:root});
+const root={};vm.runInNewContext(source,{self:root,setTimeout,clearTimeout});
 const clone=x=>JSON.parse(JSON.stringify(x));
 const talents={
  196:{name:'도법 고수',pinzhi:2},177:{name:'두꺼운 살',pinzhi:1},
