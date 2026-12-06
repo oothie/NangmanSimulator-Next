@@ -22,11 +22,15 @@ const server=http.createServer((req,res)=>{
  try{
   const page=await browser.newPage();
   const issues=[];page.on('pageerror',e=>issues.push(String(e)));
+  page.on('requestfailed',q=>issues.push('requestfailed '+q.url()+' '+q.failure()?.errorText));
+  page.on('response',q=>{if(q.status()>=400)issues.push('http '+q.status()+' '+q.url())});
+  page.on('console',m=>{if(m.type()==='error')issues.push('console '+m.text())});
   await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>typeof window.NangmanAWashRunner?.search==='function'&&
    typeof window.NangmanAWashAdapter?.convert==='function'&&
    typeof window.NangmanAWashMerge?.merge==='function',null,{timeout:30000});
-  const result=await page.evaluate(async()=>{
+  let result;
+  try{result=await page.evaluate(async()=>{
    const raw={seed:12345,born_talent_rc:0,luck_seed:12345,luck_seed_inited:true,
     tal_lucky:0,zizhi:151,role_id:10044,sex:1,vip:1,role_level:100,talents:[{id:271,locked:false}]};
    const found=await NangmanAWashRunner.search(raw,[271]);
@@ -34,6 +38,7 @@ const server=http.createServer((req,res)=>{
    const route=NangmanAWashAdapter.convert(found.route,raw,[271]);
    return {pills:route.pills,finalIds:route.final_slots.map(t=>t.id)};
   });
+  }catch(error){console.log('AWASH browser request diagnostics',JSON.stringify(issues.slice(0,30)));throw error}
   assert.equal(result.pills,0);assert.ok(result.finalIds.includes(271));
   assert.equal(issues.filter(s=>/AWASH|ReferenceError: NangmanAWash/.test(s)).length,0);
   console.log('PASS AWASH browser worker, site script bootstrap, synthetic result conversion',result);
