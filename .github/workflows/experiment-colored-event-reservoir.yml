@@ -23,21 +23,14 @@ jobs:
       - run: node experiments/test-mixed-four-goal-milestones.cjs
       - run: node experiments/test-color-cost-white-precursor.cjs
       - run: node tests/wash-expanded-mixed-goal-guidance.test.cjs
-      # Existing worker routing mock expects 8 but actual unchanged worker returns 9.
-      # Keep the failure visible while allowing independent regressions to run.
+      # Actual worker stage-budget regression is now an enforced gate.
       - run: node tests/wash-expanded-color-worker-routing.test.cjs
-        continue-on-error: true
       - run: node tests/test-expanded-equal-cost-shenmai.cjs
       - run: node tests/test-expanded-all-shenmai-branches.cjs
-        continue-on-error: true
       - run: node tests/test-expanded-legacy-target-first.cjs
-        continue-on-error: true
       - run: node tests/test-expanded-shenmai-virtual-inventory.cjs
-        continue-on-error: true
       - run: node tests/wash-one-purple.test.cjs
-        continue-on-error: true
       - run: node tests/wash-route-grade-badges.test.cjs
-        continue-on-error: true
       # Baseline comparison from the unmodified production branch.
       - name: Checkout main baseline separately
         run: |
