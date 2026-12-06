@@ -148,7 +148,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   timedProbeScans=0,timedProbeHits=0,
   lateGoalReserves=0,lateCarrierReserves=0,lateReserveAccepted=0,
   maxGoalCoexistence=0,nativeGoalExchangeHits=0;
- const timedProbeBands=new Map(),visitedTimeBands=new Set(),goalMaskCounters=new Map();
+ const timedProbeBands=new Map(),visitedTimeBands=new Set(),goalMaskCounters=new Map(),lockedGoalMasks=new Map();
  let timeCursor=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions){
@@ -161,6 +161,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    goals.filter(id=>ids(s).includes(id)).length);
   const goalMask=goals.filter(id=>ids(s).includes(id)).join('/');
   goalMaskCounters.set(goalMask,(goalMaskCounters.get(goalMask)||0)+1);
+  const lockedMask=(s.talents||[]).filter(t=>t.locked&&goalSet.has(Number(t.id))).map(t=>Number(t.id)).sort().join('/');
+  lockedGoalMasks.set(lockedMask,(lockedGoalMasks.get(lockedMask)||0)+1);
   // Completed colored routes should not wait behind thousands of cheap
   // intermediate states in either frontier. Validate the actual replay
   // immediately, then tighten the verified incumbent for later branches.
@@ -593,6 +595,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   lateGoalReserves,lateCarrierReserves,lateReserveAccepted,
   maxGoalCoexistence,nativeGoalExchangeHits,
   goalMasks:Object.fromEntries(goalMaskCounters),
+  lockedGoalMasks:Object.fromEntries(lockedGoalMasks),
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
   latestSampledWash:maxSampleWash,
   coloredEventSampling:'time-banded-grade-balanced',
