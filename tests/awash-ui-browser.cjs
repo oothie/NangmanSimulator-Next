@@ -41,7 +41,7 @@ const server=http.createServer((req,res)=>{
   });
   }catch(error){console.log('AWASH browser request diagnostics',JSON.stringify(issues.slice(0,30)));throw error}
   assert.equal(result.pills,0);assert.ok(result.finalIds.includes(271));
-  const korean=await page.evaluate(()=>typeof characterTalentName==='function'?characterTalentName(271):'');
+  const korean=await page.evaluate(()=>window.NANGMAN_TALENT_NAMES_KO?.['271']||'');
   assert.match(korean,/[가-힣]/,'Korean talent localization must be available on the live site');
   assert.equal(issues.filter(s=>/AWASH|ReferenceError: NangmanAWash/.test(s)).length,0);
   console.log('PASS AWASH browser worker, site script bootstrap, synthetic result conversion',result);
