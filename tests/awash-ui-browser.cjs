@@ -1,0 +1,41 @@
+/* Browser integration smoke. Uses a synthetic seed; no private saves. */
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path');
+const {chromium}=require('playwright-core');
+const root=path.resolve(__dirname,'..');
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.css':'text/css; charset=utf-8'};
+const server=http.createServer((req,res)=>{
+ const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+ const file=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
+ if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end();return}
+ fs.readFile(file,(error,body)=>{
+  if(error){res.writeHead(404);res.end('missing');return}
+  res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});
+  res.end(body);
+ });
+});
+(async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const chrome=['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium'].find(fs.existsSync);
+ assert.ok(chrome,'Chromium missing');
+ const browser=await chromium.launch({executablePath:chrome,headless:true,args:['--no-sandbox']});
+ try{
+  const page=await browser.newPage();
+  const issues=[];page.on('pageerror',e=>issues.push(String(e)));
+  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>typeof window.NangmanAWashRunner?.search==='function'&&
+   typeof window.NangmanAWashAdapter?.convert==='function'&&
+   typeof window.NangmanAWashMerge?.merge==='function',null,{timeout:30000});
+  const result=await page.evaluate(async()=>{
+   const raw={seed:12345,born_talent_rc:0,luck_seed:12345,luck_seed_inited:true,
+    tal_lucky:0,zizhi:151,role_id:10044,sex:1,vip:1,role_level:100,talents:[{id:271,locked:false}]};
+   const found=await NangmanAWashRunner.search(raw,[271]);
+   if(!found?.route)throw Error('improved runtime returned no route');
+   const route=NangmanAWashAdapter.convert(found.route,raw,[271]);
+   return {pills:route.pills,finalIds:route.final_slots.map(t=>t.id)};
+  });
+  assert.equal(result.pills,0);assert.ok(result.finalIds.includes(271));
+  assert.equal(issues.filter(s=>/AWASH|ReferenceError: NangmanAWash/.test(s)).length,0);
+  console.log('PASS AWASH browser worker, site script bootstrap, synthetic result conversion',result);
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());
