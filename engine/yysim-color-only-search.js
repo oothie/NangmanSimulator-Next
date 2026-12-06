@@ -7,6 +7,26 @@
 'use strict';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const num=x=>Number(x||0);
+// Native exchanges can REMOVE a carrier slot and APPEND the resulting
+// talent. Its new index is not necessarily the removed slot's index.
+// Compare talent multisets, not positions, and retain same-ID RNG advances.
+function exchangeDestination(before,after,removedId){
+ const counts=new Map();
+ for(const t of before?.talents||[]){
+  const id=Number(t.id);counts.set(id,(counts.get(id)||0)+1);
+ }
+ const added=[];
+ for(const t of after?.talents||[]){
+  const id=Number(t.id),remaining=counts.get(id)||0;
+  if(remaining>0)counts.set(id,remaining-1);
+  else added.push(id);
+ }
+ if(added.length===1)return added[0];
+ if(added.length===0)return Number(removedId);
+ const last=after?.talents?.at(-1);
+ return last?Number(last.id):NaN;
+}
+
 const present=(s,ids)=>ids.every(id=>(s.talents||[]).some(t=>Number(t.id)===id));
 const washNo=s=>num(s.total_wash);
 const pills=s=>num(s.total_pills);
@@ -195,8 +215,9 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
     const index=current.talents.findIndex(t=>Number(t.id)===from);
     if(index<0)return false;
     const exchange=exchangeTalent(index),after=getState();
-    if(!exchange||exchange.error||!after?.talents?.some((t,i)=>
-      i===index&&Number(t.id)===to))return false;
+    if(!exchange||exchange.error||
+       guard.canonicalJson(current)===guard.canonicalJson(after)||
+       exchangeDestination(current,after,from)!==to)return false;
    }else return false;
   }
   const final=getState();
@@ -492,8 +513,8 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
      let exchange;
      try{exchange=exchangeTalent(index)}catch(error){failures++;continue}
      const next=clone(getState());
-     const to=Number(next.talents?.[index]?.id);
-     if(!exchange||exchange.error||!Number.isSafeInteger(to)||from===to||
+     const to=exchangeDestination(before,next,from);
+     if(!exchange||exchange.error||!Number.isSafeInteger(to)||
         guard.canonicalJson(before)===guard.canonicalJson(next))continue;
      diagnostics.nativeExchangeBranches++;
      add(next,node.actions.concat({
