@@ -18,6 +18,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Validate public bundle includes only local AWASH
+        run: |
+          node scripts/build-public-v114.cjs
+          test -s dist-public/vendor/awash/web/shared/awash-browser-worker.js
+          test -s dist-public/vendor/awash/web/shared/awash-browser-checkpoint-worker.js
+          test -s dist-public/vendor/awash/web/awash/wash_search_core.js
+          ! grep -R -l 'cdn.jsdelivr.net/gh/cunsesjh' dist-public/engine/awash-*.js
       - name: Confirm Cloudflare Pages has published the integrated script files
         shell: bash
         run: |
