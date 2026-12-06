@@ -5,6 +5,7 @@ on:
     paths:
       - index.html
       - tests/wash-search-stage-browser.cjs
+      - tests/wash-route-inspection-browser.cjs
       - .github/workflows/test-wash-search-stages.yml
   workflow_dispatch:
 jobs:
