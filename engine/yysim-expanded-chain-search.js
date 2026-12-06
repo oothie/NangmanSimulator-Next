@@ -27,6 +27,21 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  const goals=desiredIds.map(Number),goalSet=new Set(goals);
  const name=id=>String(talents[String(id)]?.name||id);
  const grade=id=>Number(talents[String(id)]?.pinzhi||0);
+ // The native four-purple solver does not call this expanded chain. Preserve
+ // its original cost priority even if this module is reused in the future.
+ // Mixed goals may need a blue/green objective BETWEEN purple anchors, with
+ // temporary purple carriers and a delayed fourth-slot opening.
+ const mixedGrades=goals.some(id=>grade(id)===2||grade(id)===3)&&
+  goals.some(id=>grade(id)===4);
+ const mixedPriority=(s,c,w)=>{
+  const held=goals.filter(id=>ids(s).includes(id)).length;
+  const kept=locked(s);
+  const carrier=(s.talents||[]).filter(t=>grade(t.id)===4&&
+   !goalSet.has(Number(t.id))).length;
+  const tooEarlyFourth=held===0&&Number(s.zizhi)===154?1500:0;
+  return c*35-held*22000-kept*11000-carrier*3000+
+   tooEarlyFourth+w/1000;
+ };
  const key=s=>canonical(s);
  const restore=s=>{
   if(!setState(cp(s))||key(getState())!==key(s))
@@ -48,11 +63,12 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions){
   const c=cost(s),w=elapsed(s);
-  if(c<0||w<0||w>limit||c>=ceiling){pruned++;return}
+  if(c<0||w<0||w>limit||(mixedGrades?c>ceiling:c>=ceiling)){pruned++;return}
   const hash=key(s);
   if(seen.has(hash)){pruned++;return}
   seen.add(hash);generated++;
-  const priority=c*1000-locked(s)*30-goals.filter(id=>ids(s).includes(id)).length*10+w/1000;
+  const priority=mixedGrades?mixedPriority(s,c,w):
+   c*1000-locked(s)*30-goals.filter(id=>ids(s).includes(id)).length*10+w/1000;
   heap.push({s:cp(s),actions,c,w,priority});
  }
  function change(node,produce,action){
@@ -116,14 +132,15 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   if(typeof onVerifiedCandidate==='function')
    try{onVerifiedCandidate(cp(routes))}catch(_){}
  }
- const stats={method:'expanded-native-event-chain',costOptimalityUnproven:true};
+ const stats={method:'expanded-native-event-chain',costOptimalityUnproven:true,
+  mixedGoalGuidance:mixedGrades,lateCarrierSampling:mixedGrades};
  try{
   restore(base);
   if(complete(base))accept({s:base,actions:[],c:0,w:0});
   add(base,[]);
   while(heap.length&&expanded<maxNodes&&ceiling>0){
    const node=heap.pop();expanded++;
-   if(node.c>=ceiling)continue;
+   if(mixedGrades?node.c>ceiling:node.c>=ceiling)continue;
    restore(node.s);
    if(complete(node.s)){accept(node);continue}
    const s=node.s,w=node.w,locks=(s.talents||[]).filter(t=>t.locked).length;
@@ -166,7 +183,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    // successor so no speculative/partial RNG states enter the frontier.
    if(expanded<=Math.min(maxNodes,1000)){
     restore(s);
-    const quotas=new Map(),maxScan=Math.min(limit-w,
+    const quotas=new Map(),lastSighting=new Map(),maxScan=Math.min(limit-w,
      expanded<100?1200:expanded<400?360:90);
     for(let k=1;k<=maxScan;k++){
      const previous=num(getState().total_wash),out=doWash();nativeWashes++;
@@ -178,7 +195,15 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
      let found=false;
      for(const t of targets){
       const id=Number(t.id),count=quotas.get(id)||0;
-      if(count<3){quotas.set(id,count+1);found=true}
+      // Earlier source code retained only the FIRST three purple carrier
+      // sightings. Mixed searches must also examine later carriers, which
+      // can turn into a target only after a different lock/exchange history.
+      const limitPerId=mixedGrades?14:3;
+      const spacing=mixedGrades?Math.max(14,Math.floor(maxScan/18)):0;
+      if(count<limitPerId&&
+         (!mixedGrades||count===0||k-(lastSighting.get(id)||0)>=spacing)){
+       quotas.set(id,count+1);lastSighting.set(id,k);found=true;
+      }
      }
      if(found||k===50||k===200||k===600)add(next,node.actions);
     }
