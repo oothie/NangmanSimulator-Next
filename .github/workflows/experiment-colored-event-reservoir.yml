@@ -22,6 +22,7 @@ jobs:
       - run: node experiments/test-worker-all-methods-unlock-start.cjs
       - run: node experiments/test-mixed-four-goal-milestones.cjs
       - run: node experiments/test-color-cost-white-precursor.cjs
+      - run: node experiments/test-color-cost-four-goal-milestones.cjs
       - run: node tests/wash-expanded-mixed-goal-guidance.test.cjs
       # Actual worker stage-budget regression is now an enforced gate.
       - run: node tests/wash-expanded-color-worker-routing.test.cjs
