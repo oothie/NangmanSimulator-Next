@@ -657,9 +657,11 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       const band=Math.floor((k-1)/bandWidth);
       if(eligibleWhite(id))sampledWhitePrecursors++;
       if(colorSearch){
-       const bucket=target?band+':'+id:band+':'+grade(id);
+       const bucket=band+':'+grade(id)+':'+id;
        const reserve=target?lateGoalReserve:lateCarrierReserve;
-       reserve.set(bucket,{state:cp(next),wash:w+k,id,target});
+       const old=reserve.get(bucket);
+       reserve.set(bucket,{state:cp(next),wash:w+k,id,target,band,
+        sightings:(old?.sightings||0)+1});
       }
       const bandKey=band+':'+(grade(id)===4?'purple':grade(id)===3?'blue':'green');
       const bandUsed=carrierBands.get(bandKey)||0;
@@ -708,9 +710,23 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     if(colorSearch){
      // Add after scanning: an early frequent goal cannot consume a
      // lifetime sampling quota and hide its final late occurrence.
-     const reserved=[...lateGoalReserve.values(),...lateCarrierReserve.values()];
      lateGoalReserves+=lateGoalReserve.size;
      lateCarrierReserves+=lateCarrierReserve.size;
+     // Grade-only reservoirs silently overwrite a rare precursor when a
+     // common same-grade filler occurs later in that time band. Reserve
+     // distinct talent IDs, then keep rare candidates from EVERY band.
+     const grouped=new Map();
+     for(const event of lateCarrierReserve.values()){
+      if(!grouped.has(event.band))grouped.set(event.band,[]);
+      grouped.get(event.band).push(event);
+     }
+     const carrierTail=[];
+     for(const band of [...grouped.keys()].sort((a,b)=>a-b)){
+      const peers=grouped.get(band).sort((a,b)=>
+       a.sightings-b.sightings||b.wash-a.wash||a.id-b.id);
+      carrierTail.push(...peers.slice(0,8));
+     }
+     const reserved=[...lateGoalReserve.values(),...carrierTail.slice(0,96)];
      reserved.sort((a,b)=>Number(b.target)-Number(a.target)||
       b.wash-a.wash||a.id-b.id);
      for(const event of reserved){
