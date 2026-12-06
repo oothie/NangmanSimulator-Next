@@ -144,7 +144,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   sampledCarriers=0,maxSampleWash=0,
   stageExpanded=0,costExpanded=0,timeExpanded=0,maxExpandedWash=0,earlyCompleted=0,
   initialReleaseBranches=0,
-  timedProbeScans=0,timedProbeHits=0;
+  timedProbeScans=0,timedProbeHits=0,
+  lateGoalReserves=0,lateCarrierReserves=0,lateReserveAccepted=0;
  const timedProbeBands=new Map(),visitedTimeBands=new Set();
  let timeCursor=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
@@ -413,6 +414,9 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     // Keep the original purple-only sampling untouched.
     const bandWidth=Math.max(1,Math.ceil(maxScan/12));
     let carrierSamples=0,goalSamples=0;
+    // Preserve the LAST actual native sighting in each time band.
+    // Purple-only routes continue to use their pre-existing branch.
+    const lateGoalReserve=new Map(),lateCarrierReserve=new Map();
     for(let k=1;k<=maxScan;k++){
      if(timeExpired())break;
      const previous=num(getState().total_wash),out=doWash();nativeWashes++;
@@ -431,6 +435,11 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       const id=Number(t.id),count=quotas.get(id)||0;
       const target=goalSet.has(id);
       const band=Math.floor((k-1)/bandWidth);
+      if(colorSearch){
+       const bucket=target?band+':'+id:band+':'+grade(id);
+       const reserve=target?lateGoalReserve:lateCarrierReserve;
+       reserve.set(bucket,{state:cp(next),wash:w+k,id,target});
+      }
       const bandKey=band+':'+(grade(id)===4?'purple':grade(id)===3?'blue':'green');
       const bandUsed=carrierBands.get(bandKey)||0;
       const targetBandKey=band+':'+id;
@@ -475,6 +484,21 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       add(next,flush(node.actions,next));
      }
     }
+    if(colorSearch){
+     // Add after scanning: an early frequent goal cannot consume a
+     // lifetime sampling quota and hide its final late occurrence.
+     const reserved=[...lateGoalReserve.values(),...lateCarrierReserve.values()];
+     lateGoalReserves+=lateGoalReserve.size;
+     lateCarrierReserves+=lateCarrierReserve.size;
+     reserved.sort((a,b)=>Number(b.target)-Number(a.target)||
+      b.wash-a.wash||a.id-b.id);
+     for(const event of reserved){
+      if(timeExpired())break;
+      const before=generated;
+      add(event.state,flush(node.actions,event.state));
+      if(generated>before)lateReserveAccepted++;
+     }
+    }
    }
    if(expanded%60===0){
     progress({phase:'expanded-chain',stage:'확장 탐색 · 임시 잠금·치환 비용순 경로',
@@ -497,6 +521,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   timeFrontierExpanded:timeExpanded,visitedTimeBands:visitedTimeBands.size,maxExpandedWash,
   earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
   timedProbeScans,timedProbeHits,
+  lateGoalReserves,lateCarrierReserves,lateReserveAccepted,
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
   latestSampledWash:maxSampleWash,
   coloredEventSampling:'time-banded-grade-balanced',
