@@ -60,6 +60,10 @@ const recoveredFinal=convert(noFinalTrace,alternateStart,[249,266]);
 assert.equal(recoveredFinal.native_verified,false);
 assert.deepEqual(recoveredFinal.final_slots.map(s=>s.id),[249,266]);
 assert.throws(()=>convert({...noFinalTrace,finalTalents:null},alternateStart,[249,266]));
+const trulyMissing={washes:0,pills:0,steps:[{op:'exchange',carrierId:0,
+ removedId:0,addedId:0,after:{talents:alternateStart.talents}}]};
+assert.throws(()=>convert(trulyMissing,alternateStart,[249]),
+ /1번째 치환 단계/);
 const source={save:{DBVersion:60066},role:{raw:{ID:2}}};
 const raw=snapshot(source,initial);assert.equal(raw.save_version,60066);assert.equal(raw.seed,1);
 raw.talents[0].id=99;assert.equal(initial.talents[0].id,11);
