@@ -11,7 +11,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: python3 tools/install-awash-runtime.py
+      - run: test -s vendor/awash/web/awash/wash_search_core.js && test -s vendor/awash/web/shared/awash-browser-worker.js
       - run: node --check vendor/awash/web/shared/awash-browser-worker.js
       - run: node tests/awash-adapter.test.cjs
       - run: node tests/awash-native-exchange.test.cjs
