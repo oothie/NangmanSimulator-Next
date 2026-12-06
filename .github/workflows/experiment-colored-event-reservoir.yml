@@ -1,0 +1,25 @@
+name: Internal colored wash reservoir regression
+on:
+  push:
+    branches:
+      - experiment/colored-event-reservoir-20261206
+  workflow_dispatch:
+jobs:
+  isolated-colored-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check engine/yysim-expanded-chain-search.js
+      - run: node experiments/colored-event-reservoir.test.cjs
+      - run: node tests/wash-expanded-mixed-goal-guidance.test.cjs
+      - run: node tests/wash-expanded-color-worker-routing.test.cjs
+      - run: node tests/test-expanded-equal-cost-shenmai.cjs
+      - run: node tests/test-expanded-all-shenmai-branches.cjs
+      - run: node tests/test-expanded-legacy-target-first.cjs
+      - run: node tests/test-expanded-shenmai-virtual-inventory.cjs
+      - run: node tests/wash-one-purple.test.cjs
+      - run: node tests/wash-route-grade-badges.test.cjs
