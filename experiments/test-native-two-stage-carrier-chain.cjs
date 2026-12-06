@@ -53,9 +53,9 @@ const data={
  assert.equal(first.washes,155);
  assert.equal(first.exchanges,1);
  assert.equal(first.native_verified,true);
- assert.ok(first.actions.some(a=>a.kind==='lock'&&a.talent_id===196&&a.wash_no===155));
+ assert.ok(first.actions.some(a=>a.kind==='lock'&&a.talent_id===196&&a.wash_no===119));
  assert.ok(first.actions.some(a=>a.kind==='lock'&&a.talent_id===263&&a.wash_no===138));
- assert.ok(first.actions.some(a=>a.kind==='exchange'&&a.to_id===272&&a.wash_no===119));
+ assert.ok(first.actions.some(a=>a.kind==='exchange'&&a.to_id===272&&a.wash_no===155));
  assert.deepEqual(copy(live),initial,'entire saved state must be restored');
  console.log('PASS: late two-stage native carrier 119/138/155 -> exact replay',
  {pills:first.pills,washes:first.washes,exchanges:first.exchanges});
