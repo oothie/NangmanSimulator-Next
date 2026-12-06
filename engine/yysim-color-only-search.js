@@ -52,7 +52,7 @@ class Heap{
  }
 }
 async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
- doWash,guard,progress=()=>{},nodeLimit=18000,allowMixed=false,
+ doWash,exchangeTalent=null,guard,progress=()=>{},nodeLimit=18000,allowMixed=false,
  initialBest=Infinity,onVerifiedCandidate=null,deepSearch=false,
  timeBudgetMs=0,expandedPolicies=false}={}){
  const supplemental=allowMixed&&mixedShape(desiredIds,talents);
@@ -91,7 +91,8 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   incumbentUpperBound:Number.isFinite(best)?best:null,
   expandedStates:0,generatedStates:0,prunedStates:0,failedTransitions:0,
   nodeBudget:maxNodes,horizon:maxWashes,costOptimalityUnproven:true,
-  deepSearch:deepSearch===true};
+  deepSearch:deepSearch===true,temporaryLockBranches:0,
+  nativeExchangeBranches:0};
  const restore=s=>{
   if(!setState(clone(s))||guard.canonicalJson(getState())!==guard.canonicalJson(s))
    throw Error('세수 WASM 분기 상태를 복원하지 못했습니다');
@@ -147,6 +148,15 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
     const next={...current,talents:current.talents.map(t=>
      Number(t.id)===id?{...t,locked:action.kind==='lock'}:t)};
     if(!setState(next))return false;
+   }else if(action.kind==='exchange'){
+    if(typeof exchangeTalent!=='function')return false;
+    const current=clone(getState());
+    const from=Number(action.from_id),to=Number(action.to_id);
+    const index=current.talents.findIndex(t=>Number(t.id)===from);
+    if(index<0)return false;
+    const exchange=exchangeTalent(index),after=getState();
+    if(!exchange||exchange.error||!after?.talents?.some((t,i)=>
+      i===index&&Number(t.id)===to))return false;
    }else return false;
   }
   const final=getState();
@@ -331,6 +341,56 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
      else failures++;
     }else failures++;
    }
+   // Expanded colored searches also explore retaining temporary non-goal
+   // talents. These choices alter the native wash stream and may expose
+   // cheaper final routes after a later unlock or exchange. Quick mode
+   // never enters this branch.
+   if(expandedPolicies){
+    const lockCount=state.talents.filter(t=>t.locked).length;
+    const tempCount=state.talents.filter(t=>t.locked&&
+     !desiredIds.includes(Number(t.id))).length;
+    if(lockCount<3&&tempCount<2){
+     for(const talent of state.talents){
+      const id=Number(talent.id),quality=Number(talents[String(id)]?.pinzhi);
+      if(talent.locked||desiredIds.includes(id)||![2,3,4].includes(quality))continue;
+      restore(state);
+      const next={...state,talents:state.talents.map(t=>
+       Number(t.id)===id?{...t,locked:true}:t)};
+      if(setState(clone(next))){
+       const current=clone(getState());
+       if(current.talents.some(t=>Number(t.id)===id&&t.locked)){
+        diagnostics.temporaryLockBranches++;
+        add(current,node.actions.concat({
+         kind:'wash_to',wash_no:at-startWash,pills_after:pills(current)-startPills
+        },{
+         kind:'lock',talent_id:id,talent:name(talents,id),
+         wash_no:at-startWash,pills_after:pills(current)-startPills
+        }));
+       }
+      }else failures++;
+     }
+    }
+   }
+   // Expanded-only: native exchange results are dynamically observed.
+   // Never predict a replacement talent from a fixed table or seed shortcut.
+   if(expandedPolicies&&typeof exchangeTalent==='function'){
+    for(let index=0;index<state.talents.length;index++){
+     restore(state);
+     const before=clone(getState()),from=Number(before.talents[index].id);
+     const exchange=exchangeTalent(index),next=clone(getState());
+     const to=Number(next.talents?.[index]?.id);
+     if(!exchange||exchange.error||!Number.isSafeInteger(to)||from===to||
+        guard.canonicalJson(before)===guard.canonicalJson(next))continue;
+     diagnostics.nativeExchangeBranches++;
+     add(next,node.actions.concat({
+      kind:'wash_to',wash_no:at-startWash,pills_after:pills(before)-startPills
+     },{
+      kind:'exchange',from_id:from,to_id:to,from:name(talents,from),
+      to:name(talents,to),wash_no:at-startWash,
+      pills_after:pills(next)-startPills
+     }));
+    }
+   }
    // Existing unrelated locked talents can be released when more free
    // slots are needed; retaining them remains a separately explored path.
    for(const talent of state.talents||[]){
@@ -355,8 +415,8 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
      // Diversify native lookahead by real locked-goal mask, open slots and
      // wash-time band. Exhausting all samples on the first free-slot state
      // misses rare talents after a different earlier lock.
-     const locked=desiredIds.filter(id=>(state.talents||[]).some(t=>
-      Number(t.id)===id&&t.locked));
+     const locked=(state.talents||[]).filter(t=>t.locked)
+      .map(t=>Number(t.id)).sort((a,b)=>a-b);
      const band=Math.floor(node.washes/160);
      const key=[state.zizhi,locked.join(','),band].join(':');
      const sampled=lookaheadSeen.get(key)||0;
@@ -383,10 +443,16 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
        if(spent>=best)break;
        const presentMissing=missing.filter(id=>(scanState.talents||[])
         .some(t=>Number(t.id)===id&&!t.locked));
+       const extra=expandedPolicies?(scanState.talents||[])
+        .filter(t=>!t.locked&&!desiredIds.includes(Number(t.id))&&
+         [2,3,4].includes(Number(talents[String(t.id)]?.pinzhi)))
+        .map(t=>Number(t.id)):[];
+       const observed=[...new Set([...presentMissing,...extra])];
        // A per-goal quota prevents a frequent green talent exhausting
        // the entire jump before a rare purple/blue one can appear.
-       const novel=presentMissing.filter(id=>
-        (perGoal.get(id)||0)<3&&!observedHere.has(id));
+       const novel=observed.filter(id=>
+        (perGoal.get(id)||0)<(desiredIds.includes(id)?3:1)&&
+        !observedHere.has(id));
        if(novel.length){
         // Jumped states must carry their actual wash position into route replay.
         // Without this marker a later lock replays before the target talent
@@ -402,7 +468,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
         }
        }
        observedHere.clear();
-       for(const id of presentMissing)observedHere.add(id);
+       for(const id of observed)observedHere.add(id);
        if(hits>=12||missing.every(id=>(perGoal.get(id)||0)>=3))break;
       }
      }
