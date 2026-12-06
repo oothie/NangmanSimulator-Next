@@ -19,5 +19,24 @@ vm.runInContext(fs.readFileSync(path.join(shared,'awash-browser-worker.js'),'utf
  const route=convert(JSON.parse(JSON.stringify(reply.result.route)),raw,[271]);
  assert.equal(route.pills,0);
  assert.ok(route.final_slots.some(t=>t.id===271));
- console.log('Original AWASH browser worker executed and converted successfully');
+ // Run the actual original Korean-site WASM and replay the converted route.
+ const local=path.resolve(__dirname,'../vendor/yysim');
+ const native={console,TextEncoder,TextDecoder,URL,setTimeout,clearTimeout,atob,btoa,WebAssembly,performance};
+ native.self=native;native.window=native;
+ const nc=vm.createContext(native);
+ for(const f of ['wasm_data.js','core_glue.js','data.js'])vm.runInContext(fs.readFileSync(path.join(local,f),'utf8'),nc,{filename:f});
+ assert.equal(await vm.runInContext('initWasm()',nc),true);
+ assert.equal(vm.runInContext('wasmInitEngine(TALENT_DATA,ZZ_DATA)',nc),true);
+ native.start={mode:'seed',seed:raw.seed,luck_seed:raw.luck_seed,luck_seed_inited:true,role_id:raw.role_id,salt:0,born_rc:0,has_born_talent:true,rng_variant:'73324',zizhi:raw.zizhi,sex:1,vip:1,talents:raw.talents,tal_lucky:0,total_wash:0,total_talent_bars:0,total_pills:0,bag_pills:100000,has_bag_pills:true,gold_count:0,pity_count:0,quality_counts:{1:0,2:0,3:0,4:0},exchange_count:0,str_gift:0,con_gift:0,dex_gift:0,int_gift:0,role_level:100,role_stats:{str_val:50,con:50,dex:50,int_val:50},global_vars:{}};
+ assert.equal(vm.runInContext('wasmSetState(start)',nc),true);
+ for(const a of route.actions){
+  if(a.kind!=='open_slot')throw Error('Unexpected synthetic route action '+a.kind);
+  native.nextZi=Number(a.note.match(/15[1-4]/)[0]);
+  assert.equal(vm.runInContext('(()=>{const s=wasmGetState();return wasmSetState({...s,zizhi:nextZi,str_gift:s.str_gift+100,con_gift:s.con_gift+100})})()',nc),true);
+ }
+ const actual=JSON.parse(vm.runInContext('JSON.stringify(wasmGetState())',nc));
+ assert.equal(actual.total_pills,route.pills);
+ assert.equal(actual.total_wash,route.washes);
+ assert.deepEqual(actual.talents.map(t=>({id:t.id,locked:!!t.locked})),route.final_slots);
+ console.log('Original AWASH browser worker executed, converted and replayed against native WASM');
 })().catch(e=>{console.error(e);process.exitCode=1});
