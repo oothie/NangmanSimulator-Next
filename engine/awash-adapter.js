@@ -76,7 +76,16 @@ function convert(route,initial,goals){
   }
  }
  if(wash!==n(route.washes)||pills!==n(route.pills))throw Error('세수단 또는 세수 회차 불일치');
- if(route.steps.length&&!Array.isArray(route.steps.at(-1).after?.talents))throw Error('최종 재능 상태 누락');
+ if(route.steps.length&&!Array.isArray(route.steps.at(-1).after?.talents)){
+  // Some upstream optimized routes supply finalTalents without per-step
+  // snapshots. This is only a candidate; native WASM replay is still
+  // mandatory before the UI may label it verified.
+  const final=Array.isArray(route.finalTalents)?route.finalTalents:
+   Array.isArray(route.finalState?.talents)?route.finalState.talents:null;
+  if(!final)throw Error('최종 재능 상태 누락');
+  slots=final.map(t=>({id:talent(t),
+   locked:typeof t==='object'&&'locked'in t?!!t.locked:locks.has(talent(t))}));
+ }
  if(!goals.every(id=>slots.some(t=>t.id===Number(id))))throw Error('목표 재능 미완성');
  return {order_ids:goals.map(Number),final_slots:slots,actions,pills,washes:wash,
  exchanges:actions.filter(a=>a.kind==='exchange').length,pad:0,optimal:false,
