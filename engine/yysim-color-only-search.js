@@ -405,12 +405,17 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
    // never enters this branch.
    if(expandedPolicies){
     const lockCount=state.talents.filter(t=>t.locked).length;
+    const whiteLocked=state.talents.some(t=>t.locked&&
+     Number(talents[String(t.id)]?.pinzhi)===1);
     const tempCount=state.talents.filter(t=>t.locked&&
      !desiredIds.includes(Number(t.id))).length;
     if(lockCount<3&&tempCount<2){
      for(const talent of state.talents){
       const id=Number(talent.id),quality=Number(talents[String(id)]?.pinzhi);
-      if(talent.locked||desiredIds.includes(id)||![2,3,4].includes(quality))continue;
+      // A single white carrier can change the native wash stream and
+      // unlock a cheaper colored completion; avoid multiple filler locks.
+      if(talent.locked||desiredIds.includes(id)||
+         ![1,2,3,4].includes(quality)||(quality===1&&whiteLocked))continue;
       restore(state);
       const next={...state,talents:state.talents.map(t=>
        Number(t.id)===id?{...t,locked:true}:t)};
