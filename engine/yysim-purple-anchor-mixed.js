@@ -401,7 +401,7 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
   // Spend a larger replay budget where multiple distinct arrival timings can
   // change the total pill minimum; do not discard the cheapest events for
   // each individual color merely because the other color is common.
-  const replayBudget=expanded?96:24;
+  const replayBudget=expanded?32:24;
   const chosen=expanded?
    sampleExpandedMixedCandidates(candidatesInWindow,shape.colors,replayBudget):
    sampleMixedColorCandidates(candidatesInWindow,shape.colors,replayBudget);
@@ -794,7 +794,7 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
   // Three lower-grade goals have a larger continuation branching factor.
   // Bound the expensive replay count while preserving the earliest event
   // for each target and the least-spent event states.
-  const deferredBudget=shape.colors.length===3?(expanded?72:20):(expanded?100:40);
+  const deferredBudget=shape.colors.length===3?(expanded?30:20):(expanded?40:40);
   const candidates=events.length<=deferredBudget?events:
    (expanded?sampleExpandedMixedCandidates:sampleMixedColorCandidates)(
     events.map(e=>({...e,time:e.wash,appearing:e.colors})),missing,deferredBudget);
@@ -935,8 +935,8 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
    // anchor branches instead of stopping at the first purple-only winner.
    const twoPurple=shape.purple.length===2;
    const attempted=new Set(),paddingModes=[...new Set(
-    expanded?(twoPurple?[0,5,10,20,40,80,120,200,maxPad]:
-     [0,5,20,60,120,200,maxPad]):
+    expanded?(twoPurple?[0,5,10,20,40,80,maxPad]:
+     [0,5,20,60,maxPad]):
     twoPurple?[0,5,10,20,maxPad]:[0,maxPad])];
    const allMatching=[],seenBackbones=new Set();
    diagnostics.purpleAttempts=0;
@@ -1063,8 +1063,8 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
     // never assume the cheapest purple cost implies cheapest mixed cost.
     // A purple-only top-16 cutoff can discard the best mixed completion.
     // Preserve multiple cost tiers and distinct completion wash times.
-    const backboneBudget=twoPurple?(expanded?104:32):
-     (expanded?80:Math.max(20,topN*3));
+    const backboneBudget=twoPurple?(expanded?28:32):
+     (expanded?20:Math.max(20,topN*3));
     const selected=[];
     const signatures=new Set();
     const costs=new Set();
