@@ -8,8 +8,8 @@
 self.window=self;
 importScripts('./wasm_data.js?rev=0.10.30','./core_glue.js?rev=0.10.30',
  './data.js?rev=0.10.30','../../engine/yysim-native-search-guard.js?rev=0.10.61',
- '../../engine/yysim-purple-anchor-mixed.js?rev=20261127-deep-three-lock-v8',
- '../../engine/yysim-color-only-search.js?rev=20261127-deep-verified-cost-v9');
+ '../../engine/yysim-purple-anchor-mixed.js?rev=20261206-colored-anchor-budget-v2',
+ '../../engine/yysim-color-only-search.js?rev=20261206-colored-deferred-policies-v2');
 let initialized=null;
 const canonical=()=>self.YYWashNativeSearchGuard;
 const send=(id,kind,data)=>self.postMessage({kind,requestId:id,...data});
@@ -122,7 +122,7 @@ self.addEventListener('message',async event=>{
    // is strictly extended-only; the existing fast-search path is untouched.
    try{
     if(!self.YYWashExpandedChain)
-     importScripts('../../engine/yysim-expanded-chain-search.js?rev=20261127-initial-chain-v2');
+     importScripts('../../engine/yysim-expanded-chain-search.js?rev=20261206-colored-deadline-v2');
     chain=await self.YYWashExpandedChain.run({
      desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,
