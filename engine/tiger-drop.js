@@ -301,7 +301,7 @@
       const id=Number(item && item.id);
       if(id===3065)return '호골';
       const name=String(item && item.name||('아이템 '+id));
-      const terms={'虎肉':'호랑이 고기','虎骨':'호골','生肉':'생고기','虎皮':'호피','虎鞭':'호랑이 채찍','白虎':'백호'};
+      const terms={'虎肉':'호랑이 고기','虎骨':'호골','生肉':'생고기','虎皮':'호랑이 가죽','虎鞭':'호편','호피':'호랑이 가죽','호랑이 채찍':'호편','白虎':'백호'};
       return terms[name]||name;
     }
     async function previewTable(){
