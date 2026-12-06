@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>낭만강호 · 호골 드랍</title>
-    <meta name="description" content="형산 호랑이 유인的호골最省投喂路线推演">
+    <meta name="description" content="형산 흑풍령 호랑이·백호의 호골 드랍표와 최소 먹이 경로">
     
     <link rel="stylesheet" href="./tiger-drop.css">
 </head>
@@ -44,8 +44,8 @@
 
             <section class="precision-panel"><div class="panel-title"><h2>고기별 전체 드랍표</h2></div><p>일반 생고기만 연속 사용한 경우와 호랑이 고기만 연속 사용한 경우를 각각 계산합니다. 서로 독립적인 비교표입니다.</p><div class="config-row"><label>조회 회차 <input id="previewCount" type="number" min="1" max="200" value="30"></label><button id="btnPreview" class="btn btn-primary" disabled type="button">전체 드랍표 계산</button></div><p id="previewNotice" class="field-hint">JSON 세이브가 연결되면 계산할 수 있습니다.</p><div id="previewResults"></div></section><section class="precision-panel" aria-labelledby="precisionTitle">
                 <div class="panel-title"><span class="section-step">03</span><h2 id="precisionTitle">계산 기준</h2></div>
-                <p><strong>상태 반영:</strong>每次投喂都会推进猛虎/白虎、掉落和호골保底状态；路线中的肉类与顺序必须照做。</p>
-                <p><strong>최적화 범위:</strong>目标不超过20个时比较完整混合分支，保证总投喂次数最少，并在同长度下少用호랑이 고기。目标超过20个时分段滚动优化，路线及掉落仍然准确，但不标注为全局最优。</p>
+                <p><strong>상태 반영:</strong> 고기를 줄 때마다 호랑이·백호 등장, 드랍 및 호골 천장 상태가 바뀝니다. 결과에 나온 먹이 종류와 순서를 따라야 합니다.</p>
+                <p><strong>최적화 범위:</strong> 목표 호골 20개 이하는 전체 혼합 경로를 탐색하며, 같은 길이에서는 호랑이 고기 소모가 적은 경로를 우선합니다. 21개 이상은 구간별 추천 경로로 전역 최적을 보장하지 않습니다.</p>
                 <p><strong>세이브 보호:</strong>세이브를 읽어 계산만 수행하며 실제 세이브나 다른 시뮬레이터 상태를 수정하지 않습니다.</p>
             </section>
         </main>
