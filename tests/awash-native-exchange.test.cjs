@@ -14,7 +14,18 @@ sandbox.importScripts=(...files)=>files.forEach(name=>{
 });
 vm.runInContext(fs.readFileSync(path.join(shared,'awash-browser-worker.js'),'utf8'),context);
 const chooseMasks=(ids)=>Array.from({length:1<<ids.length},(_,m)=>ids.filter((_,i)=>m&(1<<i)));
-let explored=0,converted=0,divergent=0,identical=0;
+const nativeSandbox={console,TextEncoder,TextDecoder,URL,setTimeout,clearTimeout,atob,btoa,WebAssembly,performance};
+nativeSandbox.self=nativeSandbox;nativeSandbox.window=nativeSandbox;
+const nativeContext=vm.createContext(nativeSandbox);
+const nativeDir=path.resolve(__dirname,'../vendor/yysim');
+const nativeReady=(async()=>{
+ for(const file of ['wasm_data.js','core_glue.js','data.js'])
+  vm.runInContext(fs.readFileSync(path.join(nativeDir,file),'utf8'),nativeContext,{filename:file});
+ assert.equal(await vm.runInContext('initWasm()',nativeContext),true);
+ assert.equal(vm.runInContext('wasmInitEngine(TALENT_DATA,ZZ_DATA)',nativeContext),true);
+})();
+let explored=0,converted=0,divergent=0,identical=0,nativeCompared=0,nativeMatched=0;
+(async()=>{
 for(const seed of [12345,184736291,443122,51232,91189]){
  for(const ids of [[271,272,249,250],[248,249,250,271],[271,250,266,249],[271,272,248,250]]){
   const raw={seed,born_talent_rc:0,luck_seed:seed,luck_seed_inited:true,tal_lucky:0,
@@ -45,10 +56,30 @@ for(const seed of [12345,184736291,443122,51232,91189]){
     converted++;
     if(removedId!==carrierId)divergent++;
     if(removedId===addedId)identical++;
+    if(nativeCompared<20){
+      await nativeReady;
+      nativeCompared++;
+      const nativeStart={mode:'seed',seed,luck_seed:seed,luck_seed_inited:true,
+       role_id:10044,salt:0,born_rc:0,has_born_talent:true,rng_variant:'73324',
+       zizhi:154,sex:1,vip:1,talents:from,tal_lucky:0,total_wash:0,
+       total_talent_bars:0,total_pills:0,bag_pills:100000,has_bag_pills:true,
+       gold_count:0,pity_count:0,quality_counts:{1:0,2:0,3:0,4:0},
+       exchange_count:0,str_gift:0,con_gift:0,dex_gift:0,int_gift:0,
+       role_level:100,role_stats:{str_val:50,con:50,dex:50,int_val:50},global_vars:{}};
+      nativeSandbox.testState=nativeStart;
+      const applied=vm.runInContext('wasmSetState(testState)',nativeContext);
+      if(applied){
+        nativeSandbox.testIndex=pos;
+        const action=vm.runInContext('wasmExchangeTalent(testIndex)',nativeContext);
+        const nativeResult=JSON.parse(vm.runInContext('JSON.stringify(wasmGetState())',nativeContext));
+        if(action&&!action.error&&nativeResult.talents.some(t=>Number(t.id)===addedId))nativeMatched++;
+      }
+    }
    }
   }
  }
 }
 assert.ok(explored>0,'synthetic upstream source should produce at least one real exchange');
 assert.equal(converted,explored);
-console.log('PASS native AWASH exchange samples:',explored,'converted; divergent carrier/removed:',divergent,'same-id outputs:',identical);
+console.log('PASS native AWASH exchange samples:',explored,'converted; divergent carrier/removed:',divergent,'same-id outputs:',identical,'native-replay:',nativeMatched+'/'+nativeCompared);
+})().catch(e=>{console.error(e);process.exitCode=1});
