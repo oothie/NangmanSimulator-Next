@@ -54,7 +54,7 @@ class Heap{
 async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
  doWash,guard,progress=()=>{},nodeLimit=18000,allowMixed=false,
  initialBest=Infinity,onVerifiedCandidate=null,deepSearch=false,
- timeBudgetMs=0}={}){
+ timeBudgetMs=0,expandedPolicies=false}={}){
  const supplemental=allowMixed&&mixedShape(desiredIds,talents);
  if(!(supplemental||shape(desiredIds,talents)))
   throw Error('원본 WASM 비용순 탐색에서 지원하지 않는 목표 조합입니다');
@@ -167,9 +167,9 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
    for(const route of routes){
     try{if(verifyRoute(route))verified.push(route)}catch(_){}
    }
-   if(deepSearch){
-    // The expanded search must never prune further branches using a
-    // completed route whose exact native WASM replay has failed.
+   if(deepSearch||expandedPolicies){
+    // No unverified result may lower the incumbent, including candidates
+    // from short expanded prepasses with deepSearch disabled.
     routes.splice(0,routes.length,...verified);
     const verifiedBest=verified.length?
      Math.min(...verified.map(r=>Number(r.pills))):Infinity;
@@ -183,7 +183,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
    try{onVerifiedCandidate(clone(verified))}catch(_){}
   }finally{restore(current)}
  }
- function greedy(mode){
+ function greedy(mode,deferredTarget=null,delayLocks=0){
   // Obtain a completed native-WASM upper bound before spending the
   // cost-ordered search budget. Each mode uses a distinct real slot timing.
   restore(base);
@@ -206,7 +206,10 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
    if(timeExpired())break;
    current=clone(getState());
    const at=washNo(current);
+   const othersLocked=desiredIds.some(id=>id!==deferredTarget&&
+    current.talents.some(t=>Number(t.id)===id&&t.locked));
    for(const id of desiredIds){
+    if(offset<delayLocks||(id===deferredTarget&&!othersLocked))continue;
     const entry=current.talents.find(t=>Number(t.id)===id);
     if(!entry||entry.locked)continue;
     const next={...current,talents:current.talents.map(t=>
@@ -251,10 +254,21 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   return false;
  }
  try{
-  for(const mode of ['progressive','upfront']){
-   try{greedy(mode)}catch(error){
+  const policies=[['progressive',null,0],['upfront',null,0]];
+  if(expandedPolicies){
+   // These are different REAL native wash/lock streams. Some cheap mixed
+   // routes first retain a blue/green talent and postpone a purple lock.
+   for(const deferred of desiredIds)policies.push(['progressive',deferred,0]);
+   for(const delay of [8,32,96])policies.push(['progressive',null,delay]);
+  }
+  diagnostics.greedyPoliciesTried=0;
+  for(const [mode,deferred,delay] of policies){
+   if(timeExpired())break;
+   diagnostics.greedyPoliciesTried++;
+   try{greedy(mode,deferred,delay)}catch(error){
     diagnostics.greedyErrors=(diagnostics.greedyErrors||0)+1;
    }
+   if(best===0)break;
   }
   diagnostics.greedyBest=Number.isFinite(best)?best:null;
   restore(base);
