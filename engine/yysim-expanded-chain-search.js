@@ -63,9 +63,18 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   // queue retains the low-pill guarantee of exploration order. High-cost
   // late milestones must get a few expansions instead of starving behind
   // thousands of zero-cost lock toggles.
+  // A low-grade target locked too early can consume the wash budget
+  // before the remaining purple goals become reachable. Reserve the
+  // milestone frontier for held purple goals, while the independent
+  // cost-first queue still explores early low-grade locks.
+  const heldPurple=goals.filter(id=>grade(id)===4&&ids(s).includes(id)).length;
+  const missingPurple=goals.filter(id=>grade(id)===4).length-heldPurple;
+  const lockedColor=(s.talents||[]).filter(t=>t.locked&&
+   goalSet.has(Number(t.id))&&[2,3].includes(grade(t.id))).length;
   return c*2-held*45000-goalLocks*40000-
    Math.min(otherLocks,3)*14000-Math.min(carriers,3)*7000-
-   Math.min(w,2500);
+   Math.min(w,2500)-heldPurple*50000+
+   lockedColor*missingPurple*30000;
  };
  const key=s=>canonical(s);
  const restore=s=>{
