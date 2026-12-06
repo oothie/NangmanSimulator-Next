@@ -812,6 +812,22 @@ button[data-export-csv],a[download$=".csv"]{display:none!important}
 .wash-guide-step-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:9px}
 .wash-guide-step-talent{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:49px;padding:7px 21px 7px 8px;border:1px solid var(--border);border-radius:7px;background:var(--paper);color:var(--text);font-size:12px;line-height:1.35;overflow-wrap:anywhere}
 .wash-guide-step-talent small{font-size:10px;color:var(--sub)}
+/* Reuse the existing blue/green/purple wash-grade badge in route snapshots.
+   Keep the small badge beside the talent name, with lock in its own corner. */
+.wash-guide-step-name{display:block;min-width:0;overflow-wrap:anywhere}
+.wash-guide-step-name .wash-grade,.wash-guide-slot .wash-grade{
+ display:inline-flex;align-items:center;justify-content:center;
+ vertical-align:middle;min-width:23px;min-height:19px;
+ padding:1px 5px;margin:0 5px 1px 0;line-height:1.2;
+ font-size:11px;font-weight:750;white-space:nowrap
+}
+.wash-guide-step-talent.is-locked .wash-guide-step-name{padding-right:2px}
+.wash-guide-step-talent .wash-grade-2,.wash-guide-slot .wash-grade-2{border-color:currentColor}
+.wash-guide-step-talent .wash-grade-3,.wash-guide-slot .wash-grade-3{border-color:currentColor}
+.wash-guide-step-talent .wash-grade-4,.wash-guide-slot .wash-grade-4{border-color:currentColor}
+[data-theme="ink"] .wash-guide-step-talent .wash-grade-2,[data-theme="ink"] .wash-guide-slot .wash-grade-2{color:#83d3a5}
+[data-theme="ink"] .wash-guide-step-talent .wash-grade-3,[data-theme="ink"] .wash-guide-slot .wash-grade-3{color:#89bef3}
+[data-theme="ink"] .wash-guide-step-talent .wash-grade-4,[data-theme="ink"] .wash-guide-slot .wash-grade-4{color:#d2a1ef}
 .wash-guide-step-talent.is-locked{border-color:var(--gold);background:var(--panel)}
 .wash-guide-step-lock{position:absolute;top:3px;right:4px;font-size:14px;line-height:1}
 .wash-guide-step-placeholder{margin-top:8px;color:var(--sub);font-size:12px}
@@ -1539,10 +1555,16 @@ if(sub==='auto'){
     const id=Number(t?.id),valid=Number.isInteger(id)&&id>0;
     const name=valid?talentName(id):'비어 있음';
     const locked=t?.locked===true;
+    const quality=valid?grade(id):0;
+    const gradeBadge=quality>=1&&quality<=4?
+     '<span class="wash-grade wash-grade-'+quality+'" aria-label="'+
+      ['','백맥','녹맥','파맥','자맥'][quality]+'">'+
+      ['','백','녹','파','자'][quality]+'</span>':'';
     return '<div class="wash-guide-step-talent'+(locked?' is-locked':'')+'" title="'+
      escape((index+1)+'번 '+name+(locked?' · 잠금':''))+'">'+
      (locked?'<span class="wash-guide-step-lock" role="img" aria-label="잠금">🔒</span>':'')+
-     '<span>'+escape(name)+'</span>'+(valid?'<small>#'+escape(id)+'</small>':'')+'</div>';
+     '<span class="wash-guide-step-name">'+gradeBadge+escape(name)+'</span>'+
+     (valid?'<small>#'+escape(id)+'</small>':'')+'</div>';
    }).join('')+'</div>';
  };
  const renderCards=(report,analysis,sourceKey)=>{
@@ -1624,7 +1646,14 @@ if(sub==='auto'){
        '각 단계의 재능 목록을 WASM에서 확인 중…')+'</div>')+
     '</div></li>';
   }).join('');
-  const slots=x.finalSlots.map(a=>'<span class="wash-guide-slot">'+escape(talentName(a.id))+(a.locked?' 🔒':'')+'</span>').join('');
+  const slots=x.finalSlots.map(a=>{
+   const q=grade(Number(a.id));
+   const badge=q>=1&&q<=4?'<span class="wash-grade wash-grade-'+q+
+    '" aria-label="'+['','백맥','녹맥','파맥','자맥'][q]+'">'+
+    ['','백','녹','파','자'][q]+'</span> ':'';
+   return '<span class="wash-guide-slot">'+badge+escape(talentName(a.id))+
+    (a.locked?' 🔒':'')+'</span>';
+  }).join('');
   const recordedOpening=Math.max(initialOpen,...(x.actions||[]).filter(a=>a.kind==='open_slot')
    .map(a=>Number(String(a.note||'').match(/15[1-4]/)?.[0]||150)-150));
   const missingOpening=Array.isArray(x.finalSlots)&&x.finalSlots.length>recordedOpening;
