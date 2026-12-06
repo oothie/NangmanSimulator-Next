@@ -81,5 +81,7 @@ for(const seed of [12345,184736291,443122,51232,91189]){
 }
 assert.ok(explored>0,'synthetic upstream source should produce at least one real exchange');
 assert.equal(converted,explored);
+assert.ok(nativeCompared>0,'synthetic Korean WASM exchanges should execute');
+assert.equal(nativeMatched,nativeCompared,'upstream exchange steps must reproduce under Korean native WASM');
 console.log('PASS native AWASH exchange samples:',explored,'converted; divergent carrier/removed:',divergent,'same-id outputs:',identical,'native-replay:',nativeMatched+'/'+nativeCompared);
 })().catch(e=>{console.error(e);process.exitCode=1});
