@@ -13,6 +13,7 @@ jobs:
           node-version: '22'
       - run: test -s vendor/awash/web/awash/wash_search_core.js && test -s vendor/awash/web/shared/awash-browser-worker.js
       - run: node --check vendor/awash/web/shared/awash-browser-worker.js
+      - run: node tests/wash-route-grade-badges.test.cjs
       - run: node tests/awash-adapter.test.cjs
       - run: node tests/awash-native-exchange.test.cjs
       - run: node tests/awash-mixed.test.cjs
