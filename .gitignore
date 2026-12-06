@@ -12,3 +12,5 @@
 local-saves/
 private-saves/
 tests/private-fixtures/
+
+/vendor/awash/
