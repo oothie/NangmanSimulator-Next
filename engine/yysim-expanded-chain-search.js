@@ -240,9 +240,16 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    // successor so no speculative/partial RNG states enter the frontier.
    if(expanded<=Math.min(maxNodes,1000)){
     restore(s);
-    const quotas=new Map(),lastSighting=new Map(),maxScan=Math.min(limit-w,
+    const quotas=new Map(),lastSighting=new Map(),carrierBands=new Map();
+    const maxScan=Math.min(limit-w,
      colorSearch?(expanded<=12?1150:expanded<80?360:expanded<360?160:60):
      expanded<100?1200:expanded<400?360:90);
+    // Color carrier choices are sampled across the ENTIRE lookahead window.
+    // The old per-ID allowance could enqueue hundreds of common green
+    // sightings in the first few washes and starve later blue/purple events.
+    // Keep the original purple-only sampling untouched.
+    const bandWidth=Math.max(1,Math.ceil(maxScan/12));
+    let carrierSamples=0,goalSamples=0;
     for(let k=1;k<=maxScan;k++){
      if(timeExpired())break;
      const previous=num(getState().total_wash),out=doWash();nativeWashes++;
@@ -257,19 +264,29 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
      let found=false;
      for(const t of targets){
       const id=Number(t.id),count=quotas.get(id)||0;
-      // Earlier source code retained only the FIRST three purple carrier
-      // sightings. Mixed searches must also examine later carriers, which
-      // can turn into a target only after a different lock/exchange history.
-      const isPrecursor=colorSearch&&!goalSet.has(id)&&[2,3].includes(grade(id));
-      const limitPerId=colorSearch?(isPrecursor?5:14):3;
-      const spacing=colorSearch?Math.max(isPrecursor?30:14,
-       Math.floor(maxScan/(isPrecursor?11:18))):0;
-      if(count<limitPerId&&
-         (!mixedGrades||count===0||k-(lastSighting.get(id)||0)>=spacing)){
+      const target=goalSet.has(id);
+      const band=Math.floor((k-1)/bandWidth);
+      const bandKey=band+':'+(grade(id)===4?'purple':grade(id)===3?'blue':'green');
+      const bandUsed=carrierBands.get(bandKey)||0;
+      // Preserve all rare goal sightings, but distribute non-goal carrier
+      // candidates by grade and by wash-time band. No talent IDs or role
+      // timestamps are hard-coded into this selection.
+      const acceptColor=colorSearch&&(
+       target?(count<4&&goalSamples<24):
+       (carrierSamples<36&&count<2&&bandUsed<2));
+      const acceptPurple=!colorSearch&&count<3;
+      const spacing=colorSearch?Math.max(8,Math.floor(bandWidth/2)):0;
+      if((acceptColor||acceptPurple)&&
+         (!colorSearch||count===0||k-(lastSighting.get(id)||0)>=spacing)){
        quotas.set(id,count+1);lastSighting.set(id,k);found=true;
+       if(colorSearch){
+        if(target)goalSamples++;
+        else{carrierSamples++;carrierBands.set(bandKey,bandUsed+1)}
+       }
       }
      }
-     if(found||k===50||k===200||k===600){
+     if(found||(!colorSearch&&(k===50||k===200||k===600))||
+        (colorSearch&&k%bandWidth===0)){
       // A skipped wash interval must be represented explicitly, otherwise
       // subsequent lock/exchange replay starts at the wrong wash index.
       add(next,flush(node.actions,next));
@@ -294,6 +311,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   remainingCandidates:heap.length+stageHeap.length,
   costFrontierExpanded:costExpanded,stageFrontierExpanded:stageExpanded,
   earlyCompletedCandidates:earlyCompleted,
+  coloredEventSampling:'time-banded-grade-balanced',
   verifiedBest:Number.isFinite(proven)?proven:null,
   limited:expanded>=maxNodes||heap.length>0||stageHeap.length>0,
   timeBudgetReached:timeExpired()});
