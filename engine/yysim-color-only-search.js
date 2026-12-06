@@ -206,6 +206,8 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
    guard.canonicalJson(final.talents)===guard.canonicalJson(route.final_slots);
  }
  let completedEarly=0,completedReplayRejected=0;
+ const verifiedInstances=new WeakSet();
+ let avoidedReplays=0;
  function acceptComplete(state,actions,cost,washes){
   const recorded=actions.map(a=>({...a}));
   if(washes>Number(recorded.at(-1)?.wash_no??0))
@@ -223,6 +225,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   if(!verified){completedReplayRejected++;return}
   completedEarly++;
   route.native_verified=true;
+  verifiedInstances.add(route);
   if(cost<best){best=cost;routes.length=0}
   if(cost===best&&routes.length<topN){
    const signature=JSON.stringify([route.actions,route.final_slots]);
@@ -241,7 +244,14 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   try{
    const verified=[];
    for(const route of routes){
-    try{if(verifyRoute(route))verified.push(route)}catch(_){}
+    if(verifiedInstances.has(route)){
+     avoidedReplays++;verified.push(route);continue;
+    }
+    try{
+     if(verifyRoute(route)){
+      verifiedInstances.add(route);verified.push(route);
+     }
+    }catch(_){}
    }
    if(deepSearch||expandedPolicies){
     // No unverified result may lower the incumbent, including candidates
@@ -646,8 +656,9 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   const verified=[];
   let replayRejected=0;
   for(const route of routes){
-   let ok=false;
-   try{ok=verifyRoute(route)}catch(_){ok=false}
+   let ok=verifiedInstances.has(route);
+   if(ok)avoidedReplays++;
+   else try{ok=verifyRoute(route)}catch(_){ok=false}
    if(ok)verified.push(route);
    else replayRejected++;
   }
@@ -669,7 +680,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   lookaheadProfiles:lookaheadSeen.size,
   lookaheadStageUses:Object.fromEntries(lookaheadStageUses),
   lookaheadSkippedByStage,completedEarly,completedReplayRejected,
-  timeBudgetReached:timeExpired(),
+  avoidedReplays,timeBudgetReached:timeExpired(),
   lowestObservedPills:Number.isFinite(best)?best:null});
  return {routes,scanned:nativeWashes,diagnostics,
   error:routes.length?null:'원본 WASM 비용순 탐색 범위에서 목표 재능을 모두 보유하는 경로를 찾지 못했습니다. 최솟값은 확정되지 않았습니다.'};
