@@ -14,7 +14,7 @@ sandbox.importScripts=(...files)=>files.forEach(name=>{
 });
 vm.runInContext(fs.readFileSync(path.join(shared,'awash-browser-worker.js'),'utf8'),context);
 const chooseMasks=(ids)=>Array.from({length:1<<ids.length},(_,m)=>ids.filter((_,i)=>m&(1<<i)));
-let explored=0,converted=0,divergent=0;
+let explored=0,converted=0,divergent=0,identical=0;
 for(const seed of [12345,184736291,443122,51232,91189]){
  for(const ids of [[271,272,249,250],[248,249,250,271],[271,250,266,249],[271,272,248,250]]){
   const raw={seed,born_talent_rc:0,luck_seed:seed,luck_seed_inited:true,tal_lucky:0,
@@ -44,10 +44,11 @@ for(const seed of [12345,184736291,443122,51232,91189]){
     assert.ok(convertedRoute.actions.some(a=>a.kind==='exchange'));
     converted++;
     if(removedId!==carrierId)divergent++;
+    if(removedId===addedId)identical++;
    }
   }
  }
 }
 assert.ok(explored>0,'synthetic upstream source should produce at least one real exchange');
 assert.equal(converted,explored);
-console.log('PASS native AWASH exchange samples:',explored,'converted; divergent carrier/removed:',divergent);
+console.log('PASS native AWASH exchange samples:',explored,'converted; divergent carrier/removed:',divergent,'same-id outputs:',identical);
