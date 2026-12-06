@@ -26,6 +26,16 @@ const reverseAlias={...aliasRoute,steps:[{...aliasRoute.steps[0],
  carrierId:266,removedId:250}]};
 assert.equal(convert(reverseAlias,alternateStart,[249,266])
  .actions.find(x=>x.kind==='exchange').from_id,250);
+// Original AWASH may omit intermediate step traces while retaining a
+// complete final replay. The converter must not reject the carrier solely
+// because no earlier after-state populated its slot.
+const staleIntermediate={...aliasRoute,washes:1,pills:3,steps:[
+ {op:'wash',keepIds:[249],count:1,cost:3},
+ {op:'exchange',carrierId:250,removedId:266,addedId:266,lockIds:[249],
+  after:{talents:[{id:249,locked:true},{id:266,locked:false}]}}
+]};
+assert.equal(convert(staleIntermediate,alternateStart,[249,266])
+ .actions.find(x=>x.kind==='exchange').from_id,250);
 // A missing carrier still resolves by the current slot ID.
 const legacy={...aliasRoute,steps:[{...aliasRoute.steps[0],
  carrierId:null,removedId:250}]};
