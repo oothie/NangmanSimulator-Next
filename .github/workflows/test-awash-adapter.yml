@@ -16,3 +16,4 @@ jobs:
       - run: node tests/awash-adapter.test.cjs
       - run: node --check engine/awash-runner.js
       - run: node tests/wash-one-purple.test.cjs
+      - run: node tests/awash-runtime.test.cjs
