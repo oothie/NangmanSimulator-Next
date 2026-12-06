@@ -1,0 +1,35 @@
+name: Simulator synthetic engine regressions
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'engine/**'
+      - 'vendor/sanbujin/**'
+      - 'vendor/yysim/**'
+      - 'data/**'
+      - 'tests/*synthetic.cjs'
+      - '.github/workflows/functional-synthetic-regression.yml'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gameplay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Synthetic field-drop RNG availability
+        run: node tests/field-seed-availability-synthetic.cjs
+      - name: Synthetic ghost-market strategy
+        run: node tests/market-strategy-synthetic.cjs
+      - name: Old-save assumed free refresh
+        run: node tests/market-assumed-free-synthetic.cjs
+      - name: Dungeon success-only original engine
+        run: node tests/dungeon-success-synthetic.cjs
+      - name: Korean original icons and manifest
+        run: node tests/original-icon-assets-synthetic.cjs
