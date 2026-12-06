@@ -1641,6 +1641,7 @@ if(sub==='auto'){
   const inspectFailed=stepMatched&&['partial','error'].includes(stepCache?.status);
   const inspectedUnlockIds=stepVerified&&Array.isArray(stepCache?.initialUnlockIds)?
    stepCache.initialUnlockIds.filter(id=>Number.isSafeInteger(Number(id))):[];
+  if(sourceKey==='extended')window.__washStepDebug={stepMatched,stepVerified,initialUnlockIds:stepCache?.initialUnlockIds,inspectedUnlockIds,index:x.index,sourceKey};
   const initialOpen=Number.isInteger(Number(stepCache?.startOpenedSlots))?
    Number(stepCache.startOpenedSlots):Math.max(0,Math.min(4,Number(state.autoStartState?.zizhi||150)-150));
   let displayedOpen=initialOpen;
