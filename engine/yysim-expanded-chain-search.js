@@ -74,6 +74,14 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  const goals=desiredIds.map(Number),goalSet=new Set(goals);
  const name=id=>String(talents[String(id)]?.name||id);
  const grade=id=>Number(talents[String(id)]?.pinzhi||0);
+ // A WHITE talent can be a necessary locked conflict for a later
+ // ordinary purple carrier. Grade >=2 sampling alone loses rare white
+ // precursors that do not coincide with a periodic wash-time checkpoint.
+ const purpleFamilies=new Set(Object.entries(talents).filter(([id,t])=>
+  Number(t?.pinzhi)===4&&![248,249,250].includes(Number(id)))
+  .map(([,t])=>Number(t.type)).filter(Number.isFinite));
+ const eligibleWhite=id=>grade(id)===1&&purpleFamilies.has(
+  Number(talents[String(id)]?.type));
  // Colored goals are explored by native transitions, not special-case
  // schedules for one character, talent name, or previously observed route.
  // The native purple-only search remains on its existing separate branch.
@@ -147,7 +155,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   initialReleaseBranches=0,
   timedProbeScans=0,timedProbeHits=0,
   lateGoalReserves=0,lateCarrierReserves=0,lateReserveAccepted=0,
-  maxGoalCoexistence=0,nativeGoalExchangeHits=0;
+  maxGoalCoexistence=0,nativeGoalExchangeHits=0,sampledWhitePrecursors=0;
  const timedProbeBands=new Map(),visitedTimeBands=new Set(),goalMaskCounters=new Map(),lockedGoalMasks=new Map();
  let timeCursor=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
@@ -523,12 +531,13 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       (goalSet.has(Number(t.id))||grade(t.id)>=4||
        // Retain observed intermediate lower-grade carrier events.
        // Some low-cost routes first retain non-goal lower-grade carriers.
-       (colorSearch&&[2,3].includes(grade(t.id)))));
+       (colorSearch&&([2,3].includes(grade(t.id))||eligibleWhite(t.id)))));
      let found=false;
      for(const t of targets){
       const id=Number(t.id),count=quotas.get(id)||0;
       const target=goalSet.has(id);
       const band=Math.floor((k-1)/bandWidth);
+      if(eligibleWhite(id))sampledWhitePrecursors++;
       if(colorSearch){
        const bucket=target?band+':'+id:band+':'+grade(id);
        const reserve=target?lateGoalReserve:lateCarrierReserve;
@@ -616,7 +625,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
   timedProbeScans,timedProbeHits,
   lateGoalReserves,lateCarrierReserves,lateReserveAccepted,
-  maxGoalCoexistence,nativeGoalExchangeHits,
+  sampledWhitePrecursors,maxGoalCoexistence,nativeGoalExchangeHits,
   goalMasks:Object.fromEntries(goalMaskCounters),
   lockedGoalMasks:Object.fromEntries(lockedGoalMasks),
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
