@@ -177,6 +177,31 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    const band=Math.floor(w/Math.max(10,Math.ceil(limit/16)));
    if(!timeHeaps.has(band))timeHeaps.set(band,new Heap());
    timeHeaps.get(band).push({...node,priority:c*1000+w/1000});
+   // Goal-lock closure: preserve the unlocked observation AND enqueue its
+   // immediately locked successor without consuming a search expansion.
+   // Each step is a reversible native state operation and independently
+   // replayed if it eventually completes all goals.
+   const capacity=Math.min(4,Math.max(0,num(s.zizhi)-150));
+   const lockCount=(s.talents||[]).filter(t=>t.locked).length;
+   if(lockCount<capacity){
+    const pending=(s.talents||[]).filter(t=>!t.locked&&
+     goalSet.has(Number(t.id)));
+    if(pending.length){
+     const prior=cp(getState());
+     try{
+      for(const target of pending){
+       const tid=Number(target.id),next=cp(s);
+       next.talents=next.talents.map(t=>Number(t.id)===tid?
+        {...t,locked:true}:t);
+       if(checked(next))
+        add(cp(getState()),flush(actions,s).concat({
+         kind:'lock',talent_id:tid,talent:name(tid),
+         wash_no:w,pills_after:c
+        }));
+      }
+     }finally{restore(prior)}
+    }
+   }
   }
  }
  function change(node,produce,action){
