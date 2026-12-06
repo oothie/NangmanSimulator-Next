@@ -40,13 +40,24 @@ function convert(route,initial,goals){
    // Original AWASH replays exchange from carrierId, not necessarily removedId.
    // For shenmai/alternative-chain steps removedId may equal addedId even
    // while the carrier is the actual exchange source. Never discard that route.
-   const to=n(s.addedId??s.to??s.id);
+   // The original AWASH trace is the authoritative before/after state.
+   // Certain alternate-shenmai chains emit a zero/matching numeric alias
+   // even though the exchange replaces a different talent in the final slot.
+   const postIds=Array.isArray(s.after?.talents)?s.after.talents.map(talent):[];
+   const oldIds=slots.map(talent);
+   const newIds=postIds.filter(id=>!oldIds.includes(id));
+   const lostIds=oldIds.filter(id=>!postIds.includes(id));
+   const toRecorded=[s.addedId,s.to,s.id].filter(v=>v!=null&&v!=='')
+    .map(n).find(id=>id>0)??0;
+   const to=newIds.length===1?newIds[0]:toRecorded;
    const sources=[s.carrierId,s.from,s.removedId].filter(v=>v!=null&&v!=='')
     .map(n).filter(id=>id>0);
    // Trace snapshots are optional for intermediate AWASH steps. Prefer the
-   // actual carrier even if the current step has no preceding "after" state.
-   const held=id=>slots.some(t=>talent(t)===id);
+   // actual carrier for native exchange; use the uniquely replaced slot when
+   // upstream aliases its carrier to the destination.
+   const held=id=>oldIds.includes(id);
    const from=sources.find(id=>id!==to&&held(id))??
+    (lostIds.length===1?lostIds[0]:null)??
     sources.find(id=>id!==to)??sources.find(held)??sources[0]??0;
    if(!from||!to)throw Error('치환 단계의 출발/도착 재능이 누락됨');
    // A same-ID exchange can be legitimate in the upstream search when the
