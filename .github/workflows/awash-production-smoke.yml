@@ -37,7 +37,8 @@ jobs:
                curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/vendor/awash/web/shared/awash-browser-worker.js?check=$GITHUB_SHA" | grep -F 'importScripts' >/dev/null &&
                curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/vendor/awash/web/shared/awash-mixed-bridge-worker.js?check=$GITHUB_SHA" | grep -F "WashSearchV2.search" >/dev/null &&
                curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/vendor/awash/web/awash/wash_search_core.js?check=$GITHUB_SHA" | grep -F "unknown-or-invalid-target" >/dev/null &&
-               curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/index.html?check=$GITHUB_SHA" | grep -F 'engine/awash-merge.js' >/dev/null; then
+               curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/index.html?check=$GITHUB_SHA" | grep -F 'function afterWashPaint()' >/dev/null &&
+               curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/index.html?check=$GITHUB_SHA" | grep -F 'Shared by manual wash and quick/expanded route cards' >/dev/null; then
               ready=1; break
             fi
             sleep 8
