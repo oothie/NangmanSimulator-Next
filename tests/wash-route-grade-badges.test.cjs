@@ -15,7 +15,7 @@ const start=html.indexOf(' const renderStepTalents=slots=>{');
 const end=html.indexOf(' const renderCards=(report,analysis,sourceKey)=>{',start);
 assert.ok(start>=0&&end>start,'quick and expanded paths share route snapshot renderer');
 const code=html.slice(start,end)+'\nrenderStepTalents';
-const render=new Function('grade','talentName','escape','return (function(){'+code+'})();')(
+const render=new Function('grade','talentName','escape','return (function(){'+code+'\nreturn renderStepTalents;})();')(
  grade,id=>names[id]||String(id),escape);
 const snapshot=render([265,266,189,174].map((id,i)=>({id,locked:i===1})));
 for(const [id,color,tag] of [[265,2,'녹'],[266,4,'자'],[189,2,'녹'],[174,1,'백']]){
