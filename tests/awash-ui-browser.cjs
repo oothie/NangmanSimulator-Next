@@ -42,6 +42,17 @@ const server=http.createServer((req,res)=>{
   });
   }catch(error){console.log('AWASH browser request diagnostics',JSON.stringify(issues.slice(0,30)));throw error}
   assert.equal(result.pills,0);assert.ok(result.finalIds.includes(271));
+  const shenmaiAlias=await page.evaluate(()=>{
+   const initial={zizhi:154,talents:[{id:249,locked:true},{id:250,locked:false}]};
+   const route={washes:0,pills:0,steps:[{op:'exchange',carrierId:250,
+    removedId:266,addedId:266,lockIds:[249],
+    after:{talents:[{id:249,locked:true},{id:266,locked:false}]}}]};
+   const changed=window.NangmanAWashAdapter.convert(route,initial,[249,266]);
+   return changed.actions.find(a=>a.kind==='exchange');
+  });
+  assert.equal(shenmaiAlias.from_id,250,'production bridge should preserve original carrier');
+  assert.equal(shenmaiAlias.to_id,266,'production bridge should preserve shenmai destination');
+
   const korean=await page.evaluate(()=>window.NANGMAN_TALENT_NAMES_KO?.['271']||
    (window.YYWashTargetCatalog||[]).flatMap(group=>group.items||[])
     .find(item=>Number(item.id)===271)?.ko||'');
