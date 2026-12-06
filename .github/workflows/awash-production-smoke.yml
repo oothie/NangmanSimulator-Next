@@ -5,6 +5,7 @@ on:
     paths:
       - 'index.html'
       - 'engine/awash-*.js'
+      - 'vendor/awash/web/**'
       - 'tests/awash-ui-browser.cjs'
       - '.github/workflows/awash-production-smoke.yml'
   workflow_dispatch:
@@ -24,7 +25,8 @@ jobs:
           ready=0
           for n in $(seq 1 36); do
             if curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/engine/awash-runner.js?check=$GITHUB_SHA" | grep -F 'NangmanAWashRunner' >/dev/null &&
-               curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/engine/awash-browser-worker.js?check=$GITHUB_SHA" | grep -F 'f42ab5db0ef2f109aec7ee1d50042b52f629cfee' >/dev/null &&
+               curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/vendor/awash/web/shared/awash-browser-worker.js?check=$GITHUB_SHA" | grep -F 'importScripts' >/dev/null &&
+               curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/vendor/awash/web/awash/wash_search_core.js?check=$GITHUB_SHA" | grep -F "WashSearchV2" >/dev/null &&
                curl --max-time 15 -fsSL "https://nangman-sim.pages.dev/index.html?check=$GITHUB_SHA" | grep -F 'engine/awash-merge.js' >/dev/null; then
               ready=1; break
             fi
