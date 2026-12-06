@@ -12,6 +12,25 @@ assert.throws(()=>convert({...route,pills:5},initial,[11,14]));
 assert.throws(()=>convert(route,initial,[99]));
 assert.throws(()=>convert({...route,steps:[{op:'unknown'}]},initial,[11]));
 assert.equal(convert(null,initial,[11]),null);
+// Reproduce the two exchange-alias shapes observed in alternate shenmai
+// paths: removedId can alias the destination while carrierId remains valid.
+const alternateStart={zizhi:154,talents:[{id:249,locked:true},{id:250,locked:false}]};
+const aliasRoute={washes:0,pills:0,steps:[{
+ op:'exchange',carrierId:250,removedId:266,addedId:266,
+ lockIds:[249],after:{talents:[{id:249,locked:true},{id:266,locked:false}]}
+}]};
+const alias=convert(aliasRoute,alternateStart,[249,266]);
+assert.equal(alias.actions.find(x=>x.kind==='exchange').from_id,250);
+assert.equal(alias.actions.find(x=>x.kind==='exchange').to_id,266);
+const reverseAlias={...aliasRoute,steps:[{...aliasRoute.steps[0],
+ carrierId:266,removedId:250}]};
+assert.equal(convert(reverseAlias,alternateStart,[249,266])
+ .actions.find(x=>x.kind==='exchange').from_id,250);
+// A missing carrier still resolves by the current slot ID.
+const legacy={...aliasRoute,steps:[{...aliasRoute.steps[0],
+ carrierId:null,removedId:250}]};
+assert.equal(convert(legacy,alternateStart,[249,266])
+ .actions.find(x=>x.kind==='exchange').from_id,250);
 const source={save:{DBVersion:60066},role:{raw:{ID:2}}};
 const raw=snapshot(source,initial);assert.equal(raw.save_version,60066);assert.equal(raw.seed,1);
 raw.talents[0].id=99;assert.equal(initial.talents[0].id,11);
