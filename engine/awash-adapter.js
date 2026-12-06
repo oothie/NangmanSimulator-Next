@@ -5,8 +5,17 @@
 const copy=x=>JSON.parse(JSON.stringify(x));
 const n=x=>{const v=Number(x);if(x==null||!Number.isSafeInteger(v)||v<0)throw Error('세수 경로 수치 오류');return v};
 const talent=x=>n(typeof x==='object'?x.id:x);
+// AWASH-only baseline: preserve opened slots, talent IDs and RNG while
+// discarding saved lock flags. Never change the original fast/expanded state.
+function unlocked(initial){
+ const normalized=copy(initial||{});
+ normalized.talents=(normalized.talents||[]).map(t=>
+  typeof t==='object'&&t!==null?{...t,locked:false,Lock:false}:t);
+ return normalized;
+}
 function snapshot(source,initial){
  const save=source.save, raw=source.role.raw;
+ initial=unlocked(initial);
  return {seed:n(initial.seed),born_talent_rc:n(initial.born_rc||0),
  luck_seed:n(initial.luck_seed||0),luck_seed_inited:!!initial.luck_seed_inited,
  tal_lucky:n(initial.tal_lucky||0),zizhi:n(initial.zizhi),role_id:n(initial.role_id),
@@ -18,6 +27,7 @@ function snapshot(source,initial){
 }
 function convert(route,initial,goals){
  if(!route||!Array.isArray(route.steps))return null;
+ initial=unlocked(initial);
  let wash=0,pills=0,zi=n(initial.zizhi),locks=new Set((initial.talents||[]).filter(t=>t.locked).map(t=>talent(t)));
  let slots=copy(initial.talents||[]),actions=[];
  const action=(kind,props={})=>actions.push({kind,...props,wash_no:wash,pills_after:pills});
@@ -91,6 +101,6 @@ function convert(route,initial,goals){
  exchanges:actions.filter(a=>a.kind==='exchange').length,pad:0,optimal:false,
  native_verified:false,strategy:'관성 개선 탐색',engine_source:'awash'};
 }
-root.NangmanAWashAdapter={snapshot,convert};
+root.NangmanAWashAdapter={snapshot,convert,unlocked};
 if(typeof module!=='undefined')module.exports=root.NangmanAWashAdapter;
 })(globalThis);
