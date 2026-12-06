@@ -62,13 +62,35 @@ self.onmessage=async event=>{
    result.metrics={...(result.metrics||{}),...forward.metrics};
   }
   if(result.route){
-   const route=result.route;
-   const replay=self.WashSearchV2.replay(raw,targets,route.steps,true);
-   if(!replay.ok||replay.pills!==route.pills||replay.washes!==route.washes||
-      replay.trace?.length!==route.steps.length)
-    throw Error('혼합 탐색 경로의 원본 재현 불일치');
-   route.steps=route.steps.map((s,i)=>({...s,after:replay.trace[i]}));
-   route.finalTalents=replay.finalTalents;
+   // The beam winner and the independent forward route are separate
+   // candidates. Reject an invalid beam trace without discarding an already
+   // replay-verified forward route.
+   const verify=route=>{
+    if(!route||!Array.isArray(route.steps))return false;
+    const replay=self.WashSearchV2.replay(raw,targets,route.steps,true);
+    if(!replay?.ok||replay.pills!==route.pills||
+       replay.washes!==route.washes||
+       replay.trace?.length!==route.steps.length)return false;
+    if(!targets.every(id=>(replay.finalTalents||[]).includes(id)))return false;
+    route.steps=route.steps.map((step,i)=>({...step,after:replay.trace[i]}));
+    route.finalTalents=replay.finalTalents;
+    return true;
+   };
+   let beamVerified=false;
+   try{beamVerified=verify(result.route)}catch(_){}
+   if(!beamVerified){
+    let forwardVerified=false;
+    try{forwardVerified=verify(forward?.route)}catch(_){}
+    if(!forwardVerified)throw Error('혼합 탐색 경로의 원본 재현 불일치');
+    result.ok=true;
+    result.status='found';
+    result.provenOptimal=false;
+    result.route=forward.route;
+    result.searchMode=forward.searchMode;
+    result.stopReason='fallback-to-replayed-forward-route';
+    result.metrics={...(result.metrics||{}),
+     ...forward.metrics,beamReplayRejected:true};
+   }
   }
   self.postMessage({type:'result',id:message.id,result});
  }catch(error){
