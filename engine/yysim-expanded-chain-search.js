@@ -143,6 +143,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   replayRejected=0,exchangeRejected=0,exchangeCallsAvoided=0,sampledGoals=0,
   sampledCarriers=0,maxSampleWash=0,
   stageExpanded=0,costExpanded=0,timeExpanded=0,maxExpandedWash=0,earlyCompleted=0,
+  initialReleaseBranches=0,
   timedProbeScans=0,timedProbeHits=0;
  const timedProbeBands=new Map(),visitedTimeBands=new Set();
  let timeCursor=0;
@@ -254,7 +255,6 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   // starts with several old locks, reaching the fully released state by
   // separate heap pops needlessly consumes the bounded search frontier.
   // Both the original locked state and the released state remain candidates.
-  let initialReleaseBranches=0;
   if(colorSearch){
    const removed=(base.talents||[]).filter(t=>t.locked&&
     !goalSet.has(Number(t.id)));
