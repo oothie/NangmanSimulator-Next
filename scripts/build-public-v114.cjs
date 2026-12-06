@@ -15,6 +15,8 @@ function copyFile(rel){
  fs.copyFileSync(path.join(root,rel),dest);copied.push(rel);
 }
 copyFile('index.html');
+// Preserve Cloudflare Pages Functions route limits when dist-public is used.
+if(fs.existsSync(path.join(root,'_routes.json')))copyFile('_routes.json');
 function walk(dir){
  if(!fs.existsSync(dir))return;
  for(const ent of fs.readdirSync(dir,{withFileTypes:true})){
