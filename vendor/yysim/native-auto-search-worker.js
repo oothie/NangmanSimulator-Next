@@ -47,6 +47,35 @@ self.addEventListener('message',async event=>{
   // and then compare independent native search methods. Purple-only routes
   // use exactly their existing branch and limits.
   const colorGoals=ids.some(id=>[2,3].includes(Number(TALENT_DATA[String(id)]?.pinzhi)));
+  // A saved lock is not a search constraint. Mixed/colored EXTENDED routes
+  // all start from the SAME native state with every saved lock released.
+  // Previously only YYWashExpandedChain did so: the cost prepass, purple
+  // anchor and color search silently followed a different RNG stream.
+  // The original save stays untouched for the quick-search path.
+  const savedLocks=expanded&&colorGoals?
+   (wasmGetState()?.talents||[]).filter(t=>t.locked):[];
+  const initialUnlockActions=savedLocks.map(t=>({
+   kind:'unlock',talent_id:Number(t.id),
+   talent:String(TALENT_DATA[String(t.id)]?.name||t.id),
+   wash_no:0,pills_after:0
+  }));
+  if(savedLocks.length){
+   const unlocked=JSON.parse(JSON.stringify(wasmGetState()));
+   unlocked.talents=unlocked.talents.map(t=>({...t,locked:false}));
+   if(!wasmSetState(unlocked)||
+      canonical().canonicalJson(wasmGetState())!==canonical().canonicalJson(unlocked))
+    throw Error('확장 탐색 시작 전 전체 잠금 해제 검증 실패');
+  }
+  const normalizedStart=canonical().canonicalJson(wasmGetState());
+  // Results are internally replayed against the unlocked native source.
+  // For user-visible paths prefix the independently checked zero-pill
+  // releases exactly once, so replay from the actual saved locks is valid.
+  const externalRoute=route=>{
+   if(!route||!initialUnlockActions.length||
+      route.initial_locks_released===true)return route;
+   return {...route,actions:[...initialUnlockActions,...(route.actions||[])],
+    initial_locks_released:true};
+  };
   // Rollback phase 5: for pure four-purple targets, use the earlier native
   // padded WASM search without running the later chain event graph first.
   // Mixed-grade expanded search and original quick mode are untouched.
@@ -59,7 +88,7 @@ self.addEventListener('message',async event=>{
   let bestExtendedRoutes=[];
   const publishPartial=(result,diagnostics,stage)=>{
    if(!expanded||!Array.isArray(result?.routes))return;
-   const all=[...bestExtendedRoutes,...result.routes]
+   const all=[...bestExtendedRoutes,...result.routes].map(externalRoute)
     .filter(route=>Number.isFinite(Number(route?.pills))&&
      ids.every(id=>(route.final_slots||[]).some(t=>Number(t.id)===id)))
     .sort((a,b)=>Number(a.pills)-Number(b.pills)||
@@ -405,6 +434,7 @@ self.addEventListener('message',async event=>{
    // Merge independently verified chain routes with all native anchor/cost
    // candidates. Best-known cost never worsens as more stages finish.
    const joined=[...bestExtendedRoutes,...(colorPrepass?.routes||[]),...result.routes,...(nativeBaseline?.routes||[]),...(chain?.routes||[]),...(shenmai?.routes||[])]
+    .map(externalRoute)
     .filter(route=>Number.isFinite(Number(route?.pills))&&
      ids.every(id=>(route.final_slots||[]).some(t=>Number(t.id)===id)))
     .sort((a,b)=>Number(a.pills)-Number(b.pills)||
@@ -436,14 +466,23 @@ self.addEventListener('message',async event=>{
   progress({phase:expanded?'expanded-final':'worker-result',completed:3,total:4,
    stage:'원본 탐색 완료 · 최종 슬롯 및 비용 검증 중',
    candidateRoutes:result.routes?.length??0});
+  if(canonical().canonicalJson(wasmGetState())!==normalizedStart)
+   throw Error('확장 탐색 작업자 상태 복원 검증에 실패했습니다');
+  // Source was released ONLY for the private expanded simulation.
+  if(savedLocks.length&&!wasmSetState(state))
+   throw Error('작업자 원본 잠금 복원 실패');
   if(canonical().canonicalJson(wasmGetState())!==before)
    throw Error('작업자 세수 계산 상태 복원 검증에 실패했습니다');
+  if(Array.isArray(result?.routes))result.routes=result.routes.map(externalRoute);
   const nameIds=Object.fromEntries(Object.entries(TALENT_DATA)
    .filter(([,v])=>v?.name).map(([id,v])=>[v.name,Number(id)]));
   send(requestId,'nangman-native-auto-result',{ok:true,
    data:{result,desiredIds:ids,maxPad,horizon,topN,nameIds,
     nativeFunction:'wasmSearchWashRoutes',nativeDiagnostics:diagnostics}});
  }catch(error){
+  // A failed branch must never leave the Worker holding the temporary
+  // unlocked simulation instead of the user's original starting state.
+  try{if(state&&typeof state==='object')wasmSetState(state)}catch(_){}
   send(requestId,'nangman-native-auto-result',
    {ok:false,error:String(error?.message||error)});
  }
