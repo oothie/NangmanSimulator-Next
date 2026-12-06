@@ -85,6 +85,37 @@ self.addEventListener('message',async event=>{
   // expanded chain. Original target searches still run in the unchanged
   // main expanded pad passes below; quick mode is unchanged.
   let result,diagnostics,chain=null,chainFailure=null;
+  // Colored expanded searches used to run the expensive exchange graph and
+  // every purple-anchor permutation BEFORE any independent cost-first pass.
+  // Run a short replay-verified cost-first pass first. An existing quick
+  // route supplies only an upper cost bound, never a synthetic search result.
+  const quickBound=expanded&&colorGoals&&Number.isFinite(Number(request?.initial_best))&&
+   Number(request.initial_best)>=0?Number(request.initial_best):Infinity;
+  let colorPrepass=null,colorPrepassError=null;
+  if(expanded&&colorGoals&&
+      (self.YYWashColorOnly?.shape(ids,TALENT_DATA)||
+       self.YYWashColorOnly?.mixedShape(ids,TALENT_DATA))){
+   try{
+    progress({phase:'expanded-color-prepass',completed:2,total:4,
+     stage:'확장 탐색 · 녹·파맥 비용순 선행 후보 탐색'});
+    colorPrepass=await self.YYWashColorOnly.run({
+     desiredIds:ids,horizon:Math.max(900,Math.min(horizon,2600)),
+     topN,talents:TALENT_DATA,allowMixed:true,
+     getState:wasmGetState,setState:wasmSetState,doWash:wasmDoWash,
+     guard:canonical(),initialBest:quickBound,
+     nodeLimit:1000,deepSearch:false,timeBudgetMs:20000,
+     onVerifiedCandidate:routes=>publishPartial({routes},
+      {method:'expanded-color-prepass'},
+      '확장 탐색 · 비용순 선행 경로 검증 완료'),
+     progress:data=>progress({...data,completed:2,total:4})
+    });
+    publishPartial(colorPrepass,colorPrepass.diagnostics,
+     '확장 탐색 · 녹·파맥 선행 후보 탐색 완료');
+   }catch(error){
+    if(/복원|restore/i.test(String(error?.message||error)))throw error;
+    colorPrepassError=String(error?.message||error);
+   }
+  }
   if(expanded&&!nativeFourPurple){
    // Private source states never leave the browser. The new generic graph
    // is strictly extended-only; the existing fast-search path is untouched.
@@ -100,10 +131,12 @@ self.addEventListener('message',async event=>{
       Math.max(horizon,6000),topN,
      // Target-first verified routes give a legitimate upper bound. Keep
      // equal-cost nodes: their last zero-pill exchange may be different.
-     initialBest:nativeBaseline?.routes?.length?
-      Math.min(...nativeBaseline.routes.map(route=>Number(route.pills))):
-      Infinity,
-     nodeLimit:colorGoals?320:4200,
+     initialBest:colorGoals?Math.min(quickBound,
+      ...(colorPrepass?.routes||[]).map(route=>Number(route.pills))):
+      nativeBaseline?.routes?.length?
+       Math.min(...nativeBaseline.routes.map(route=>Number(route.pills))):
+       Infinity,
+     nodeLimit:colorGoals?320:4200,timeBudgetMs:colorGoals?35000:0,
      onVerifiedCandidate:routes=>publishPartial({routes},
       {method:'expanded-native-event-chain'},
       '확장 탐색 · 임시 잠금·해제·치환으로 더 저렴한 경로 확인'),
@@ -202,7 +235,9 @@ self.addEventListener('message',async event=>{
    result=await self.YYWashColorOnly.run({
     desiredIds:ids,horizon:expanded?Math.max(horizon,4500):horizon,
     topN,talents:TALENT_DATA,nodeLimit:expanded?(colorGoals?4200:48000):18000,
-    deepSearch:expanded,
+    deepSearch:expanded,timeBudgetMs:expanded&&colorGoals?85000:0,
+    initialBest:expanded&&colorGoals?Math.min(quickBound,
+     ...(colorPrepass?.routes||[]).map(route=>Number(route.pills))):Infinity,
     getState:wasmGetState,setState:wasmSetState,doWash:wasmDoWash,
     guard:canonical(),
     onVerifiedCandidate:expanded?routes=>publishPartial({routes},
@@ -220,7 +255,7 @@ self.addEventListener('message',async event=>{
     talents:TALENT_DATA,
     getState:wasmGetState,setState:wasmSetState,search:wasmSearchWashRoutes,
     doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent,
-    guard:canonical(),expanded,
+    guard:canonical(),expanded,timeBudgetMs:expanded&&colorGoals?90000:0,
     onVerifiedCandidate:expanded?routes=>publishPartial({routes},
      {method:'purple-anchor-nearest-native-wash'},
      '확장 탐색 · 더 적은 세수단 혼합 경로 확인, 추가 분기 계산 중'):null,
@@ -250,8 +285,10 @@ self.addEventListener('message',async event=>{
        Math.min(horizon,Number.isFinite(baselineCost)?1800:2500),
       topN,talents:TALENT_DATA,
       getState:wasmGetState,setState:wasmSetState,doWash:wasmDoWash,
-      guard:canonical(),allowMixed:true,initialBest:baselineCost,
-      deepSearch:expanded,
+      guard:canonical(),allowMixed:true,initialBest:expanded&&colorGoals?
+       Math.min(baselineCost,quickBound,
+        ...(colorPrepass?.routes||[]).map(route=>Number(route.pills))):baselineCost,
+      deepSearch:expanded,timeBudgetMs:expanded&&colorGoals?65000:0,
       nodeLimit:expanded?(colorGoals?3800:28000):Number.isFinite(baselineCost)?
        (anchor.purple.length===1?1400:1000):
        (anchor.purple.length===1?3600:1800),
@@ -346,11 +383,11 @@ self.addEventListener('message',async event=>{
     unsupportedNotProven:isMixed&&completeRoutes.length===0};
   }
   }catch(error){
-   if(!expanded||(!chain?.routes?.length&&!shenmai?.routes?.length&&!nativeBaseline?.routes?.length)||
+   if(!expanded||(!colorPrepass?.routes?.length&&!chain?.routes?.length&&!shenmai?.routes?.length&&!nativeBaseline?.routes?.length)||
       /복원|restore/i.test(String(error?.message||error)))throw error;
    // Retain the chain's independently replayed, complete native path
    // even when another expanded-only search method rejects a branch.
-   result={routes:[...(nativeBaseline?.routes||[]),...(chain?.routes||[]),...(shenmai?.routes||[])],
+   result={routes:[...(colorPrepass?.routes||[]),...(nativeBaseline?.routes||[]),...(chain?.routes||[]),...(shenmai?.routes||[])],
     scanned:chain?.scanned||0,error:null};
    diagnostics={method:'expanded-chain-fallback',
     fallbackCause:String(error?.message||error)};
@@ -358,7 +395,7 @@ self.addEventListener('message',async event=>{
   if(expanded&&Array.isArray(result?.routes)){
    // Merge independently verified chain routes with all native anchor/cost
    // candidates. Best-known cost never worsens as more stages finish.
-   const joined=[...bestExtendedRoutes,...result.routes,...(nativeBaseline?.routes||[]),...(chain?.routes||[]),...(shenmai?.routes||[])]
+   const joined=[...bestExtendedRoutes,...(colorPrepass?.routes||[]),...result.routes,...(nativeBaseline?.routes||[]),...(chain?.routes||[]),...(shenmai?.routes||[])]
     .filter(route=>Number.isFinite(Number(route?.pills))&&
      ids.every(id=>(route.final_slots||[]).some(t=>Number(t.id)===id)))
     .sort((a,b)=>Number(a.pills)-Number(b.pills)||
@@ -371,6 +408,8 @@ self.addEventListener('message',async event=>{
    result.error=result.routes.length?null:result.error;
    diagnostics={...diagnostics,chainSearch:chain?.diagnostics||null,
     chainSearchError:chainFailure,
+    colorPrepass:colorPrepass?.diagnostics||null,
+    colorPrepassError,
     allShenmaiSearch:shenmai?.diagnostics||null,
     allShenmaiVerified:shenmai?.verified||0,
     allShenmaiError:shenmaiFailure,
