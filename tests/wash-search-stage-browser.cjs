@@ -24,7 +24,19 @@ const server=http.createServer((req,res)=>{
  const browser=await chromium.launch({executablePath:chrome,headless:true,args:['--no-sandbox']});
  try{
   const page=await browser.newPage();
-  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  const errors=[],leaks=[];
+  const sentinel='SYNTHETIC_PRIVATE_BROWSER_ONLY_20261206';
+  let uploadStarted=false;
+  page.on('pageerror',e=>errors.push(String(e)));
+  page.on('request',req=>{
+   if(!uploadStarted)return;
+   const url=req.url(),body=req.postData()||'';
+   if(url.includes(sentinel)||body.includes(sentinel))leaks.push('synthetic data in request');
+   if(!['GET','HEAD'].includes(req.method())&&
+      !url.startsWith(live||'http://127.0.0.1:'+server.address().port+'/'))
+    leaks.push('unexpected external write request');
+  });
+  page.on('websocket',socket=>{if(uploadStarted)leaks.push('websocket after save upload')});
   await page.goto(live||'http://127.0.0.1:'+server.address().port+'/',
    {waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>
@@ -32,10 +44,11 @@ const server=http.createServer((req,res)=>{
     Boolean(window.__washRuntime),null,{timeout:30000});
   // Exercise the real file-upload, wash-tab and auto-tab UI; the main
   // renderer intentionally lives inside an IIFE, not on window.
-  const fakeSave={MainRole:{ID:10044,Name:'합성인물',Lv:100,
+  const fakeSave={MainRole:{ID:10044,Name:sentinel,Lv:100,
    ZiZhi:154,Sex:1,Talents:[{ID:265,Lock:false},{ID:266,Lock:false},
     {ID:189,Lock:false},{ID:174,Lock:false}]},
    Items:[],XiSui:0};
+  uploadStarted=true;
   await page.locator('#file').setInputFiles({name:'artificial-wash.json',
    mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fakeSave))});
   await page.locator('[data-view="wash"]').click();
@@ -89,6 +102,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(data.bothVisible,true,'both search route lists must remain visible while AWASH runs');
   assert.equal(data.awashProgress,true);
   assert.equal(data.doneVisible,true,'both route lists must persist after improvement');
+  assert.deepEqual(leaks,[],'synthetic user save must never leave the browser');
   assert.deepEqual(errors.filter(e=>/SyntaxError|ReferenceError|TypeError/.test(e)),[],
    'browser errors: '+errors.join(' | '));
   console.log('PASS quick results visible before expanded and AWASH results');
