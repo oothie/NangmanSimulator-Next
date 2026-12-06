@@ -187,7 +187,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    if(expanded<=Math.min(maxNodes,1000)){
     restore(s);
     const quotas=new Map(),lastSighting=new Map(),maxScan=Math.min(limit-w,
-     hasLowGrade?(expanded<80?240:expanded<180?120:40):
+     hasLowGrade?(expanded<=12?1150:expanded<80?260:expanded<180?120:40):
      expanded<100?1200:expanded<400?360:90);
     for(let k=1;k<=maxScan;k++){
      if(timeExpired())break;
