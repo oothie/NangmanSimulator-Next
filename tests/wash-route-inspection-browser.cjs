@@ -84,7 +84,7 @@ const server=http.createServer((req,res)=>{
     stepCounters:actions.map((a)=>({wash:a.wash_no,pills:a.pills_after}))
    };
    window.dispatchEvent(new Event('nangman-wash-updated'));
-   result.unlockInstruction=extended?.textContent.includes('잠금을 모두 해제한 상태에서 시작합니다');
+   result.unlockInstruction=[...document.querySelectorAll('.wash-dual-panel')][1]?.textContent.includes('잠금을 모두 해제한 상태에서 시작합니다');
    return result;
   });
   assert.equal(state.isVisible,true,'native result card must survive failed inspection');
