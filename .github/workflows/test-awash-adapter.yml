@@ -20,3 +20,8 @@ jobs:
       - run: node --check engine/awash-runner.js
       - run: node tests/wash-one-purple.test.cjs
       - run: node tests/awash-runtime.test.cjs
+      - name: Install browser smoke dependency
+        run: |
+          command -v google-chrome || command -v chromium
+          npm install --no-save --ignore-scripts playwright-core
+      - run: node tests/awash-ui-browser.cjs
