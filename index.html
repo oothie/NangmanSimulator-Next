@@ -6065,9 +6065,14 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
      result.nativeFunction!=='wasmSearchWashRoutes')
    throw Error('확장 탐색 결과를 검증할 수 없습니다');
   state.autoExpandedResult={...result,colorSearch};
-  inspectAutoStepRoutes('extended',state.autoExpandedResult);
-  state.autoExpandedProgress={stage:'관성 개선 탐색 준비 중'};
+  state.autoExpandedProgress={stage:'확장 탐색 결과 표시 완료 · 관성 개선 탐색 대기'};
   announce();
+  inspectAutoStepRoutes('extended',state.autoExpandedResult);
+  // Show the existing expanded routes BEFORE initializing AWASH. Otherwise
+  // the worker starts in the same event-loop turn, blocking the first paint.
+  await new Promise(resolve=>requestAnimationFrame(()=>
+   requestAnimationFrame(()=>setTimeout(resolve,0))));
+  if(!valid())return;
   try{
    const awashInitial=window.NangmanAWashAdapter.unlocked(initial);
    const raw=window.NangmanAWashAdapter.snapshot(source,awashInitial);
@@ -6413,13 +6418,10 @@ window.addEventListener('nangman-wash-command',async e=>{
    (isAnchored?' · 실제 세수 검사 ':' · 탐색 분기 ')+analysis.stats.scanned+'회 · 후보 '+analysis.stats.total+
    '개 · 목표 획득 경로 '+analysis.stats.complete+
    '개 · 실제 세이브 변경 없음';
-  // Show fast results now; expanded search continues in an isolated iframe.
-  queueMicrotask(()=>{
-   if(state.generation!==generation||
-      window.__nangmanWashSaveSource?.()?.save!==source.save||
-      window.__nangmanWashSaveSource?.()?.role?.id!==source.role.id)return;
-   startExpanded(expansionPlan);
-  });
+  // The quick result must paint before the expanded worker can begin.
+  // A microtask runs BEFORE the browser's render opportunity and previously
+  // starved the quick result when the next WASM search started immediately.
+  state.autoQuickReady=true;
  }else if(op==='washEngineSequencePads'){
   if(!state.active||state.origin!=='save'||state.linkedRoleId!==window.__nangmanWashSaveSource?.()?.role?.id)
    throw Error('선택한 캐릭터의 저장 세수 상태와 연결해야 합니다');
@@ -6643,10 +6645,8 @@ window.addEventListener('nangman-wash-command',async e=>{
   state.error=automaticSearch?window.YYWashAutoSearch.koreanError(err):String(err.message||err);
   if(automaticSearch){
    state.autoProgress=null;
-   // A failed or timed-out quick search must not suppress the independent
-   // extended search when the native starting state was already verified.
-   if(expansionPlan&&state.generation===generation)
-    queueMicrotask(()=>startExpanded(expansionPlan));
+   // Expanded search still gets its independent turn after the quick
+   // panel is rendered (including a quick-search failure).
   }
  }
  finally{
@@ -6665,7 +6665,22 @@ window.addEventListener('nangman-wash-command',async e=>{
   }
   if(state.log.length<(state.historyHiddenBefore||0))state.historyHiddenBefore=state.log.length;
   if(state.log.length>logBefore)state.historyPage=1;
-  state.loading=false;announce()
+  state.loading=false;
+  announce();
+  if(automaticSearch&&expansionPlan&&state.generation===generation){
+   // Do not queue a microtask here: it executes before paint. Let the
+   // completed quick panel appear for at least one actual frame, then start
+   // the independently isolated expanded search.
+   const plan=expansionPlan;
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    setTimeout(()=>{
+     if(state.generation!==plan.generation||
+        window.__nangmanWashSaveSource?.()?.save!==plan.source.save||
+        window.__nangmanWashSaveSource?.()?.role?.id!==plan.source.role.id)return;
+     startExpanded(plan);
+    },0);
+   }));
+  }
  }
 });
 window.addEventListener('nangman-embedded-status',e=>{});
