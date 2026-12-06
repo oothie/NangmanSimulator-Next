@@ -146,7 +146,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   stageExpanded=0,costExpanded=0,timeExpanded=0,maxExpandedWash=0,earlyCompleted=0,
   initialReleaseBranches=0,
   timedProbeScans=0,timedProbeHits=0,
-  lateGoalReserves=0,lateCarrierReserves=0,lateReserveAccepted=0;
+  lateGoalReserves=0,lateCarrierReserves=0,lateReserveAccepted=0,
+  maxGoalCoexistence=0,nativeGoalExchangeHits=0;
  const timedProbeBands=new Map(),visitedTimeBands=new Set();
  let timeCursor=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
@@ -156,6 +157,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   const hash=key(s);
   if(seen.has(hash)){pruned++;return}
   seen.add(hash);generated++;
+  maxGoalCoexistence=Math.max(maxGoalCoexistence,
+   goals.filter(id=>ids(s).includes(id)).length);
   // Completed colored routes should not wait behind thousands of cheap
   // intermediate states in either frontier. Validate the actual replay
   // immediately, then tighten the verified incumbent for later branches.
@@ -354,6 +357,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     try{ret=exchangeTalent(i)}catch(_){exchangeRejected++;continue}
     exchangeAttempts++;
     const after=cp(getState()),to=exchangeDestination(before,after,from);
+    if(!ret?.error&&goalSet.has(to)&&key(before)!==key(after))nativeGoalExchangeHits++;
     if(!ret||ret.error||!Number.isInteger(to)||
        key(before)===key(after)||cost(after)<node.c)continue;
     add(after,flush(node.actions,s).concat({
@@ -523,6 +527,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
   timedProbeScans,timedProbeHits,
   lateGoalReserves,lateCarrierReserves,lateReserveAccepted,
+  maxGoalCoexistence,nativeGoalExchangeHits,
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
   latestSampledWash:maxSampleWash,
   coloredEventSampling:'time-banded-grade-balanced',
