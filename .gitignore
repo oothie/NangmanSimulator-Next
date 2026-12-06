@@ -13,3 +13,36 @@ local-saves/
 private-saves/
 tests/private-fixtures/
 
+# Prevent accidental publishing of game saves, network captures, auth material,
+# test dumps or generated private build output.
+save.json
+latest_save*.json
+*latest*save*.json
+*.har
+*.pcap
+*.pcapng
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-wal
+*.apk
+*.aab
+*.zip
+*.7z
+*.bak
+*.backup
+*.pem
+*.p12
+*.pfx
+*.key
+.env
+.env.*
+*.credentials.json
+*account-dump*
+*user-export*
+*session-export*
+*token-export*
+dist-public/
+release-reports/
+.audit-private/
