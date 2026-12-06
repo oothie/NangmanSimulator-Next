@@ -31,8 +31,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  // its original cost priority even if this module is reused in the future.
  // Mixed goals may need a blue/green objective BETWEEN purple anchors, with
  // temporary purple carriers and a delayed fourth-slot opening.
- const mixedGrades=goals.some(id=>grade(id)===2||grade(id)===3)&&
-  goals.some(id=>grade(id)===4);
+ const hasLowGrade=goals.some(id=>grade(id)===2||grade(id)===3);
+ const mixedGrades=hasLowGrade&&goals.some(id=>grade(id)===4);
  const mixedPriority=(s,c,w)=>{
   const held=goals.filter(id=>ids(s).includes(id)).length;
   const kept=locked(s);
@@ -184,7 +184,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    if(expanded<=Math.min(maxNodes,1000)){
     restore(s);
     const quotas=new Map(),lastSighting=new Map(),maxScan=Math.min(limit-w,
-     mixedGrades?(expanded<80?240:expanded<180?120:40):
+     hasLowGrade?(expanded<80?240:expanded<180?120:40):
      expanded<100?1200:expanded<400?360:90);
     for(let k=1;k<=maxScan;k++){
      const previous=num(getState().total_wash),out=doWash();nativeWashes++;
