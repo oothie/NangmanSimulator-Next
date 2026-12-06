@@ -15,6 +15,7 @@ jobs:
       - run: node --check vendor/awash/web/shared/awash-browser-worker.js
       - run: node tests/awash-adapter.test.cjs
       - run: node tests/awash-native-exchange.test.cjs
+      - run: node tests/awash-mixed.test.cjs
       - run: node tests/awash-merge.test.cjs
       - run: node tests/test-expanded-legacy-target-first.cjs
       - run: node --check engine/awash-runner.js
