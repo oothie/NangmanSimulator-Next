@@ -378,7 +378,9 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
     for(let index=0;index<state.talents.length;index++){
      restore(state);
      const before=clone(getState()),from=Number(before.talents[index].id);
-     const exchange=exchangeTalent(index),next=clone(getState());
+     let exchange;
+     try{exchange=exchangeTalent(index)}catch(error){failures++;continue}
+     const next=clone(getState());
      const to=Number(next.talents?.[index]?.id);
      if(!exchange||exchange.error||!Number.isSafeInteger(to)||from===to||
         guard.canonicalJson(before)===guard.canonicalJson(next))continue;
