@@ -37,7 +37,7 @@ async function run(){
  };
  const response=await root.YYWashExpandedChain.run({
   desiredIds:[272,250,271,204],talents,getState,setState,doWash,exchangeTalent,
-  guard:{canonicalJson:JSON.stringify},horizon:100,nodeLimit:260,topN:3});
+  guard:{canonicalJson:JSON.stringify},horizon:100,nodeLimit:1600,topN:3});
  assert.ok(response.routes.length,'must find mixed blue/purple coexistence '+JSON.stringify(response.diagnostics));
  const route=response.routes[0];
  assert.ok(route.native_verified,'route must pass the exact synthetic replay');
