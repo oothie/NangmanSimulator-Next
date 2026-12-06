@@ -40,9 +40,13 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   const kept=locked(s);
   const carrier=(s.talents||[]).filter(t=>grade(t.id)===4&&
    !goalSet.has(Number(t.id))).length;
+  // Purple transformations can require two non-goal green/blue carriers
+  // locked BEFORE the first final goal is present.
+  const precursors=(s.talents||[]).filter(t=>t.locked&&
+   !goalSet.has(Number(t.id))&&[2,3].includes(grade(t.id))).length;
   const tooEarlyFourth=held===0&&Number(s.zizhi)===154?1500:0;
-  return c*35-held*22000-kept*11000-carrier*3000+
-   tooEarlyFourth+w/1000;
+  return c*35-held*22000-kept*11000-carrier*3000-
+   Math.min(2,precursors)*9000+tooEarlyFourth+w/1000;
  };
  const key=s=>canonical(s);
  const restore=s=>{
@@ -196,21 +200,30 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
      const next=cp(getState());
      if(cost(next)>=ceiling)break;
      const targets=(next.talents||[]).filter(t=>!t.locked&&
-      (goalSet.has(Number(t.id))||grade(t.id)>=4));
+      (goalSet.has(Number(t.id))||grade(t.id)>=4||
+       // Retain observed intermediate lower-grade carrier events.
+       // The 3421-style route locks non-goal lower grades first.
+       (mixedGrades&&[2,3].includes(grade(t.id)))));
      let found=false;
      for(const t of targets){
       const id=Number(t.id),count=quotas.get(id)||0;
       // Earlier source code retained only the FIRST three purple carrier
       // sightings. Mixed searches must also examine later carriers, which
       // can turn into a target only after a different lock/exchange history.
-      const limitPerId=mixedGrades?14:3;
-      const spacing=mixedGrades?Math.max(14,Math.floor(maxScan/18)):0;
+      const isPrecursor=mixedGrades&&!goalSet.has(id)&&grade(id)<4;
+      const limitPerId=mixedGrades?(isPrecursor?4:14):3;
+      const spacing=mixedGrades?Math.max(isPrecursor?40:14,
+       Math.floor(maxScan/(isPrecursor?9:18))):0;
       if(count<limitPerId&&
          (!mixedGrades||count===0||k-(lastSighting.get(id)||0)>=spacing)){
        quotas.set(id,count+1);lastSighting.set(id,k);found=true;
       }
      }
-     if(found||k===50||k===200||k===600)add(next,node.actions);
+     if(found||k===50||k===200||k===600){
+      // A skipped wash interval must be represented explicitly, otherwise
+      // subsequent lock/exchange replay starts at the wrong wash index.
+      add(next,flush(node.actions,next));
+     }
     }
    }
    if(expanded%60===0){
