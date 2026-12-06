@@ -52,8 +52,7 @@ jobs:
                   for info in z.infolist():
                       name=info.filename.replace('\\','/')
                       if info.is_dir():continue
-                      if re.search(r'\.(?:har|json|db|sqlite|pem|key|csv|txt|log|zip)
-,name,re.I):
+                      if name.lower().endswith(('.har','.json','.db','.sqlite','.pem','.key','.csv','.txt','.log','.zip')):
                           bad.append((archive,name))
                       elif re.search(r'(?:^|/)(?:save|account|secret|session)[^/]*',name,re.I):
                           bad.append((archive,name))
