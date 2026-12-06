@@ -42,8 +42,12 @@ function convert(route,initial,goals){
    // while the carrier is the actual exchange source. Never discard that route.
    const to=n(s.addedId??s.to??s.id);
    const sources=[s.carrierId,s.from,s.removedId].filter(v=>v!=null&&v!=='')
-    .map(n).filter(id=>id>0&&slots.some(t=>talent(t)===id));
-   const from=sources.find(id=>id!==to)??sources[0]??0;
+    .map(n).filter(id=>id>0);
+   // Trace snapshots are optional for intermediate AWASH steps. Prefer the
+   // actual carrier even if the current step has no preceding "after" state.
+   const held=id=>slots.some(t=>talent(t)===id);
+   const from=sources.find(id=>id!==to&&held(id))??
+    sources.find(id=>id!==to)??sources.find(held)??sources[0]??0;
    if(!from||!to)throw Error('치환 단계의 출발/도착 재능이 누락됨');
    // A same-ID exchange can be legitimate in the upstream search when the
    // source trace has a conflict substitution. Let native WASM decide whether
