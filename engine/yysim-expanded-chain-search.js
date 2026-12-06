@@ -206,6 +206,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
      str_gift:num(old.str_gift)+100,con_gift:num(old.con_gift)+100}),
      {kind:'open_slot',note:'자질 '+(num(s.zizhi)+1),wash_no:w,pills_after:node.c});
    const unique=new Set();
+   const openSlots=Math.min(4,Math.max(0,num(s.zizhi)-150));
    for(const slot of s.talents||[]){
     const id=Number(slot.id);
     if(unique.has(id))continue;
@@ -216,7 +217,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     // purple-only search is unaffected.
     if(!slot.locked&&colorSearch&&!goalSet.has(id)&&grade(id)===1&&
        (s.talents||[]).some(t=>t.locked&&grade(t.id)===1))continue;
-    if(!slot.locked&&locks<3)
+    if(!slot.locked&&locks<openSlots)
      change(node,old=>({...old,talents:old.talents.map(t=>
       Number(t.id)===id?{...t,locked:true}:t)}),
       {kind:'lock',talent_id:id,talent:name(id),wash_no:w,pills_after:node.c});
@@ -246,7 +247,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    // successor so no speculative/partial RNG states enter the frontier.
    if(expanded<=Math.min(maxNodes,1000)){
     restore(s);
-    const quotas=new Map(),lastSighting=new Map(),carrierBands=new Map();
+    const quotas=new Map(),lastSighting=new Map(),carrierBands=new Map(),
+     goalBands=new Map();
     const maxScan=Math.min(limit-w,
      colorSearch?(expanded<=12?1150:expanded<80?360:expanded<360?160:60):
      expanded<100?1200:expanded<400?360:90);
@@ -277,11 +279,16 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       const band=Math.floor((k-1)/bandWidth);
       const bandKey=band+':'+(grade(id)===4?'purple':grade(id)===3?'blue':'green');
       const bandUsed=carrierBands.get(bandKey)||0;
+      const targetBandKey=band+':'+id;
+      const targetBandUsed=goalBands.get(targetBandKey)||0;
       // Preserve all rare goal sightings, but distribute non-goal carrier
       // candidates by grade and by wash-time band. No talent IDs or role
       // timestamps are hard-coded into this selection.
       const acceptColor=colorSearch&&(
-       target?(count<4&&goalSamples<24):
+       // Every target gets chances in later segments, even if it is
+       // frequent in the first segment. This is the native-event
+       // equivalent of stratified sampling, not an ID-specific schedule.
+       target?(count<24&&goalSamples<96&&targetBandUsed<2):
        (carrierSamples<72&&count<2&&bandUsed<2));
       const acceptPurple=!colorSearch&&count<3;
       const spacing=colorSearch?Math.max(8,Math.floor(bandWidth/2)):0;
@@ -289,8 +296,9 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
          (!colorSearch||count===0||k-(lastSighting.get(id)||0)>=spacing)){
        quotas.set(id,count+1);lastSighting.set(id,k);found=true;
        if(colorSearch){
-        if(target)goalSamples++;
-        else{carrierSamples++;carrierBands.set(bandKey,bandUsed+1)}
+        if(target){
+         goalSamples++;goalBands.set(targetBandKey,targetBandUsed+1);
+        }else{carrierSamples++;carrierBands.set(bandKey,bandUsed+1)}
        }
       }
      }
