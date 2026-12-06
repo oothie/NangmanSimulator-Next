@@ -887,14 +887,18 @@
             pinnedTargetIds,
         });
         for (const id of targets) {
-            if (!adapter.knownTalent(id) || adapter.quality(id) !== 4) {
+            // Korean simulator extension: any available washable talent is a
+            // legal goal (purple, green, blue or mixed); the original search
+            // engine still owns transitions, locks and exchange mechanics.
+            if (!adapter.knownTalent(id) || adapter.quality(id) < 1
+                || adapter.quality(id) > 4) {
                 return {
                     ok: false,
                     status: 'invalid-input',
                     provenOptimal: false,
                     route: null,
                     metrics: {},
-                    stopReason: 'unknown-or-non-purple-target:' + id,
+                    stopReason: 'unknown-or-invalid-target:' + id,
                 };
             }
         }
