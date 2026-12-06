@@ -9,19 +9,19 @@ self.onmessage=async event=>{
  const message=event.data||{};
  if(message.type!=='search')return upstreamHandler(event);
  const request=message.request||{};
+ // Normalize on the worker boundary for ALL goals, including the original
+ // purple-only search. Saved locks never constrain an improved search.
+ const raw={...(request.raw||{}),talents:(request.raw?.talents||[]).map(t=>
+  t&&typeof t==='object'?{...t,locked:false,Lock:false}:t)};
  const targets=Array.isArray(request.targets)?request.targets.map(Number):[];
  const mixed=targets.some(id=>{
   const talent=self.TALENT_DATA?.[String(id)];
   return talent&&Number(talent.pinzhi)!==4;
  });
- if(!mixed)return upstreamHandler(event);
+ if(!mixed)return upstreamHandler({data:{...message,request:{...request,raw}}});
  try{
   if(!targets.length||targets.length>4||targets.some(id=>!self.TALENT_DATA?.[String(id)]))
    throw Error('혼합 재능 목표가 올바르지 않습니다');
-  // Do not force-lock saved talents. The client also sends an unlocked
-  // snapshot; this is an independent worker-side normalization.
-  const raw={...(request.raw||{}),talents:(request.raw?.talents||[]).map(t=>
-   t&&typeof t==='object'?{...t,locked:false,Lock:false}:t)};
   const o=request.options||{};
   const result=self.WashSearchV2.search(raw,targets,{
    budget:Math.max(1,Number(o.budget)||1000000),
