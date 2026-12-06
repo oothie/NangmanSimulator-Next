@@ -155,6 +155,8 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
  const lookaheadSeen=new Map(),lookaheadStageUses=new Map();
  const lookaheadSightings=new Map();
  let lookaheadSkippedByStage=0,whiteConflictSightings=0;
+ let whiteMacroScans=0,whiteMacroHits=0,goalMacroScans=0,goalMacroHits=0;
+ const whiteMacroKeys=new Map(),goalMacroKeys=new Map();
  const diagnostics={method:supplemental?'mixed-color-first-wasm-cost':'color-only-wasm-cost-first',
   isMixed:true,desiredCount:desiredIds.length,
   incumbentUpperBound:Number.isFinite(best)?best:null,
@@ -167,7 +169,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
    throw Error('세수 WASM 분기 상태를 복원하지 못했습니다');
   restored++;
  };
- function add(state,actions){
+ function add(state,actions,skipMacro=false){
   const cost=pills(state)-startPills,washes=washNo(state)-startWash;
   if(cost<0||washes<0||washes>maxWashes||cost>best){pruned++;return}
   // Exact-state dedup does not merge merely similar RNG streams.
@@ -205,6 +207,126 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
     tempLocks*14000-(hasCarrier?3000:0)-Math.min(washes,2500)-
     Math.min(2,opportunities)*60000;
    stageQueue.push({...node,stagePriority});
+   // Extended-only verified continuation macros: an observed enabling white
+   // conflict and a newly observed target can vanish before their queued
+   // state is ever expanded. Bounded native-only probes advance the real
+   // RNG state and keep all actions replayable. Quick mode is untouched.
+   const currentNative=clone(getState()),remaining=Math.max(0,maxWashes-washes);
+   const lockCount=(state.talents||[]).filter(t=>t.locked).length;
+   const capacity=Math.min(4,Math.max(0,Number(state.zizhi)-150));
+   if(!skipMacro&&lockCount<capacity&&remaining>0&&!timeExpired()){
+    const firstWhite=(state.talents||[]).filter(t=>!t.locked&&
+     whiteConflict(t.id));
+    for(const candidate of firstWhite.slice(0,2)){
+     if(whiteMacroScans>=64||timeExpired())break;
+     const id=Number(candidate.id),band=Math.floor(washes/160),
+      token=id+':'+band;
+     if((whiteMacroKeys.get(token)||0)>=2)continue;
+     whiteMacroKeys.set(token,(whiteMacroKeys.get(token)||0)+1);
+     whiteMacroScans++;
+     const lockedState=clone(state);
+     lockedState.talents=lockedState.talents.map(t=>Number(t.id)===id?
+      {...t,locked:true}:t);
+     try{
+      restore(lockedState);
+      const sourceWhite=clone(getState()),lockActions=actions.concat({
+       kind:'lock',talent_id:id,talent:name(talents,id),
+       wash_no:washes,pills_after:cost
+      });
+      add(sourceWhite,lockActions,true);
+      restore(sourceWhite);
+      for(let step=1;step<=Math.min(128,remaining);step++){
+       if(timeExpired())break;
+       const was=washNo(getState()),out=doWash();
+       const observed=clone(getState());nativeWashes++;
+       if(!out||out.error||washNo(observed)!==was+1||
+          pills(observed)-startPills>best)break;
+       const sourceType=Number(talents[String(id)]?.type);
+       for(const index of exchangeCandidates(observed,talents)){
+        const purple=observed.talents[index],purpleId=Number(purple.id);
+        if(Number(talents[String(purpleId)]?.pinzhi)!==4||
+           Number(talents[String(purpleId)]?.type)!==sourceType)continue;
+        restore(observed);
+        let exchange;
+        try{exchange=exchangeTalent(index)}catch(_){continue}
+        const after=clone(getState()),
+         to=exchangeDestination(observed,after,purpleId);
+        if(!exchange||exchange.error||!Number.isInteger(to)||
+           guard.canonicalJson(observed)===guard.canonicalJson(after))continue;
+        whiteMacroHits++;
+        const actionsThrough=lockActions.concat({
+         kind:'wash_to',wash_no:washes+step,
+         pills_after:pills(observed)-startPills
+        },{
+         kind:'exchange',from_id:purpleId,to_id:to,from_index:index,
+         from:name(talents,purpleId),to:name(talents,to),
+         wash_no:washes+step,pills_after:pills(after)-startPills
+        });
+        add(after,actionsThrough,false);
+       }
+       restore(observed);
+      }
+     }finally{restore(currentNative)}
+    }
+    // Newly acquired goal is not a durable milestone until it is locked.
+    // Immediately test a bounded continuation to the NEXT goal while
+    // retaining its verified lock and (if needed) four-slot opening.
+    const freshGoals=(state.talents||[]).filter(t=>
+     !t.locked&&desiredIds.includes(Number(t.id)));
+    for(const candidate of freshGoals){
+     if(goalMacroScans>=96||timeExpired())break;
+     const id=Number(candidate.id),token=
+      desiredIds.filter(goal=>state.talents.some(t=>
+       Number(t.id)===goal&&t.locked)).join('/')+
+       ':'+id+':'+Math.floor(washes/160);
+     if((goalMacroKeys.get(token)||0)>=3)continue;
+     goalMacroKeys.set(token,(goalMacroKeys.get(token)||0)+1);
+     goalMacroScans++;
+     let lockedState=clone(state),goalActions=actions.concat({
+      kind:'lock',talent_id:id,talent:name(talents,id),
+      wash_no:washes,pills_after:cost
+     });
+     lockedState.talents=lockedState.talents.map(t=>Number(t.id)===id?
+      {...t,locked:true}:t);
+     try{
+      restore(lockedState);
+      add(clone(getState()),goalActions,true);
+      const lockedGoals=lockedState.talents.filter(t=>t.locked&&
+       desiredIds.includes(Number(t.id))).length;
+      if(lockedGoals>=2&&Number(lockedState.zizhi)<154){
+       const opened=clone(lockedState);
+       opened.zizhi=Number(opened.zizhi)+1;
+       opened.str_gift=num(opened.str_gift)+100;
+       opened.con_gift=num(opened.con_gift)+100;
+       restore(opened);
+       lockedState=clone(getState());
+       goalActions=goalActions.concat({
+        kind:'open_slot',note:'자질 '+opened.zizhi,
+        wash_no:washes,pills_after:cost
+       });
+       add(lockedState,goalActions,true);
+      }
+      restore(lockedState);
+      for(let step=1;step<=Math.min(256,remaining);step++){
+       if(timeExpired())break;
+       const was=washNo(getState()),out=doWash(),after=clone(getState());
+       nativeWashes++;
+       if(!out||out.error||washNo(after)!==was+1||
+          pills(after)-startPills>best)break;
+       const missing=desiredIds.filter(goal=>
+        after.talents.some(t=>Number(t.id)===goal&&!t.locked));
+       if(missing.length){
+        goalMacroHits++;
+        add(after,goalActions.concat({
+         kind:'wash_to',wash_no:washes+step,
+         pills_after:pills(after)-startPills
+        }),false);
+       }
+       restore(after);
+      }
+     }finally{restore(currentNative)}
+    }
+   }
   }
  }
  // Verify completed paths by replaying their displayed operations from the
@@ -757,6 +879,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   lookaheadProfiles:lookaheadSeen.size,
   lookaheadStageUses:Object.fromEntries(lookaheadStageUses),
   lookaheadSkippedByStage,whiteConflictSightings,
+  whiteMacroScans,whiteMacroHits,goalMacroScans,goalMacroHits,
   completedEarly,completedReplayRejected,
   avoidedReplays,timeBudgetReached:timeExpired(),
   lowestObservedPills:Number.isFinite(best)?best:null});
