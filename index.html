@@ -1416,6 +1416,10 @@ const fig='<div class="figures">'+[
 const hero='<header class="hero"><div><h2>'+escape(r?.name||'인물 미선택')+'</h2><div class="micro">'+meta+'</div></div>'+fig+'</header>';
 const tabbar='<nav class="tabs">'+[['sim','세수'],['auto','자동 탐색']].map(([id,t])=>'<button data-sub="'+id+'" class="'+(sub===id?'active':'')+'">'+t+'</button>').join('')+'</nav>';
 let body='';
+// Shared by manual wash and quick/expanded route cards: the grade lookup
+// must NOT live inside the manual-only branch, or auto-result rendering fails.
+const grade=id=>(window.YYWashTargetCatalog||[]).find(group=>
+ group.items.some(item=>Number(item.id)===Number(id)))?.quality||1;
 if(sub==='sim'){
  const attrs=[['Str','완력'],['Con','근골'],['Dex','신법'],['Int','내식']];
  const config='<section class="wash-config"><div class="config-item"><span>성별</span><b>'+escape(r?.raw?.Sex===1?'남성':r?.raw?.Sex===2?'여성':'미확인')+'</b></div>'+
@@ -1437,7 +1441,7 @@ if(sub==='sim'){
  '<p class="micro">성별·VIP 변경은 계산에만 적용되며 실제 세이브에 반영되지 않습니다.</p></section>';
 
  const slotCapacity=dashboard?.slots??Math.max(0,Math.min(4,Number(r?.raw?.ZiZhi||150)-150));
- const grade=id=>(window.YYWashTargetCatalog||[]).find(group=>group.items.some(item=>item.id===id))?.quality||1;
+
  const skills='<section class="wash-section"><div class="section-header"><h3>현재 세수 재능</h3><span class="micro">재능 '+talentSlots.length+' / '+slotCapacity+'칸 · 태생 재능과 별도</span></div><div class="talents">'+
  Array.from({length:slotCapacity},(_,i)=>{
   const t=talentSlots[i],quality=t?grade(t.id):null;
