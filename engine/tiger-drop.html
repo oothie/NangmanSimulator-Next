@@ -20,7 +20,7 @@
                 </div>
                 <div class="config-row tiger-config-row">
                     <div class="config-group target-count">
-                        <label for="targetBones">目标호골数</label>
+                        <label for="targetBones">목표 호골 수량</label>
                         <input id="targetBones" type="number" min="1" max="200" value="5" inputmode="numeric">
                     </div>
                     <div class="objective-copy">
@@ -29,12 +29,12 @@
                     </div>
                     <div class="action-buttons"><button id="btnSearch" class="btn btn-primary" type="button">최적 경로 찾기</button></div>
                 </div>
-                <p id="searchMessage" class="field-hint" role="status" aria-live="polite">路线会按实际실행 순서列出，일반 생고기与호랑이 고기不可随意调换。</p>
+                <p id="searchMessage" class="field-hint" role="status" aria-live="polite">경로에 나온 고기 종류와 사용 순서를 그대로 지켜야 합니다.</p>
             </section>
 
             <section id="resultPanel" class="result-panel" aria-labelledby="resultTitle">
                 <div class="panel-header"><div class="panel-title"><span class="section-step">02</span><h2 id="resultTitle">고기 절약 경로</h2></div><span id="resultMeta" class="result-meta">계산 전</span></div>
-                <div id="resultEmpty" class="result-empty">输入目标호골数后최적 경로 찾기。</div>
+                <div id="resultEmpty" class="result-empty">输入목표 호골 수량后최적 경로 찾기。</div>
                 <div id="resultContent" hidden>
                     <div id="summaryGrid" class="summary-grid"></div>
                     <div class="route-overview"><span>실행 순서</span><strong id="routeOverview"></strong></div>
