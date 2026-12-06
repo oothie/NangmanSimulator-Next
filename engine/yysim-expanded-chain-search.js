@@ -351,29 +351,21 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   lateCarrierSampling:mixedGrades};
  try{
   restore(base);
-  if(complete(base))accept({s:base,actions:[],c:0,w:0});
-  add(base,[]);
-  // Independent zero-pill release of existing non-goal locks. When a save
-  // starts with several old locks, reaching the fully released state by
-  // separate heap pops needlessly consumes the bounded search frontier.
-  // Both the original locked state and the released state remain candidates.
-  if(colorSearch){
-   const removed=(base.talents||[]).filter(t=>t.locked&&
-    !goalSet.has(Number(t.id)));
-   if(removed.length){
-    const next=cp(base),released=new Set(removed.map(t=>Number(t.id)));
-    next.talents=next.talents.map(t=>
-     released.has(Number(t.id))?{...t,locked:false}:t);
-    restore(base);
-    if(checked(next)){
-     add(cp(getState()),removed.map(t=>({
-      kind:'unlock',talent_id:Number(t.id),talent:name(Number(t.id)),
-      wash_no:0,pills_after:0
-     })));
-     initialReleaseBranches++;
-    }
-   }
-  }
+  // Automatic mixed-grade search begins after releasing ALL saved locks,
+  // including saved locks on target talents. Keeping them is a later
+  // explicit search decision, never the default starting branch.
+  // Replay starts from the ORIGINAL save and verifies each zero-cost unlock.
+  const savedLocks=(base.talents||[]).filter(t=>t.locked);
+  const initialActions=savedLocks.map(t=>({
+   kind:'unlock',talent_id:Number(t.id),talent:name(Number(t.id)),
+   wash_no:0,pills_after:0
+  }));
+  const unlocked=cp(base);
+  unlocked.talents=unlocked.talents.map(t=>({...t,locked:false}));
+  if(!checked(unlocked))throw Error('확장 탐색 초기 전체 잠금 해제 상태 적용 실패');
+  const startState=cp(getState());
+  initialReleaseBranches=savedLocks.length?1:0;
+  add(startState,initialActions);
   // Colored routes can complete at the incumbent pill cost through
   // zero-pill native exchange/lock actions, including an incumbent of 0.
   while((heap.length||stageHeap.length||(colorSearch&&[...timeHeaps.values()].some(q=>q.length)))&&expanded<maxNodes&&
