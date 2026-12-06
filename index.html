@@ -1635,6 +1635,12 @@ if(sub==='auto'){
   const stepCache=state.autoStepStates?.[sourceKey+':'+x.index];
   const stepMatched=stepCache?.fingerprint===JSON.stringify(x.actions);
   const stepVerified=stepMatched&&['done','partial'].includes(stepCache.status);
+  // A failed optional slot inspection must never suppress an original
+  // search route or imply that the remaining route actions are invalid.
+  // Each successfully inspected step is still independently usable.
+  const inspectFailed=stepMatched&&['partial','error'].includes(stepCache?.status);
+  const inspectedUnlockIds=stepVerified&&Array.isArray(stepCache?.initialUnlockIds)?
+   stepCache.initialUnlockIds.filter(id=>Number.isSafeInteger(Number(id))):[];
   const initialOpen=Number.isInteger(Number(stepCache?.startOpenedSlots))?
    Number(stepCache.startOpenedSlots):Math.max(0,Math.min(4,Number(state.autoStartState?.zizhi||150)-150));
   let displayedOpen=initialOpen;
@@ -1696,10 +1702,15 @@ if(sub==='auto'){
     (stepVerified&&Array.isArray(stepCache.stepSlots?.[n])?
      renderStepTalents(stepCache.stepSlots[n]):
      '<div class="wash-guide-step-placeholder">'+
-      escape(stepMatched&&['partial','error'].includes(stepCache?.status)?
-       (stepCache.failedStep===n+1?'이 단계부터 재현 불일치 · ':'이전 단계의 검증 실패로 표시 보류')+
-        (stepCache.failedStep===n+1?(stepCache.message||'경로 재현 오류'):''):
-       '각 단계의 재능 목록을 WASM에서 확인 중…')+'</div>')+
+      escape(inspectFailed?
+       (stepCache.failedStep===n+1?
+        '이 단계 재능 목록 추가 검사 불일치 · '+(stepCache.message||'원본 WASM 단계 검사 오류'):
+        '이 단계 재능 슬롯은 별도 재생 미확인 · 경로 행동은 위에 계속 표시'):
+       stepMatched&&stepCache?.status==='pending'?
+        '이 단계 재능 목록 WASM 확인 중…':
+        stepMatched&&stepCache?.status==='error'?
+         '단계별 재능 목록을 읽지 못했습니다 · 경로 행동은 계속 표시':
+         '각 단계의 재능 목록을 WASM에서 확인 중…')+'</div>')+
     '</div></li>';
   }).join('');
   const slots=x.finalSlots.map(a=>{
@@ -1719,6 +1730,15 @@ if(sub==='auto'){
    '<span>치환 '+escape(x.exchanges??'—')+'회</span>'+
    '<span>'+escape(x.complete?'목표 전부 확보':'목표 미완성')+'</span>'+
    (budgetKnown?'<span>'+(affordable?'완료 후 '+escape(remaining.toLocaleString())+'개 남음':'보유량 초과 · '+escape(shortage.toLocaleString())+'개 부족')+'</span>':'')+'</div></div>'+
+   (inspectedUnlockIds.length?
+    '<p class="micro">단계 재생 확인: 출발 전 기존 재능 '+
+    escape(inspectedUnlockIds.map(id=>talentName(id)).join(' / '))+
+    ' 잠금을 모두 해제한 상태에서 시작합니다 (세수단 소모 0개).</p>':'')+
+   (inspectFailed?
+    '<p class="micro">원본 탐색 경로는 그대로 유지됩니다. 별도의 단계별 재능 목록 확인에서 '+
+    escape(stepCache.failedStep?'단계 '+stepCache.failedStep+' · ':'')+
+    escape(stepCache.message||'추가 검증이 끝나지 않았습니다')+
+    ' · 미확인 구간은 실제 재능으로 단정하지 않습니다.</p>':'')+
    (missingOpening?'<p class="micro">이 경로는 최종 '+escape(x.finalSlots.length)+'칸이지만, 원본 경로에 해당 슬롯 개방 회차가 기록되지 않았습니다. 임의의 개방 시점은 표시하지 않습니다.</p>':'')+
    '<div class="wash-guide-actions"><button type="button" class="btn" data-yy-copy-route="'+i+'" data-yy-route-source="'+sourceKey+'">전체 경로 복사</button>'+
    (x.complete?'<button type="button" class="btn" data-yy-export-route="'+i+'" data-yy-route-source="'+sourceKey+'">경로 내보내기 (.txt)</button>':'')+'</div>'+
@@ -6082,7 +6102,7 @@ js.onerror=()=>window.dispatchEvent(new Event('nangman-wiki-source-error'));
 document.head.append(js);
 </script>
 <script type="module">
-import {washEngine,washSearchEngine,washRouteInspectEngine} from './engine/local-engine-bridge.js?rev=20261206-colored-initial-unlock-v17';
+import {washEngine,washSearchEngine,washRouteInspectEngine} from './engine/local-engine-bridge.js?rev=20261206-step-replay-6049-v1';
 const state=window.__washRuntime={ready:false,active:false,error:'',output:'',loading:false,log:[],undoStates:[],generation:0};
 function syncWasmBag(obj){state.bagPills=obj?.has_bag_pills===true&&Number.isFinite(Number(obj.bag_pills))?Number(obj.bag_pills):null;}
 function announce(){window.dispatchEvent(new Event('nangman-wash-updated'))}
@@ -6151,6 +6171,8 @@ function inspectAutoStepRoutes(sourceKey,report){
      stepSlots:output.stepSlots,stepOpenedSlots:output.stepOpenedSlots||[],
      stepCounters:output.stepCounters||[],
      startOpenedSlots:output.startOpenedSlots,
+     initialUnlockIds:output.initialUnlockIds||[],
+     washNumbering:output.washNumbering||'relative',
      failedStep:output.failedStep,
      message:complete?'':String(output.error||'최종 상태 검증 불일치')
     };

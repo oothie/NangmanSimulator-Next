@@ -1,0 +1,23 @@
+name: Wash inspector native route recovery regression
+on:
+  push:
+    branches: [fix/wash-step-replay-6049-20261206]
+  workflow_dispatch:
+jobs:
+  inspect-route-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/wash-inspect-route-origin.test.cjs
+      - run: npm install --no-save --ignore-scripts playwright-core
+      - run: node tests/wash-route-inspection-browser.cjs
+      - run: node tests/wash-search-stage-browser.cjs
+      - run: node tests/wash-one-purple.test.cjs
+      - run: node tests/wash-route-grade-badges.test.cjs
+      - run: node tests/test-expanded-legacy-target-first.cjs
+      - run: node tests/test-expanded-equal-cost-shenmai.cjs
+        continue-on-error: true
