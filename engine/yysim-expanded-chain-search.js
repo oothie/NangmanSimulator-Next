@@ -43,9 +43,10 @@ function exchangeCandidates(state,data){
  const first=new Map(),positions=[];
  for(let i=0;i<slots.length;i++){
   const slot=slots[i],family=type(slot.id),early=first.get(family);
-  if(quality(slot.id)===4&&
-     ((purpleCounts.get(family)||0)>=2||
-      (early?.locked&&quality(early.id)<4)))positions.push(i);
+  // Never prune a purple carrier merely because metadata does not
+  // show a same-family conflict. Native exchange remains the authority.
+  // A future valid exchange may become possible after changing locks.
+  if(quality(slot.id)===4)positions.push(i);
   if(!first.has(family))first.set(family,slot);
  }
  return positions;
