@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the pinned upstream AWASH runtime locally; never commit its files."""
+"""Install a pinned, redistributable copy of the original AWASH runtime."""
 import pathlib, subprocess, tempfile, shutil
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 PIN="f42ab5db0ef2f109aec7ee1d50042b52f629cfee"
