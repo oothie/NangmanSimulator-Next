@@ -153,7 +153,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions,skipTerminalClosure=false){
   const c=cost(s),w=elapsed(s);
-  if(c<0||w<0||w>limit||(colorSearch?c>ceiling:c>=ceiling)){pruned++;return}
+  if(c<0||w<0||w>limit||c>ceiling){pruned++;return}
   const hash=key(s);
   if(seen.has(hash)){pruned++;return}
   seen.add(hash);generated++;
@@ -377,7 +377,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   // Colored routes can complete at the incumbent pill cost through
   // zero-pill native exchange/lock actions, including an incumbent of 0.
   while((heap.length||stageHeap.length||(colorSearch&&[...timeHeaps.values()].some(q=>q.length)))&&expanded<maxNodes&&
-        (colorSearch||ceiling>0)){
+        true){
    if(timeExpired())break;
    // A cost queue is still the majority. The other two queues find
    // intermediate milestones and delayed native carrier opportunities.
@@ -411,7 +411,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    if(origin==='time')timeExpanded++;
    else if(origin==='stage')stageExpanded++;
    else costExpanded++;
-   if(colorSearch?node.c>ceiling:node.c>=ceiling)continue;
+   if(node.c>ceiling)continue;
    restore(node.s);
    if(complete(node.s)){accept(node);continue}
    const s=node.s,w=node.w,locks=(s.talents||[]).filter(t=>t.locked).length;
