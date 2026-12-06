@@ -26,7 +26,8 @@ function forward(raw,targets,options){
   if(pills>=budget)break;
   // The original engine simulates the same lock/replacement rules as the
   // source, including rare shenmai branches and character restrictions.
-  const r=adapter.wash(state,locks);
+  let r;
+  try{r=adapter.wash(state,locks)}catch{return null}
   if(!r?.state||!Number.isFinite(Number(r.cost)))return null;
   state=r.state;
   count++;cost+=Number(r.cost);washes++;pills+=Number(r.cost);
@@ -39,7 +40,8 @@ function forward(raw,targets,options){
  }
  flush();
  if(!ids.every(id=>state.talents.includes(id)))return null;
- const replay=core.replay(raw,ids,steps,true);
+ let replay;
+ try{replay=core.replay(raw,ids,steps,true)}catch{return null}
  if(!replay.ok||replay.pills!==pills||replay.washes!==washes||
     replay.trace?.length!==steps.length)return null;
  return {
