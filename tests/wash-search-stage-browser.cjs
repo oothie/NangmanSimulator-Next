@@ -27,8 +27,7 @@ const server=http.createServer((req,res)=>{
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   await page.goto(live||'http://127.0.0.1:'+server.address().port+'/',
    {waitUntil:'domcontentloaded'});
-  try{
-   await page.waitForFunction(()=>
+  await page.waitForFunction(()=>
     typeof window.YYWashAutoSearch?.routeOutcome==='function'&&
     Boolean(window.__washRuntime),null,{timeout:30000});
   // Exercise the real file-upload, wash-tab and auto-tab UI; the main
