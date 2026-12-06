@@ -33,8 +33,13 @@ function mixedShape(ids,data){
 class Heap{
  constructor(){this.a=[];}
  get length(){return this.a.length}
- better(a,b){return a.cost<b.cost||(a.cost===b.cost&&
-  (a.held>b.held||(a.held===b.held&&a.washes<b.washes)));}
+ better(a,b){
+  if(a.stagePriority!=null&&b.stagePriority!=null)
+   return a.stagePriority<b.stagePriority||
+    (a.stagePriority===b.stagePriority&&a.cost<b.cost);
+  return a.cost<b.cost||(a.cost===b.cost&&
+   (a.held>b.held||(a.held===b.held&&a.washes<b.washes)));
+ }
  push(v){
   const a=this.a;let i=a.length;a.push(v);
   while(i>0){const p=(i-1)>>1;if(!this.better(v,a[p]))break;a[i]=a[p];i=p;}
@@ -71,7 +76,12 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
  const maxWashes=Math.max(20,Math.min(5000,Number(horizon)||2500));
  const maxNodes=Math.max(supplemental?600:2000,
   Math.min(50000,Number(nodeLimit)||18000));
- const queue=new Heap(),seen=new Set(),routes=[];
+ // The quick-search frontier remains unchanged. Only expanded colored
+ // searches receive a second progress-diverse frontier, so cheap early
+ // washes cannot monopolize the entire bounded node budget.
+ const queue=new Heap(),stageQueue=new Heap(),seen=new Set(),
+  expandedNodeIds=new Set(),routes=[];
+ let queueId=0,costFrontierExpanded=0,stageFrontierExpanded=0;
  let generated=0,explored=0,pruned=0,failures=0,restored=0,nativeWashes=0,
  best=Number.isFinite(initialBest)?Math.max(0,Number(initialBest)):Infinity;
  // Supplemental mixed searches spend a small fixed budget jumping through
@@ -106,7 +116,20 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   if(seen.has(key)){pruned++;return}
   seen.add(key);generated++;
   const held=desiredIds.filter(id=>(state.talents||[]).some(t=>Number(t.id)===id&&t.locked)).length;
-  queue.push({state,actions,cost,washes,held});
+  const node={state,actions,cost,washes,held,nodeId:++queueId};
+  queue.push(node);
+  if(expandedPolicies){
+   // An alternate queue explores intermediate locks and completed partial
+   // goals. It never discards nodes from the real pill-cost ordered queue.
+   const tempLocks=(state.talents||[]).filter(t=>t.locked&&
+    !desiredIds.includes(Number(t.id))).length;
+   const hasCarrier=(state.talents||[]).some(t=>!t.locked&&
+    !desiredIds.includes(Number(t.id))&&
+    [2,3,4].includes(Number(talents[String(t.id)]?.pinzhi)));
+   const stagePriority=cost*60-held*16000-tempLocks*8500-
+    (hasCarrier?1800:0)+washes/100;
+   stageQueue.push({...node,stagePriority});
+  }
  }
  // Verify completed paths by replaying their displayed operations from the
  // starting WASM state. A correct final slot snapshot alone is not enough:
@@ -283,10 +306,27 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   diagnostics.greedyBest=Number.isFinite(best)?best:null;
   restore(base);
   add(clone(getState()),[]);
-  while(queue.length&&explored<maxNodes){
+  while((queue.length||(expandedPolicies&&stageQueue.length))&&
+      explored<maxNodes){
    if(timeExpired())break;
-   const node=queue.pop();explored++;
-   if(node.cost>best)break;
+   // Two cost-first expansions for each progress-stage expansion. Popping
+   // from one queue marks the shared node consumed in both.
+   const preferStage=expandedPolicies&&explored%3===2;
+   let node=null,fromStage=false;
+   for(const stage of [preferStage,!preferStage]){
+    const frontier=stage?stageQueue:queue;
+    while(frontier.length){
+     const candidate=frontier.pop();
+     if(!expandedNodeIds.has(candidate.nodeId)){
+      node=candidate;fromStage=stage;break;
+     }
+    }
+    if(node)break;
+   }
+   if(!node)break;
+   expandedNodeIds.add(node.nodeId);explored++;
+   if(fromStage)stageFrontierExpanded++;else costFrontierExpanded++;
+   if(node.cost>best)continue;
    restore(node.state);
    if(present(node.state,desiredIds)){
     if(node.cost<best){best=node.cost;routes.length=0;}
@@ -545,7 +585,9 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
  routes.sort((a,b)=>a.pills-b.pills||a.washes-b.washes);
  Object.assign(diagnostics,{expandedStates:explored,generatedStates:generated,
   prunedStates:pruned,failedTransitions:failures,restoreChecks:restored,
-  nodeLimitReached:explored>=maxNodes,remainingCandidates:queue.length,
+  nodeLimitReached:explored>=maxNodes,
+  remainingCandidates:queue.length+(expandedPolicies?stageQueue.length:0),
+  costFrontierExpanded,stageFrontierExpanded,
   simulatedWashes:nativeWashes,lookaheadNodes,lookaheadHits,
   lookaheadGoalSightings:Object.fromEntries(lookaheadSightings),
   lookaheadProfiles:lookaheadSeen.size,timeBudgetReached:timeExpired(),
