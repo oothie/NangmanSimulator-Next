@@ -19,14 +19,16 @@ const render=new Function('grade','talentName','escape','return (function(){'+co
  grade,id=>names[id]||String(id),escape);
 const snapshot=render([265,266,189,174].map((id,i)=>({id,locked:i===1})));
 for(const [id,color,tag] of [[265,2,'녹'],[266,4,'자'],[189,2,'녹'],[174,1,'백']]){
- assert.ok(snapshot.includes('wash-grade-'+color+'" aria-label='),id+' grade class');
- assert.ok(snapshot.includes('>'+tag+'</span>'),id+' color badge label');
+ assert.ok(snapshot.includes('data-wash-grade="'+color+'"'),id+' tile grade attribute');
  assert.ok(snapshot.includes('#'+id+'</small>'),id+' numeric label remains');
  assert.ok(snapshot.includes(names[id]),id+' Korean name remains');
 }
 assert.equal((snapshot.match(/wash-guide-step-lock/g)||[]).length,1,'locked icon preserved');
 assert.ok(html.includes('const slots=x.finalSlots.map(a=>{'),'final talent card uses common grade');
 assert.ok(html.includes('class="wash-guide-slot'), 'final card structure retained');
-assert.ok(html.includes('.wash-guide-step-name .wash-grade,.wash-guide-slot .wash-grade'),'size alignment CSS included');
-assert.ok(html.includes('[data-theme="ink"] .wash-guide-step-talent .wash-grade-4'),'dark theme contrast included');
-console.log('PASS wash route graded icon badges for quick and expanded paths');
+assert.ok(html.includes('data-wash-grade="'), 'final slot color attribute retained');
+assert.ok(html.includes('.wash-guide-step-talent[data-wash-grade]'), 'grade color CSS for full tile included');
+assert.ok(html.includes('.wash-guide-slot[data-wash-grade]'), 'grade color CSS for final tile included');
+assert.ok(!snapshot.includes('class="wash-grade'), 'no extra grade badge next to name');
+assert.ok(html.includes('[data-theme="ink"] .wash-guide-step-talent[data-wash-grade="4"]'),'dark theme contrast included');
+console.log('PASS wash route full-tile grade colors for quick and expanded paths');
