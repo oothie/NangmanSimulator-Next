@@ -25,10 +25,23 @@ const server=http.createServer((req,res)=>{
  try{
   const page=await browser.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
-  await page.goto((live||'http://127.0.0.1:'+server.address().port+'/')+'#wash',
+  await page.goto(live||'http://127.0.0.1:'+server.address().port+'/',
    {waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>typeof YYWashAutoSearch?.routeOutcome==='function'&&
-   typeof render==='function'&&Boolean(window.__washRuntime),null,{timeout:30000});
+  try{
+   await page.waitForFunction(()=>
+    typeof window.YYWashAutoSearch?.routeOutcome==='function'&&
+    typeof window.render==='function'&&Boolean(window.__washRuntime),
+    null,{timeout:30000});
+  }catch(error){
+   console.log('Search stage bootstrap diagnostics',await page.evaluate(()=>({
+    title:document.title,hash:location.hash,
+    routeAdapter:typeof window.YYWashAutoSearch,
+    renderer:typeof window.render,washState:typeof window.__washRuntime,
+    scripts:document.scripts.length
+   })).catch(e=>({error:String(e)})));
+   console.log('Search stage browser faults',errors.slice(0,30));
+   throw error;
+  }
   const data=await page.evaluate(()=>{
    // Minimal artificial character, used ONLY in browser memory.
    save={MainRole:{ID:10044,Name:'합성인물',Lv:100,ZiZhi:154,Sex:1,
