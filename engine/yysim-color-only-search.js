@@ -216,6 +216,11 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
    try{onVerifiedCandidate(clone(verified))}catch(_){}
   }finally{restore(current)}
  }
+ // Reserve the main search budget for the multi-branch frontier. Expanded
+ // greedy policies only establish an incumbent, never prove optimality.
+ const greedyDeadline=expandedPolicies&&Number(timeBudgetMs)>0?
+  Date.now()+Math.min(8500,Math.floor(Number(timeBudgetMs)*0.20)):Infinity;
+ const greedyMaxWashes=expandedPolicies?Math.min(maxWashes,1800):maxWashes;
  function greedy(mode,deferredTarget=null,delayLocks=0){
   // Obtain a completed native-WASM upper bound before spending the
   // cost-ordered search budget. Each mode uses a distinct real slot timing.
@@ -235,8 +240,8 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
       wash_no:0,pills_after:0});
    }
   }
-  for(let offset=0;offset<=maxWashes;offset++){
-   if(timeExpired())break;
+  for(let offset=0;offset<=greedyMaxWashes;offset++){
+   if(timeExpired()||Date.now()>=greedyDeadline)break;
    current=clone(getState());
    const at=washNo(current);
    const othersLocked=desiredIds.some(id=>id!==deferredTarget&&
@@ -267,7 +272,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
     notifyCandidate();
     return true;
    }
-   if(offset===maxWashes||pills(current)-startPills>=best)break;
+   if(offset===greedyMaxWashes||pills(current)-startPills>=best)break;
    const needed=mode==='upfront'?desiredIds.length:
     Math.min(desiredIds.length,desiredIds.filter(id=>
      current.talents.some(t=>Number(t.id)===id&&t.locked)).length+1);
@@ -296,7 +301,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   }
   diagnostics.greedyPoliciesTried=0;
   for(const [mode,deferred,delay] of policies){
-   if(timeExpired())break;
+   if(timeExpired()||Date.now()>=greedyDeadline)break;
    diagnostics.greedyPoliciesTried++;
    try{greedy(mode,deferred,delay)}catch(error){
     diagnostics.greedyErrors=(diagnostics.greedyErrors||0)+1;
@@ -304,6 +309,9 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
    if(best===0)break;
   }
   diagnostics.greedyBest=Number.isFinite(best)?best:null;
+  diagnostics.greedyBudgetMs=Number.isFinite(greedyDeadline)?
+   Math.min(8500,Math.floor(Number(timeBudgetMs)*0.20)):null;
+  diagnostics.greedyWashCap=greedyMaxWashes;
   restore(base);
   add(clone(getState()),[]);
   while((queue.length||(expandedPolicies&&stageQueue.length))&&
@@ -466,7 +474,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
      // Two genuinely different native frontier states may reach the same
      // slot/locked mask through different RNG histories. Never collapse
      // their deeper scans merely because their visible talents match.
-     if(sampled<2){
+     if(sampled<(expandedPolicies?3:2)){
       lookaheadSeen.set(key,sampled+1);
       lookaheadNodes++;
       restore(state);
