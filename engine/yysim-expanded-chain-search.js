@@ -159,7 +159,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   maxGoalCoexistence=0,nativeGoalExchangeHits=0,sampledWhitePrecursors=0,
   whiteClosureAttempts=0,whiteClosureExchangeHits=0,
   coloredClosureAttempts=0,delayedPurpleLockProbes=0;
- const timedProbeBands=new Map(),visitedTimeBands=new Set(),goalMaskCounters=new Map(),lockedGoalMasks=new Map();
+ const timedProbeBands=new Map(),visitedTimeBands=new Set(),goalMaskCounters=new Map(),lockedGoalMasks=new Map(),
+  carrierClosureBands=new Map(),carrierClosureIdBands=new Map();
  let timeCursor=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions,skipTerminalClosure=false){
@@ -259,7 +260,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    // purple exchange. Verify a small native lock->wash->exchange microchain
    // immediately, retaining all its intermediate states as normal nodes.
    // No role/seed/appearance wash number is encoded in this rule.
-   if(!skipTerminalClosure&&w<limit&&whiteClosureAttempts<96){
+   if(!skipTerminalClosure&&w<limit&&whiteClosureAttempts<360){
     const locksNow=(s.talents||[]).filter(t=>t.locked).length;
     const open=Math.min(4,Math.max(0,num(s.zizhi)-150));
     const whiteCandidates=(s.talents||[]).filter(t=>
@@ -267,7 +268,15 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     if(locksNow<open&&whiteCandidates.length){
      const originalNative=cp(getState());
      for(const white of whiteCandidates.slice(0,2)){
-      if(whiteClosureAttempts>=96||timeExpired())break;
+      if(whiteClosureAttempts>=360||timeExpired())break;
+      const band=Math.floor(w/100),idBand=band+':'+Number(white.id);
+      // Spread bounded carrier microchains across the ENTIRE wash horizon;
+      // otherwise common early carriers consume the lifetime allowance
+      // before a rare mid/late precursor ever appears.
+      if((carrierClosureBands.get(band)||0)>=12||
+         (carrierClosureIdBands.get(idBand)||0)>=2)continue;
+      carrierClosureBands.set(band,(carrierClosureBands.get(band)||0)+1);
+      carrierClosureIdBands.set(idBand,(carrierClosureIdBands.get(idBand)||0)+1);
       whiteClosureAttempts++;
       if(grade(white.id)>1)coloredClosureAttempts++;
       const wid=Number(white.id),candidate=cp(s);
@@ -736,6 +745,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   lateGoalReserves,lateCarrierReserves,lateReserveAccepted,
   sampledWhitePrecursors,whiteClosureAttempts,whiteClosureExchangeHits,
   coloredClosureAttempts,delayedPurpleLockProbes,
+  carrierClosureBandsVisited:carrierClosureBands.size,
   maxGoalCoexistence,nativeGoalExchangeHits,
   goalMasks:Object.fromEntries(goalMaskCounters),
   lockedGoalMasks:Object.fromEntries(lockedGoalMasks),
