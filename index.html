@@ -5515,6 +5515,17 @@ document.querySelectorAll('[data-yy-copy-route],[data-yy-export-route]').forEach
   // Never export stale state snapshots from a different route with the
   // same displayed index; only exact-action fingerprints may supply states.
   const tracked=cached?.fingerprint===JSON.stringify(route.actions)?cached:null;
+  if(tracked?.status==='done'&&Array.isArray(tracked.initialUnlockIds)&&
+     tracked.initialUnlockIds.length){
+   textLines.push('출발 전 기존 잠금 모두 해제 (세수단 0개): '+
+    tracked.initialUnlockIds.map(id=>nameOf(Number(id))).join(' / '));
+  }
+  if(tracked&&['partial','error'].includes(tracked.status)){
+   textLines.push('단계별 재능 목록 추가 검사: '+
+    (tracked.failedStep?'단계 '+tracked.failedStep+'부터 미확인 · ':'')+
+    String(tracked.message||'별도 검증 미완료')+
+    ' · 아래 원본 경로 행동은 계속 표시');
+  }
   let opened=Number.isInteger(Number(tracked?.startOpenedSlots))?
    Number(tracked.startOpenedSlots):Math.max(0,Math.min(4,Number(runtime.autoStartState?.zizhi||150)-150));
   textLines.push('초기 개방 슬롯: '+opened+'칸');
