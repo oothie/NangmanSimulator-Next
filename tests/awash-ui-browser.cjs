@@ -48,7 +48,7 @@ const server=http.createServer((req,res)=>{
   assert.match(korean,/[가-힣]/,'Korean talent localization must be available on the live site');
   assert.equal(issues.filter(s=>/AWASH|ReferenceError: NangmanAWash/.test(s)).length,0);
   assert.ok(awashNetwork.some(u=>u.includes('/vendor/awash/web/shared/awash-browser-worker.js')), 'worker must be loaded from local vendor path');
-  assert.equal(awashNetwork.filter(u=>/cdn\\.jsdelivr|githubusercontent|github\\.com\\/cunsesjh/.test(u)).length,0,'no AWASH CDN requests allowed');
+   assert.equal(awashNetwork.filter(u=>u.includes('cdn.jsdelivr.net')||u.includes('githubusercontent')||u.includes('github.com/cunsesjh')).length,0,'no AWASH CDN requests allowed');
   console.log('PASS AWASH browser worker, site script bootstrap, synthetic result conversion',result);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{if(server.listening)server.close()});
