@@ -260,7 +260,10 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
      if(timeExpired())break;
      const previous=num(getState().total_wash),out=doWash();nativeWashes++;
      if(!out||out.error||num(getState().total_wash)!==previous+1)break;
-     const next=cp(getState());
+     // wasmGetState already returns a snapshot. Do not deep-copy its
+     // global-variable payload on EVERY skipped wash. Only accepted
+     // candidates are cloned into the frontier by add().
+     const next=getState();
      if(colorSearch?cost(next)>ceiling:cost(next)>=ceiling)break;
      const targets=(next.talents||[]).filter(t=>!t.locked&&
       (goalSet.has(Number(t.id))||grade(t.id)>=4||
