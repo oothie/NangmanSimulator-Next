@@ -15,7 +15,8 @@ const server=http.createServer((req,res)=>{
  });
 });
 (async()=>{
- await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const live=process.env.LIVE_AWASH_URL;
+ if(!live)await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const chrome=['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium'].find(fs.existsSync);
  assert.ok(chrome,'Chromium missing');
  const browser=await chromium.launch({executablePath:chrome,headless:true,args:['--no-sandbox']});
@@ -25,7 +26,7 @@ const server=http.createServer((req,res)=>{
   page.on('requestfailed',q=>issues.push('requestfailed '+q.url()+' '+q.failure()?.errorText));
   page.on('response',q=>{if(q.status()>=400)issues.push('http '+q.status()+' '+q.url())});
   page.on('console',m=>{if(m.type()==='error')issues.push('console '+m.text())});
-  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
+  await page.goto(live||'http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>typeof window.NangmanAWashRunner?.search==='function'&&
    typeof window.NangmanAWashAdapter?.convert==='function'&&
    typeof window.NangmanAWashMerge?.merge==='function',null,{timeout:30000});
@@ -43,4 +44,4 @@ const server=http.createServer((req,res)=>{
   assert.equal(issues.filter(s=>/AWASH|ReferenceError: NangmanAWash/.test(s)).length,0);
   console.log('PASS AWASH browser worker, site script bootstrap, synthetic result conversion',result);
  }finally{await browser.close()}
-})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{if(server.listening)server.close()});
