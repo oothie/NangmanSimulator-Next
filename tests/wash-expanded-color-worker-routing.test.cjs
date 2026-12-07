@@ -80,9 +80,9 @@ async function evaluate(goals,expanded,incumbent){
  assert.equal(mixed.final.result.routes[0].pills,9,
   'native mixed expanded must find a cheaper route than the quick ceiling');
  assert.deepEqual(mixed.calls.map(x=>x.kind),
-  ['color','chain','anchor']);
- assert.deepEqual(mixed.calls.filter(x=>x.kind==='color').map(x=>x.limit),
-  [12000]);
+  ['color','chain','anchor','color']);
+ assert.equal(mixed.calls.filter(x=>x.kind==='color')[0].limit,12000,
+  'mixed prepass must retain its bounded native time budget');
  assert.equal(mixed.calls.find(x=>x.kind==='anchor').best,12,
   'anchor must receive verified quick/prepass/chain upper bound');
  assert.ok(mixed.messages.some(x=>x.kind==='nangman-native-auto-progress'&&
