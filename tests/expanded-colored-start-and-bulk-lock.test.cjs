@@ -73,9 +73,45 @@ async function lateFourthGoal(){
  assert.ok(result.diagnostics.lateMilestoneScans>0);
 }
 
+// An old goal disappears when a new target appears; the engine must
+// switch lock masks and reacquire the old goal in a later native wash.
+async function recoverSwappedGoal(){
+ const initial={zizhi:154,str_gift:0,con_gift:0,total_wash:0,total_pills:0,
+  has_bag_pills:true,bag_pills:100000,
+  talents:[101,102,103,900].map(id=>({id,locked:false}))};
+ let s=copy(initial);
+ const talents={101:{pinzhi:4,name:'A'},102:{pinzhi:4,name:'B'},
+  103:{pinzhi:4,name:'C'},104:{pinzhi:2,name:'D'},
+  900:{pinzhi:1,name:'W'}};
+ const locked=id=>s.talents.some(t=>t.id===id&&t.locked);
+ const result=await run({desiredIds:[101,102,103,104],talents,
+  getState:()=>copy(s),setState:x=>(s=copy(x),true),
+  doWash:()=>{
+   s.total_wash++;s.total_pills+=4;
+   if(locked(101)&&locked(102)&&locked(104)){
+    const w=s.talents.find(t=>t.id===900&&!t.locked);
+    if(w)w.id=103;
+   }else if(locked(101)&&locked(102)){
+    const c=s.talents.find(t=>t.id===103&&!t.locked);
+    if(c)c.id=104;
+   }
+   return {ok:true};
+  },
+  exchangeTalent:()=>({error:'unavailable'}),
+  guard:{canonicalJson:JSON.stringify},horizon:30,nodeLimit:400,
+  timeBudgetMs:4000,initialBest:150});
+ assert.deepEqual(s,initial,'goal swap must restore source state');
+ assert.ok(result.routes.length,'lost goal must be reacquired');
+ assert.equal(result.routes[0].native_verified,true);
+ assert.equal(result.routes[0].washes,2);
+ assert.equal(result.routes[0].pills,8);
+ assert.ok(result.routes[0].actions.some(a=>a.kind==='unlock'&&a.talent_id===103));
+}
+
 (async()=>{
  await scenario(false);
  await scenario(true);
  await lateFourthGoal();
+ await recoverSwappedGoal();
  console.log('PASS: colored initial unlock, bulk locking, replay, pure purple isolation');
 })().catch(e=>{console.error(e);process.exitCode=1});
