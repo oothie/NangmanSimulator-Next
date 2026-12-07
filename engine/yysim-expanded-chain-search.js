@@ -145,7 +145,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   stageExpanded=0,costExpanded=0,timeExpanded=0,milestoneExpanded=0,maxExpandedWash=0,earlyCompleted=0,
   initialReleaseBranches=0,bulkGoalLockBranches=0,bulkReleaseBranches=0,
   timedProbeScans=0,timedProbeHits=0,lateMilestoneScans=0,
-  sampledGoalSwapTransitions=0,lateExchangeScans=0;
+  sampledGoalSwapTransitions=0,lateExchangeScans=0,
+  fallbackExchangeAttempts=0,fallbackExchangeTransitions=0;
  const lateMilestoneBands=new Map();
  const timedProbeBands=new Map(),visitedTimeBands=new Set();
  let timeCursor=0;
@@ -405,10 +406,11 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     (s.talents||[]).flatMap((t,i)=>grade(t.id)===4?[i]:[]):
     [];
    const positions=[...new Set([...rankedPositions,...nativeProbePositions])];
-
+   const rankedSet=new Set(rankedPositions);
    if(colorSearch)exchangeCallsAvoided+=
     Math.max(0,(s.talents||[]).length-positions.length);
    for(const i of positions){
+    if(colorSearch&&!rankedSet.has(i))fallbackExchangeAttempts++;
     restore(s);
     const before=cp(getState()),from=Number(before.talents[i].id);
     let ret;
@@ -417,6 +419,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     const after=cp(getState()),to=exchangeDestination(before,after,from);
     if(!ret||ret.error||!Number.isInteger(to)||
        key(before)===key(after)||cost(after)<node.c)continue;
+    if(colorSearch&&!rankedSet.has(i))fallbackExchangeTransitions++;
     add(after,flush(node.actions,s).concat({
      kind:'exchange',from_id:from,to_id:to,from_index:i,
      from:name(from),to:name(to),wash_no:w,pills_after:cost(after)}));
@@ -446,11 +449,14 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       const delayed=cp(getState());
       if(!washed||washed.error||num(delayed.total_wash)!==at+1||
          cost(delayed)>ceiling)break;
+      const rankedLate=exchangeCandidates(delayed,talents);
+      const rankedLateSet=new Set(rankedLate);
       const latePositions=[...new Set([
-       ...exchangeCandidates(delayed,talents),
+       ...rankedLate,
        ...(delayed.talents||[]).flatMap((t,i)=>grade(t.id)===4?[i]:[])
       ])];
       for(const index of latePositions){
+       if(!rankedLateSet.has(index))fallbackExchangeAttempts++;
        restore(delayed);
        const before=cp(getState()),from=Number(before.talents[index].id);
        let outcome;
@@ -460,6 +466,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
        if(!outcome||outcome.error||key(before)===key(after)||
           !Number.isInteger(to)||cost(after)>ceiling)continue;
        timedProbeHits++;
+       if(!rankedLateSet.has(index))fallbackExchangeTransitions++;
        add(after,flush(node.actions,delayed).concat({
         kind:'exchange',from_id:from,to_id:to,from_index:index,
         from:name(from),to:name(to),wash_no:elapsed(delayed),
@@ -605,6 +612,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
   bulkGoalLockBranches,bulkReleaseBranches,
   timedProbeScans,timedProbeHits,lateMilestoneScans,lateExchangeScans,
+  fallbackExchangeAttempts,fallbackExchangeTransitions,
   sampledGoalSwapTransitions,
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
   latestSampledWash:maxSampleWash,
