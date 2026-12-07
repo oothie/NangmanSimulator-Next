@@ -558,11 +558,11 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       const checkpointTime=w+k;
       const checkpointBand=Math.floor(checkpointTime/120);
       const used=goalSwapProbeBands.get(checkpointBand)||0;
-      // Reserve native-call capacity for the later search horizon.
-      // Early plentiful goal sightings must not exhaust all attempts
-      // before a late, rare goal-swap recovery checkpoint appears.
-      const phaseCap=checkpointTime<limit/3?12:
-       checkpointTime<limit*2/3?30:48;
+      // Grow the global exchange budget one 120-wash band at a time.
+      // The worker may search to wash 2400 even when a valid route costs
+      // only enough pills for ~850 washes. Horizon thirds would then
+      // misclassify critical late goals as 'early' and exhaust the quota.
+      const phaseCap=Math.min(48,(checkpointBand+1)*6);
       if(goalSwapNativeProbes<phaseCap&&used<6){
        goalSwapProbeBands.set(checkpointBand,used+1);
        const ranked=exchangeCandidates(next,talents);
