@@ -43,8 +43,39 @@ async function scenario(purpleOnly){
   assert.ok(result.routes[0].actions.some(a=>a.kind==='unlock'&&a.talent_id===101));
  }
 }
+// Four-goal synthetic milestone: the last goal is not available until
+// native wash 180 while the first three goals are locked simultaneously.
+// This verifies long lookahead, independent replay and state restoration.
+async function lateFourthGoal(){
+ const initial={zizhi:154,str_gift:0,con_gift:0,total_wash:0,total_pills:0,
+  has_bag_pills:true,bag_pills:100000,
+  talents:[101,102,103,900].map(id=>({id,locked:false}))};
+ let s=copy(initial);
+ const talents={101:{pinzhi:4,name:'A'},102:{pinzhi:4,name:'B'},
+  103:{pinzhi:4,name:'C'},104:{pinzhi:2,name:'D'},
+  900:{pinzhi:1,name:'W'}};
+ const result=await run({desiredIds:[101,102,103,104],talents,
+  getState:()=>copy(s),setState:x=>(s=copy(x),true),
+  doWash:()=>{
+   s.total_wash++;s.total_pills+=4;
+   if(s.talents.slice(0,3).every(t=>t.locked)&&s.total_wash>=180)
+    s.talents[3].id=104;
+   return {ok:true};
+  },
+  exchangeTalent:()=>({error:'unavailable'}),
+  guard:{canonicalJson:JSON.stringify},horizon:220,nodeLimit:250,
+  timeBudgetMs:4000,initialBest:900});
+ assert.deepEqual(s,initial,'late milestone must restore source state');
+ assert.ok(result.routes.length>0,'late fourth goal must be discovered');
+ assert.equal(result.routes[0].native_verified,true);
+ assert.equal(result.routes[0].washes,180);
+ assert.equal(result.routes[0].pills,720);
+ assert.ok(result.diagnostics.lateMilestoneScans>0);
+}
+
 (async()=>{
  await scenario(false);
  await scenario(true);
+ await lateFourthGoal();
  console.log('PASS: colored initial unlock, bulk locking, replay, pure purple isolation');
 })().catch(e=>{console.error(e);process.exitCode=1});
