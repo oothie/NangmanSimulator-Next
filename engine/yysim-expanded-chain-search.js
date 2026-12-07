@@ -394,8 +394,18 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    // The original source legality table avoids native calls on impossible
    // carriers in colored searches. Actual exchange destinations are always
    // computed by the native engine, never from this eligibility heuristic.
-   const positions=colorSearch?exchangeCandidates(s,talents):
+   // The grade/family shortcut is a ranking hint, never proof that the
+   // original native engine forbids a single purple carrier exchange.
+   // Probe all currently held purple sources in mixed-color chains once
+   // at each distinct state, while the native exchange remains the judge.
+   // This includes a solitary purple source with no duplicate family.
+   const rankedPositions=colorSearch?exchangeCandidates(s,talents):
     (s.talents||[]).map((_,i)=>i);
+   const nativeProbePositions=colorSearch?
+    (s.talents||[]).flatMap((t,i)=>grade(t.id)===4?[i]:[]):
+    [];
+   const positions=[...new Set([...rankedPositions,...nativeProbePositions])];
+
    if(colorSearch)exchangeCallsAvoided+=
     Math.max(0,(s.talents||[]).length-positions.length);
    for(const i of positions){
@@ -415,7 +425,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    // same locked carrier can produce different outcomes after N washes,
    // even when no notable target is seen during the wait. Time-banded
    // quotas prevent one early carrier from exhausting every probe.
-   if(colorSearch&&w<limit&&exchangeCandidates(s,talents).length){
+   if(colorSearch&&w<limit&&positions.length){
     const band=Math.floor(w/160),used=timedProbeBands.get(band)||0;
     if(used<8&&timedProbeScans<72){
      timedProbeScans++;timedProbeBands.set(band,used+1);
@@ -426,7 +436,11 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       const delayed=cp(getState());
       if(!washed||washed.error||num(delayed.total_wash)!==at+1||
          cost(delayed)>ceiling)break;
-      for(const index of exchangeCandidates(delayed,talents)){
+      const latePositions=[...new Set([
+       ...exchangeCandidates(delayed,talents),
+       ...(delayed.talents||[]).flatMap((t,i)=>grade(t.id)===4?[i]:[])
+      ])];
+      for(const index of latePositions){
        restore(delayed);
        const before=cp(getState()),from=Number(before.talents[index].id);
        let outcome;
