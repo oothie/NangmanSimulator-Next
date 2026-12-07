@@ -2,6 +2,14 @@
     'use strict';
 
     var TEST_DISABLED = true; // Keep native tiger predictions unavailable until verified.
+    // 2026-12-07 Korean in-game pork observation follows the WASM
+    // tiger_meat table. Map the user-visible meat to the opposite native
+    // branch in both route search and preview, pending a tiger-meat holdout.
+    function nativeBait(displayBait) {
+        if (displayBait === 'raw_meat') return 'tiger_meat';
+        if (displayBait === 'tiger_meat') return 'raw_meat';
+        return displayBait;
+    }
     var BONE_ID = 3065;
     var TIGER_MEAT_NAME = '虎肉';
     var EXACT_TARGET_LIMIT = 20;
@@ -114,7 +122,7 @@
     async function previewOne(node, bait) {
         var response = await NangmanTigerEngine.wildPreview({
             target: 'tiger',
-            bait: bait,
+            bait: nativeBait(bait),
             count: 1,
             seeds: node.seeds,
             values: node.values
@@ -319,7 +327,7 @@
       try{
         await NangmanTigerEngine.ensure();
         for(const [bait,label] of [['raw_meat','일반 생고기'],['tiger_meat','호랑이 고기']]){
-          const response=await NangmanTigerEngine.wildPreview({target:'tiger',bait,count,seeds:saveState.seeds,values:saveState.values});
+          const response=await NangmanTigerEngine.wildPreview({target:'tiger',bait:nativeBait(bait),count,seeds:saveState.seeds,values:saveState.values});
           if(!response||response.ok===false)throw new Error(response && response.error||'드랍표 계산 오류');
           const value=response.value!=null?response.value:response;
           const runs=value.runs||[];
