@@ -137,12 +137,12 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    next.push({kind:'wash_to',wash_no:w,pills_after:cost(s)});
   return next;
  };
- const heap=new Heap(),stageHeap=new Heap(),timeHeaps=new Map(),seen=new Set(),
+ const heap=new Heap(),stageHeap=new Heap(),milestoneHeap=new Heap(),timeHeaps=new Map(),seen=new Set(),
   openedNodes=new Set(),routeKeys=new Set(),routes=[];
  let expanded=0,generated=0,pruned=0,nativeWashes=0,exchangeAttempts=0,
   replayRejected=0,exchangeRejected=0,exchangeCallsAvoided=0,sampledGoals=0,
   sampledCarriers=0,maxSampleWash=0,
-  stageExpanded=0,costExpanded=0,timeExpanded=0,maxExpandedWash=0,earlyCompleted=0,
+  stageExpanded=0,costExpanded=0,timeExpanded=0,milestoneExpanded=0,maxExpandedWash=0,earlyCompleted=0,
   initialReleaseBranches=0,bulkGoalLockBranches=0,bulkReleaseBranches=0,
   timedProbeScans=0,timedProbeHits=0,lateMilestoneScans=0;
  const lateMilestoneBands=new Map();
@@ -169,6 +169,13 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   heap.push({...node,priority});
   if(colorSearch){
    stageHeap.push({...node,priority:coloredStagePriority(s,c,w)});
+   // Separate budget for states holding all but one goal. The stage heap
+   // can be saturated by cheap early states before reaching the rare
+   // late three-goal checkpoints. Preserve each distinct native state;
+   // the shared openedNodes set still expands it at most once.
+   const heldGoals=goals.filter(id=>ids(s).includes(id)).length;
+   if(goals.length>=3&&heldGoals>=goals.length-1)
+    milestoneHeap.push({...node,priority:c*1000-w/1000});
    // Preserve low-pill candidates across different real wash-time strata.
    const band=Math.floor(w/120);
    if(!timeHeaps.has(band))timeHeaps.set(band,new Heap());
@@ -269,7 +276,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   }else add(base,[]);
   // Colored routes can complete at the incumbent pill cost through
   // zero-pill native exchange/lock actions, including an incumbent of 0.
-  while((heap.length||stageHeap.length||(colorSearch&&[...timeHeaps.values()].some(q=>q.length)))&&expanded<maxNodes&&
+  while((heap.length||stageHeap.length||milestoneHeap.length||(colorSearch&&[...timeHeaps.values()].some(q=>q.length)))&&expanded<maxNodes&&
         (colorSearch||ceiling>0)){
    if(timeExpired())break;
    // A cost queue is still the majority. The other two queues find
@@ -290,12 +297,14 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     return null;
    };
    const order=!colorSearch?['cost']:
-    expanded%5===4?['time','cost','stage']:
-    expanded%5===3?['stage','cost','time']:['cost','stage','time'];
+    expanded%6===5?['milestone','cost','stage','time']:
+    expanded%6===4?['time','cost','stage','milestone']:
+    expanded%6===3?['stage','cost','milestone','time']:
+    ['cost','milestone','stage','time'];
    let node=null,origin='cost';
    for(const which of order){
     const v=which==='time'?takeTime():
-     take(which==='stage'?stageHeap:heap);
+     take(which==='milestone'?milestoneHeap:which==='stage'?stageHeap:heap);
     if(v){node=v;origin=which;break}
    }
    if(!node)break;
@@ -303,6 +312,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    expanded++;maxExpandedWash=Math.max(maxExpandedWash,node.w);
    if(origin==='time')timeExpanded++;
    else if(origin==='stage')stageExpanded++;
+   else if(origin==='milestone')milestoneExpanded++;
    else costExpanded++;
    if(colorSearch?node.c>ceiling:node.c>=ceiling)continue;
    restore(node.s);
@@ -542,9 +552,10 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   generatedStates:generated,prunedStates:pruned,
   simulatedWashes:nativeWashes,exchangeAttempts,
   replayRejected,exchangeRejected,exchangeCallsAvoided,
-  remainingCandidates:heap.length+stageHeap.length,
+  remainingCandidates:heap.length+stageHeap.length+milestoneHeap.length,
   costFrontierExpanded:costExpanded,stageFrontierExpanded:stageExpanded,
-  timeFrontierExpanded:timeExpanded,visitedTimeBands:visitedTimeBands.size,maxExpandedWash,
+  timeFrontierExpanded:timeExpanded,milestoneFrontierExpanded:milestoneExpanded,
+  visitedTimeBands:visitedTimeBands.size,maxExpandedWash,
   earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
   bulkGoalLockBranches,bulkReleaseBranches,
   timedProbeScans,timedProbeHits,lateMilestoneScans,
@@ -552,7 +563,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   latestSampledWash:maxSampleWash,
   coloredEventSampling:'time-banded-grade-balanced',
   verifiedBest:Number.isFinite(proven)?proven:null,
-  limited:expanded>=maxNodes||heap.length>0||stageHeap.length>0,
+  limited:expanded>=maxNodes||heap.length>0||stageHeap.length>0||milestoneHeap.length>0,
   timeBudgetReached:timeExpired()});
  return {routes:routes.sort((a,b)=>a.pills-b.pills||a.washes-b.washes),
   scanned:nativeWashes,diagnostics:stats,error:routes.length?null:'확장 체인 탐색 한도 내 완성 경로 없음'};
