@@ -238,7 +238,13 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    key(getState().talents)===key(route.final_slots);
  }
  function accept(node){
-  const actions=flush(node.actions,node.s);
+  // Recovery metadata is internal scheduling state, not a game action.
+  // Keep route exports compatible with the existing consumer schema.
+  const actions=flush(node.actions,node.s).map(action=>{
+   const clean={...action};
+   delete clean._goalSwapRecovery;
+   return clean;
+  });
   const route={order_ids:goals,final_slots:cp(node.s.talents),
    actions,pills:node.c,washes:node.w,
    exchanges:actions.filter(a=>a.kind==='exchange').length,
