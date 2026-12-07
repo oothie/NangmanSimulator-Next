@@ -147,11 +147,46 @@ async function solitaryPurpleExchange(){
   a.from_id===300&&a.to_id===103));
 }
 
+// An unchanged, solitary native carrier requires its first legal exchange
+// only at wash 135. A 96-wash probe + rare-talent-only event sampler misses
+// this completely. The bounded long exchange probe must find and replay it.
+async function lateNativeCarrierExchange(){
+ const initial={zizhi:154,str_gift:0,con_gift:0,total_wash:0,total_pills:0,
+  has_bag_pills:true,bag_pills:100000,
+  talents:[101,102,103,300].map(id=>({id,locked:false}))};
+ let s=copy(initial);
+ const talents={101:{name:'A',pinzhi:4,type:1},
+  102:{name:'B',pinzhi:4,type:2},
+  103:{name:'C',pinzhi:4,type:3},
+  104:{name:'D',pinzhi:3,type:4},
+  300:{name:'solitary purple carrier',pinzhi:4,type:5}};
+ const result=await run({desiredIds:[101,102,103,104],talents,
+  getState:()=>copy(s),setState:x=>(s=copy(x),true),
+  doWash:()=>{s.total_wash++;s.total_pills+=4;return {ok:true}},
+  exchangeTalent:index=>{
+   if(s.talents[index]?.id!==300||s.total_wash<135)
+    return {error:'native not ready'};
+   s.talents.splice(index,1);s.talents.push({id:104,locked:false});
+   return {success:true};
+  },
+  guard:{canonicalJson:JSON.stringify},
+  horizon:180,nodeLimit:450,timeBudgetMs:3500,initialBest:600});
+ assert.deepEqual(s,initial,'late native exchange must restore state');
+ assert.ok(result.routes.length,'long native exchange checkpoint must survive');
+ assert.equal(result.routes[0].washes,135);
+ assert.equal(result.routes[0].pills,540);
+ assert.equal(result.routes[0].native_verified,true);
+ assert.ok(result.diagnostics.lateExchangeScans>0);
+ assert.ok(result.routes[0].actions.some(a=>a.kind==='exchange'&&
+  a.from_id===300&&a.to_id===104));
+}
+
 (async()=>{
  await scenario(false);
  await scenario(true);
  await lateFourthGoal();
  await recoverSwappedGoal();
  await solitaryPurpleExchange();
+ await lateNativeCarrierExchange();
  console.log('PASS: colored initial unlock, bulk locking, replay, pure purple isolation');
 })().catch(e=>{console.error(e);process.exitCode=1});
