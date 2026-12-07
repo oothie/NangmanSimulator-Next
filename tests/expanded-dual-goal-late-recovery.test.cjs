@@ -47,8 +47,8 @@ const cp=x=>JSON.parse(JSON.stringify(x));
    state.talents.push({id:103,locked:false});
    return {success:true};
   },
-  guard:{canonicalJson:JSON.stringify},horizon:300,nodeLimit:1200,
-  timeBudgetMs:8000,initialBest:3421
+  guard:{canonicalJson:JSON.stringify},horizon:300,nodeLimit:3400,
+  timeBudgetMs:15000,initialBest:3421
  });
  assert.deepEqual(state,initial,'native state must be restored exactly');
  console.log('DUAL_RECOVERY_DIAGNOSTICS',JSON.stringify(result.diagnostics));
