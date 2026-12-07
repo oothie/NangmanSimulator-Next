@@ -4,6 +4,7 @@
   const engine = window.SBJTreasureDrop;
   const form = $('treasureForm'), result = $('treasureResult'), view = $('treasureView');
   const onlyHits = $('treasureOnlyHits');
+  const TEST_DISABLED = true; // Do not run unverified treasure predictions.
   let input, settings, rows;
 
   function clear() {
@@ -30,7 +31,7 @@
     else if (input.status > 1) hint = '진행 중인 보물찾기가 있습니다. 먼저 완료한 뒤 다음 일일 초기화를 기다리세요.';
     $('treasureHint').textContent = hint;
     $('treasureHint').hidden = !hint;
-    $('treasureRun').disabled = !hasSeed || input.level < 30 || input.status === 5;
+    $('treasureRun').disabled = TEST_DISABLED || !hasSeed || input.level < 30 || input.status === 5;
   }
 
   function render() {
@@ -56,7 +57,7 @@
   }
 
   function showRoute() {
-    if (!settings) return;
+    if (TEST_DISABLED || !settings) return;
     const selected = view.value;
     try {
       const regions=['shifang','saibei'];
@@ -92,6 +93,7 @@
 
   form.addEventListener('submit', event => {
     event.preventDefault();
+    if (TEST_DISABLED) return;
     settings = {count: $('treasureCount').valueAsNumber, refreshes: $('treasureRefreshes').valueAsNumber};
     view.value = 'shifang-best';
     $('treasureOutput').hidden = false;
