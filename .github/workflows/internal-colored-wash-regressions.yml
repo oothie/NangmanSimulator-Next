@@ -15,4 +15,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node tests/expanded-colored-start-and-bulk-lock.test.cjs
+      - name: Colored goal-swap and long-horizon regression
+        run: node tests/expanded-colored-start-and-bulk-lock.test.cjs
+      - name: Legacy native shenmai and worker isolation regressions
+        run: |
+          node tests/test-expanded-all-shenmai-branches.cjs
+          node tests/test-expanded-equal-cost-shenmai.cjs
+          node tests/test-expanded-legacy-target-first.cjs
+          node tests/test-expanded-shenmai-chain-native.cjs
+          node tests/test-expanded-shenmai-virtual-inventory.cjs
+          node --test tests/wash-expanded-color-worker-routing.test.cjs tests/wash-expanded-mixed-goal-guidance.test.cjs
