@@ -81,6 +81,38 @@ const draw=(seed,bound)=>{
  }
  console.log('TIGER_BAIT_QUEST_FLAGS_AUDIT',JSON.stringify(flagsAudit));
 
+ const orderStats={normal:{matched:0,wasmCorrect:0,originalCorrect:0,mismatches:[]},
+   white:{matched:0,wasmCorrect:0,originalCorrect:0,mismatches:[]}};
+ const chooseItem=(white,roll,boost)=>{
+   const entries=white?[[3088,200],[3921,150],[3065,350*boost],[3922,300]]
+     :[[3065,300*boost],[3088,250],[3922,150],[3921,200]];
+   let remain=roll;for(const [id,weight] of entries){remain-=weight;if(remain<=0)return id;}return 0;
+ };
+ const legacyItem=(white,roll,boost)=>{
+   const entries=white?[[3088,200],[3921,150],[3065,350*boost],[3922,300]]
+     :[[3065,300*boost],[3088,250],[3921,200],[3922,150]];
+   let remain=roll;for(const [id,weight] of entries){remain-=weight;if(remain<=0)return id;}return 0;
+ };
+ for(let seed=1;seed<=500;seed++){
+  const res=await context.NangmanTigerEngine.wildPreview({
+    target:'tiger',bait:'tiger_meat',count:1,
+    seeds:{seed_32601:seed*1777+19,seed_32600:seed*437+29,seed_hssbz_tiger:0},
+    values:{no_drop_3065:0,hss_bz_cf:0,read_2442:0,'2443_tiger':0}
+  });
+  if(res.ok===false)throw Error(JSON.stringify(res));
+  const x=(res.value||res).runs[0],white=x.encounter.tiger.includes('白虎');
+  const record=orderStats[white?'white':'normal'];record.matched++;
+  const got=x.items.find(it=>[3065,3088,3921,3922].includes(it.id))?.id||0;
+  const oldItem=chooseItem(white,x.audit.dropRoll,1);
+  const wasmItem=legacyItem(white,x.audit.dropRoll,1);
+  record.originalCorrect+=Number(got===oldItem);
+  record.wasmCorrect+=Number(got===wasmItem);
+  if(got!==oldItem&&record.mismatches.length<5)record.mismatches.push({
+    roll:x.audit.dropRoll,got,expected:oldItem,wasmTable:wasmItem});
+ }
+ console.log('TIGER_REWARD_ORDER_AUDIT',JSON.stringify(orderStats));
+
+
 
  if(stats.raw_meat.total<100||stats.tiger_meat.total<100)process.exitCode=1;
 })().catch(e=>{console.error(e);process.exitCode=1});
