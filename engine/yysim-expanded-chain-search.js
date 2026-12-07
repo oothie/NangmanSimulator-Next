@@ -145,9 +145,9 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   stageExpanded=0,costExpanded=0,timeExpanded=0,milestoneExpanded=0,maxExpandedWash=0,earlyCompleted=0,
   initialReleaseBranches=0,bulkGoalLockBranches=0,bulkReleaseBranches=0,
   timedProbeScans=0,timedProbeHits=0,lateMilestoneScans=0,
-  sampledGoalSwapTransitions=0,lateExchangeScans=0,
+  sampledGoalSwapTransitions=0,goalSwapNativeProbes=0,goalSwapNativeHits=0,lateExchangeScans=0,
   fallbackExchangeAttempts=0,fallbackExchangeTransitions=0;
- const lateMilestoneBands=new Map();
+ const lateMilestoneBands=new Map(),goalSwapProbeBands=new Map();
  const timedProbeBands=new Map(),visitedTimeBands=new Set();
  let timeCursor=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
@@ -538,6 +538,36 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
      if(sampledSwap){
       swapSamples++;swapBands.set(swapKey,swapUsed+1);
       sampledGoalSwapTransitions++;
+      // Retain a native exchange exactly when one target appears or
+      // another disappears. An immediate carrier may be absent on the
+      // next wash and can otherwise be starved by the bounded queue.
+      const checkpointBand=Math.floor((w+k)/120);
+      const used=goalSwapProbeBands.get(checkpointBand)||0;
+      if(goalSwapNativeProbes<48&&used<6){
+       goalSwapProbeBands.set(checkpointBand,used+1);
+       const ranked=exchangeCandidates(next,talents);
+       const candidates=[...new Set([...ranked,
+        ...(next.talents||[]).flatMap((t,i)=>grade(t.id)===4?[i]:[])
+       ])];
+       for(const index of candidates){
+        if(timeExpired()||goalSwapNativeProbes>=48)break;
+        restore(next);
+        const source=cp(getState()),from=Number(source.talents[index].id);
+        let outcome;
+        try{outcome=exchangeTalent(index)}catch(_){exchangeRejected++;continue}
+        exchangeAttempts++;goalSwapNativeProbes++;
+        const after=cp(getState()),to=exchangeDestination(source,after,from);
+        if(!outcome||outcome.error||key(source)===key(after)||
+           !Number.isInteger(to)||cost(after)>ceiling)continue;
+        goalSwapNativeHits++;
+        add(after,flush(node.actions,next).concat({
+         kind:'exchange',from_id:from,to_id:to,from_index:index,
+         from:name(from),to:name(to),wash_no:elapsed(next),
+         pills_after:cost(after)
+        }));
+       }
+       restore(next);
+      }
      }
      let found=sampledSwap;
      for(const t of targets){
@@ -613,7 +643,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   bulkGoalLockBranches,bulkReleaseBranches,
   timedProbeScans,timedProbeHits,lateMilestoneScans,lateExchangeScans,
   fallbackExchangeAttempts,fallbackExchangeTransitions,
-  sampledGoalSwapTransitions,
+  sampledGoalSwapTransitions,goalSwapNativeProbes,goalSwapNativeHits,
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
   latestSampledWash:maxSampleWash,
   coloredEventSampling:'time-banded-grade-balanced',
