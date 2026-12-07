@@ -55,5 +55,32 @@ const draw=(seed,bound)=>{
  }
  console.log('TIGER_BAIT_SIDE_EFFECT_AUDIT',JSON.stringify(side));
 
+ const flagsAudit=[];
+ for(const values of [
+   {no_drop_3065:0,hss_bz_cf:1,read_2442:0,'2443_tiger':0},
+   {no_drop_3065:4,hss_bz_cf:1,read_2442:1,'2443_tiger':0},
+   {no_drop_3065:5,hss_bz_cf:0,read_2442:0,'2443_tiger':1}
+ ]){
+  let matched=0,dropMatch=0,valuesMatch=0,errors=0,whiteAudit=null;
+  for(let seed=1;seed<=125;seed++){
+   const base={target:'tiger',count:1,seeds:{seed_32601:seed,
+     seed_32600:7654321,seed_hssbz_tiger:1234},values};
+   const ra=await context.NangmanTigerEngine.wildPreview({...base,bait:'raw_meat'});
+   const ti=await context.NangmanTigerEngine.wildPreview({...base,bait:'tiger_meat'});
+   if(ra.ok===false||ti.ok===false){errors++;continue;}
+   const a=ra.value||ra,b=ti.value||ti;
+   if(a.runs[0].encounter.tiger!==b.runs[0].encounter.tiger)continue;
+   matched++;
+   if(JSON.stringify(a.runs[0].items)===JSON.stringify(b.runs[0].items)&&
+      a.nextSeeds.seed_32600===b.nextSeeds.seed_32600)dropMatch++;
+   if(JSON.stringify(a.nextValues)===JSON.stringify(b.nextValues))valuesMatch++;
+   if(!whiteAudit&&a.runs[0].encounter.tiger.includes('白虎'))
+     whiteAudit={dropMax:a.runs[0].audit.dropMaximum,items:a.runs[0].items};
+  }
+  flagsAudit.push({flags:values,matched,dropMatch,valuesMatch,errors,whiteAudit});
+ }
+ console.log('TIGER_BAIT_QUEST_FLAGS_AUDIT',JSON.stringify(flagsAudit));
+
+
  if(stats.raw_meat.total<100||stats.tiger_meat.total<100)process.exitCode=1;
 })().catch(e=>{console.error(e);process.exitCode=1});
