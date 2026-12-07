@@ -41,7 +41,7 @@ let current=clone(initial);
  assert.equal(result.routes[0].pills,5);
  assert.equal(result.routes[0].washes,1);
  assert.equal(result.routes[0].native_verified,true);
- assert.deepEqual(result.routes[0].final_slots.map(t=>t.id),
+ assert.deepEqual(clone(result.routes[0].final_slots.map(t=>t.id)),
   [271,272,250,266]);
  assert.deepEqual(current,initial);
  console.log('expanded equal-cost shenmai native route regression passed');
