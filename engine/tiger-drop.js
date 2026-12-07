@@ -1,20 +1,8 @@
 (function () {
     'use strict';
 
-    // Korean in-game validation confirmed the two native WASM bait branches
-    // are reversed relative to the real meat items. Keep displayed meat names
-    // and tiger-meat cost accounting unchanged; swap only the WASM input.
-    // Both mixed-route planning and the single-meat preview call this adapter.
-    const VERIFIED_BAIT_TO_NATIVE = Object.freeze({
-        raw_meat: 'tiger_meat',
-        tiger_meat: 'raw_meat'
-    });
-    function nativeBait(displayBait) {
-        if (!Object.prototype.hasOwnProperty.call(VERIFIED_BAIT_TO_NATIVE, displayBait)) {
-            throw new Error('지원하지 않는 호골 먹이 종류: ' + String(displayBait));
-        }
-        return VERIFIED_BAIT_TO_NATIVE[displayBait];
-    }
+    // The Sanbujin original JS adapter now owns both tiger bait branches.
+    // Always pass the player's actual meat type, never swap or relabel it.
     var BONE_ID = 3065;
     var TIGER_MEAT_NAME = '虎肉';
     var EXACT_TARGET_LIMIT = 20;
@@ -127,7 +115,7 @@
     async function previewOne(node, bait) {
         var response = await NangmanTigerEngine.wildPreview({
             target: 'tiger',
-            bait: nativeBait(bait),
+            bait: bait,
             count: 1,
             seeds: node.seeds,
             values: node.values
@@ -330,7 +318,7 @@
       try{
         await NangmanTigerEngine.ensure();
         for(const [bait,label] of [['raw_meat','일반 생고기'],['tiger_meat','호랑이 고기']]){
-          const response=await NangmanTigerEngine.wildPreview({target:'tiger',bait:nativeBait(bait),count,seeds:saveState.seeds,values:saveState.values});
+          const response=await NangmanTigerEngine.wildPreview({target:'tiger',bait,count,seeds:saveState.seeds,values:saveState.values});
           if(!response||response.ok===false)throw new Error(response && response.error||'드랍표 계산 오류');
           const value=response.value!=null?response.value:response;
           const runs=value.runs||[];
