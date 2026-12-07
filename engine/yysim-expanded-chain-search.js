@@ -144,7 +144,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   sampledCarriers=0,maxSampleWash=0,
   stageExpanded=0,costExpanded=0,timeExpanded=0,maxExpandedWash=0,earlyCompleted=0,
   initialReleaseBranches=0,bulkGoalLockBranches=0,bulkReleaseBranches=0,
-  timedProbeScans=0,timedProbeHits=0;
+  timedProbeScans=0,timedProbeHits=0,lateMilestoneScans=0;
+ const lateMilestoneBands=new Map();
  const timedProbeBands=new Map(),visitedTimeBands=new Set();
  let timeCursor=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
@@ -437,13 +438,25 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     add(cp(getState()),node.actions);
    // Jump only by replayable contiguous native washes; retain the one-step
    // successor so no speculative/partial RNG states enter the frontier.
-   if(expanded<=Math.min(maxNodes,1000)){
+   // Give genuinely late three-goal milestones their own bounded WASM
+   // lookahead budget. Previously, all states past expansion 360 could
+   // inspect only 60 washes, missing a fourth goal >60 washes later.
+   // Bands stop one crowded milestone from consuming the entire budget.
+   const heldGoals=goals.filter(id=>ids(s).includes(id)).length;
+   const lateBand=Math.floor(w/120);
+   const lateUsed=lateMilestoneBands.get(lateBand)||0;
+   const lateEligible=colorSearch&&heldGoals>=goals.length-1&&
+    goals.length>=3&&lateMilestoneScans<32&&lateUsed<4;
+   if(expanded<=Math.min(maxNodes,1000)||lateEligible){
+    if(lateEligible){
+     lateMilestoneScans++;lateMilestoneBands.set(lateBand,lateUsed+1);
+    }
     restore(s);
     const quotas=new Map(),lastSighting=new Map(),carrierBands=new Map(),
      goalBands=new Map(),carrierIdBands=new Set();
-    const maxScan=Math.min(limit-w,
-     colorSearch?(expanded<=12?1150:expanded<80?360:expanded<360?160:60):
-     expanded<100?1200:expanded<400?360:90);
+    const baseScan=colorSearch?(expanded<=12?1150:expanded<80?360:expanded<360?160:60):
+     (expanded<100?1200:expanded<400?360:90);
+    const maxScan=Math.min(limit-w,lateEligible?Math.max(360,baseScan):baseScan);
     // Color carrier choices are sampled across the ENTIRE lookahead window.
     // The old per-ID allowance could enqueue hundreds of common green
     // sightings in the first few washes and starve later blue/purple events.
@@ -534,7 +547,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   timeFrontierExpanded:timeExpanded,visitedTimeBands:visitedTimeBands.size,maxExpandedWash,
   earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
   bulkGoalLockBranches,bulkReleaseBranches,
-  timedProbeScans,timedProbeHits,
+  timedProbeScans,timedProbeHits,lateMilestoneScans,
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
   latestSampledWash:maxSampleWash,
   coloredEventSampling:'time-banded-grade-balanced',
