@@ -5,7 +5,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const ctx={setTimeout,clearTimeout};
+const ctx={setTimeout,clearTimeout};ctx.self=ctx;
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,
  '../engine/yysim-expanded-chain-search.js'),'utf8'),ctx);
 const clone=x=>JSON.parse(JSON.stringify(x));
