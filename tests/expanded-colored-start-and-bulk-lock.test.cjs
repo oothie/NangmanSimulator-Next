@@ -177,6 +177,8 @@ async function lateNativeCarrierExchange(){
  assert.equal(result.routes[0].pills,540);
  assert.equal(result.routes[0].native_verified,true);
  assert.ok(result.diagnostics.lateExchangeScans>0);
+ assert.ok(result.diagnostics.fallbackExchangeAttempts>0);
+ assert.ok(result.diagnostics.fallbackExchangeTransitions>0);
  assert.ok(result.routes[0].actions.some(a=>a.kind==='exchange'&&
   a.from_id===300&&a.to_id===104));
 }
