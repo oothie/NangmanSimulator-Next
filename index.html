@@ -5251,7 +5251,7 @@ function others(){
  if(v==='daily')return dailyView();
  if(v==='quest')return questView();
  if(v==='drop')return '<div class="module-wrap">'+moduleHero('드랍','')+
- '<nav class="simple-tabs" aria-label="드랍 종류">'+[['wild','필드 사냥 · 제릉 포함'],['dungeon','관문 드랍'],['purple','자색 드랍 예측'],['tiger','호골 드랍'],['treasure','비단/경문/책장']].map(([key,label])=>
+ '<nav class="simple-tabs" aria-label="드랍 종류">'+[['wild','필드 사냥 · 제릉 포함'],['dungeon','관문 드랍'],['purple','자색 드랍 예측'],['tiger','호골 드랍 (테스트)'],['treasure','비단/경문/책장 (테스트)']].map(([key,label])=>
  '<button type="button" data-drop-mode="'+key+'" class="'+(dropSelectedMode===key?'active':'')+'">'+label+'</button>').join('')+'</nav>'+
  (dropSelectedMode==='dungeon'?'<div id="dungeonTestHost" class="module-panel" aria-label="관문 드랍 테스트"></div>':dropSelectedMode==='purple'?'<p class="micro" style="margin:12px 0;line-height:1.7">관문 자색 장비 드랍 예측은 <strong>예측하려는 당일에 필드 사냥과 관문을 아직 진행하지 않은 세이브 파일</strong>을 불러와서 이용해 주세요.</p>':
  dropSelectedMode==='tiger'?'<div id="tigerDropHost" class="module-panel"><p class="micro">호골 드랍 엔진을 연결하고 있습니다.</p></div>':
