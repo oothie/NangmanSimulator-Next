@@ -1,13 +1,19 @@
 (function () {
     'use strict';
 
-    // 2026-12-07 Korean in-game pork observation follows the WASM
-    // tiger_meat table. Map the user-visible meat to the opposite native
-    // branch in both route search and preview, pending a tiger-meat holdout.
+    // Korean in-game validation confirmed the two native WASM bait branches
+    // are reversed relative to the real meat items. Keep displayed meat names
+    // and tiger-meat cost accounting unchanged; swap only the WASM input.
+    // Both mixed-route planning and the single-meat preview call this adapter.
+    const VERIFIED_BAIT_TO_NATIVE = Object.freeze({
+        raw_meat: 'tiger_meat',
+        tiger_meat: 'raw_meat'
+    });
     function nativeBait(displayBait) {
-        if (displayBait === 'raw_meat') return 'tiger_meat';
-        if (displayBait === 'tiger_meat') return 'raw_meat';
-        return displayBait;
+        if (!Object.prototype.hasOwnProperty.call(VERIFIED_BAIT_TO_NATIVE, displayBait)) {
+            throw new Error('지원하지 않는 호골 먹이 종류: ' + String(displayBait));
+        }
+        return VERIFIED_BAIT_TO_NATIVE[displayBait];
     }
     var BONE_ID = 3065;
     var TIGER_MEAT_NAME = '虎肉';
