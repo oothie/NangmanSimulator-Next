@@ -54,8 +54,7 @@ async function evaluate(goals,expanded,incumbent){
   run:async args=>{
    calls.push({kind:'color',limit:args.timeBudgetMs,best:args.initialBest,
     expandedPolicies:args.expandedPolicies});
-   const cost=args.timeBudgetMs===20000?15:args.timeBudgetMs===85000?7:
-    args.timeBudgetMs===65000?8:11;
+   const cost=args.timeBudgetMs===12000?15:args.timeBudgetMs===45000?7:11;
    const routes=[mkRoute(args.desiredIds,cost,'color')];
    args.onVerifiedCandidate?.(routes);
    return {routes,diagnostics:{method:'cost-first'}};
@@ -78,12 +77,12 @@ async function evaluate(goals,expanded,incumbent){
 }
 (async()=>{
  const mixed=await evaluate([271,272,250,204],true,20);
- assert.equal(mixed.final.result.routes[0].pills,8,
+ assert.equal(mixed.final.result.routes[0].pills,9,
   'native mixed expanded must find a cheaper route than the quick ceiling');
- assert.deepEqual(mixed.calls.map(x=>x.kind).slice(0,4),
-  ['color','chain','anchor','color']);
+ assert.deepEqual(mixed.calls.map(x=>x.kind),
+  ['color','chain','anchor']);
  assert.deepEqual(mixed.calls.filter(x=>x.kind==='color').map(x=>x.limit),
-  [20000,65000]);
+  [12000]);
  assert.equal(mixed.calls.find(x=>x.kind==='anchor').best,12,
   'anchor must receive verified quick/prepass/chain upper bound');
  assert.ok(mixed.messages.some(x=>x.kind==='nangman-native-auto-progress'&&
