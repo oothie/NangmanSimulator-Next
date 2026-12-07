@@ -27,7 +27,7 @@ async function test(ids,lockAll,goals,exchangeFrom){
   horizon:20,nodeLimit:200,topN:4
  });
  assert.ok(out.routes.length>0,'must discover at least one valid exchange');
- assert.deepEqual(out.routes[0].final_slots.map(t=>t.id),goals);
+ assert.deepEqual(clone(out.routes[0].final_slots.map(t=>t.id)),goals);
  assert.equal(out.routes[0].native_verified,true);
  assert.ok(out.routes[0].actions.some(a=>a.kind==='exchange'&&
   Number(a.to_id)===266),'new replacement must be read at appended index');
