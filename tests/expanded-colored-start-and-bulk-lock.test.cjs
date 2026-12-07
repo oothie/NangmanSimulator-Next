@@ -39,6 +39,7 @@ async function scenario(purpleOnly){
  }else{
   assert.equal(result.diagnostics.initialReleaseBranches,1);
   assert.ok(result.diagnostics.bulkGoalLockBranches>0);
+  assert.ok(result.diagnostics.bulkReleaseBranches>0);
   assert.ok(result.routes[0].actions.some(a=>a.kind==='unlock'&&a.talent_id===101));
  }
 }
