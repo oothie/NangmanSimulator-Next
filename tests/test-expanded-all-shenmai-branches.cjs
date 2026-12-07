@@ -37,7 +37,7 @@ function setup(ids,opts={}){
   {kind:'keep',wash_no:0,talent_id:249}]};
  let r=await pair.api.run({desiredIds:[271,272,250,266],sourceRoutes:[sourcePair]});
  assert.equal(r.verified,1);
- assert.deepEqual(r.routes[0].final_slots.map(t=>t.id),[271,272,250,266]);
+ assert.deepEqual(copy(r.routes[0].final_slots.map(t=>t.id)),[271,272,250,266]);
  assert.equal(r.routes[0].actions[0].from_id,249);
  assert.equal(r.routes[0].actions[1].talent_id,250);
  assert.deepEqual(pair.get(),pair.initial);
@@ -65,7 +65,7 @@ function setup(ids,opts={}){
  r=await pair248249.api.run({desiredIds:[271,272,249,266],
   sourceRoutes:[src248249]});
  assert.equal(r.verified,1);
- assert.deepEqual(r.routes[0].final_slots.map(t=>t.id),[271,272,249,266]);
+ assert.deepEqual(copy(r.routes[0].final_slots.map(t=>t.id)),[271,272,249,266]);
  assert.deepEqual(pair248249.get(),pair248249.initial);
  // Pair 248 + 250: exchange 九阴 to retain 混元.
  const pair248250=setup([271,272,248,250]);
@@ -74,7 +74,7 @@ function setup(ids,opts={}){
    {kind:'exchange',from_id:248,to_id:266}
   ]}]});
  assert.equal(r.verified,1);
- assert.deepEqual(r.routes[0].final_slots.map(t=>t.id),[271,272,248,266]);
+ assert.deepEqual(copy(r.routes[0].final_slots.map(t=>t.id)),[271,272,248,266]);
  assert.deepEqual(pair248250.get(),pair248250.initial);
  // Inconsistent pill totals must never certify a replay.
  const invalid=setup([271,272,249,250]);
