@@ -26,8 +26,8 @@
     else if (input.level < 30) hint = '주인공이 30레벨 이상이어야 보물찾기가 발동합니다.';
     else if (!hasSeed) hint = '현재 세이브에 보물찾기 순서가 없습니다. 게임에서 필드 사냥을 한 번 진행한 뒤 세이브를 다시 추출하세요.';
     else if (input.status === 5) hint = '현재 진행 중인 보물찾기를 완료한 뒤 새북·십방집의 다음 순서를 계산하세요.';
-    else if (input.status === 1 || input.checked >= 10 && !input.status) hint = '이번 회차 판정이 끝났습니다. 다음 일일 갱신부터 계산합니다.';
-    else if (input.status > 1) hint = '진행 중인 보물찾기가 있습니다. 먼저 완료한 뒤 일일 갱신을 기다리세요.';
+    else if (input.status === 1 || input.checked >= 10 && !input.status) hint = '오늘의 단서 판정이 종료되었습니다. 다음 일일 초기화(표의 1일 후)부터 계산합니다.';
+    else if (input.status > 1) hint = '진행 중인 보물찾기가 있습니다. 먼저 완료한 뒤 다음 일일 초기화를 기다리세요.';
     $('treasureHint').textContent = hint;
     $('treasureHint').hidden = !hint;
     $('treasureRun').disabled = !hasSeed || input.level < 30 || input.status === 5;
@@ -38,13 +38,13 @@
     const shown = onlyHits.checked ? hits : rows;
     const end = rows[rows.length - 1];
     const summary = hits.length ? '비단/경문/책장 단서 ' + hits.length + '개' : '이 범위에서 드랍이 예측되지 않았습니다';
-    const cost = end ? ' · 사냥 ' + end.fight + '회 · 갱신 대기 ' + end.day + '회' : '';
+    const cost = end ? ' · 사냥 판정 ' + end.fight + '회 · ' + (end.day ? end.day + '일 후까지' : '현재 일일 구간') : '';
     result.textContent = summary + cost;
     $('treasureTable').hidden = !shown.length;
     $('treasureResults').replaceChildren(...shown.map(row => {
       const tr = document.createElement('tr');
       tr.classList.toggle('treasure-hit', Boolean(row.drop));
-      const day = row.day ? '제 ' + row.day + '회' : '현재';
+      const day = row.day ? row.day + '일 후' : '현재';
       const drop = row.drop === 'clue' ? '비단/경문/책장 단서' : '드랍 없음';
       for (const label of [row.fight, day, window.SBJ_KOREAN?.translate?.(engine.sites[row.site]) || engine.sites[row.site], drop]) {
         const td = document.createElement('td');
