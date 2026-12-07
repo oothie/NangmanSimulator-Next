@@ -1,0 +1,27 @@
+name: Export public AWASH source for isolated local algorithm check
+on:
+  push:
+    branches: [experiment/colored-event-reservoir-20261206]
+    paths: [.github/workflows/experiment-awash-public-engine-bundle.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bundle public source only (NO SAVE DATA)
+        run: |
+          test -f vendor/awash/web/shared/sequence_rules.js
+          test -f vendor/awash/web/shared/wash_route_engine.js
+          test -f vendor/awash/web/awash/wash_search_core.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-awash-lab-source
+          retention-days: 1
+          path: |
+            vendor/awash/web/shared/sequence_rules.js
+            vendor/awash/web/shared/wash_route_engine.js
+            vendor/awash/web/awash/wash_search_core.js
