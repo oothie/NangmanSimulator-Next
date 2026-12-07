@@ -51,6 +51,7 @@ const cp=x=>JSON.parse(JSON.stringify(x));
   timeBudgetMs:8000,initialBest:3421
  });
  assert.deepEqual(state,initial,'native state must be restored exactly');
+ console.log('DUAL_RECOVERY_DIAGNOSTICS',JSON.stringify(result.diagnostics));
  assert.ok(result.routes.length,'multi-step recovery must be replayable');
  const route=result.routes[0];
  assert.equal(route.native_verified,true);
