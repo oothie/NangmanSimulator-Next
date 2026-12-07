@@ -1,0 +1,43 @@
+name: Internal 3421 baseline source bundle (no save data)
+on:
+  push:
+    branches: [experiment/native-wasm-3421-rebase-20261207]
+    paths: [.github/workflows/internal-native-wash-export.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify source-only export
+        run: |
+          test -f vendor/yysim/native-auto-search-worker.js
+          test -f vendor/yysim/wasm_data.js
+          test -f vendor/yysim/core_glue.js
+          test -f vendor/yysim/data.js
+          test -f engine/yysim-expanded-chain-search.js
+          test -f engine/yysim-color-only-search.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: internal-native-baseline-src
+          retention-days: 1
+          path: |
+            vendor/yysim/native-auto-search-worker.js
+            vendor/yysim/native-search-worker.js
+            vendor/yysim/wasm_data.js
+            vendor/yysim/core_glue.js
+            vendor/yysim/data.js
+            engine/yysim-expanded-chain-search.js
+            engine/yysim-color-only-search.js
+            engine/yysim-purple-anchor-mixed.js
+            engine/yysim-native-search-guard.js
+            engine/yysim-expanded-shenmai-branches.js
+            tests/test-expanded-*.cjs
+            tests/wash-expanded-*.cjs
+            tests/wash-one-purple.test.cjs
+            vendor/awash/web/shared/sequence_rules.js
+            vendor/awash/web/shared/wash_route_engine.js
+            vendor/awash/web/awash/wash_search_core.js
