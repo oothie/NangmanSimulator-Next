@@ -150,7 +150,7 @@ async function solitaryPurpleExchange(){
 // An unchanged, solitary native carrier requires its first legal exchange
 // only at wash 135. A 96-wash probe + rare-talent-only event sampler misses
 // this completely. The bounded long exchange probe must find and replay it.
-async function lateNativeCarrierExchange(){
+async function lateNativeCarrierExchange(delay){
  const initial={zizhi:154,str_gift:0,con_gift:0,total_wash:0,total_pills:0,
   has_bag_pills:true,bag_pills:100000,
   talents:[101,102,103,300].map(id=>({id,locked:false}))};
@@ -164,17 +164,18 @@ async function lateNativeCarrierExchange(){
   getState:()=>copy(s),setState:x=>(s=copy(x),true),
   doWash:()=>{s.total_wash++;s.total_pills+=4;return {ok:true}},
   exchangeTalent:index=>{
-   if(s.talents[index]?.id!==300||s.total_wash<135)
+   if(s.talents[index]?.id!==300||s.total_wash<delay)
     return {error:'native not ready'};
    s.talents.splice(index,1);s.talents.push({id:104,locked:false});
    return {success:true};
   },
   guard:{canonicalJson:JSON.stringify},
-  horizon:180,nodeLimit:450,timeBudgetMs:3500,initialBest:600});
+  horizon:Math.max(240,delay+20),nodeLimit:500,timeBudgetMs:4000,
+  initialBest:Math.max(1000,4*delay+100)});
  assert.deepEqual(s,initial,'late native exchange must restore state');
  assert.ok(result.routes.length,'long native exchange checkpoint must survive');
- assert.equal(result.routes[0].washes,135);
- assert.equal(result.routes[0].pills,540);
+ assert.equal(result.routes[0].washes,delay);
+ assert.equal(result.routes[0].pills,4*delay);
  assert.equal(result.routes[0].native_verified,true);
  assert.ok(result.diagnostics.lateExchangeScans>0);
  assert.ok(result.diagnostics.fallbackExchangeAttempts>0);
@@ -189,6 +190,7 @@ async function lateNativeCarrierExchange(){
  await lateFourthGoal();
  await recoverSwappedGoal();
  await solitaryPurpleExchange();
- await lateNativeCarrierExchange();
+ await lateNativeCarrierExchange(135);
+ await lateNativeCarrierExchange(191);
  console.log('PASS: colored initial unlock, bulk locking, replay, pure purple isolation');
 })().catch(e=>{console.error(e);process.exitCode=1});
