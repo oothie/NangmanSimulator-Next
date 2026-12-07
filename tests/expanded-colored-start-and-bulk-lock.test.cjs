@@ -108,6 +108,8 @@ async function recoverSwappedGoal(){
  assert.equal(result.routes[0].washes,2);
  assert.equal(result.routes[0].pills,8);
  assert.ok(result.routes[0].actions.some(a=>a.kind==='unlock'&&a.talent_id===103));
+ assert.ok(result.diagnostics.sampledGoalSwapTransitions>0,
+  'goal-mask transition checkpoint must survive quota limits');
 }
 
 (async()=>{
