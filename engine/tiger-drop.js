@@ -1,6 +1,7 @@
 (function () {
     'use strict';
 
+    var TEST_DISABLED = true; // Keep native tiger predictions unavailable until verified.
     var BONE_ID = 3065;
     var TIGER_MEAT_NAME = '虎肉';
     var EXACT_TARGET_LIMIT = 20;
@@ -265,6 +266,7 @@
             : '구간별 추천 경로입니다. 호골 20개를 초과하면 전체 최적 경로를 보장하지 않습니다.';
     }
     async function search() {
+        if (TEST_DISABLED) return;
         if (!saveState) {
             $('searchMessage').textContent = '형산 호랑이 유인 계산에 필요한 세이브 상태가 없습니다. JSON 세이브를 불러오세요.';
             return;
@@ -291,8 +293,8 @@
             $('resultEmpty').textContent = error && error.message ? error.message : String(error);
             $('searchMessage').textContent = '경로를 만들지 못했습니다. 세이브 상태 또는 목표 수량을 확인해 주세요.';
         } finally {
-            button.disabled = false;
-            button.textContent = '최적 경로 찾기';
+            button.disabled = TEST_DISABLED;
+            button.textContent = TEST_DISABLED ? '검증 전 · 탐색 비활성화' : '최적 경로 찾기';
         }
     }
 
@@ -305,6 +307,7 @@
       return terms[name]||name;
     }
     async function previewTable(){
+      if(TEST_DISABLED)return;
       if(!saveState){$('previewNotice').textContent='먼저 JSON 세이브를 연결해 주세요.';return;}
       if(previewBusy)return;
       previewBusy=true;
@@ -334,17 +337,17 @@
         }
         $('previewNotice').textContent='각 고기 종류만 연속 사용했을 때의 독립된 드랍표입니다. 실제로 섞어 사용하면 이후 결과가 달라집니다.';
       }catch(error){$('previewNotice').textContent='드랍표 계산 실패: '+String(error&&error.message||error)}
-      finally{$('btnPreview').disabled=false;previewBusy=false;window.parent.postMessage({kind:'nangman-tiger-height',height:document.documentElement.scrollHeight},location.origin)}
+      finally{$('btnPreview').disabled=TEST_DISABLED;previewBusy=false;window.parent.postMessage({kind:'nangman-tiger-height',height:document.documentElement.scrollHeight},location.origin)}
     }
     function applySave(data){
       saveState=extractState(data);
-      $('btnSearch').disabled=!saveState;
-      $('btnPreview').disabled=!saveState;
-      $('searchMessage').textContent=saveState?'형산 호랑이 유인 상태를 읽었습니다. 표시된 고기 종류와 순서를 지켜 주세요.':'형산 호랑이 유인 계산에 필요한 상태가 없습니다. JSON 세이브를 불러오세요.';
-      $('previewNotice').textContent=saveState?'고기별 드랍표를 계산할 수 있습니다.':'세이브를 불러오면 드랍표를 확인할 수 있습니다.';
+      $('btnSearch').disabled=TEST_DISABLED||!saveState;
+      $('btnPreview').disabled=TEST_DISABLED||!saveState;
+      $('searchMessage').textContent=TEST_DISABLED?'테스트 중: 호골 드랍 계산 및 최적 경로의 인게임 검증 전까지 실행을 중단했습니다.':saveState?'형산 호랑이 유인 상태를 읽었습니다. 표시된 고기 종류와 순서를 지켜 주세요.':'형산 호랑이 유인 계산에 필요한 상태가 없습니다. JSON 세이브를 불러오세요.';
+      $('previewNotice').textContent=TEST_DISABLED?'테스트 중: 드랍표 계산이 비활성화되었습니다.':saveState?'고기별 드랍표를 계산할 수 있습니다.':'세이브를 불러오면 드랍표를 확인할 수 있습니다.';
       $('resultContent').hidden=true;
       $('resultEmpty').hidden=false;
-      $('resultEmpty').textContent='목표 호골 수량을 입력해 경로를 계산해 주세요.';
+      $('resultEmpty').textContent=TEST_DISABLED?'호골 드랍은 테스트 중입니다. 검증 전까지 예측을 제공하지 않습니다.':'목표 호골 수량을 입력해 경로를 계산해 주세요.';
       $('previewResults').innerHTML='';
     }
     function init(){
