@@ -271,6 +271,8 @@ async function longGoalSwapRecoveryFrontier(){
  assert.equal(result.routes[0].native_verified,true);
  assert.ok(result.diagnostics.goalSwapNativeHits>0);
  assert.ok(result.diagnostics.recoveryFrontierExpanded>0);
+ assert.ok(result.routes[0].actions.every(a=>!('_goalSwapRecovery' in a)),
+  'internal frontier hint must never leak into verified exports');
  assert.ok(result.routes[0].actions.some(a=>a.kind==='exchange'&&
   a.from_id===300&&a.to_id===103&&a.wash_no===300));
 }
