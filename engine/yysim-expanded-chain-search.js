@@ -143,7 +143,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   replayRejected=0,exchangeRejected=0,exchangeCallsAvoided=0,sampledGoals=0,
   sampledCarriers=0,maxSampleWash=0,
   stageExpanded=0,costExpanded=0,timeExpanded=0,maxExpandedWash=0,earlyCompleted=0,
-  initialReleaseBranches=0,
+  initialReleaseBranches=0,bulkGoalLockBranches=0,
   timedProbeScans=0,timedProbeHits=0;
  const timedProbeBands=new Map(),visitedTimeBands=new Set();
  let timeCursor=0;
@@ -250,28 +250,22 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  try{
   restore(base);
   if(complete(base))accept({s:base,actions:[],c:0,w:0});
-  add(base,[]);
-  // Independent zero-pill release of existing non-goal locks. When a save
-  // starts with several old locks, reaching the fully released state by
-  // separate heap pops needlessly consumes the bounded search frontier.
-  // Both the original locked state and the released state remain candidates.
+  // Start colored searches with every saved lock released, including
+  // previously locked goals. Keep the native state as the replay root.
   if(colorSearch){
-   const removed=(base.talents||[]).filter(t=>t.locked&&
-    !goalSet.has(Number(t.id)));
+   const removed=(base.talents||[]).filter(t=>t.locked);
    if(removed.length){
-    const next=cp(base),released=new Set(removed.map(t=>Number(t.id)));
-    next.talents=next.talents.map(t=>
-     released.has(Number(t.id))?{...t,locked:false}:t);
+    const next=cp(base);
+    next.talents=next.talents.map(t=>({...t,locked:false}));
     restore(base);
-    if(checked(next)){
-     add(cp(getState()),removed.map(t=>({
-      kind:'unlock',talent_id:Number(t.id),talent:name(Number(t.id)),
-      wash_no:0,pills_after:0
-     })));
-     initialReleaseBranches++;
-    }
-   }
-  }
+    if(!checked(next))throw Error('초기 전체 잠금 해제 상태 복원 실패');
+    add(cp(getState()),removed.map(t=>({
+     kind:'unlock',talent_id:Number(t.id),talent:name(Number(t.id)),
+     wash_no:0,pills_after:0
+    })));
+    initialReleaseBranches++;
+   }else add(base,[]);
+  }else add(base,[]);
   // Colored routes can complete at the incumbent pill cost through
   // zero-pill native exchange/lock actions, including an incumbent of 0.
   while((heap.length||stageHeap.length||(colorSearch&&[...timeHeaps.values()].some(q=>q.length)))&&expanded<maxNodes&&
@@ -337,6 +331,29 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
      change(node,old=>({...old,talents:old.talents.map(t=>
       Number(t.id)===id?{...t,locked:false}:t)}),
       {kind:'unlock',talent_id:id,talent:name(id),wash_no:w,pills_after:node.c});
+   }
+   // Bulk-lock held goals at the same native wash counter. Without this
+   // branch, sequential lock toggles can starve before the next WASM event.
+   // Each atomic branch is still independently replayable as explicit locks.
+   if(colorSearch&&locks<openSlots){
+    const available=(s.talents||[]).filter(t=>!t.locked&&
+     goalSet.has(Number(t.id)));
+    const free=openSlots-locks;
+    if(available.length>=2&&free>=2){
+     const chosen=available.slice(0,free);
+     const chosenIds=new Set(chosen.map(t=>Number(t.id)));
+     const next=cp(s);
+     next.talents=next.talents.map(t=>chosenIds.has(Number(t.id))?
+      {...t,locked:true}:t);
+     restore(s);
+     if(checked(next)){
+      add(cp(getState()),flush(node.actions,s).concat(chosen.map(t=>({
+       kind:'lock',talent_id:Number(t.id),talent:name(Number(t.id)),
+       wash_no:w,pills_after:node.c
+      }))));
+      bulkGoalLockBranches++;
+     }
+    }
    }
    // The original source legality table avoids native calls on impossible
    // carriers in colored searches. Actual exchange destinations are always
@@ -496,6 +513,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   costFrontierExpanded:costExpanded,stageFrontierExpanded:stageExpanded,
   timeFrontierExpanded:timeExpanded,visitedTimeBands:visitedTimeBands.size,maxExpandedWash,
   earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
+  bulkGoalLockBranches,
   timedProbeScans,timedProbeHits,
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
   latestSampledWash:maxSampleWash,
