@@ -25,3 +25,4 @@ jobs:
             vendor/awash/web/shared/sequence_rules.js
             vendor/awash/web/shared/wash_route_engine.js
             vendor/awash/web/awash/wash_search_core.js
+            vendor/yysim/data.js
