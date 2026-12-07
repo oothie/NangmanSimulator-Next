@@ -541,16 +541,22 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       // Retain a native exchange exactly when one target appears or
       // another disappears. An immediate carrier may be absent on the
       // next wash and can otherwise be starved by the bounded queue.
-      const checkpointBand=Math.floor((w+k)/120);
+      const checkpointTime=w+k;
+      const checkpointBand=Math.floor(checkpointTime/120);
       const used=goalSwapProbeBands.get(checkpointBand)||0;
-      if(goalSwapNativeProbes<48&&used<6){
+      // Reserve native-call capacity for the later search horizon.
+      // Early plentiful goal sightings must not exhaust all attempts
+      // before a late, rare goal-swap recovery checkpoint appears.
+      const phaseCap=checkpointTime<limit/3?12:
+       checkpointTime<limit*2/3?30:48;
+      if(goalSwapNativeProbes<phaseCap&&used<6){
        goalSwapProbeBands.set(checkpointBand,used+1);
        const ranked=exchangeCandidates(next,talents);
        const candidates=[...new Set([...ranked,
         ...(next.talents||[]).flatMap((t,i)=>grade(t.id)===4?[i]:[])
        ])];
        for(const index of candidates){
-        if(timeExpired()||goalSwapNativeProbes>=48)break;
+        if(timeExpired()||goalSwapNativeProbes>=phaseCap)break;
         restore(next);
         const source=cp(getState()),from=Number(source.talents[index].id);
         let outcome;
