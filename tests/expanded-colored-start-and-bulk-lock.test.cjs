@@ -225,6 +225,56 @@ async function exchangeAtGoalSwap(){
   a.from_id===300&&a.to_id===103&&a.wash_no===2));
 }
 
+// Late goal-swap recovery requires two different operations across
+// native wash 300 -> 301: exchange a transient purple carrier, lock the
+// recovered goal, then wash to reacquire the fourth goal. No real RNG,
+// save, personal data or fixed game character is embedded.
+async function longGoalSwapRecoveryFrontier(){
+ const initial={zizhi:154,str_gift:0,con_gift:0,total_wash:0,total_pills:0,
+  has_bag_pills:true,bag_pills:100000,
+  talents:[101,102,103,300].map(id=>({id,locked:false}))};
+ let s=copy(initial),swapWash=300;
+ const talents={101:{name:'A',pinzhi:4,type:1},
+  102:{name:'B',pinzhi:4,type:2},
+  103:{name:'C',pinzhi:4,type:3},
+  104:{name:'D',pinzhi:3,type:4},
+  105:{name:'intermediate',pinzhi:2,type:5},
+  300:{name:'carrier',pinzhi:4,type:6}};
+ const held=id=>s.talents.some(t=>t.id===id&&t.locked);
+ const result=await run({desiredIds:[101,102,103,104],talents,
+  getState:()=>copy(s),setState:x=>(s=copy(x),true),
+  doWash:()=>{
+   s.total_wash++;s.total_pills+=4;
+   if(s.total_wash===swapWash&&held(101)&&held(102)){
+    const old=s.talents.find(t=>t.id===103&&!t.locked);
+    if(old)old.id=105;
+   }
+   if(s.total_wash>=swapWash+1&&held(101)&&held(102)&&held(103)){
+    const old=s.talents.find(t=>t.id===105&&!t.locked);
+    if(old)old.id=104;
+   }
+   return {ok:true};
+  },
+  exchangeTalent:index=>{
+   if(s.total_wash!==swapWash||s.talents[index]?.id!==300||
+      !s.talents.some(t=>t.id===105))return {error:'native refusal'};
+   s.talents.splice(index,1);
+   s.talents.push({id:103,locked:false});
+   return {success:true};
+  },
+  guard:{canonicalJson:JSON.stringify},horizon:330,nodeLimit:360,
+  timeBudgetMs:6000,initialBest:1500});
+ assert.deepEqual(s,initial,'late recovery must restore source WASM');
+ assert.ok(result.routes.length,'bounded frontier must complete recovery');
+ assert.equal(result.routes[0].pills,1204);
+ assert.equal(result.routes[0].washes,301);
+ assert.equal(result.routes[0].native_verified,true);
+ assert.ok(result.diagnostics.goalSwapNativeHits>0);
+ assert.ok(result.diagnostics.recoveryFrontierExpanded>0);
+ assert.ok(result.routes[0].actions.some(a=>a.kind==='exchange'&&
+  a.from_id===300&&a.to_id===103&&a.wash_no===300));
+}
+
 (async()=>{
  await scenario(false);
  await scenario(true);
@@ -234,5 +284,6 @@ async function exchangeAtGoalSwap(){
  await lateNativeCarrierExchange(135);
  await lateNativeCarrierExchange(191);
  await exchangeAtGoalSwap();
+ await longGoalSwapRecoveryFrontier();
  console.log('PASS: colored initial unlock, bulk locking, replay, pure purple isolation');
 })().catch(e=>{console.error(e);process.exitCode=1});
