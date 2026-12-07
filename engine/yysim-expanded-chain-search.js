@@ -144,10 +144,10 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   sampledCarriers=0,maxSampleWash=0,
   stageExpanded=0,costExpanded=0,timeExpanded=0,milestoneExpanded=0,recoveryExpanded=0,maxExpandedWash=0,earlyCompleted=0,
   initialReleaseBranches=0,bulkGoalLockBranches=0,bulkReleaseBranches=0,
-  timedProbeScans=0,timedProbeHits=0,lateMilestoneScans=0,
+  timedProbeScans=0,timedProbeHits=0,lateMilestoneScans=0,lateRecoveryScans=0,
   sampledGoalSwapTransitions=0,goalSwapNativeProbes=0,goalSwapNativeHits=0,lateExchangeScans=0,
   fallbackExchangeAttempts=0,fallbackExchangeTransitions=0;
- const lateMilestoneBands=new Map(),goalSwapProbeBands=new Map();
+ const lateMilestoneBands=new Map(),lateRecoveryBands=new Map(),goalSwapProbeBands=new Map();
  const timedProbeBands=new Map(),visitedTimeBands=new Set();
  let timeCursor=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
@@ -507,9 +507,19 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    const lateUsed=lateMilestoneBands.get(lateBand)||0;
    const lateEligible=colorSearch&&heldGoals>=goals.length-1&&
     goals.length>=3&&lateMilestoneScans<32&&lateUsed<4;
-   if(expanded<=Math.min(maxNodes,1000)||lateEligible){
+   // A goal-for-goal native exchange can temporarily leave only two of
+   // four targets. Keep recovery lookahead available beyond node 1000.
+   // Budgets are time-band fair and never contain character-specific IDs.
+   const recoveryUsed=lateRecoveryBands.get(lateBand)||0;
+   const recoveryEligible=colorSearch&&goals.length===4&&heldGoals>=2&&
+    node.actions.some(a=>a._goalSwapRecovery===true)&&
+    lateRecoveryScans<32&&recoveryUsed<4;
+   if(expanded<=Math.min(maxNodes,1000)||lateEligible||recoveryEligible){
     if(lateEligible){
      lateMilestoneScans++;lateMilestoneBands.set(lateBand,lateUsed+1);
+    }
+    if(recoveryEligible){
+     lateRecoveryScans++;lateRecoveryBands.set(lateBand,recoveryUsed+1);
     }
     restore(s);
     const quotas=new Map(),lastSighting=new Map(),carrierBands=new Map(),
@@ -518,7 +528,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     let swapSamples=0;
     const baseScan=colorSearch?(expanded<=12?1150:expanded<80?360:expanded<360?160:60):
      (expanded<100?1200:expanded<400?360:90);
-    const maxScan=Math.min(limit-w,lateEligible?Math.max(360,baseScan):baseScan);
+    const maxScan=Math.min(limit-w,(lateEligible||recoveryEligible)?Math.max(360,baseScan):baseScan);
     // Color carrier choices are sampled across the ENTIRE lookahead window.
     // The old per-ID allowance could enqueue hundreds of common green
     // sightings in the first few washes and starve later blue/purple events.
@@ -662,7 +672,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   visitedTimeBands:visitedTimeBands.size,maxExpandedWash,
   earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
   bulkGoalLockBranches,bulkReleaseBranches,
-  timedProbeScans,timedProbeHits,lateMilestoneScans,lateExchangeScans,
+  timedProbeScans,timedProbeHits,lateMilestoneScans,lateRecoveryScans,lateExchangeScans,
   fallbackExchangeAttempts,fallbackExchangeTransitions,
   sampledGoalSwapTransitions,goalSwapNativeProbes,goalSwapNativeHits,
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
