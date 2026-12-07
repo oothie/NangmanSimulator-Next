@@ -34,5 +34,26 @@ const draw=(seed,bound)=>{
   stats[bait]={total,errors,matchBound3:v3,matchBound5:v5,sample};
  }
  console.log('TIGER_BAIT_WASM_AUDIT',JSON.stringify(stats));
+
+ const side={sameSpecies:0,sameDropState:0,sameValues:0,sameDropItems:0,
+  rawEncounter:null,tigerEncounter:null,rawNextValues:null,tigerNextValues:null};
+ for(let seed=1;seed<=125;seed++){
+  const base={target:'tiger',count:1,seeds:{seed_32601:seed,
+   seed_32600:7654321,seed_hssbz_tiger:0},
+   values:{no_drop_3065:0,hss_bz_cf:0,read_2442:0,'2443_tiger':0}};
+  const ra=await context.NangmanTigerEngine.wildPreview({...base,bait:'raw_meat'});
+  const ti=await context.NangmanTigerEngine.wildPreview({...base,bait:'tiger_meat'});
+  const a=ra.value||ra,b=ti.value||ti;
+  if(seed===1){side.rawEncounter=a.runs[0].encounter;side.tigerEncounter=b.runs[0].encounter;
+   side.rawNextValues=a.nextValues;side.tigerNextValues=b.nextValues;}
+  if(a.runs[0].encounter.tiger===b.runs[0].encounter.tiger){
+   side.sameSpecies++;
+   if(a.nextSeeds.seed_32600===b.nextSeeds.seed_32600)side.sameDropState++;
+   if(JSON.stringify(a.nextValues)===JSON.stringify(b.nextValues))side.sameValues++;
+   if(JSON.stringify(a.runs[0].items)===JSON.stringify(b.runs[0].items))side.sameDropItems++;
+  }
+ }
+ console.log('TIGER_BAIT_SIDE_EFFECT_AUDIT',JSON.stringify(side));
+
  if(stats.raw_meat.total<100||stats.tiger_meat.total<100)process.exitCode=1;
 })().catch(e=>{console.error(e);process.exitCode=1});
