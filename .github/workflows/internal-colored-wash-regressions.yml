@@ -2,7 +2,7 @@ name: Synthetic colored wash regressions
 on:
   push:
     branches: ['experiment/native-wasm-3421-rebase-20261207']
-    paths: ['engine/yysim-expanded-chain-search.js', 'tests/expanded-*.test.cjs', 'tests/test-expanded-*.cjs', 'tests/wash-expanded-*.test.cjs', '.github/workflows/internal-colored-wash-regressions.yml']
+    paths: ['engine/yysim-expanded-chain-search.js', 'tests/expanded-*.test.cjs', 'tests/test-expanded-*.cjs', 'tests/wash-expanded-*.test.cjs', 'tests/tiger-wasm-bait-branch-audit.cjs', '.github/workflows/internal-colored-wash-regressions.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +20,8 @@ jobs:
           node tests/expanded-colored-start-and-bulk-lock.test.cjs
           node tests/expanded-late-goal-swap-reservoir.test.cjs
           node tests/expanded-dual-goal-late-recovery.test.cjs
+      - name: Synthetic tiger WASM bait branch audit
+        run: node tests/tiger-wasm-bait-branch-audit.cjs
       - name: Legacy native shenmai and worker isolation regressions
         run: |
           node tests/test-expanded-all-shenmai-branches.cjs
