@@ -145,7 +145,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   stageExpanded=0,costExpanded=0,timeExpanded=0,milestoneExpanded=0,maxExpandedWash=0,earlyCompleted=0,
   initialReleaseBranches=0,bulkGoalLockBranches=0,bulkReleaseBranches=0,
   timedProbeScans=0,timedProbeHits=0,lateMilestoneScans=0,
-  sampledGoalSwapTransitions=0;
+  sampledGoalSwapTransitions=0,lateExchangeScans=0;
  const lateMilestoneBands=new Map();
  const timedProbeBands=new Map(),visitedTimeBands=new Set();
  let timeCursor=0;
@@ -427,10 +427,20 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    // quotas prevent one early carrier from exhausting every probe.
    if(colorSearch&&w<limit&&positions.length){
     const band=Math.floor(w/160),used=timedProbeBands.get(band)||0;
-    if(used<8&&timedProbeScans<72){
+    const almostComplete=goals.length>=3&&
+     goals.filter(id=>ids(s).includes(id)).length>=goals.length-1;
+    // Reserve a small independent budget for a late, native-only exchange.
+    // Such a carrier can remain unchanged for >96 washes, so event-only
+    // sampling will never enqueue its decisive exchange checkpoint.
+    const lateProbe=almostComplete&&lateExchangeScans<12;
+    const canProbe=(used<8&&timedProbeScans<72)||
+     (lateProbe&&used<10);
+    if(canProbe){
      timedProbeScans++;timedProbeBands.set(band,used+1);
+     if(lateProbe)lateExchangeScans++;
      restore(s);
-     for(let wait=1;wait<=Math.min(96,limit-w);wait++){
+     const waitCap=lateProbe?240:96;
+     for(let wait=1;wait<=Math.min(waitCap,limit-w);wait++){
       if(timeExpired())break;
       const at=num(getState().total_wash),washed=doWash();nativeWashes++;
       const delayed=cp(getState());
@@ -594,7 +604,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   visitedTimeBands:visitedTimeBands.size,maxExpandedWash,
   earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
   bulkGoalLockBranches,bulkReleaseBranches,
-  timedProbeScans,timedProbeHits,lateMilestoneScans,
+  timedProbeScans,timedProbeHits,lateMilestoneScans,lateExchangeScans,
   sampledGoalSwapTransitions,
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
   latestSampledWash:maxSampleWash,
