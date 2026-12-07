@@ -144,7 +144,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   sampledCarriers=0,maxSampleWash=0,
   stageExpanded=0,costExpanded=0,timeExpanded=0,milestoneExpanded=0,maxExpandedWash=0,earlyCompleted=0,
   initialReleaseBranches=0,bulkGoalLockBranches=0,bulkReleaseBranches=0,
-  timedProbeScans=0,timedProbeHits=0,lateMilestoneScans=0;
+  timedProbeScans=0,timedProbeHits=0,lateMilestoneScans=0,
+  sampledGoalSwapTransitions=0;
  const lateMilestoneBands=new Map();
  const timedProbeBands=new Map(),visitedTimeBands=new Set();
  let timeCursor=0;
@@ -287,10 +288,14 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     }
     return null;
    };
+   // Round-robin by time band: advancing the cursor inside the
+   // candidate loop skipped bands when a previously chosen band was empty.
    const takeTime=()=>{
     const bands=[...timeHeaps.keys()].sort((a,b)=>a-b);
+    if(!bands.length)return null;
+    const start=timeCursor++%bands.length;
     for(let j=0;j<bands.length;j++){
-     const band=bands[(timeCursor++)%bands.length];
+     const band=bands[(start+j)%bands.length];
      const v=take(timeHeaps.get(band));
      if(v){visitedTimeBands.add(band);return v}
     }
@@ -463,7 +468,9 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     }
     restore(s);
     const quotas=new Map(),lastSighting=new Map(),carrierBands=new Map(),
-     goalBands=new Map(),carrierIdBands=new Set();
+     goalBands=new Map(),carrierIdBands=new Set(),swapBands=new Map();
+    let previousMask=goals.reduce((mask,id,i)=>mask|(ids(s).includes(id)?1<<i:0),0);
+    let swapSamples=0;
     const baseScan=colorSearch?(expanded<=12?1150:expanded<80?360:expanded<360?160:60):
      (expanded<100?1200:expanded<400?360:90);
     const maxScan=Math.min(limit-w,lateEligible?Math.max(360,baseScan):baseScan);
@@ -486,7 +493,22 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
        // Retain observed intermediate lower-grade carrier events.
        // Some low-cost routes first retain non-goal lower-grade carriers.
        (colorSearch&&[2,3].includes(grade(t.id)))));
-     let found=false;
+     // A swap can preserve the number of held goals while replacing one
+     // of them. Target-ID quotas alone can discard its only recoverable
+     // checkpoint late in a native timeline. Sample actual goal-mask
+     // transitions independently of per-talent and grade quotas.
+     const mask=goals.reduce((bits,id,i)=>bits|(
+      (next.talents||[]).some(t=>Number(t.id)===id)?1<<i:0),0);
+     const swapBand=Math.floor((k-1)/bandWidth);
+     const changed=mask!==previousMask;
+     previousMask=mask;
+     const swapKey=String(swapBand),swapUsed=swapBands.get(swapKey)||0;
+     const sampledSwap=colorSearch&&changed&&swapSamples<48&&swapUsed<6;
+     if(sampledSwap){
+      swapSamples++;swapBands.set(swapKey,swapUsed+1);
+      sampledGoalSwapTransitions++;
+     }
+     let found=sampledSwap;
      for(const t of targets){
       const id=Number(t.id),count=quotas.get(id)||0;
       const target=goalSet.has(id);
@@ -559,6 +581,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
   bulkGoalLockBranches,bulkReleaseBranches,
   timedProbeScans,timedProbeHits,lateMilestoneScans,
+  sampledGoalSwapTransitions,
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
   latestSampledWash:maxSampleWash,
   coloredEventSampling:'time-banded-grade-balanced',
