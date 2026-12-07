@@ -143,7 +143,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   replayRejected=0,exchangeRejected=0,exchangeCallsAvoided=0,sampledGoals=0,
   sampledCarriers=0,maxSampleWash=0,
   stageExpanded=0,costExpanded=0,timeExpanded=0,maxExpandedWash=0,earlyCompleted=0,
-  initialReleaseBranches=0,bulkGoalLockBranches=0,
+  initialReleaseBranches=0,bulkGoalLockBranches=0,bulkReleaseBranches=0,
   timedProbeScans=0,timedProbeHits=0;
  const timedProbeBands=new Map(),visitedTimeBands=new Set();
  let timeCursor=0;
@@ -332,26 +332,46 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       Number(t.id)===id?{...t,locked:false}:t)}),
       {kind:'unlock',talent_id:id,talent:name(id),wash_no:w,pills_after:node.c});
    }
-   // Bulk-lock held goals at the same native wash counter. Without this
-   // branch, sequential lock toggles can starve before the next WASM event.
-   // Each atomic branch is still independently replayable as explicit locks.
+   // Enumerate independently replayable multi-goal lock subsets.
+   // The full lock mask is not always best: a two-goal survivor mask may
+   // preserve the original native stream needed to regain another goal.
    if(colorSearch&&locks<openSlots){
     const available=(s.talents||[]).filter(t=>!t.locked&&
      goalSet.has(Number(t.id)));
-    const free=openSlots-locks;
-    if(available.length>=2&&free>=2){
-     const chosen=available.slice(0,free);
-     const chosenIds=new Set(chosen.map(t=>Number(t.id)));
+    const free=openSlots-locks,count=available.length;
+    if(count>=2&&free>=2){
+     for(let mask=1;mask<(1<<count);mask++){
+      const chosen=available.filter((_,i)=>mask&(1<<i));
+      if(chosen.length<2||chosen.length>free)continue;
+      const chosenIds=new Set(chosen.map(t=>Number(t.id)));
+      const next=cp(s);
+      next.talents=next.talents.map(t=>chosenIds.has(Number(t.id))?
+       {...t,locked:true}:t);
+      restore(s);
+      if(checked(next)){
+       add(cp(getState()),flush(node.actions,s).concat(chosen.map(t=>({
+        kind:'lock',talent_id:Number(t.id),talent:name(Number(t.id)),
+        wash_no:w,pills_after:node.c
+       }))));
+       bulkGoalLockBranches++;
+      }
+     }
+    }
+   }
+   // Restore an unlocked search baseline after a goal swap without
+   // exhausting bounded frontier slots on individual unlock toggles.
+   if(colorSearch&&locks>=2&&goals.some(id=>!ids(s).includes(id))){
+    const chosen=(s.talents||[]).filter(t=>t.locked);
+    if(chosen.length>=2){
      const next=cp(s);
-     next.talents=next.talents.map(t=>chosenIds.has(Number(t.id))?
-      {...t,locked:true}:t);
+     next.talents=next.talents.map(t=>({...t,locked:false}));
      restore(s);
      if(checked(next)){
       add(cp(getState()),flush(node.actions,s).concat(chosen.map(t=>({
-       kind:'lock',talent_id:Number(t.id),talent:name(Number(t.id)),
+       kind:'unlock',talent_id:Number(t.id),talent:name(Number(t.id)),
        wash_no:w,pills_after:node.c
       }))));
-      bulkGoalLockBranches++;
+      bulkReleaseBranches++;
      }
     }
    }
@@ -513,7 +533,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   costFrontierExpanded:costExpanded,stageFrontierExpanded:stageExpanded,
   timeFrontierExpanded:timeExpanded,visitedTimeBands:visitedTimeBands.size,maxExpandedWash,
   earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
-  bulkGoalLockBranches,
+  bulkGoalLockBranches,bulkReleaseBranches,
   timedProbeScans,timedProbeHits,
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
   latestSampledWash:maxSampleWash,
