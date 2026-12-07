@@ -2,7 +2,7 @@ name: Synthetic colored wash regressions
 on:
   push:
     branches: ['experiment/native-wasm-3421-rebase-20261207']
-    paths: ['engine/yysim-expanded-chain-search.js', 'tests/expanded-colored-start-and-bulk-lock.test.cjs', '.github/workflows/internal-colored-wash-regressions.yml']
+    paths: ['engine/yysim-expanded-chain-search.js', 'tests/expanded-colored-start-and-bulk-lock.test.cjs', 'tests/test-expanded-*.cjs', 'tests/wash-expanded-*.test.cjs', '.github/workflows/internal-colored-wash-regressions.yml']
   workflow_dispatch:
 permissions:
   contents: read
