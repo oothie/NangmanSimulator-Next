@@ -184,6 +184,47 @@ async function lateNativeCarrierExchange(delay){
   a.from_id===300&&a.to_id===104));
 }
 
+// A transient new goal replaces one of three held goals. The original
+// native exchange at the SAME wash can reacquire the lost goal. Exercise
+// the event checkpoint instead of hard-coding any real character route.
+async function exchangeAtGoalSwap(){
+ const initial={zizhi:154,str_gift:0,con_gift:0,total_wash:0,total_pills:0,
+  has_bag_pills:true,bag_pills:100000,
+  talents:[101,102,103,300].map(id=>({id,locked:false}))};
+ let s=copy(initial);
+ const talents={101:{pinzhi:4,type:1,name:'A'},
+  102:{pinzhi:4,type:2,name:'B'},103:{pinzhi:4,type:3,name:'C'},
+  104:{pinzhi:3,type:4,name:'D'},300:{pinzhi:4,type:5,name:'carrier'}};
+ const result=await run({desiredIds:[101,102,103,104],talents,
+  getState:()=>copy(s),setState:x=>(s=copy(x),true),
+  doWash:()=>{
+   s.total_wash++;s.total_pills+=4;
+   if(s.total_wash===2&&s.talents.some(t=>t.id===101&&t.locked)&&
+      s.talents.some(t=>t.id===102&&t.locked)){
+    const old=s.talents.find(t=>t.id===103&&!t.locked);
+    if(old)old.id=104;
+   }
+   return {ok:true};
+  },
+  exchangeTalent:index=>{
+   if(s.total_wash!==2||s.talents[index]?.id!==300||
+      !s.talents.some(t=>t.id===104))return {error:'not eligible'};
+   s.talents.splice(index,1);
+   s.talents.push({id:103,locked:false});return {success:true};
+  },
+  guard:{canonicalJson:JSON.stringify},
+  horizon:20,nodeLimit:700,timeBudgetMs:4000,initialBest:200});
+ assert.deepEqual(s,initial,'goal swap replay must restore native state');
+ assert.ok(result.routes.length,'native exchange at goal swap must be found');
+ assert.equal(result.routes[0].pills,8);
+ assert.equal(result.routes[0].washes,2);
+ assert.equal(result.routes[0].native_verified,true);
+ assert.ok(result.diagnostics.goalSwapNativeProbes>0);
+ assert.ok(result.diagnostics.goalSwapNativeHits>0);
+ assert.ok(result.routes[0].actions.some(a=>a.kind==='exchange'&&
+  a.from_id===300&&a.to_id===103&&a.wash_no===2));
+}
+
 (async()=>{
  await scenario(false);
  await scenario(true);
@@ -192,5 +233,6 @@ async function lateNativeCarrierExchange(delay){
  await solitaryPurpleExchange();
  await lateNativeCarrierExchange(135);
  await lateNativeCarrierExchange(191);
+ await exchangeAtGoalSwap();
  console.log('PASS: colored initial unlock, bulk locking, replay, pure purple isolation');
 })().catch(e=>{console.error(e);process.exitCode=1});
