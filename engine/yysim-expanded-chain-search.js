@@ -138,7 +138,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   return next;
  };
  const heap=new Heap(),stageHeap=new Heap(),milestoneHeap=new Heap(),recoveryHeap=new Heap(),timeHeaps=new Map(),seen=new Set(),
-  openedNodes=new Set(),routeKeys=new Set(),routes=[];
+  openedNodes=new Set(),routeKeys=new Set(),routes=[],
+  pendingNodes=new Map(),recoveryQueued=new Set();
  let expanded=0,generated=0,pruned=0,nativeWashes=0,exchangeAttempts=0,
   replayRejected=0,exchangeRejected=0,exchangeCallsAvoided=0,sampledGoals=0,
   sampledCarriers=0,maxSampleWash=0,
@@ -146,7 +147,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   initialReleaseBranches=0,bulkGoalLockBranches=0,bulkReleaseBranches=0,
   timedProbeScans=0,timedProbeHits=0,lateMilestoneScans=0,lateRecoveryScans=0,
   sampledGoalSwapTransitions=0,goalSwapNativeProbes=0,goalSwapNativeHits=0,lateExchangeScans=0,
-  fallbackExchangeAttempts=0,fallbackExchangeTransitions=0;
+  fallbackExchangeAttempts=0,fallbackExchangeTransitions=0,
+  recoveryPromotions=0,recoveryEnqueued=0;
  const lateMilestoneBands=new Map(),lateRecoveryBands=new Map(),goalSwapProbeBands=new Map();
  const timedProbeBands=new Map(),visitedTimeBands=new Set();
  let timeCursor=0;
@@ -155,7 +157,23 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   const c=cost(s),w=elapsed(s);
   if(c<0||w<0||w>limit||c>ceiling){pruned++;return}
   const hash=key(s);
-  if(seen.has(hash)){pruned++;return}
+  const heldGoals=goals.filter(id=>ids(s).includes(id)).length;
+  const wantsRecovery=colorSearch&&goals.length>=4&&
+   heldGoals>=goals.length-2&&
+   actions.some(a=>a._goalSwapRecovery===true);
+  // A native swap recovery may reach an identical state already queued by
+  // generic timed sampling. Promote its existing node rather than losing
+  // the recovery's reserved queue. The shared nodeId expands only once.
+  if(seen.has(hash)){
+   const pending=pendingNodes.get(hash);
+   if(wantsRecovery&&pending&&!openedNodes.has(pending.nodeId)&&
+      !recoveryQueued.has(hash)){
+    recoveryHeap.push({...pending,actions:actions.slice(),
+     priority:c*10-heldGoals*10000-w/100});
+    recoveryQueued.add(hash);recoveryPromotions++;
+   }
+   pruned++;return
+  }
   seen.add(hash);generated++;
   // Completed colored routes should not wait behind thousands of cheap
   // intermediate states in either frontier. Validate the actual replay
@@ -168,6 +186,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   const priority=colorSearch?coloredPriority(s,c,w):
    c*1000-locked(s)*30-goals.filter(id=>ids(s).includes(id)).length*10+w/1000;
   const node={s:cp(s),actions,c,w,nodeId:generated};
+  pendingNodes.set(hash,node);
   heap.push({...node,priority});
   if(colorSearch){
    stageHeap.push({...node,priority:coloredStagePriority(s,c,w)});
@@ -175,15 +194,15 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    // can be saturated by cheap early states before reaching the rare
    // late three-goal checkpoints. Preserve each distinct native state;
    // the shared openedNodes set still expands it at most once.
-   const heldGoals=goals.filter(id=>ids(s).includes(id)).length;
    if(goals.length>=3&&heldGoals>=goals.length-1)
     milestoneHeap.push({...node,priority:c*1000-w/1000});
    // A transient goal swap can leave only two goals. Reserve a small
    // fair queue for subsequent native lock/wash/exchange recovery, rather
    // than forcing it back behind low-cost initial states.
-   if(goals.length>=4&&heldGoals>=goals.length-2&&
-      actions.some(a=>a._goalSwapRecovery===true))
+   if(wantsRecovery){
     recoveryHeap.push({...node,priority:c*10-heldGoals*10000-w/100});
+    recoveryQueued.add(hash);recoveryEnqueued++;
+   }
    // Preserve low-pill candidates across different real wash-time strata.
    const band=Math.floor(w/120);
    if(!timeHeaps.has(band))timeHeaps.set(band,new Heap());
@@ -665,6 +684,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   generatedStates:generated,prunedStates:pruned,
   simulatedWashes:nativeWashes,exchangeAttempts,
   replayRejected,exchangeRejected,exchangeCallsAvoided,
+  recoveryPromotions,recoveryEnqueued,
   remainingCandidates:heap.length+stageHeap.length+milestoneHeap.length+recoveryHeap.length,
   costFrontierExpanded:costExpanded,stageFrontierExpanded:stageExpanded,
   timeFrontierExpanded:timeExpanded,milestoneFrontierExpanded:milestoneExpanded,
