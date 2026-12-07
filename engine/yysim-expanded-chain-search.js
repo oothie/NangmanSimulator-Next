@@ -152,7 +152,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions){
   const c=cost(s),w=elapsed(s);
-  if(c<0||w<0||w>limit||(colorSearch?c>ceiling:c>=ceiling)){pruned++;return}
+  if(c<0||w<0||w>limit||c>ceiling){pruned++;return}
   const hash=key(s);
   if(seen.has(hash)){pruned++;return}
   seen.add(hash);generated++;
@@ -278,7 +278,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   // Colored routes can complete at the incumbent pill cost through
   // zero-pill native exchange/lock actions, including an incumbent of 0.
   while((heap.length||stageHeap.length||milestoneHeap.length||(colorSearch&&[...timeHeaps.values()].some(q=>q.length)))&&expanded<maxNodes&&
-        (colorSearch||ceiling>0)){
+        ceiling>=0){
    if(timeExpired())break;
    // A cost queue is still the majority. The other two queues find
    // intermediate milestones and delayed native carrier opportunities.
@@ -319,7 +319,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    else if(origin==='stage')stageExpanded++;
    else if(origin==='milestone')milestoneExpanded++;
    else costExpanded++;
-   if(colorSearch?node.c>ceiling:node.c>=ceiling)continue;
+   if(node.c>ceiling)continue;
    restore(node.s);
    if(complete(node.s)){accept(node);continue}
    const s=node.s,w=node.w,locks=(s.talents||[]).filter(t=>t.locked).length;
@@ -487,7 +487,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
      // snapshot is already parsed and owned by this JavaScript caller.
      const next=getState();
      if(!out||out.error||num(next?.total_wash)!==previous+1)break;
-     if(colorSearch?cost(next)>ceiling:cost(next)>=ceiling)break;
+     if(cost(next)>ceiling)break;
      const targets=(next.talents||[]).filter(t=>!t.locked&&
       (goalSet.has(Number(t.id))||grade(t.id)>=4||
        // Retain observed intermediate lower-grade carrier events.
