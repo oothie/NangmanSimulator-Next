@@ -1,0 +1,21 @@
+name: Treasure Sanbujin original regression
+on:
+  push:
+    paths:
+      - 'vendor/sanbujin/drops/treasure-core.js'
+      - 'vendor/sanbujin/drops/treasure.js'
+      - 'vendor/sanbujin/drops/index.html'
+      - 'tests/treasure-original-regression.cjs'
+      - '.github/workflows/treasure-original-regression.yml'
+  workflow_dispatch:
+jobs:
+  treasure-original:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check original APK route parity with synthetic seed fixtures
+        run: node tests/treasure-original-regression.cjs
