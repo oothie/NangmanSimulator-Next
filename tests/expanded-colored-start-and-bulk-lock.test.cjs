@@ -71,6 +71,8 @@ async function lateFourthGoal(){
  assert.equal(result.routes[0].washes,180);
  assert.equal(result.routes[0].pills,720);
  assert.ok(result.diagnostics.lateMilestoneScans>0);
+ assert.ok(result.diagnostics.milestoneFrontierExpanded>0,
+  'late three-goal milestone must receive reserved frontier expansions');
 }
 
 // An old goal disappears when a new target appears; the engine must
