@@ -19,6 +19,7 @@ jobs:
         run: |
           node tests/expanded-colored-start-and-bulk-lock.test.cjs
           node tests/expanded-late-goal-swap-reservoir.test.cjs
+          node tests/expanded-dual-goal-late-recovery.test.cjs
       - name: Legacy native shenmai and worker isolation regressions
         run: |
           node tests/test-expanded-all-shenmai-branches.cjs
