@@ -5,7 +5,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),
  path=require('node:path'),vm=require('node:vm');
-const self={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,
+const self={setTimeout,clearTimeout};vm.runInNewContext(fs.readFileSync(path.join(__dirname,
  '../engine/yysim-expanded-chain-search.js'),'utf8'),self);
 const clone=x=>JSON.parse(JSON.stringify(x));
 async function test(ids,lockAll,goals,exchangeFrom){
