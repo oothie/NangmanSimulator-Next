@@ -32,7 +32,7 @@ const verified={
 
 /* Korean APK 60014 play_partner dictionary. 10047 omitted: Korean identity ambiguous
  * between extracted data sources; no guessed display name. */
-const partnerNames={"10011":"진원봉","10012":"소유설","10013":"여진해","10014":"전봉","10015":"류여의","10024":"도연일","10025":"종무월","10026":"강일천","10027":"맹상","10028":"배이나","10029":"월영","10030":"이일진","10031":"상호건","10032":"진무쌍","10033":"탁발준","10034":"능연","10037":"야무유","10038":"양연헌","10039":"사고란","10040":"정소비","10041":"도화","10042":"우영이","10044":"화공노승","10045":"걸인무성","10046":"소패음","10048":"두월한","10050":"설용성","10052":"남지의","10053":"소매","10055":"백로","10056":"사도우","10057":"우소설","10058":"태길이","10059":"앙만","10060":"보경운"};
+const partnerNames={"10011":"진원봉","10012":"소유설","10013":"여진해","10014":"전봉","10015":"류여의","10024":"도연일","10025":"종무월","10026":"강일천","10027":"맹상","10028":"배이나","10029":"월영","10030":"이일진","10031":"상호건","10032":"진무쌍","10033":"탁발준","10034":"능연","10037":"야무유","10038":"양연헌","10039":"사고란","10040":"정소비","10041":"도화","10042":"우영이","10044":"화공노승","10045":"걸인무성","10046":"소패음","10048":"두월한","10050":"설용성","10052":"남지의","10053":"소매","10055":"백로","10056":"사도우","10057":"우소설","10058":"태길이","10059":"앙만","10060":"보경운","10062":"석소로","10063":"섭풍"};
 const prefixNames={cd:'성도',ly:'낙양',hz:'항주',nyz:'남양도',taz:'태안진',wyc:'망우촌',
  cbs:'장백산',qls:'기련산',qz:'천주',sfj:'십방집',sb:'새북',dxs:'대설산',
  td:'천도문',ty:'태을교',cl:'창랑',gs:'고소',yz:'유주',fmz:'봉명집',
@@ -220,16 +220,21 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   if(variants.length<2)continue;
   const matched=variants.filter(x=>x.state==='done'),active=variants.filter(x=>x.state==='active');
   const sharedBranch=variants.some((x,i)=>x.conditions.some(c=>c.type===2&&c.branchDone&&variants.some((y,j)=>i!==j&&y.conditions.some(z=>z.type===2&&z.key===c.key))));
-  const groupDone=matched.length>0||sharedBranch;
+  // The two explicitly alternate story records use separate Branch keys.
+  // Only when both terminal records exist can the unresolved choice be
+  // reported as a completed aggregate without assuming a default flag.
+  const bothTerminal=ids[0]===96&&variants.every(x=>x.conditions.some(c=>c.type===2&&c.branchDone));
+  const terminalEvidence=sharedBranch||bothTerminal;
+  const groupDone=matched.length>0||terminalEvidence;
   const pick=matched[0]||active[0]||variants.find(x=>x.conditions.some(c=>c.branchDone))||variants[0];
   const details=variants.map(x=>({...x,conditions:x.conditions.slice(),children:x.children.slice(),parents:x.parents.slice()}));
   const group={...pick,id:String(ids[0]),name:variants.every(x=>x.name===variants[0].name)?variants[0].name:(ids[0]===96?'항산위망 · 낙엽귀근':pick.name),
    state:groupDone?'done':active.length?'active':'before',
-   evidence:matched.length?pick.evidence:sharedBranch?'임무 완료 기록 확인 · 세부 결말 미확인':active.length?'관련 진행 기록 확인':pick.evidence,
-   detail:!matched.length&&sharedBranch?'저장된 분기는 완료됐습니다. 선택 결과를 특정할 수 없어 원본 결말별 설명은 아래에 구분해 표시합니다.':pick.detail,
+   evidence:matched.length?pick.evidence:terminalEvidence?'임무 완료 기록 확인 · 세부 결말 미확인':active.length?'관련 진행 기록 확인':pick.evidence,
+   detail:!matched.length&&terminalEvidence?'저장된 분기는 완료됐습니다. 선택 결과를 특정할 수 없어 원본 결말별 설명은 아래에 구분해 표시합니다.':pick.detail,
    conditions:pick.conditions.slice(),variants:details,selectedVariant:matched.length===1?matched[0].id:null,
    children:[...new Set(variants.flatMap(x=>x.children))],parents:[...new Set(variants.flatMap(x=>x.parents))],
-   reward:matched.length?pick.reward:sharedBranch?[]:pick.reward};
+   reward:matched.length?pick.reward:terminalEvidence?[]:pick.reward};
   for(const x of variants){rowMap.set(x.id,group);if(x.id!==group.id)variantsHidden.add(x.id);}
  }
  for(const id of sectionIds){const x=rowMap.get(id),kids=x.children.map(k=>rowMap.get(k)).filter(y=>y&&!y.guide);

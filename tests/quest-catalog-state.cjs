@@ -63,3 +63,11 @@ assert.ok(html.includes('data-quest-page'));
 assert.ok(html.includes('filtered.slice(first,last)'));
 assert.ok(!html.includes('data-quest-more="catalog"'));
 console.log('PASS: terminal branch grouping, alternate endings, owned companion parent only, section headers excluded, pagination');
+
+const twoEnds=api.catalogModel({MainRole:{},Branch:{hs_xiaoman:{step:-1},ty_tengchongzhisi:{step:-1}},globalVariable:{}},src);
+assert.equal(twoEnds.rowMap.get('96').state,'done');
+assert.equal(twoEnds.rowMap.get('96').selectedVariant,null);
+const oneEnd=api.catalogModel({MainRole:{},Branch:{hs_xiaoman:{step:-1}},globalVariable:{}},src);
+assert.equal(oneEnd.rowMap.get('96').state,'before');
+assert.equal(api.catalogModel({MainRole:{},Roles:[{ID:10062}]},src).rowMap.get('570').state,'done');
+console.log('PASS: distinct terminal story branches, no invented ending, acquired companion parent');
