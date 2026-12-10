@@ -509,3 +509,22 @@ assert.equal(noCooking.opening.status,'blocked');
 const actualCooking=api.catalogModel({MainRole:{Level:40,LifeSkills:[],LifeProps:[{ID:314,Level:150}]},Branch:{},globalVariable:{}},src).rowMap.get('906');
 assert.equal(actualCooking.opening.status,'candidate');
 console.log('PASS: text flag parity, conflicting values, malformed nested steps and partial life skill tables');
+
+// Original hz_ZanZi map trigger, accepted journal and terminal delivery are separate.
+const hairpin=(level,step,hint,flag,wrapper=false)=>{
+ const save={MainRole:{Level:level},Branch:step===null?{}:{hz_ZanZi:{step,hint}},globalVariable:flag===null?{}:{hz_ZanZi:flag}};
+ return api.catalogModel(wrapper?{data:save}:save,src);
+};
+for(const wrapper of [false,true]){
+ for(const [lv,step,hint,flag,state] of [[9,null,false,0,'before'],[10,0,false,0,'before'],[10,1,true,0,'active'],[80,1,true,1,'active'],[80,1,false,1,'before'],[100,-1,false,2,'done'],[100,-1,false,1,'before'],[100,1,true,2,'done']]){
+  const m=hairpin(lv,step,hint,flag,wrapper),row=m.rowMap.get('901');
+  assert.equal(row.state,state);
+  assert.ok(!m.rows.some(x=>x.id==='journal:hz_ZanZi'));
+  assert.equal(row.conditions.length,1);
+  if(state==='active')assert.equal(row.journalListed,true);
+ }
+ assert.equal(hairpin(9,null,false,0,wrapper).rowMap.get('901').opening.status,'blocked');
+ assert.equal(hairpin(10,0,false,0,wrapper).rowMap.get('901').opening.status,'candidate');
+ assert.equal(hairpin(100,-1,false,1,wrapper).rowMap.get('901').terminalUnconfirmed,true);
+}
+console.log('PASS: original hairpin trigger, flag/branch split, hidden steps, and duplicate journal prevention');
