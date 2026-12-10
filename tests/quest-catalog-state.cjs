@@ -90,3 +90,18 @@ assert.equal(inline.rowMap.get('1613').opening.status,'partial');
 assert.equal(inline.rowMap.get('915').name,'표차 습격 도적');
 assert.ok(inline.openingCount>=48);
 console.log('PASS: historical school evidence, exclusive tutorial recruitment, reward acquisition distinct from completion, inline source prerequisites');
+
+const gateOnly=api.catalogModel({MainRole:{},Branch:{'90_dcy':{step:-1},sfj_byjpre:{step:-1},yewai_txswd:{step:-1}},globalVariable:{}},src);
+for(const id of ['1930','1970','1980']){assert.equal(gateOnly.rowMap.get(id).state,'before');assert.ok(gateOnly.rowMap.get(id).dungeonReady);}
+assert.equal(gateOnly.rowMap.get('916').state,'done');
+assert.equal(gateOnly.rowMap.get('1971').bossProfile,true);
+assert.ok(!gateOnly.rows.some(x=>x.id==='1971'));
+assert.equal(gateOnly.rowMap.get('2600').dungeon,undefined);
+const cleared=api.catalogModel({MainRole:{},globalVariable:{quick_dcy:21,win_dcy:3,quick_trm:9,quick_byj:30,win_lsby:1}},src);
+for(const id of ['1930','1970','1980','1990'])assert.equal(cleared.rowMap.get(id).state,'done');
+assert.equal(cleared.rowMap.get('1970').dungeon.turns,21);
+assert.equal(cleared.rowMap.get('1970').dungeon.wins,3);
+assert.equal(cleared.bossCount,52);
+const partialEnd=api.catalogModel({MainRole:{},Branch:{jlg_dtdzhg:{step:-1},hz_dtdzhg2:{step:1}},globalVariable:{dtdzhg_save1:2}},src);
+assert.equal(partialEnd.rowMap.get('1824').state,'active');
+console.log('PASS: dungeon gate and clear records distinct, boss profiles, actual turn semantics, later independent branch not bypassed');

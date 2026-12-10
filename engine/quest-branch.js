@@ -122,6 +122,9 @@ function csv(data){
 // Original Korean 60014 task_branch is a completion catalogue, not an accept script.
 // A missing record never proves that a mission is currently available.
 // Explicit groups from original task_branch; never group unrelated dungeon names.
+// Original 60014 task_achieve fast-clear goals (24–36,63,64,73,108,109,117).
+// quick_* stores a positive clear-turn record, not a number of clears.
+const dungeonKeys={1900:'jxz',1904:'zjb',1910:'mmyj',1920:'xyl',1930:'trm',1940:'tyj',1950:'kgm',1960:'ywf',1970:'dcy',1980:'byj',1990:'lsby',2000:'wxj',2010:'wsd',2020:'byjzt'};
 const questVariantGroups=[[86,87],[88,89],[96,97],[101,102],[403,404],[510,512],[511,513],[547,548],[734,735],[768,769],[867,868],[881,882,883],[907,908],[912,913],[972,973],[1035,1036],[1041,1042],[1108,1109],[1117,1118],[1120,1121],[1232,1233],[1234,1235,1236],[1437,1438],[2719,2720],[2721,2722,2723],[1824,1825,1826,1827]];
 const companionQuestIds={"400":10015,"410":10014,"415":10012,"420":10011,"425":10013,"430":10031,"435":10029,"440":10030,"445":10032,"450":10034,"455":10038,"460":10042,"465":10044,"470":10045,"475":10046,"480":10048,"485":10028,"490":10052,"495":10041,"500":10050,"507":10056,"510":10039,"512":10039,"515":10037,"520":10055,"525":10033,"530":10025,"535":10026,"540":10027,"545":10024,"550":10040,"555":10057,"560":10059,"562":10053,"565":10060,"570":10062,"572":10063};
 const rewardNames={"1:2123":"청룡옥각","1:2129":"주작옥각","1:2128":"현무옥각","1:2497":"파손된 인형","1:6639":"연왕부 서신","1:6640":"검왕각의 하산","1:2997":"회풍무류검 잔편","1:6641":"잔신파지","1:6642":"진법 시련","1:7429":"평안부","1:7371":"삭북금요","1:7417":"문무패","1:7422":"묵운수설","1:9568":"우영이 초상화","1:7421":"어사금산대","1:7428":"춘화추실","1:7241":"흑초금미","2:20060":"철사장","1:2106":"보물지도","2:24020":"경종술","1:2711":"포정지술","1:2748":"단청 체험","1:2121":"보물지도","1:2724":"구혼각 비밀","1:2141":"비취 영롱잔","1:2400":"도폐","1:2232":"이발권","1:6637":"상표","2:30200":"읍옥곤법","1:2795":"나비독경","2:22430":"청아공","1:2409":"완전한 탁본","3:395":"암기기교","1:3520":"혈적자","1:2633":"용호단","1:4603":"제미곤","1:2444":"막금부","1:2442":"장군야연도","3:480":"천무강기","3:309":"오금희","1:4026":"벽린인조","3:617":"파기법","1:9339":"천년일적로","1:7370":"납염 머리띠","1:9258":"뱀 휘슬","1:9824":"결연의 방울","1:2478":"태산석감당","1:2413":"피장단","3:308":"묵학","1:3733":"병형인형Ⅰ","1:2279":"을형인형","1:2994":"태허도결 잔편","1:2337":"동황장여도","1:2649":"자청금단","1:2636":"익신단","3:310":"팔단금","2:22300":"영난공","1:9507":"안반수의경","1:9527":"문심 요의","1:5741":"조청산","1:3512":"파도석","1:2884":"취어창만","1:2885":"고산유수","1:2630":"무상단","1:2140":"헝겊 천","1:2635":"웅백단","1:5415":"무압반지","2:22170":"원인귀심결","2:20340":"사상검결","1:2134":"오색독충","2:22090":"삼음최심공","1:2211":"마름모 돌덩이","2:20320":"백화창법","2:20460":"열양신장","2:22220":"이화결","1:7278":"자심대","1:4431":"설주","2:24270":"축풍영유보","2:24440":"안란수미결","1:4424":"교룡보도","1:2774":"내공 주석","1:7279":"초롱꽃 화환","3:393":"귀원검의","2:20380":"오옥 검결","1:7210":"호피모자","1:9024":"탕마창의","1:5425":"청형보계","2:20650":"복희도법","1:4430":"복희도","1:2781":"음양진법록","2:20680":"취몽신권","1:2741":"문황경 초본","1:2756":"문황경 잔본","1:2821":"문황경 비본","1:2883":"주광","1:9558":"심도요론","1:2708":"식진록","1:7235":"성녹악추","1:2616":"구전환혼단","2:20350":"혈전오식","1:2814":"화개","2:24240":"천마무","1:5221":"금선의","1:4638":"호익류금당","1:2778":"십방 지지","1:2886":"매화삼롱","2:20420":"분뇌도결","1:3711":"채찍","3:636":"역풍환식","2:20780":"팔면위풍창","2:22440":"선천양기결","2:20660":"밀종대수인","1:7703":"청영면","1:3974":"묵가 목인 도면","1:8411":"도면·옥쇄함","2:22330":"건원공","1:5620":"평안결","1:3518":"철가시","1:3475":"묵침창 도면","1:5972":"의천검"};
@@ -178,7 +181,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   if(c.type===3){
    if(c.key==='in_MenPai')return '해당 문파 가입 여부';
    if(/^get_/.test(c.key))return '특수 보상 획득 조건';
-   if(/^quick_/.test(c.key))return '관문 완료 횟수';
+   if(/^quick_/.test(c.key))return '관문 통과 턴 기록';
    if(/^Class_|^beifen_/.test(c.key))return '세력 관계·개방 단계';
    if(/^num_|^win_/.test(c.key))return '누적 수행 횟수';
    if(/^read_/.test(c.key))return '독서 완료 조건';
@@ -204,6 +207,24 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   return {id,name:titleText(x.name)||'이름 미확인 임무',type:Number(x.type),type2:x.type2??null,type2name:x.type2name??null,detail,conditions:conditions.map(c=>({...c,label:describeCondition(c,x)})),state,evidence,variant,guide,parents:p,children:(Array.isArray(x.subtask)?x.subtask:x.subtask==null?[]:[x.subtask]).map(String),reward:rewardList(x.special_reward),opening:null};
  });
  const rowMap=new Map(rows.map(x=>[x.id,x]));
+ // A catalogue gate can unlock a dungeon without proving it was cleared.
+ // Keep all source boss profiles but remove them from independent quest totals.
+ const bossIds=new Set();
+ for(const [id,key] of Object.entries(dungeonKeys)){
+  const row=rowMap.get(id);if(!row)continue;
+  const turns=scalar(flags['quick_'+key]),wins=scalar(flags['win_'+key]);
+  const cleared=(turns!==null&&turns>0)||(wins!==null&&wins>0);
+  const gate=row.conditions.find(c=>c.type===2);
+  row.dungeon={turns:turns!==null&&turns>0?turns:null,wins:wins!==null&&wins>=0?wins:null,gate:gate?gate.match===true?true:gate.progress?false:null:null,hasGate:!!gate};
+  row.state=cleared?'done':gate?.progress?'active':'before';
+  row.evidence=cleared?'관문 통과 기록 확인':gate?.match===true?'해금 완료 · 통과 기록 미확인':gate?.progress?'해금 임무 진행 중':turns===0&&wins===0?'통과 기록 없음':'통과 기록 미확인';
+  if(!cleared&&gate?.match===true){row.dungeonReady=true;}
+  for(const childId of row.children){
+   const child=rowMap.get(childId);if(!child||child.type!==99)continue;
+   bossIds.add(childId);child.bossProfile=true;child.state=row.state;
+   child.evidence='관문 보스 자료 · 개별 처치 판정 아님';child.dungeonParent=id;
+  }
+ }
  const roleArray=v=>Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):[];
  const owned=new Set([...roleArray(s?.Roles),...roleArray(s?.Leavers)].map(x=>scalar(x?.ID??x?.id)).filter(x=>x!==null));
  for(const row of rows){
@@ -251,7 +272,11 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   const variants=ids.map(id=>rowMap.get(String(id))).filter(Boolean);
   if(variants.length<2)continue;
   const matched=variants.filter(x=>x.state==='done'),active=variants.filter(x=>x.state==='active');
-  const sharedBranch=variants.some((x,i)=>x.conditions.some(c=>c.type===2&&c.branchDone&&variants.some((y,j)=>i!==j&&y.conditions.some(z=>z.type===2&&z.key===c.key))));
+  // Only use the shared terminal fallback when every variant has exactly
+  // the same branch predicate set (ignoring earlier-stage thresholds).
+  // A later independent branch must not be bypassed by a completed first part.
+  const branchSets=variants.map(x=>[...new Set(x.conditions.filter(c=>c.type===2).map(c=>c.key))].sort().join('|'));
+  const sharedBranch=branchSets[0]!==''&&branchSets.every(k=>k===branchSets[0])&&variants.some(x=>x.conditions.some(c=>c.type===2&&c.branchDone));
   // The two explicitly alternate story records use separate Branch keys.
   // Only when both terminal records exist can the unresolved choice be
   // reported as a completed aggregate without assuming a default flag.
@@ -391,11 +416,11 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  }
  // Do not count "unlock guide" catalogue entries as additional missions.
  const duplicates=new Set(rows.filter(x=>x.type===12&&x.conditions.some(c=>c.key==='in_MenPai'&&c.op==='=='&&c.target===-1)&&rows.some(y=>y.type===12&&y.type2===x.type2&&y.name===x.name&&y.conditions.some(c=>c.key==='in_MenPai'&&c.op==='>='))).map(x=>x.id));
- const visible=rows.filter(x=>!x.guide&&!duplicates.has(x.id)&&!sectionIds.has(x.id)&&!variantsHidden.has(x.id)).map(x=>rowMap.get(x.id));
+ const visible=rows.filter(x=>!x.guide&&!duplicates.has(x.id)&&!sectionIds.has(x.id)&&!variantsHidden.has(x.id)&&!bossIds.has(x.id)).map(x=>rowMap.get(x.id));
  for(const row of visible){row.unknownStart=row.state==='before'&&(!row.opening||row.opening.status==='unknown');}
  const acquiredUnconfirmed=visible.filter(x=>x.state==='before'&&x.acquiredUnconfirmed).length;
  const linked=new Set(refs.keys()),other=model(s).rows.filter(x=>!linked.has(x.id));
- return {rows:visible,allRows:rows,rowMap,hasSave,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&x.opening?.status==='candidate').length,openingPartial:visible.filter(x=>x.state==='before'&&x.opening?.status==='partial').length,openingBlocked:visible.filter(x=>x.state==='before'&&x.opening?.status==='blocked').length,openingCount:visible.filter(x=>x.opening).length,acquiredUnconfirmed,unknownStart:visible.filter(x=>x.unknownStart).length,groupedCount:variantsHidden.size,sectionCount:sectionIds.size,other,guideCount:rows.filter(x=>x.guide).length,duplicateCount:duplicates.size};
+ return {rows:visible,allRows:rows,rowMap,hasSave,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&x.opening?.status==='candidate').length,openingPartial:visible.filter(x=>x.state==='before'&&x.opening?.status==='partial').length,openingBlocked:visible.filter(x=>x.state==='before'&&x.opening?.status==='blocked').length,openingCount:visible.filter(x=>x.opening).length,acquiredUnconfirmed,unknownStart:visible.filter(x=>x.unknownStart).length,groupedCount:variantsHidden.size,sectionCount:sectionIds.size,bossCount:bossIds.size,other,guideCount:rows.filter(x=>x.guide).length,duplicateCount:duplicates.size};
 }
 
 root.NangmanQuest={model,csv,verified,labelForBranch,catalogModel,titleText,rewardList};
