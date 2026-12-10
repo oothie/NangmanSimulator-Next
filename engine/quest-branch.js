@@ -554,7 +554,23 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    // Flag-only quests: the original NPC/event writes establish progress
    // independently of journal branches and of a particular player's save.
    // Final rice/antidote deliveries can bypass intermediate dialogue values.
+   // Iron Palm's late-story shortcut writes 8 BEFORE teaching; the
+   // catalogue's >=6 comparison alone misclassifies that route.
+   if(r.id==='604'){
+    const v=scalar(flags.TieSha_Zhang);
+    if(v===8){
+     const c=r.conditions.find(c=>c.key==='TieSha_Zhang');
+     if(c){c.originalMatch=c.match;c.match=false;c.effectiveReason='원본 우회 경로 · 철사장 전수 전';}
+     r.state='active';r.evidence='원본 철사장 우회 진행 기록';
+     describe('왕씨에게 철사장 단서 확인','남양도 진천무관 서진천에게 철장 문의');
+    }
+   }
    const flagStages={
+    '604':['TieSha_Zhang',{1:['현무암 손자국 발견','망우촌에서 손자국 문의'],2:['철사장 단서 조사','진사부에게 장법 문의'],3:['철사장 이야기 확인','진사부에게 전수 경로 문의'],4:['진사부의 소개','진천무관 서진천에게 철장 문의'],5:['철사장 전수 조건 진행','진천무관 관주와 대화'],6:['철사장 습득 완료',''],7:['철사장 구결 10중 개방 완료','']}],
+    '803':['mmyj_kuilei_hecheng',{1:['인형 부품 전달 완료','노목공의 연구 결과 기다리기'],2:['병형 인형 수령','묵학 100점 달성 후 기관술 전수 요청'],3:['인형 제작법 습득 완료','']}],
+    '640':['huaxiang_ly',{1:['싸움의 풍파 확인','이공자에게 모란미인도 문의'],2:['미인도 도난 사실 확인','성 동쪽 장수재에게 문의'],3:['장수재에게 단서 획득','낙하진 전우춘 찾기'],4:['미인도 회수 진행','미인도를 되찾아 모란에게 전달'],5:['모란미인도 반환 완료',''],6:['그림과 시 완성',''],7:['그림과 시 완성','']}],
+    '1510':['step_guangming',{1:['대광명신권 초기 구결 습득','3중 수련 후 달마원에서 후속 단서 교환'],2:['달마동 면벽 수련','불법 280 이상으로 깨달음 진행'],3:['면벽 깨달음','5중 개방 후 달마동 수풀 조사'],4:['광명경 첫 권 획득','달마원 수좌에게 전달'],5:['광명경 수집','낙양·쌍왕진·남령의 잔권 수집'],6:['광명경 네 권 전달','달마원 복원 완료 대기'],7:['광명경 복원 완료','후속 비결 전수 대화'],8:['대광명신권 후속 개방 완료','']}],
+    '1511':['step_damogunfa',{1:['달마팔법신장 상권 습득','4중 수련 후 달마원 수좌에게 문의'],2:['무차대회 의뢰','남양도 무차대회 저지 후 보고'],3:['무차대회 보고 완료','공덕 7000으로 7중 구결 교환'],4:['7중 구결 개방','7중 수련 후 후속 의뢰 확인'],5:['육두미교 의뢰','화산 육두미교도 소탕 후 보고'],6:['육두미교 보고 완료','마지막 구결 전수 대화']}],
     '731':['ridding',{1:['말 길들이기 수락','소두산에서 명마 길들이기'],2:['명마 길들이기 성공','소부자에게 결과 보고'],3:['말 길들이기 보상 수령 완료','']}],
     '1672':['find_TaiXi',{1:['청허노조의 분실물 의뢰','태을산 문심정 (4,7) 수색'],2:['태식정미론 발견','청허노조에게 태식정미론 전달'],3:['태식정미론 전달 완료','후속 태식술 수련 조건 확인']}],
     '976':['nf_mianfen',{1:['농부의 밀가루 전달 부탁','용천진 서맹의 집에 밀가루 전달'],2:['밀가루 전달 완료','']}],
@@ -577,6 +593,23 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      }
     }
    }
+   // The source opens these journal branches during the flag milestones.
+   // Only their relevant progress windows can own a journal entry.
+   const phaseLinks={
+    '803':[['jgs_kuilei1',1,1]],
+    '640':[['lxz_run',4,4]],
+    '1510':[['sl_soujigmq',5,6]],
+    '1511':[['sl_damogun',2,2],['sl_damogunxu',5,5]]
+   }[r.id];
+   if(phaseLinks){
+    const key={'803':'mmyj_kuilei_hecheng','640':'huaxiang_ly','1510':'step_guangming','1511':'step_damogunfa'}[r.id],v=scalar(flags[key]);
+    r.journalConditions=phaseLinks.flatMap(([key,min,max])=>{
+     const record=branch[key],step=branchStep(record?.step);
+     return record&&step!==null&&v!==null&&v>=min&&v<=max?[{type:2,key,record,actual:step,progress:step>=0,branchDone:step===-1}]:[];
+    });
+   }
+   if(r.id==='641'&&r.state==='done')describe('모란미인도에 시를 적어 완성',scalar(flags.huaxiang_ly)===7?'직접 서예로 시를 적음':'모란이 시를 적음');
+   if((r.id==='768'||r.id==='769')&&r.state==='done')describe(r.id==='768'?'망자를 묻어줌 또는 본편 정리 기록':'시신을 두고 떠남','');
    if(r.id==='1045'&&r.state!=='done'){
     const found=r.conditions.find(c=>c.key==='sea_dredge_203'),item=r.conditions.find(c=>c.type===4);
     if(found?.match===true&&item?.actual>0){r.state='active';r.evidence='고서 발견 및 가방 보유 확인';describe('고서 획득','철한의에게 고서 전달');}
@@ -806,6 +839,9 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // Direct NPC dialogue entry commands and their enclosing conditions.
  // All rules use typed comparisons; unobservable map/time/server checks remain unknown.
  const npcRules={
+ '641':['낙양 모란 · 미인도 그림 감상',[['flag','huaxiang_ly','==',5,'모란미인도 반환 완료'],['flag','mudanshi_mingyuefeng','==',1,'명월봉 무명 모란 시 확인']]],
+ '1510':['소림 달마원 · 대광명신권',[['sect',1,'소림사'],['skill',305,256,'불법'],['flag','gx_ShaoLin','>=',10000,'공덕 10000 이상'],['unknown','권법 경지 150 이상 및 전수 대화 가능 여부']]],
+ '1511':['소림 달마원 · 달마팔법신장',[['sect',1,'소림사'],['skill',305,256,'불법'],['flag','gx_ShaoLin','>=',10000,'공덕 10000 이상'],['unknown','곤법 경지 150 이상 및 전수 대화 가능 여부']]],
  '731':['낙하진 소두산 · 말 길들이기',[['flag','ridding','==',0,'말 길들이기 수락 전']]],
  '1672':['태을산 청허노조 · 잃어버린 물건',[['level',50],['flag','find_TaiXi','==',0,'분실물 의뢰 수락 전']]],
  '976':['용천진 농부 · 근황',[['flag','nf_mianfen','==',0,'밀가루 전달 수락 전']]],

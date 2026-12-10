@@ -716,3 +716,29 @@ console.log('PASS: original silk-shop milestone ownership, independent waterfall
   assert.equal(fixture({search_30502:0,task_30502:1,num_30502:4}).rowMap.get('642').state,'before');
  }
  console.log('PASS: horse report, Taixi source milestone, flour, dog treasure, fish recipe, and storyteller boundaries');
+
+ // Source flags are nonmonotonic: 8 is an alternate pre-teaching state.
+ for(const wrap of [false,true]){
+  const fixture=(flags,Branch={},role={})=>{const s={MainRole:role,globalVariable:flags,Branch};return api.catalogModel(wrap?{data:s}:s,src);};
+  for(const [id,key,states] of [
+   ['604','TieSha_Zhang',[[0,'before'],[1,'active'],[3,'active'],[4,'active'],[5,'active'],[6,'done'],[7,'done'],[8,'active']]],
+   ['803','mmyj_kuilei_hecheng',[[0,'before'],[1,'active'],[2,'active'],[3,'done']]],
+   ['640','huaxiang_ly',[[0,'before'],[1,'active'],[2,'active'],[3,'active'],[4,'active'],[5,'done'],[6,'done'],[7,'done']]],
+   ['1510','step_guangming',[[0,'before'],[1,'active'],[2,'active'],[3,'active'],[4,'active'],[5,'active'],[6,'active'],[7,'done'],[8,'done']]],
+   ['1511','step_damogunfa',[[0,'before'],[1,'active'],[2,'active'],[3,'active'],[4,'active'],[5,'active'],[6,'done']]]
+  ])for(const [value,state] of states){
+   const m=fixture({[key]:value}),r=m.rowMap.get(id);assert.equal(r.state,state,id+' '+value);
+   if(state==='active')assert.ok(r.sourceStage?.label);
+  }
+  const iron=fixture({TieSha_Zhang:8}).rowMap.get('604');assert.equal(iron.conditions[0].originalMatch,true);assert.equal(iron.conditions[0].match,false);
+  for(const [id,key,flag,stage] of [['803','jgs_kuilei1','mmyj_kuilei_hecheng',1],['640','lxz_run','huaxiang_ly',4],['1510','sl_soujigmq','step_guangming',5],['1511','sl_damogun','step_damogunfa',2],['1511','sl_damogunxu','step_damogunfa',5]]){
+   const m=fixture({[flag]:stage},{[key]:{step:0,hint:true}});
+   assert.equal(m.rowMap.get(id).state,'active');assert.ok(!m.rows.some(x=>x.id==='journal:'+key));
+  }
+  assert.equal(fixture({huaxiang_ly:4}).rowMap.get('641').state,'before');
+  assert.equal(fixture({huaxiang_ly:5,mudanshi_mingyuefeng:1}).rowMap.get('641').opening.status,'candidate');
+  assert.equal(fixture({huaxiang_ly:6}).rowMap.get('641').state,'done');
+  assert.equal(fixture({huaxiang_ly:7}).rowMap.get('641').state,'done');
+  for(const value of [1,2]){const m=fixture({hj_stin:value});assert.equal(m.rowMap.get('768').state,'done');assert.equal(m.rowMap.get('768').selectedVariant,value===1?'768':'769');}
+ }
+ console.log('PASS: nonmonotonic Iron Palm state, source milestone progress and scoped journal links');
