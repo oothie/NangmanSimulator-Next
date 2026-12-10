@@ -1,0 +1,95 @@
+// Korean status-effect descriptions; original 60014 fields take precedence over other-version rows.
+window.NANGMAN_STATUS_EFFECTS_KO=(function buildWikiStatusEffects(){
+ const labels={
+  atk:'공격력',def:'방어력',hit:'명중',rating:'명중률',dodge:'회피',parry:'막기',speed:'속도',hp:'기혈',hp_n:'현재 기혈',hp_max:'최대 기혈',hp_back:'기혈 회복',mp:'진원',mp_n:'현재 진원',mp_n_hide:'현재 진원',mp_f:'초기 진원',mp_back:'집기',po_dodge:'회피파기',po_parry:'막기파기',def_ign:'방어 관통',def_ign_per:'방어 관통 효과',antidef_ign:'방어 관통 저항',dmg_off:'피해면역',dmg_off80:'피해면역(별도 보정)',dmg_ref:'피해 반사',dmg_ref_ign:'피해 반사 무시',dmgoffign:'피해면역 무시',dmg_off_count:'피해면역(횟수 연동)',cure:'치료 효과',cure_sj:'받는 치료 효과',kang_debuff:'상태이상 저항',kangbuff:'상태이상 저항',kang_debuff_3:'독 저항',kang_1:'제어 효과 저항',kang_2:'상태이상 저항',kang_3:'독 저항',kang_4:'상태이상 저항',map_move:'이동 속도',distance:'경공 이동 거리',move:'이동 보정',weapon_add:'무기 피해',blood:'흡혈',blood_per:'흡혈 효과',dun:'보호막',hpdun:'손실 기혈 연동 보호막',renxing:'인내',xx_prob:'치명타 확률',xx_crit:'치명타 피해',xx:'치명타 피해 배율',lj_add:'연타 확률',ljatk_add:'연타 위력',fj_add:'반격 확률',fjatk_add:'반격 위력',zj_add:'추격 확률',blade_add:'도법 위력',sword_add:'검법 위력',stick_add:'창곤 위력',unarmed_add:'권각 위력',atk_extend:'천상 피해',gangqi:'강기',gangqiper:'강기 비율',gangqi_ign:'강기 무시',gangqinei_1:'음성 내기 피해 감소',gangqinei_2:'양성 내기 피해 감소',gangqinei_3:'혼원 내기 피해 감소',neij:'내경',neijper:'내경 비율',neis:'내상',neis1:'내상',ngjdmgoff:'내기 피해면역',ngjhp_mul:'내기 기혈 보정',ngj_hp:'내기 기혈 효과',hp_atk:'기혈 연동 공격 보정',hpnew:'기혈 보정',hp_du:'독성 기혈 피해',hp_injure:'기혈 손실·부상',wgcd:'능동 초식 재사용 대기시간',attackcd:'공격 초식 재사용 대기시간',tl_cd:'무공 재사용 대기시간',dmgcap:'피해 상한',subdun:'보호막 감소',except_unarmed_dmg_off:'권각 제외 무기 피해면역',sexd_sj:'이성 상대 피해 보정',scare_atk:'공격력',scare_parry:'막기',atktp1:'권각 공격력',atktp2:'도법 공격력',atktp3:'검법 공격력',atktp4:'창곤 공격력',atksex2:'여성 동료 공격력',def_ref:'방어 연동 반사',hp_back:'기혈 회복',mother_hp:'연결 대상 피해 전이 비율',trans_hp:'기혈 손실 전이 비율',project_enemy:'피해 대신 받기 발동 확률',mp2hp:'진원·기혈 전환 보정',cphpperblood:'기혈 연동 흡혈 보정',losthp_prob:'손실 기혈 연동 치명타 확률',losthp_xxup:'손실 기혈 연동 치명타 피해',anti_xx_up:'치명타 피해 저항',i_atk:'공격 보정',atkspd100:'속도 100당 공격 보정',defignspd100:'속도 100당 방어 관통',dmg_off_tl1:'권각 피해면역',dmg_off_tl2:'도법 피해면역',dmg_off_tl3:'검법 피해면역',dmg_off_tl4:'창곤 피해면역',missskill:'초식 회피 보정',luck_rate:'특수 발동 보정',kundun:'내력 흡수 관련 보정',lockhp:'기혈 고정',message:'특수 전투 효과',attack:'공격 보정'
+ };
+ const flags={yun:'기절하여 행동할 수 없습니다',bossyun:'강제 행동 제어 상태입니다',yunmax:'기절 관련 특수 제어 상태입니다',ice:'동결되어 행동할 수 없습니다',ice2:'빙결되어 행동이 제한됩니다',tuojiu:'초식을 사용할 수 없습니다',toujiu:'초식을 사용할 수 없습니다',noattack:'일반 공격을 할 수 없습니다',drop:'무기를 떨어뜨립니다',kongzhi:'정신이 제어되어 행동이 제한됩니다',crazy:'피아를 구분하지 못하고 공격합니다',wang:'공격과 이동이 제한되는 특수 제어 상태입니다',siji:'능동 공격을 할 수 없습니다',wudi:'공격 대상에서 제외되는 특수 무적 상태입니다',wudiact:'행동 관련 무적 효과입니다',wudibit:'특수 무적 상태입니다',invalid_all:'효과를 받지 않는 특수 상태입니다',invalid_debuff:'부정적 상태효과에 면역입니다',ngj_effect:'내기 효과를 무효화합니다',neij_invalid:'내기 관련 특수 무효화 효과입니다',no_njeffect:'부정적인 내기 효과를 받지 않습니다',skilldmg_ign:'초식 피해를 무시합니다',limitcure:'기혈 회복과 치료가 제한됩니다',limitcurebit:'치료가 제한되는 특수 상태입니다',antiblood:'상대의 흡혈을 억제합니다',jinghua:'상태이상을 정화합니다',jinghua2:'특정 상태를 정화합니다',jinghuarand:'일부 상태효과를 무작위로 정화합니다',qusanrand:'일부 상태효과를 무작위로 제거합니다',qusanall:'상태효과를 제거합니다',jinghuahp:'정화에 따른 기혈 효과가 적용됩니다',clearhpsum:'누적 기혈 관련 기록을 초기화합니다',sharesubhp1:'연결된 대상 사이에 피해를 나누는 효과입니다',sharesubhp2:'연결된 대상과 피해를 나누어 받습니다',chaofeng:'공격 우선 대상을 강제로 변경합니다',jihuo:'특정 적을 우선 공격합니다',pgjihuo:'일반 공격의 우선 대상이 됩니다',po_njdamage:'내기 피해에 특수 보정이 적용됩니다',lmt_hphigh60:'기혈 회복 상한이 제한됩니다',bld_hphigh60:'기혈 상한 조건에 따라 흡혈이 제한됩니다',lockhp:'기혈이 특정 조건에서 보호됩니다',hp_du:'독성 기혈 피해 효과가 적용됩니다',hp_injure:'부상에 따른 기혈 손실 효과입니다',ngj_hp:'내기 관련 기혈 효과입니다',message:'전투 연출 또는 별도 발동 효과입니다'};
+ const ratios=new Set('rating po_dodge po_parry def_ign def_ign_per antidef_ign dmg_off dmg_off80 dmg_ref dmg_ref_ign dmgoffign dmg_off_count cure cure_sj kang_debuff kangbuff kang_debuff_3 kang_1 kang_2 kang_3 kang_4 map_move move weapon_add blood blood_per dun hpdun xx_prob xx_crit xx lj_add ljatk_add fj_add fjatk_add zj_add blade_add sword_add stick_add unarmed_add atk_extend gangqiper gangqi_ign neijper neis neis1 ngjdmgoff hp_atk hpnew except_unarmed_dmg_off sexd_sj scare_atk scare_parry def_ref mother_hp trans_hp project_enemy losthp_prob losthp_xxup anti_xx_up atkspd100 defignspd100 dmg_off_tl1 dmg_off_tl2 dmg_off_tl3 dmg_off_tl4'.split(' '));
+ const mixed=new Set('atk def hit dodge parry speed hp hp_max hp_n hp_back mp mp_n mp_n_hide mp_back renxing atktp1 atktp2 atktp3 atktp4 atksex2 i_atk'.split(' '));
+ const special={
+  '738':'진파 복희도법 사용 시 90급 또는 100급 복희도를 착용하면 영구적인 복희도 버프가 적용됩니다. 방어 관통 10%, 회피파기 20%, 막기파기 10% 증가. 무공 공격력의 30%만큼 초식 공격량이 추가됩니다(최종 피해 30% 증가가 아님). 무공 공격력 2,400 기준 추가 공격량 720. 상승 복희도법은 별도의 착용 연동 효과가 적용됩니다.'
+ };
+ const fmt=n=>String(Number(Number(n).toFixed(4)));
+ function label(k){
+  return labels[k]||(/^jinghua(?:rand)?_\d+$/.test(k)?'특정 상태 정화':/^protect_\d+$/.test(k)?'지정 대상 호위':/^hostile_\d+$/.test(k)?'서로 우선 공격':/^wgcd_\d+$/.test(k)?'지정 초식 재사용 대기시간':/^mpf2bf_\d+$/.test(k)?'진원 연동 상태효과':null);
+ }
+ function valueInfo(key,value){
+  if(value==null||typeof value==='object'||value==='')return null;
+  const n=Number(value);if(!Number.isFinite(n))return null;
+  // 1.0001 is a runtime-calculated sentinel in partner support buffs; never display it as 100.01%.
+  if(Math.abs(n-1.0001)<1e-8||Math.abs(n)>100000)return {dynamic:true};
+  if(key==='antidef_ign')return {num:-n*100,unit:'%'};
+  if(key==='missskill')return {num:n,unit:'%'};
+  if(key==='mp_back'&&Math.abs(n)>=1&&Math.abs(Math.abs(n)-Math.round(Math.abs(n))-.01)<1e-7)return {num:Math.sign(n)*Math.round(Math.abs(n)),unit:'점'};
+  if(ratios.has(key)||(mixed.has(key)&&Math.abs(n)<1)||(mixed.has(key)&&Math.abs(n)===1&&key!=='mp_back'&&key!=='hp_back'&&key!=='renxing'))return {num:n*100,unit:'%'};
+  if(key==='distance')return {num:n,unit:'칸'};
+  if(/^(?:wgcd(?:_\d+)?|attackcd|tl_cd)$/.test(key))return Math.abs(n)>=99?{dynamic:true}:{num:n,unit:'턴'};
+  if(/^(?:mp2hp|cphpperblood|ngjhp_mul|kundun|luck_rate|message|attack|def_ref|hp_atk|hpnew|subdun|mpf2bf_\d+)$/.test(key))return {dynamic:true};
+  return {num:n,unit:'점'};
+ }
+ function effectPairs(meta,row){
+  const pairs=[];
+  if(meta&&typeof meta==='object'){
+   for(let i=1;i<=12;i++){const k=meta['buff_type_'+i];if(typeof k==='string'&&k)pairs.push([k,meta['buff_fudu_'+i]]);}
+   return pairs;
+  }
+  return Array.isArray(row?.fx)?row.fx.filter(p=>Array.isArray(p)&&typeof p[0]==='string'):[];
+ }
+ function effectLine(key,value){
+  if(flags[key])return flags[key];
+  if(/^jinghua(?:rand)?_\d+$/.test(key))return '특정 유형의 상태이상을 정화합니다';
+  if(/^hostile_\d+$/.test(key))return '연결된 양측이 서로를 우선 공격합니다';
+  if(/^protect_\d+$/.test(key))return value===1?'지정 대상을 호위합니다':'지정 대상 호위 효과가 적용됩니다';
+  const title=label(key);
+  if(!title)return '별도 전투 처리 효과가 적용됩니다(세부 수치 미확인)';
+  if(value==null)return title+' 효과가 적용됩니다(세부 수치 미확인)';
+  const f=valueInfo(key,value);
+  if(!f||f.dynamic)return title+'에 조건별 보정이 적용됩니다';
+  if(f.num===0)return title+' 변동 없음';
+  const magnitude=fmt(Math.abs(f.num))+f.unit;
+  if(/^(dun|hpdun)$/.test(key))return title+' '+magnitude+' 적용';
+  if(key==='dmgcap')return title+' '+magnitude;
+  if(key==='mp_f')return title+' '+magnitude+' '+(f.num<0?'감소':'증가');
+  return title+' '+magnitude+' '+(f.num<0?'감소':'증가');
+ }
+ function details(id,meta,row){
+  if(String(id)==='738')return ['방어 관통 10% 증가','회피파기 20% 증가','막기파기 10% 증가','무공 공격력의 30%만큼 초식 공격량 증가'];
+  return [...new Set(effectPairs(meta,row).map(([k,v])=>effectLine(k,v)).filter(Boolean))];
+ }
+ function duration(meta,row){
+  const v=meta?meta.buff_round:row?.round;if(v==null||v==='')return '';
+  const n=Number(v);if(!Number.isFinite(n))return '';
+  if(n<0)return '지속형(해제 조건 충족 시 종료)';
+  if(n===0||n>100)return '발동 및 지속 시간은 별도 조건에 따름';
+  return n+'턴';
+ }
+ function resolve(id,description,meta,row){
+  if(special[String(id)])return special[String(id)];
+  const s=String(description||'').trim();
+  const pairs=effectPairs(meta,row);
+  if(!s)return '';
+  let result=s.replace(/\{buff_fudu_(\d+)\}(%?)(점|칸|턴)?/g,(all,i,percent,unit,offset)=>{
+   const k=meta?.['buff_type_'+i]??pairs[Number(i)-1]?.[0];const val=meta?.['buff_fudu_'+i]??pairs[Number(i)-1]?.[1];
+   const f=valueInfo(k,val);
+   if(!f||f.dynamic)return '조건에 따른 수치';
+   const after=s.slice(offset+all.length,offset+all.length+14);
+   const sign=f.num<0&&!/^\s*(?:만큼\s*)?(?:감소|하락|저하|낮아|잃|소모)/.test(after)?'−':'';
+   return sign+fmt(Math.abs(f.num))+(f.unit==='%'?'%':f.unit||unit||'');
+  }).replace(/\{buff_round\}/g,()=>duration(meta,row)||'조건에 따른 시간').replace(/\{[A-Za-z_][A-Za-z0-9_]*\}/g,'조건에 따른 값');
+  return result.replace(/초식방어/g,'막기').replace(/회피\s*(?:무시|간파|관통)/g,'회피파기').replace(/막기\s*(?:무시|간파|관통)/g,'막기파기').replace(/기 모으기/g,'집기');
+ }
+ // Comparing both normalized Hangul and compatibility-jamo sequences also handles text entered before the IME fix.
+ function jamo(s){
+  const initial='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',medial='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',final=' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
+  return Array.from(String(s||'').normalize('NFC')).map(c=>{
+   const n=c.charCodeAt(0)-0xac00;
+   if(n<0||n>11171)return c;
+   return initial[Math.floor(n/588)]+medial[Math.floor(n%588/28)]+(n%28?final[n%28]:'');
+  }).join('').replace(/ㅢ/g,'ㅡㅣ').replace(/ㅘ/g,'ㅗㅏ').replace(/ㅙ/g,'ㅗㅐ').replace(/ㅚ/g,'ㅗㅣ').replace(/ㅝ/g,'ㅜㅓ').replace(/ㅞ/g,'ㅜㅔ').replace(/ㅟ/g,'ㅜㅣ');
+ }
+ function matches(haystack,query){
+  const h=String(haystack||'').normalize('NFC').toLowerCase(),q=String(query||'').normalize('NFC').toLowerCase();
+  return h.includes(q)||(/[ㄱ-ㅎㅏ-ㅣ]/.test(q)&&jamo(h).includes(jamo(q)));
+ }
+ return {details,duration,resolve,matches,label,valueInfo,effectPairs,special};
+})();
