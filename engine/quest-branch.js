@@ -566,6 +566,9 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     }
    }
    const flagStages={
+    '1712':['dragon_cl',{1:['운룡 창술 선행 족자 획득','운룡 창술 습득 및 돌파'],2:['운룡 창술 습득','운룡 창술 수련 상한 도달 후 공헌 5000으로 돌파'],3:['등룡 창술 의뢰 개방 전','창랑 승급 3 이상에서 추빈에게 까다로운 일 문의'],4:['병갑방 보물 도난 의뢰 수락','창랑 각지에서 단서 조사'],5:['병갑방 조사 진행','한임에게 방우헌 문의'],6:['방우헌 조사 중','하루 경과 후 후속 사건 확인'],7:['조사 대기 완료','창랑의 이상한 움직임 조사'],8:['방우헌 압송 완료','감옥에서 용조 조각상 조사'],9:['족자 단서 확인','추빈에게 보고하고 족자 읽기 · 창곤 경지 160 이상'],10:['등룡 창술 습득 완료',''],11:['등룡 창술 10중 개방 완료',''],13:['등룡 창술 습득 후 별도 이야기 진행',''],99:['등룡 창술 습득 및 후속 선행 조건 완료','']}],
+    '1822':['jlg_msly',{1:['첫 종이학 수수께끼 확인','망자와 관련된 단서 찾기'],2:['두 번째 종이학 확인','바람이 센 절벽 단서 찾기'],3:['세 번째 종이학 확인','높고 물이 있는 장소 단서 찾기'],4:['네 번째 종이학 확인','자시 남옥루에서 허연수 만나기'],5:['경화연 보상 수령 완료','']}],
+    '1612':['lyg_chawin',{1:['거석진 승리 누적 1회','남은 진법 도전'],2:['거석진 승리 누적 2회','남은 진법 도전'],3:['거석진 승리 누적 3회','내문제자로 소진사태에게 비결 잔본 수령'],4:['거석진 첫 비결 잔본 수령 완료',''],5:['거석진 추가 비결 잔본 수령 완료','']}],
     '779':['ls_ll',{1:['유리잔의 글귀 발견','석벽의 이슬을 유리잔에 받기'],2:['이슬 수집 완료','유리잔을 다시 조사'],3:['화간명월 단서 확인','석벽 기관 열어 석패 획득'],4:['석패 발견','석판 조각들을 모아 완성'],5:['완성된 석패 삽입','청석비 버튼 기관 조작'],6:['청석비 글귀 확인','음양주 의례를 마치고 석함 열기'],7:['꽃바다 보물 획득 완료','']}],
     '1133':['search_bagua_dragon',{1:['음양어 눈의 홈 발견','묵색 석부 삽입'],2:['석조 용 출현','용린 두 개 삽입'],3:['석제 기관 발견','기관의 글자 조합 해결'],4:['기관 개방 완료','석조 용에서 초식 깨닫기'],5:['복희도법 진급 완료','']}],
     '1564':['ksdy_tdm',{1:['백호의 꿈 단서 완료','천도문 만호강에게 꿈 문의'],2:['월하호식이 획득','그림을 관찰하여 광사도의 깨닫기'],99:['광사도의 습득 완료','']}],
@@ -590,7 +593,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     const [key,stages]=flagStages,v=scalar(flags[key]),phase=stages[v];
     if(phase){
      describe(...phase);
-     if(r.state==='before'&&!(r.id==='802'&&v===1)){
+     if(r.state==='before'&&!(r.id==='802'&&v===1)&&!(r.id==='1712'&&v<=3)){
       r.state='active';r.evidence='원본 NPC·이벤트 진행 단계 확인';
      }else if(r.id==='802'&&v===1&&r.state==='before'){
       r.evidence='거야못 문의 완료 · 해독제 의뢰 수락 전';
@@ -636,12 +639,36 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    }
    if(r.id==='950'&&scalar(flags.taz_repairBell)===1)describe('고동종 수리 요청','삼끈 5개와 유력 80 이상으로 동종 수리');
    if(r.id==='1508'&&scalar(flags.tupo_305)===3)describe('무량수경 번역·열람 단계','번역된 무량수경을 소림사에 증정하면 임무 완료');
+   // The first dragon-scroll milestone and later cl_dragonspear story
+   // share state but are not the same accepted mission. Only bind step 1
+   // at the observed prison-report transition, not later story stages.
+   if(r.id==='1712'){
+    const v=scalar(flags.dragon_cl),record=branch.cl_dragonspear,step=branchStep(record?.step);
+    if(v===9&&step===1)r.journalConditions=[{type:2,key:'cl_dragonspear',record,actual:step,progress:true,branchDone:false}];
+   }
+   if(r.id==='1719'){
+    const v=scalar(flags.cl_spearreborn),step=branchStep(branch.cl_branch_armor?.step);
+    if(r.state!=='done'&&(v===1||v===2||v===3)&&step!==-1){
+     r.state='active';r.evidence='원본 신목보갑 선행·진행값 확인';
+     describe(v===1?'보물 무기 수색 의뢰 수락':v===2?'월아천 쇠창 회수':'쇠창 반환 · 창랑보갑 임무 진행',v===1?'돈황 월아천 아래 비밀 동굴 조사':v===2?'창랑으로 돌아가 쇠창 전달':'창랑보갑 후속 임무 진행');
+    }else if(r.state==='done')describe('신목보갑 최종 지급 이벤트 완료','');
+    else if(step===-1&&v===0){
+     r.terminalUnconfirmed=true;r.evidence='분기 종료 · 문파 탈퇴 시 지급 완료값 초기화 가능';
+     describe('창랑보갑 종료 기록','보상 수령 이력 별도 확인');
+    }
+   }
+   // The original delivery writes yitian_start=1 even for non-Lingyue
+   // characters, whose reward is money instead of the technique scroll.
+   if(r.id==='1614'&&r.state==='done'){
+    const v=scalar(flags.yitian_start);
+    describe(v>=2?'청연보법 후속 비결 잔본 지급 기록':'한월령 전달 완료',v>=2?'':'원본은 소속에 따라 비결 잔본 또는 은량 지급 · 실제 수련 여부 별도 확인');
+   }
    if(r.id==='1045'&&r.state!=='done'){
     const found=r.conditions.find(c=>c.key==='sea_dredge_203'),item=r.conditions.find(c=>c.type===4);
     if(found?.match===true&&item?.actual>0){r.state='active';r.evidence='고서 발견 및 가방 보유 확인';describe('고서 획득','철한의에게 고서 전달');}
    }
    if(r.id==='743'&&branchStep(branch.ly_alyd?.step)===0)describe('낙하진 객잔 앞의 다툼','장흥·이택과 목해·묵청산의 사건을 확인');
-   if(r.id==='1719'&&branchStep(branch.cl_branch_armor?.step)===-1){
+   if(r.id==='1719'&&r.state!=='done'&&branchStep(branch.cl_branch_armor?.step)===-1&&scalar(flags.cl_spearreborn)!==0){
     describe('분기 종료 기록','신목보갑 지급 기록 별도 확인');
    }
    if(r.id==='1565'){
@@ -865,6 +892,10 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // Direct NPC dialogue entry commands and their enclosing conditions.
  // All rules use typed comparisons; unobservable map/time/server checks remain unknown.
  const npcRules={
+ '1712':['창랑 추빈 · 까다로운 일',[['flag','Class_Canglang','>=',3,'창랑 승급 단계'],['flag','dragon_cl','==',3,'운룡 창술 선행 완료']]],
+ '1719':['창랑 추빈 · 보물 무기',[['flag','dragon_cl','>=',99,'창랑 선행 이야기 조건'],['flag','unlock_ywf','>=',2,'연왕부 개방 조건'],['flag','Class_Canglang','>=',4,'창랑 승급 단계'],['flag','cl_spearreborn','==',0,'수색 의뢰 수락 전']]],
+ '1612':['영월궁 거석진 · 도전',[['sect',4,'영월궁'],['flag','gx_LinYue','>=',500,'최소 도전 공헌 500'],['unknown','아직 도전 가능한 거석진 오브젝트 여부']]],
+ '1822':['극락곡 · 종이학 기연',[['unknown','종이학 출현 확률 및 현재 지역 조건']]],
  '633':['낙양 행각승 · 불학 교류',[['flag','jiaoliu_fx','==',0,'첫 불학 문답 전'],['unknown','행각승 등장 여부']]],
  '634':['행각승 · 후속 불학 교류',[['flag','jiaoliu_fx','>=',2,'첫 불학 교류 도감 완료'],['flag','jiaoliu_fx','<=',3,'최종 보상 지급 전'],['unknown','행각승 재등장 여부']]],
  '1133':['화산 괘대산 · 음양어 눈 조사',[['branch','cd_baguafuxi2','==',-1,'복희도법 선행 임무 종료'],['flag','search_bagua_dragon','==',0,'음양어 눈 미조사']]],

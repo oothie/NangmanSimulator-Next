@@ -782,3 +782,33 @@ console.log('PASS: original silk-shop milestone ownership, independent waterfall
   assert.ok(fixture({ty_hxsyj:1}).rowMap.get('1662').sourceStage.next.includes('태을산'));
  }
  console.log('PASS: recovered numeric-table opcodes unlock monk, bell, sutra and Taiyi source transitions');
+
+for(const wrap of [false,true]){
+ const fixture=(flags,Branch={},role={})=>{const s={MainRole:role,globalVariable:flags,Branch};return api.catalogModel(wrap?{data:s}:s,src);};
+ for(const [id,key,states] of [
+  ['1712','dragon_cl',[[0,'before'],[1,'before'],[2,'before'],[3,'before'],[4,'active'],[5,'active'],[6,'active'],[7,'active'],[8,'active'],[9,'active'],[10,'done'],[11,'done'],[13,'done'],[99,'done']]],
+  ['1822','jlg_msly',[[0,'before'],[1,'active'],[2,'active'],[3,'active'],[4,'active'],[5,'done']]],
+  ['1612','lyg_chawin',[[0,'before'],[1,'active'],[2,'active'],[3,'active'],[4,'done'],[5,'done']]]
+ ])for(const [v,state] of states){
+  const r=fixture({[key]:v}).rowMap.get(id);assert.equal(r.state,state,id+' '+v);
+  if(state==='active')assert.ok(r.sourceStage?.label);
+ }
+ assert.equal(fixture({dragon_cl:3,Class_Canglang:3}).rowMap.get('1712').opening.status,'candidate');
+ assert.equal(fixture({dragon_cl:3,Class_Canglang:2}).rowMap.get('1712').opening.status,'blocked');
+ for(const v of [1,2,3])assert.equal(fixture({cl_spearreborn:v}).rowMap.get('1719').state,'active');
+ const closed={cl_branch_armor:{step:-1,hint:false}};
+ const reset=fixture({cl_spearreborn:0},closed).rowMap.get('1719');assert.equal(reset.state,'before');assert.equal(reset.terminalUnconfirmed,true);
+ assert.equal(fixture({cl_spearreborn:99},closed).rowMap.get('1719').state,'done');
+ assert.notEqual(fixture({cl_spearreborn:99}).rowMap.get('1719').state,'done');
+ assert.equal(fixture({dragon_cl:99,unlock_ywf:2,Class_Canglang:4,cl_spearreborn:0}).rowMap.get('1719').opening.status,'candidate');
+ for(const step of [14,24]){
+  const m=fixture({dragon_cl:99},{cl_dragonspear:{step,hint:true}});
+  assert.equal(m.rowMap.get('1712').state,'done');assert.ok(m.rows.some(x=>x.id==='journal:cl_dragonspear'));
+ }
+ const first=fixture({dragon_cl:9},{cl_dragonspear:{step:1,hint:true}});
+ assert.equal(first.rowMap.get('1712').state,'active');assert.ok(!first.rows.some(x=>x.id==='journal:cl_dragonspear'));
+ assert.equal(fixture({yitian_start:1,in_MenPai:0},{},{MenPai:0}).rowMap.get('1614').state,'done');
+ assert.ok(fixture({yitian_start:1,in_MenPai:0},{},{MenPai:0}).rowMap.get('1614').sourceStage.next.includes('은량'));
+ assert.ok(fixture({yitian_start:2}).rowMap.get('1614').sourceStage.label.includes('잔본'));
+}
+console.log('PASS: dragon scroll milestone, spear reward and departure reset, paper crane, Lingyue stone formation and token reward');
