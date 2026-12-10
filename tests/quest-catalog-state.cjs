@@ -812,3 +812,23 @@ for(const wrap of [false,true]){
  assert.ok(fixture({yitian_start:2}).rowMap.get('1614').sourceStage.label.includes('잔본'));
 }
 console.log('PASS: dragon scroll milestone, spear reward and departure reset, paper crane, Lingyue stone formation and token reward');
+
+ // Event-confirmed awards are not current possession or proof of consumption.
+ for(const wrap of [false,true]){
+  const fixture=(flags,items,role={})=>{const s={MainRole:role,Branch:{}};if(flags!==undefined)s.globalVariable=flags;if(items!==undefined)s.Items=items;return api.catalogModel(wrap?{data:s}:s,src);};
+  for(const v of [0,1,2,3,4,5]){
+   const m=fixture({jlg_msly:v},[]),row=m.rowMap.get('1822'),g=row.sourceGrants[0],perm=m.permanentRewards.find(x=>x.id===2630),rel=perm.related.find(x=>x.id==='1822');
+   assert.equal(g.state,v===5?'granted':'unconfirmed');assert.equal(g.id,2630);assert.equal(g.count,1);
+   assert.equal(rel.grantState,g.state);assert.equal(perm.status,'unknown');assert.equal(perm.quantity,0);assert.equal(row.reward.length,0);
+   assert.ok(row.permanentRewards.some(x=>x.id===2630));
+  }
+  const missing=fixture(undefined,[]);assert.equal(missing.rowMap.get('1822').sourceGrants[0].state,'unknown');
+  const held=fixture({jlg_msly:0},[{ID:2630,Num:1}]);assert.equal(held.rowMap.get('1822').state,'before');assert.equal(held.rowMap.get('1822').sourceGrants[0].state,'unconfirmed');
+  for(const school of [0,4]){
+   const m=fixture({yitian_start:1,in_MenPai:school},[],{MenPai:school});assert.equal(m.rowMap.get('1614').sourceGrants[0].state,'conditional');
+  }
+  assert.equal(fixture({yitian_start:2},[]).rowMap.get('1614').sourceGrants[0].state,'granted');
+  assert.equal(fixture({dragon_cl:9},[]).rowMap.get('1712').sourceGrants[0].state,'unconfirmed');
+  assert.equal(fixture({dragon_cl:10},[]).rowMap.get('1712').sourceGrants[0].state,'granted');
+ }
+ console.log('PASS: verified omitted event grants, current possession independent, faction-at-delivery not inferred');

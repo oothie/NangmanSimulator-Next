@@ -1166,6 +1166,22 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   return list;
  };
  const namesByRole=new Map([...formerRoles,...currentRoles].map(r=>[scalar(r?.ID??r?.id),typeof r?.Name==='string'?r.Name:null]));
+ // Verified event grants omitted from the original catalogue's special_reward.
+ // Keep event evidence separate from current inventory, consumption and
+ // catalogue conditions. Never infer past faction from present membership.
+ const sourceGrantDefs=[
+  {quest:'1822',kind:1,id:2630,count:1,name:'무상단',flag:'jlg_msly',test:v=>v===5,source:'경화연 최종 지급 이벤트'},
+  {quest:'1614',kind:1,id:1802,count:1,name:'청연보법 비결 잔본',flag:'yitian_start',test:v=>v>=2,conditional:v=>v===1,source:'한월령 전달 및 후속 잔본 지급'},
+  {quest:'1712',kind:2,id:21650,count:1,name:'등룡 창술',flag:'dragon_cl',test:v=>[10,11,13,99].includes(v),source:'족자 열람 후 무학 습득'}
+ ];
+ const sourceGrants=sourceGrantDefs.map(d=>{
+  const v=own(flags,d.flag)?scalar(flags[d.flag]):flagsKnown?0:null;
+  const state=v===null?'unknown':d.test(v)?'granted':d.conditional?.(v)?'conditional':'unconfirmed';
+  return {quest:d.quest,kind:d.kind,id:d.id,count:d.count,name:d.name,state,source:d.source};
+ });
+ const grantByQuest=new Map();
+ for(const g of sourceGrants){const a=grantByQuest.get(g.quest)||[];a.push(g);grantByQuest.set(g.quest,a);}
+ for(const row of visible)row.sourceGrants=grantByQuest.get(row.id)||[];
  const permanentDefs=[
   {kind:1,id:2633,name:'용호단',effect:'유력 +1 (인물별 최대 5회)',limit:5,mode:'role'},
   {kind:1,id:2635,name:'웅백단',effect:'근골 +1 (인물별 최대 5회)',limit:5,mode:'role'},
@@ -1183,14 +1199,17 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   const allSkills=currentRoles.flatMap(skillsOf).filter(x=>scalar(x?.ID??x?.id)===d.id),levels=allSkills.map(x=>scalar(x?.Level)).filter(x=>x!==null);
   const level=levels.length?Math.max(...levels):null,unlocked=d.unlock?positiveCounter(d.unlock):null;
   const quantity=d.kind===1?(quantities.get(d.id)||0):d.manual?(quantities.get(d.manual)||0):0;
-  const related=visible.filter(x=>!x.missed&&x.reward.some(v=>v.kind===d.kind&&Number(v.id)===d.id)).map(x=>({id:x.id,name:x.name,state:x.state,review:!!(x.branchReview||x.terminalUnconfirmed||x.versionReview||x.releaseReview||x.acquiredUnconfirmed),quantity:x.reward.find(v=>v.kind===d.kind&&Number(v.id)===d.id)?.count??1}));
+  const related=visible.filter(x=>!x.missed&&(x.reward.some(v=>v.kind===d.kind&&Number(v.id)===d.id)||x.sourceGrants?.some(v=>v.kind===d.kind&&v.id===d.id))).map(x=>{
+   const grant=x.sourceGrants?.find(v=>v.kind===d.kind&&v.id===d.id);
+   return {id:x.id,name:x.name,state:x.state,review:!!(x.branchReview||x.terminalUnconfirmed||x.versionReview||x.releaseReview||x.acquiredUnconfirmed),quantity:x.reward.find(v=>v.kind===d.kind&&Number(v.id)===d.id)?.count??grant?.count??1,...(grant?{grantState:grant.state,grantSource:grant.source}:{})};
+  });
   const status=d.mode==='skill'?(unlocked!==null&&unlocked>=d.cap?'unlocked':level>0?'learned':quantity>0?'held':'unknown'):used>0||stats.some(x=>x.value>0)?'used':quantity>0?'held':'unknown';
   return {...d,roles,used,stats,level,unlocked,quantity,inventoryKnown,flagsKnown,related,status};
  });
  const permanentById=new Map(permanentRewards.map(x=>[x.kind+':'+x.id,x]));
- for(const row of visible)row.permanentRewards=row.reward.map(v=>permanentById.get(v.kind+':'+v.id)).filter(Boolean);
+ for(const row of visible)row.permanentRewards=[...new Set([...row.reward,...(row.sourceGrants||[])].map(v=>permanentById.get(v.kind+':'+v.id)).filter(Boolean))];
  const acquiredUnconfirmed=visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.acquiredUnconfirmed).length;
- return {permanentRewards,rows:visible,allRows:rows,rowMap,hasSave,dbVersion,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='candidate').length,openingPartial:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='partial').length,openingBlocked:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='blocked').length,openingCount:visible.filter(x=>x.opening).length,factions:[...factionInfo.values()],acquiredUnconfirmed,terminalUnconfirmed:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.terminalUnconfirmed).length,rewardReview:visible.filter(x=>x.rewardReview).length,versionReview:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.versionReview).length,branchReview:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.branchReview).length,missedCount:visible.filter(x=>x.missed).length,releaseReview:visible.filter(x=>x.releaseReview).length,unknownStart:visible.filter(x=>x.unknownStart).length,groupedCount:variantsHidden.size,sectionCount:sectionIds.size,bossCount:bossIds.size,other:other.filter(x=>!x.listed),journalExtraCount:journalExtra.length,guideCount:rows.filter(x=>x.guide).length,duplicateCount:duplicates.size};
+ return {permanentRewards,sourceGrants,rows:visible,allRows:rows,rowMap,hasSave,dbVersion,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='candidate').length,openingPartial:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='partial').length,openingBlocked:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='blocked').length,openingCount:visible.filter(x=>x.opening).length,factions:[...factionInfo.values()],acquiredUnconfirmed,terminalUnconfirmed:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.terminalUnconfirmed).length,rewardReview:visible.filter(x=>x.rewardReview).length,versionReview:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.versionReview).length,branchReview:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.branchReview).length,missedCount:visible.filter(x=>x.missed).length,releaseReview:visible.filter(x=>x.releaseReview).length,unknownStart:visible.filter(x=>x.unknownStart).length,groupedCount:variantsHidden.size,sectionCount:sectionIds.size,bossCount:bossIds.size,other:other.filter(x=>!x.listed),journalExtraCount:journalExtra.length,guideCount:rows.filter(x=>x.guide).length,duplicateCount:duplicates.size};
 }
 
 root.NangmanQuest={model,csv,verified,labelForBranch,catalogModel,titleText,rewardList,recurringModel};
