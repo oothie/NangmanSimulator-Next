@@ -406,6 +406,10 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      }else{
       describe(depotKnown?'연단로 보상 수령 전 또는 일부 남음':'태청관 벽의 단서 확인','노군산 연단로에서 보상 확인');
       if(depotKnown&&Object.keys(contents).length>0){r.state='active';r.evidence='연단로에 아직 남은 보상 기록';}
+       else if(!depotKnown){
+        // Source clue flag is known, but the missing depot cannot distinguish claimed from pending rewards.
+        r.branchReview=true;r.evidence='연단로 조사 기록 확인 · 보상 수령 여부 미확인';
+       }
      }
     }
    }
@@ -710,7 +714,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   // the same branch predicate set (ignoring earlier-stage thresholds).
   // A later independent branch must not be bypassed by a completed first part.
   const branchSets=variants.map(x=>[...new Set(x.conditions.filter(c=>c.type===2).map(c=>c.key))].sort().join('|'));
-  const sharedBranch=branchSets[0]!==''&&branchSets.every(k=>k===branchSets[0])&&variants.some(x=>x.conditions.some(c=>c.type===2&&c.branchDone));
+  const sharedBranch=branchSets[0]!==''&&branchSets.every(k=>k===branchSets[0])&&variants.some(x=>x.conditions.filter(c=>c.type===2).every(c=>c.branchDone));
   // The two explicitly alternate story records use separate Branch keys.
   // Only when both terminal records exist can the unresolved choice be
   // reported as a completed aggregate without assuming a default flag.
