@@ -300,10 +300,11 @@ html[data-theme=ink] #wildDrop .nm-field-grade-4 .nm-field-quality{color:#dab6ff
   <form id="treasureForm" class="wild-form">
     <div class="treasure-heading"><h2>비단/경문/책장 예측 (테스트)</h2></div>
     <div class="progress-note">
-      <p>60일 이내 예상 보물 생성일과 지급 회차를 계산합니다. 새북 또는 십방집 한 지역에서 하루 10~100회 사냥하는 모든 횟수를 반영한 지급 범위입니다.</p>
+      <p>60일 이내 첫 보물부터 이후 보물까지 연속 예측합니다. 새북 또는 십방집 한 지역에서 입력한 횟수만큼 사냥하고, 단서 지급 당일 보물찾기를 완료한다고 가정합니다. 실제 완료가 늦거나 사냥 횟수가 달라지면 최신 세이브로 다시 계산하세요.</p>
       <p>신규 보물 생성 판정은 하루 최대 10회이며 오전 5시에 초기화됩니다. 이후에도 특수 몬스터 등장 및 단서 지급 판정은 계속됩니다. 당일 회차는 세이브 이후 추가 사냥 기준입니다.</p>
       <p>곰·호랑이·제릉 등 다른 지역 사냥은 생성 판정 10회 소진 전에 영향을 줄 수 있습니다. 새북·십방집 혼합 사냥, 복연단 효과 변화, 임무 및 체력 부족에 따라 결과가 달라질 수 있으니 최신 세이브로 다시 계산하세요.</p>
     </div>
+    <div class="treasure-regions"><label>당일 추가 사냥 횟수 <input id="treasureToday" type="number" min="0" max="10000" step="1" value="100" required></label><label>다음날부터 하루 사냥 횟수 <input id="treasureDaily" type="number" min="1" max="10000" step="1" value="100" required></label></div>
     <p id="treasureHint" class="progress-note" hidden></p>
     <button type="submit" id="treasureRun" disabled>계산</button>
     <button type="button" id="treasureTombDisabled" disabled>제릉 유지 (검증 전)</button>
@@ -311,7 +312,7 @@ html[data-theme=ink] #wildDrop .nm-field-grade-4 .nm-field-quality{color:#dab6ff
   <section id="treasureOutput" class="treasure-output" aria-label="비단/경문/책장 예측 결과" hidden>
     <p id="treasureResult" role="status"></p>
     <div style="overflow-x:auto"><table id="treasureTable" class="treasure-table">
-      <thead><tr><th scope="col">지역</th><th scope="col">예상 지급일</th><th scope="col">사냥 회차</th></tr></thead>
+      <thead><tr><th scope="col">지역</th><th scope="col">보물 순서</th><th scope="col">예상 생성일 · 회차</th><th scope="col">예상 지급일</th><th scope="col">사냥 회차</th></tr></thead>
       <tbody id="treasureResults"></tbody>
     </table></div>
   </section>
@@ -332,7 +333,7 @@ html[data-theme=ink] #wildDrop .nm-field-grade-4 .nm-field-quality{color:#dab6ff
 <script defer src="./dungeon-v3-cross-audit.js?rev=1.0.7"></script>
 <script defer src="./dungeon-dual.js?rev=1.0.7"></script>
 <script defer src="./shared-gear-core.js"></script><script defer src="./shared-gear.js"></script>
-<script defer src="./treasure-core.js?rev=original-tomb-20261207"></script><script defer src="./treasure-v7-core.js?rev=20261210-range60"></script><script defer src="./treasure.js?rev=20261210-range60"></script>
+<script defer src="./treasure-core.js?rev=original-tomb-20261207"></script><script defer src="./treasure-v7-core.js?rev=20261210-series60"></script><script defer src="./treasure.js?rev=20261210-series60"></script>
 <script>
 /* Same-origin save relay; data stays in user's browser. */
 (function(){

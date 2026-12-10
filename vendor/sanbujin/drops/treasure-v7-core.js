@@ -112,5 +112,46 @@ function forecastRange(raw){
  return {base_date:base,generation:g,results};
 }
 
-root.SBJTreasureV7=Object.freeze({forecast,forecastRange,loadSave});
+// Continue across all refreshes, assuming each awarded clue is completed that day.
+// State 1 blocks generation until the next daily refresh. Regional encounters
+// still advance for every planned hunt, including after award and after check 10.
+function forecastSeries(raw,{today=100,daily=100,days=60}={}){
+ const {state,base}=loadSave(raw),results={};
+ for(const [n,min,max] of [[today,0,10000],[daily,1,10000],[days,0,60]])if(!Number.isSafeInteger(n)||n<min||n>max)throw Error('사냥 횟수 또는 예측 기간 범위 오류');
+ for(const [target,name] of Object.entries(TARGETS)){
+  const s=JSON.parse(JSON.stringify(state)),rows=[];
+  let pending=s.status===2?{generation:null,item:NAMES[s.mode]??null}:null;
+  let note=questBlock(s,target);
+  if(s.status===3)note='기존 보물찾기 진행 중 — 완료 후 최신 세이브 필요';
+  if(s.status===4)note='보물찾기 상태 확인 필요';
+  if(s.status===5)note='제릉 유지 대기 상태 — 기존 보물 해결 후 재계산 필요';
+  if(s.status===2&&!pending.item)note='기존 단서 유형 확인 필요';
+  if(s.level<30&&s.status!==2)note='신규 생성 불가';
+  let total=0;
+  const h={region:target,eligible:true,training:null,ambush:null};
+  if(!note)outer:for(let day=0;day<=days;day++){
+   if(day){s.checked=0;s.boost+=10;if(s.status===1)s.status=0;}
+   const count=day===0?today:daily;
+   for(let round=1;round<=count;round++){
+    total++;
+    const before=s.status,point={day,date:dateAt(base,day),round,total};
+    let a;try{a=act(s,h,NATIVE_ORDER,false);}catch(e){note=e.message;break outer;}
+    if(before===0&&s.status===2)pending={generation:point,item:null};
+    if(a.item){
+     rows.push({...pending,item:a.item,payout:point});
+     pending=null;
+     // Assumed completion, not merely acquisition: the next generation may
+     // start after 05:00, while the regional RNG keeps moving today.
+     s.status=1;s.mode=null;s.generated=false;
+    }
+    if(a.warning){note='임무 분기 이후 미확정';break outer;}
+   }
+  }
+  if(pending&&!note)rows.push({...pending,payout:null});
+  results[name]={rows,note:note||(!rows.length?'60일 이내 신규 보물 미예측':'')};
+ }
+ return {base_date:base,days,today,daily,results};
+}
+
+root.SBJTreasureV7=Object.freeze({forecast,forecastRange,forecastSeries,loadSave});
 })(window);

@@ -1,31 +1,30 @@
-/* Korean treasure forecast UI; v7 original-based model. */
+/* Korean treasure forecast UI; continuous 60-day scenario. */
 (function(){
 'use strict';
 const $=id=>document.getElementById(id),engine=window.SBJTreasureV7,form=$('treasureForm'),out=$('treasureOutput'),body=$('treasureResults'),message=$('treasureResult');
 let save=null;
 function clear(){out.hidden=true;body.replaceChildren();message.textContent='';}
 function refreshSave(){clear();save=null;const hint=$('treasureHint');try{const raw=window.loadShareStore?.()?.data;if(!raw){hint.textContent='세이브를 불러오세요.';return;}const info=engine.loadSave(raw);save=raw;const now=new Date(Date.now()+4*3600000).toISOString().slice(0,10);hint.textContent=info.base&&info.base===now?'':'최신 세이브를 사용하세요. 저장 이후 사냥·갱신은 반영되지 않습니다.';}catch(_){hint.textContent='세이브 파일을 확인하세요.';}finally{hint.hidden=!hint.textContent;$('treasureRun').disabled=!save;}}
-
-function labelDay(date,day){return date||(day===0?'당일':day+'일 후');}
-function span(a,b){return a===b?a+'회차':a+'~'+b+'회차';}
-function addRow(name,date,round,ok){
+function day(p){return p.date||(p.day===0?'당일':p.day+'일 후');}
+function gen(p){return p?day(p)+' · '+p.round+'회차':'이미 생성';}
+function addRow(values,ok){
  const tr=document.createElement('tr');tr.classList.toggle('treasure-hit',ok);
- for(const value of [name,date,round]){const td=document.createElement('td');td.textContent=value;tr.append(td);}
+ for(const value of values){const td=document.createElement('td');td.textContent=value;tr.append(td);}
  body.append(tr);
 }
 form.addEventListener('submit',event=>{
  event.preventDefault();clear();if(!save)return;
  try{
-  const r=engine.forecastRange(save),g=r.generation;
-  message.textContent=g.existing?'일반 보물 생성 완료':g.day!==undefined?'신규 보물 생성 예상: '+labelDay(g.date,g.day)+' · '+g.round+'회차':g.result;
+  const r=engine.forecastSeries(save,{today:Number($('treasureToday').value),daily:Number($('treasureDaily').value),days:60});
+  message.textContent='60일 연속 예측 · 당일 추가 '+r.today+'회 · 이후 하루 '+r.daily+'회 · 단서 지급 당일 완료 가정';
   for(const [name,p] of Object.entries(r.results)){
-   if(p.additional!==undefined){addRow(name,p.additional<=100?labelDay(r.base_date,0)+' (해당 회차까지 사냥 시)':'사냥 횟수에 따라 달라짐',p.additional+'회차 (저장 이후)',true);}
-   else if(p.ranges){for(const x of p.ranges)addRow(name,labelDay(x.date,x.day),span(x.min,x.max),true);if(p.outside)addRow(name,'60일 이후 가능','—',false);}
-   else addRow(name,p.result,'—',false);
+   p.rows.forEach((x,i)=>addRow([name,String(i+1),gen(x.generation),x.payout?day(x.payout):'60일 이내 미지급',x.payout?x.payout.round+'회차':'—'],Boolean(x.payout)));
+   if(p.note)addRow([name,'—','—',p.note,'—'],false);
   }
   out.hidden=false;
  }catch(e){message.textContent=e.message;out.hidden=false;}
 });
+for(const id of ['treasureToday','treasureDaily'])$(id).addEventListener('input',clear);
 document.addEventListener('yyjh-save',refreshSave);
 refreshSave();
 })();

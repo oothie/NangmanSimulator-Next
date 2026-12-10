@@ -44,12 +44,14 @@ const html=fs.readFileSync('vendor/sanbujin/drops/index.html','utf8');
 const ui=fs.readFileSync('vendor/sanbujin/drops/treasure.js','utf8');
 
 for(const id of ['treasureRun','treasureTombDisabled','treasureResults'])assert.ok(html.includes('id="'+id+'"'),id);
-for(const id of ['treasureToday','treasureDaily','treasureRefreshes'])assert.ok(!html.includes('id="'+id+'"'),id);
+for(const id of ['treasureToday','treasureDaily'])assert.ok(html.includes('id="'+id+'"'),id);
+assert.ok(!html.includes('id="treasureRefreshes"'));
 assert.ok(html.includes('<th scope="col">예상 지급일</th>'));
 assert.ok(html.includes('<th scope="col">사냥 회차</th>'));
-assert.ok(ui.includes('engine.forecastRange(save)'));
+assert.ok(ui.includes('engine.forecastSeries(save'));
 assert.ok(html.includes('60일 이내'));
-assert.ok(html.includes('하루 10~100회'));
+assert.ok(html.includes('첫 보물부터 이후 보물까지 연속 예측'));
+assert.ok(html.includes('max="10000"'));
 assert.ok(html.includes('신규 보물 생성 판정은 하루 최대 10회'));
 assert.match(html,/id="treasureTombDisabled"\s+disabled/);
 assert.ok(html.includes('곰·호랑이·제릉'));
@@ -90,3 +92,22 @@ assert.ok(rangeCase.results['새북'].ranges.some(x=>x.day===1));
 const blockedRange=modern.forecastRange(synthetic);
 assert.match(blockedRange.generation.result,/제릉 유지/);
 console.log('PASS: 60-day range, same-day and later-day payout');
+
+
+// Continuous forecast regression: multiple awards; the same day's RNG keeps
+// advancing after the first award, and the next award requires a later refresh.
+const seriesCase=JSON.parse(JSON.stringify(afterCap));
+const series=modern.forecastSeries(seriesCase,{today:150,daily:150,days:60});
+const sr=series.results['새북'].rows;
+assert.ok(sr.filter(x=>x.payout).length>1);
+assert.equal(sr[0].payout.round,11);
+assert.ok(sr[1].generation.day>sr[0].payout.day);
+assert.ok(sr.every(x=>!x.payout||x.payout.day<=60));
+const late=JSON.parse(JSON.stringify(afterCap));
+late.globalVariable.rollenemy_mobei2=-30000;
+const high=modern.forecastSeries(late,{today:200,daily:200,days:0}).results['새북'].rows[0];
+assert.ok(high.payout.round>100&&high.payout.round<=200);
+const low=modern.forecastSeries(late,{today:100,daily:100,days:0}).results['새북'].rows[0];
+assert.equal(low.payout,null);
+assert.throws(()=>modern.forecastSeries(late,{today:-1}),/범위 오류/);
+console.log('PASS: repeated 60-day forecast and payouts beyond 100 daily hunts');
