@@ -1177,3 +1177,25 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(next.rowMap.get('1177').opening.status,'partial');
  }
  console.log('PASS: source Tianji main depot, basic rank, independent research evidence and prerequisites');
+
+ // Daxueshan completion and Namyang entry are not the same journal step.
+ for(const wrap of [false,true]){
+  const run=(flags,step,hint)=>{const s={MainRole:{},Branch:{qjd_lyk:{step,hint}},globalVariable:flags};return api.catalogModel(wrap?{data:s}:s,src);};
+  const flags={dxs_maze_enter:5,dxs_qjmaze_reward1:2};
+  for(const hint of [true,false]){
+   const m=run(flags,0,hint);
+   assert.equal(m.rowMap.get('1435').state,'done');
+   assert.equal(m.rowMap.get('1436').state,'before');
+   assert.equal(m.rowMap.get('1436').opening.status,'partial');
+   assert.match(m.rowMap.get('1436').sourceStage.next,/28,20/);
+   assert.ok(!m.rows.some(x=>x.id==='journal:qjd_lyk'));
+  }
+  const met=run({...flags,qjd_lyk_30190:1},0,true);
+  assert.equal(met.rowMap.get('1436').state,'before');
+  assert.match(met.rowMap.get('1436').sourceStage.next,/객잔 점원/);
+  assert.equal(run(flags,1,true).rowMap.get('1436').state,'active');
+  const pending=run({dxs_maze_enter:5,dxs_qjmaze_reward1:1},0,true);
+  assert.equal(pending.rowMap.get('1436').opening.status,'blocked');
+  assert.notEqual(pending.rowMap.get('1435').state,'done');
+ }
+ console.log('PASS: original Daxueshan journal ownership and exact Namyang entry gate');
