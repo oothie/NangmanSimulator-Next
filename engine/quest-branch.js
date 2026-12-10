@@ -1170,6 +1170,10 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // Keep event evidence separate from current inventory, consumption and
  // catalogue conditions. Never infer past faction from present membership.
  const sourceGrantDefs=[
+  // Original gyd_zx_160 / branch7603: unconditional reward immediately
+  // before the sole explicit gyd_zx close. Do not attach it to an earlier
+  // catalogue milestone or merge it with the separate Yuan Sanshi payout.
+  {quest:null,kind:1,id:2630,count:3,name:'무상단',branch:'gyd_zx',test:v=>v===-1,source:'노도귀운 최종 이야기 보상'},
   // The close audit includes both Lua calls and table branchClose commands.
   {quest:null,kind:1,id:2636,count:1,name:'익신단',branch:'jwg_bjy',test:v=>v===-1,source:'검왕각 검총 잔검 전달'},
   {quest:'912',kind:1,id:2636,count:1,name:'익신단',branch:'hz_lft',test:v=>v===-1,source:'뇌봉탑 혜능선사 송별 보상'},
@@ -1230,7 +1234,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  const trainingStatus=(n,stop)=>n===null?'unknown':stop!==null&&n>=stop?'complete':n>0?'partial':'unconfirmed';
  const trainingCounter=(id,name,flag,stat,multiplier,stop=null)=>{
   const n=positiveCounter(flag);
-  return {id,name,stat,roleId:null,recorded:n,amount:n===null?null:n*multiplier,threshold:stop,status:trainingStatus(n,stop)};
+  return {id,name,stat,scope:'main',roleId:null,recorded:n,amount:n===null?null:n*multiplier,threshold:stop,status:trainingStatus(n,stop)};
  };
  directTraining.push(
   trainingCounter('guiyun-hit','귀운도 파도 수련','num_guiyun_hit','명중',1,100),
@@ -1247,9 +1251,11 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   for(const key of Object.keys(flags))if(key.startsWith(prefix)&&/^[1-9][0-9]*$/.test(key.slice(prefix.length)))ids.add(Number(key.slice(prefix.length)));
   for(const roleId of [...ids].sort((a,b)=>a-b)){
    const row=trainingCounter(id+':'+roleId,name,prefix+roleId,stat,1,100);
-   row.roleId=roleId;row.roleName=namesByRole.get(roleId)||null;directTraining.push(row);
+   row.scope='character';row.roleId=roleId;row.roleName=namesByRole.get(roleId)||null;directTraining.push(row);
   }
  }
+ // Account-wide count does not identify the winning character(s).
+ directTraining.find(x=>x.id==='home-shisuo').scope='account';
  // Soup rewards use a separate saved cumulative HP counter, not the number
  // of meals; the source grants +5 per group of five, with distinct caps.
  directTraining.push(

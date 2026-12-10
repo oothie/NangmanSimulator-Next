@@ -952,3 +952,23 @@ console.log('PASS: dragon scroll milestone, spear reward and departure reset, pa
   assert.equal(fixture({home_ssrx_max:30}).directTraining.find(x=>x.id==='home-shisuo').status,'partial');
  }
  console.log('PASS: item-specific consumption limits, third-dose stat gains, and account first-use gates');
+
+ // Final Guiyun award is distinct from either path of the earlier report.
+ for(const wrap of [false,true]){
+  const fixture=(flags,Branch)=>{const s={MainRole:{ID:101},globalVariable:flags,Branch,Items:[]};return api.catalogModel(wrap?{data:s}:s,src);};
+  for(const step of [14,17,62,108,159,160,-1]){
+   const m=fixture({gyd_zx_kbs:4},{gyd_zx:{step,hint:false}});
+   const final=m.sourceGrants.find(g=>g.source==='노도귀운 최종 이야기 보상');
+   const report=m.sourceGrants.find(g=>g.source==='귀운도 원삼식 평가 보고 보상');
+   assert.equal(final.count,3);assert.equal(final.state,step===-1?'granted':'unconfirmed');
+   assert.equal(report.count,2);assert.equal(report.state,'granted');
+   assert.equal(final.quest,null);
+  }
+  const m=fixture({home_ssrx_max:5,ng_addmaxhp:2,getRX_HanYuGuan_101:12},{jjb_eatlover:{step:18}});
+  assert.equal(m.directTraining.find(x=>x.id==='home-shisuo').scope,'account');
+  assert.equal(m.directTraining.find(x=>x.id==='ng-hp').scope,'main');
+  assert.equal(m.directTraining.find(x=>x.id==='hanyuguan:101').scope,'character');
+  assert.equal(m.rowMap.get('1019').sourceGrants[0].state,'conditional');
+  assert.notEqual(m.rowMap.get('1019').state,'done');
+ }
+ console.log('PASS: final story reward distinct from earlier payouts and training ownership scope');
