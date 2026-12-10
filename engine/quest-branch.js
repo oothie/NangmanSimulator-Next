@@ -551,6 +551,26 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     if(v===1&&r.state!=='done'){r.state='active';r.evidence='고동종 수리 요청 기록';describe('고동종 수리','끊어진 밧줄 수리 방법 확인');}
     if(v===100&&r.state==='done')describe('고동종 수리 완료','');
    }
+   // Flag-only quests: the original NPC/event writes establish progress
+   // independently of journal branches and of a particular player's save.
+   // Final rice/antidote deliveries can bypass intermediate dialogue values.
+   const flagStages={
+    '709':['branch_fmz_laotian',{1:['노전의 부탁 확인','지주에게서 쌀 세 포대를 되찾거나 직접 마련'],2:['쌀 세 포대 확보','운수촌 노전에게 쌀 세 포대 전달'],100:['노전에게 쌀 전달 완료','']}],
+    '1112':['bfr_xy',{1:['백부인의 의뢰 수락','갈약사에게 만능환 처방 문의'],2:['갈약사의 처방 확인','삼봉촌 농부의 아내에게 구기자 전달'],3:['구기자 전달 및 계화떡 수령 완료','']}],
+    '802':['taz_zhangqi',{1:['거야못의 장기 문의','집사의 해독제 부탁 확인'],2:['해독제 의뢰 진행','고소 의원에게 장기 해독법 문의'],3:['피장단 제조법 확인','임유웅에게 피장단 전달'],100:['피장단 전달 및 해독 완료','']}],
+    '1508':['tupo_305',{1:['불법 돌파 방법 문의','낙양 백마사 홍명 선사에게 무량수경 문의'],2:['무량수경 획득','대조사 인파 상사에게 번역 부탁 · 문방사보 64개'],3:['경문 번역 시작','번역 완료까지 2일 대기'],4:['불법의 얽매임 돌파 완료','']}]
+   }[r.id];
+   if(flagStages){
+    const [key,stages]=flagStages,v=scalar(flags[key]),phase=stages[v];
+    if(phase){
+     describe(...phase);
+     if(r.state==='before'&&!(r.id==='802'&&v===1)){
+      r.state='active';r.evidence='원본 NPC·이벤트 진행 단계 확인';
+     }else if(r.id==='802'&&v===1&&r.state==='before'){
+      r.evidence='거야못 문의 완료 · 해독제 의뢰 수락 전';
+     }
+    }
+   }
    if(r.id==='1045'&&r.state!=='done'){
     const found=r.conditions.find(c=>c.key==='sea_dredge_203'),item=r.conditions.find(c=>c.type===4);
     if(found?.match===true&&item?.actual>0){r.state='active';r.evidence='고서 발견 및 가방 보유 확인';describe('고서 획득','철한의에게 고서 전달');}
@@ -780,6 +800,10 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // Direct NPC dialogue entry commands and their enclosing conditions.
  // All rules use typed comparisons; unobservable map/time/server checks remain unknown.
  const npcRules={
+ '709':['봉명집 운수촌 · 지주노인',[['flag','branch_fmz_laotian','==',0,'첫 부탁 대화 전']]],
+ '1112':['성도 백부인 · 걱정거리',[['flag','bfr_xy','==',0,'만능환 의뢰 수락 전']]],
+ '802':['태안진 임씨 집사 · 장기',[['any','거야못 문의 또는 해독제 부탁 단계',[['flag','taz_zhangqi','==',0,'거야못 문의 전'],['flag','taz_zhangqi','==',1,'장기 문의 가능']]]]],
+ '1508':['소림사 현혜 · 불법의 얽매임',[['flag','in_MenPai','==',1,'소림사 소속 기록'],['skillCompare',305,'>=',280,'불법'],['skillCompare',305,'<',300,'불법'],['flag','tupo_305','==',0,'불법 돌파 의뢰 전']]],
  '1141':['청성산 · 비천구 보물',[['level',70],['flag','tresurehunting_qc','==',0,'보물 의뢰 수락 전']]],
  '646':['낙양 야경꾼 · 유령도시',[['level',40],['unknown','야경꾼 등장 및 대화 가능 시간']]],
  '700':['봉명서원 봉명노인 · 장서재',[['flag','open_cunchu_fmz','==',0,'장서재 미개방'],['flag','repute','>=',100,'명성 100 이상']]],

@@ -665,3 +665,28 @@ for(const wrap of [false,true]){
  assert.equal(fixture({yitian_start:0},{lyg_wugong_tamoon2:{step:-1}}).rowMap.get('1614').state,'before');
 }
 console.log('PASS: original silk-shop milestone ownership, independent waterfall treasure flags, and unrelated bell/sect branches');
+
+ // Original flag-only NPC/event transition boundaries; no fixture is an actual save.
+ for(const wrap of [false,true]){
+  const fixture=(flags,Branch={},role={})=>{const s={MainRole:role,globalVariable:flags,Branch};return api.catalogModel(wrap?{data:s}:s,src);};
+  for(const [id,key,states] of [
+   ['709','branch_fmz_laotian',[[0,'before'],[1,'active'],[2,'active'],[100,'done'],[42,'before']]],
+   ['1112','bfr_xy',[[0,'before'],[1,'active'],[2,'active'],[3,'done'],[4,'done']]],
+   ['802','taz_zhangqi',[[0,'before'],[1,'before'],[2,'active'],[3,'active'],[100,'done'],[42,'before']]],
+   ['1508','tupo_305',[[0,'before'],[1,'active'],[2,'active'],[3,'active'],[4,'done'],[42,'before']]]
+  ])for(const [value,state] of states){
+    const m=fixture({[key]:value}),row=m.rowMap.get(id);assert.equal(row.state,state,id+' '+value);
+    if(state==='active')assert.ok(row.sourceStage?.label);
+    assert.equal(row.conditions.length,1);
+  }
+  for(const [school,level,expected] of [[1,279,'blocked'],[1,280,'candidate'],[1,299,'candidate'],[1,300,'blocked'],[2,280,'blocked']]){
+   const m=fixture({in_MenPai:school,tupo_305:0},{},{MenPai:school,LifeSkills:[{ID:305,Level:level}],LifeProps:[]});
+   assert.equal(m.rowMap.get('1508').opening.status,expected);
+  }
+  assert.notEqual(fixture({}, {}, {}).rowMap.get('1508').opening.status,'candidate');
+  assert.equal(fixture({taz_zhangqi:1}).rowMap.get('802').opening.status,'candidate');
+  assert.equal(fixture({taz_zhangqi:2},{yz_zwy:{step:8,hint:true}}).rowMap.get('802').state,'active');
+  assert.equal(fixture({tupo_305:3},{dxs_tranlate:{step:1,hint:false}}).rowMap.get('1508').state,'active');
+  assert.equal(fixture({branch_fmz_laotian:100}).rowMap.get('709').state,'done');
+ }
+ console.log('PASS: source flag-only progression, direct delivery completion, exact Buddhist skill boundaries');
