@@ -71,3 +71,22 @@ const oneEnd=api.catalogModel({MainRole:{},Branch:{hs_xiaoman:{step:-1}},globalV
 assert.equal(oneEnd.rowMap.get('96').state,'before');
 assert.equal(api.catalogModel({MainRole:{},Roles:[{ID:10062}]},src).rowMap.get('570').state,'done');
 console.log('PASS: distinct terminal story branches, no invented ending, acquired companion parent');
+
+const past=api.catalogModel({MainRole:{MenPai:7},Branch:{td_duanti:{step:-1},lyg_wugong_tamoon:{step:-1},ty_xingyun:{step:-1},cl_branch_mafei:{step:-1},jwg_zhenpai_jwj:{step:-1}},globalVariable:{Class_Tiandao:-1,beifen_LinYue:-1,Class_TaiYi:-1,Class_Canglang:-1,class_jianwang:-1}},src);
+for(const id of ['1550','1600','1650','1700','1750']){assert.equal(past.rowMap.get(id).state,'done');assert.ok(past.rowMap.get(id).formerSect);}
+assert.equal(past.rowMap.get('1500').state,'before');
+const rankOnly=api.catalogModel({MainRole:{MenPai:7},globalVariable:{Class_Tiandao:-1}},src);
+assert.equal(rankOnly.rowMap.get('1550').state,'before');
+const tutorial=api.catalogModel({MainRole:{Neis:[{ID:22300}]},Roles:[{ID:10012}],globalVariable:{wyc_Hole1_Enter:1}},src);
+assert.equal(tutorial.rowMap.get('415').state,'done');
+assert.equal(tutorial.rowMap.get('420').state,'before');
+assert.equal(tutorial.rowMap.get('425').state,'before');
+assert.equal(tutorial.rowMap.get('833').state,'before');
+assert.ok(tutorial.rowMap.get('833').acquiredUnconfirmed);
+const inline=api.catalogModel({MainRole:{Level:85,LifeSkills:[{ID:313,Level:202}]},Branch:{explore_map:{step:-1}},globalVariable:{kjg_desc_beifen:'간담상조'}},src);
+assert.equal(inline.rowMap.get('712').opening.status,'candidate');
+assert.equal(inline.rowMap.get('1292').opening.status,'candidate');
+assert.equal(inline.rowMap.get('1613').opening.status,'partial');
+assert.equal(inline.rowMap.get('915').name,'표차 습격 도적');
+assert.ok(inline.openingCount>=48);
+console.log('PASS: historical school evidence, exclusive tutorial recruitment, reward acquisition distinct from completion, inline source prerequisites');

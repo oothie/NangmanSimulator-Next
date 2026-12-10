@@ -132,7 +132,7 @@ function terms(req){return Array.isArray(req)?(Array.isArray(req[0])?req:[req]).
 function compare(a,op,b){if(a===null||b===null)return null;switch(op){case'==':return a===b;case'!=':case'~=':return a!==b;case'>=':return a>=b;case'<=':return a<=b;case'>':return a>b;case'<':return a<b;default:return null;}}
 function readRoot(s){return Array.isArray(s)?s[0]:s?.data?.MainRole?s.data:s;}
 function flagsOf(s){const x=s?.globalVariable??s?.GlobalVariable??{};return Array.isArray(x)?Object.fromEntries(x.map(v=>[v.Key??v.key,scalar(v)])):x;}
-function titleText(v){return String(v??'').replace(/#[0-9a-fA-F]{6}#/g,'').replace(/^\[서브\]\s*/,'').replace(/\[소형 세력\]/g,' · 소형 세력').replace(/^\[([^\]]+)\]$/,'$1').trim();}
+function titleText(v){if(String(v??'').trim()==='劫镖劫匪')return '표차 습격 도적';return String(v??'').replace(/#[0-9a-fA-F]{6}#/g,'').replace(/^\[서브\]\s*/,'').replace(/\[소형 세력\]/g,' · 소형 세력').replace(/^\[([^\]]+)\]$/,'$1').trim();}
 function rewardList(raw){return terms(raw).filter(a=>[1,2,3].includes(Number(a[0]))).map(a=>({kind:Number(a[0]),id:String(a[1]),count:scalar(a[2]),name:rewardNames[a[0]+':'+a[1]]??null}));}
 function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  const s=readRoot(input),hasSave=Boolean(s?.MainRole),branch=s?.Branch||{},flags=flagsOf(s),sect=scalar(s?.MainRole?.MenPai),sectIds={shaolin:1,lingyue:2,taiyi:3,tiandao:4,canglang:5,jianwang:6,jilegu:7};
@@ -154,13 +154,14 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   const record=type===2?branch[key]:null;
   const actual=type===2?scalar(record?.step):type===3?scalar(flags[key]):null;
   const val=scalar(target);let match=hasSave?compare(actual,op,val):null;
-  if(type===2&&op==='>='&&val===-1&&actual!==null)match=actual===-1;
+  // These two source records use >= -1 for access to training, not proof of completion.
+  if(type===2&&['kjg_sxb','kjg_xyz'].includes(key)&&op==='>='&&val===-1&&actual!==null)match=actual===-1;
   // in_MenPai is shared by the seven schools. The same positive flag is
   // not evidence that a player has joined every school.
   if(type===3&&key==='in_MenPai'){
    const parent=(parents.get(String(row.id))||[]).map(id=>byId.get(id)).find(x=>x?.type2&&sectIds[x.type2]);
    const expectedSect=sectIds[row.type2]??sectIds[parent?.type2];
-   if(op==='>='&&val===1&&expectedSect!=null)match=actual===null||sect===null?null:actual>=1&&sect===expectedSect;
+   if(op==='>='&&val===1&&expectedSect!=null)match=sect===null?null:sect===expectedSect;
    else match=null; // historical negative branch cannot be assigned to a school
   }
   // Only an actual active branch proves an in-progress branch; a positive
@@ -207,9 +208,40 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  const owned=new Set([...roleArray(s?.Roles),...roleArray(s?.Leavers)].map(x=>scalar(x?.ID??x?.id)).filter(x=>x!==null));
  for(const row of rows){
   const partner=companionQuestIds[row.id];
+  if(['415','420','425'].includes(row.id)&&row.type===2&&partner&&!owned.has(partner)){
+   // Shared tutorial completion is not proof that all three mutually exclusive initial companions joined.
+   row.state='before';row.evidence='해당 초기 동료 영입 기록 없음';
+  }
   if(row.type===2&&partner&&owned.has(partner)){
    row.state='done';row.evidence='동료 영입 기록 확인';row.recruited=true;
    if(partnerNames[String(partner)])row.name=row.name.replace(/·\s*[^·]+$/,'· '+partnerNames[String(partner)]);
+  }
+ }
+ // Explicit past-school rank flags referenced by the original 60014 shop /
+ // craft tables, plus a completed school-exclusive source quest. Do not
+ // infer former membership from ordinary map rewards or general quests.
+ const schoolHistory=[
+  ['1550','Class_Tiandao','1559'],['1600','beifen_LinYue','1616'],
+  ['1650','Class_TaiYi','1664'],['1700','Class_Canglang','1714'],
+  ['1750','class_jianwang','1763']
+ ];
+ for(const [id,flag,proof] of schoolHistory){
+  const r=rowMap.get(id),p=rowMap.get(proof);
+  if(r&&p?.state==='done'&&scalar(flags[flag])===-1&&r.state!=='done'){
+   r.state='done';r.evidence='과거 문파 활동 완료 기록';r.formerSect={proof:p.name,id:proof};
+  }
+ }
+ // Acquisition is separate from completion: the player may have learned
+ // the reward before the final conversation or via another route.
+ const learned=new Set(roleArray(s?.MainRole?.Taolus).concat(roleArray(s?.MainRole?.Neis),roleArray(s?.MainRole?.Qings)).map(x=>scalar(x?.ID??x?.id)).filter(x=>x!==null));
+ const masteredSkills=new Set(roleArray(s?.MainRole?.LifeSkills).concat(roleArray(s?.MainRole?.LifeProps)).map(x=>scalar(x?.ID??x?.id)).filter(x=>x!==null));
+ for(const r of rows){
+  r.rewardEvidence=r.reward.filter(v=>v.kind===2&&learned.has(Number(v.id))||v.kind===3&&masteredSkills.has(Number(v.id))).map(v=>({name:v.name,kind:v.kind,id:v.id}));
+  if(r.state==='before'&&r.rewardEvidence.length){r.evidence='보상 습득 확인 · 임무 완료 미확인';r.acquiredUnconfirmed=true;}
+  // This original catalogue entry has a terminal branch but its second
+  // predicate is not satisfied; keep the incomplete reward condition visible.
+  if(r.id==='1719'&&r.state==='before'&&r.conditions.some(c=>c.branchDone)){
+   r.evidence='임무 종료 기록 · 장비 보상 조건 미충족';r.terminalUnconfirmed=true;
   }
  }
  // Headings lacking a predicate are not independent missions.
@@ -234,7 +266,8 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    detail:!matched.length&&terminalEvidence?'저장된 분기는 완료됐습니다. 선택 결과를 특정할 수 없어 원본 결말별 설명은 아래에 구분해 표시합니다.':pick.detail,
    conditions:pick.conditions.slice(),variants:details,selectedVariant:matched.length===1?matched[0].id:null,
    children:[...new Set(variants.flatMap(x=>x.children))],parents:[...new Set(variants.flatMap(x=>x.parents))],
-   reward:matched.length?pick.reward:terminalEvidence?[]:pick.reward};
+   reward:matched.length?pick.reward:terminalEvidence?[]:pick.reward,
+   rewardEvidence:[...new Map(variants.flatMap(x=>x.rewardEvidence||[]).map(v=>[v.kind+':'+v.id,v])).values()]};
   for(const x of variants){rowMap.set(x.id,group);if(x.id!==group.id)variantsHidden.add(x.id);}
  }
  for(const id of sectionIds){const x=rowMap.get(id),kids=x.children.map(k=>rowMap.get(k)).filter(y=>y&&!y.guide);
@@ -260,6 +293,35 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   '1700':{guide:'1701',unsect:true,extra:['도덕치 0 초과 — 도덕치 판정 함수 미확인']},
   '1750':{guide:'1751',unsect:true,level:80,prereq:'95',extra:['검법 경지 400 이상 — 경지 계산식 확인 필요']},
   '1800':{guide:'1801',unsect:true,level:70,extra:['입곡 임무 활성화 및 완료 — 개방 조건 미확인']}
+ };
+ // Explicit [선행·...] lines in the actual task_branch description.
+ // Do not infer the meaning of rank numbers or unverified event keys.
+ const inlineRules={
+  '712':{pre:['645']},'742':{pre:['1113']},
+  '743':{pre:['910','1363'],extra:['노을 감상·형산 완료 확인']},
+  '762':{extra:['기인장 호감도 간담상조']},
+  '915':{pre:['972']},'919':{extra:['자양서원 지동도합']},
+  '920':{relation:['Class_des_zysy','간담상조','자양서원']},
+  '958':{extra:['도화오 원상 복구']},'992':{extra:['축검산장 지동도합']},'993':{extra:['축검산장 친밀무간']},
+  '1019':{level:85,extra:['거경방 친밀무간']},'1020':{level:100,extra:['절경 100급 및 설주 보유 여부 확인']},
+  '1032':{extra:['귀운도 공헌 1,000 이상']},'1033':{extra:['귀운도 공헌 2,000 이상']},
+  '1035':{extra:['귀운도 공헌 5,000 이상']},'1041':{extra:['귀운도 공헌 15,000 이상']},
+  '1043':{extra:['귀운도 공헌 40,000 이상']},'1044':{extra:['귀운도 공헌 40,000 이상']},
+  '1122':{pre:['1121'],extra:['탕마창의 관련 보상 확인']},
+  '1132':{relation:['bagua_desc_beifen','간담상조','팔괘문']},
+  '1133':{pre:['1132'],extra:['자금용로 개방']},
+  '1134':{pre:['1133'],extra:['주요 임무 잔신파지']},
+  '1185':{pre:['1150']},'1290':{relation:['kjg_desc_beifen','간담상조','공절곡']},
+  '1291':{relation:['kjg_desc_beifen','간담상조','공절곡']},
+  '1292':{level:85,relation:['kjg_desc_beifen','간담상조','공절곡'],skill:[313,1,'독술']},
+  '1364':{pre:['1363']},
+  '1613':{level:55,skill:[325,270,'빙심결']},
+  '1616':{pre:['1611','1612'],extra:['거석진 후속 진행']},
+  '1617':{pre:['1616'],extra:['휘월신공 4중']},
+  '1618':{pre:['1616'],extra:['진파 무공 4중']},
+  '1814':{extra:['영서보감 9중']},'1815':{extra:['태음절명수 9중']},
+  '1816':{extra:['극락도 승급']},'1818':{extra:['극락도 승급']},
+  '1820':{extra:['극락도 승급']},'1823':{pre:['1980'],extra:['참육살 완료']},
  };
  const numLevel=scalar(s?.MainRole?.Level),sex=scalar(s?.MainRole?.Sex);
  const countList=x=>Array.isArray(x)?x:x&&typeof x==='object'?Object.values(x):null;
@@ -287,6 +349,34 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   // partial: some stated prerequisites pass but another condition is unknown.
   return {text:g.detail,checks,status:blocked?'blocked':complete?'candidate':partial?'partial':'unknown',prereq:pre?.name,prereqId:pre?.id};
  }
+ function buildInline(row,rule){
+  const hints=Array.from(String(row.detail||'').matchAll(/\[선행[^\]\n]+\]/g),m=>m[0]);
+  // Grouped records retain original descriptions even if the selected
+  // terminal text differs.
+  if(!hints.length&&row.variants)for(const v of row.variants)for(const h of String(v.detail||'').matchAll(/\[선행[^\]\n]+\]/g))if(!hints.includes(h[0]))hints.push(h[0]);
+  if(!hints.length)return null;
+  const checks=[],add=(label,actual,match)=>checks.push({label,actual,match:hasSave?match:null});
+  if(rule?.level!=null)add('주인공 '+rule.level+'급 이상',numLevel===null?'기록 없음':'현재 '+numLevel+'급',numLevel===null?null:numLevel>=rule.level);
+  for(const id of rule?.pre||[]){
+   const p=rowMap.get(id);
+   if(p)add('선행 임무: '+p.name,p.state==='done'?'완료 확인':p.state==='active'?'진행 중':'완료 미확인',p.state==='done'?true:p.state==='active'?false:null);
+  }
+  if(rule?.skill){
+   const [id,level,name]=rule.skill;
+   const list=roleArray(s?.MainRole?.LifeSkills).concat(roleArray(s?.MainRole?.LifeProps));
+   const entry=list.find(v=>scalar(v?.ID??v?.id)===id),lv=scalar(entry?.Level);
+   add(name+(level>1?' '+level+' 이상':' 습득'),entry?(lv===null?'습득 기록 있음':'현재 '+lv):'습득 기록 없음',entry?(level===1?true:lv===null?null:lv>=level):null);
+  }
+  if(rule?.relation){
+   const [key,rank,name]=rule.relation,value=flags[key];
+   add(name+' · '+rank,typeof value==='string'&&value?'현재 '+value:'관계 기록 없음',value===rank?true:null);
+  }
+  for(const label of rule?.extra||[])add(label,'직접 확인 필요',null);
+  // Exact prose not yet mapped stays unknown, never silently passes.
+  if(!checks.length)add('원본 선행 조건','직접 확인 필요',null);
+  const blocked=checks.some(c=>c.match===false),complete=checks.length>0&&checks.every(c=>c.match===true),partial=checks.some(c=>c.match===true);
+  return {text:hints.map(h=>h.slice(1,-1)).join('\n'),checks,status:blocked?'blocked':complete?'candidate':partial?'partial':'unknown'};
+ }
  for(const row of new Set(rowMap.values())){
   const guides=row.children.map(id=>rowMap.get(id)).filter(x=>x?.guide);
   row.guides=guides;
@@ -294,14 +384,18 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   if(starts.length)row.opening={text:starts.map(x=>x.detail).join('\n\n'),checks:[],status:'unknown'};
   const rule=openingRules[row.id],opening=rule&&buildOpening(row,rule);
   if(opening)row.opening=opening;
+  if(!row.opening)row.opening=buildInline(row,inlineRules[row.id]);
+  // Do not recommend already-acquired rewards or terminated quest records as new starts.
+  if(row.state==='before'&&(row.acquiredUnconfirmed||row.terminalUnconfirmed)&&row.opening?.status==='candidate')row.opening.status='unknown';
   if(row.opening&&row.state!=='before')row.opening.status='recorded';
  }
  // Do not count "unlock guide" catalogue entries as additional missions.
  const duplicates=new Set(rows.filter(x=>x.type===12&&x.conditions.some(c=>c.key==='in_MenPai'&&c.op==='=='&&c.target===-1)&&rows.some(y=>y.type===12&&y.type2===x.type2&&y.name===x.name&&y.conditions.some(c=>c.key==='in_MenPai'&&c.op==='>='))).map(x=>x.id));
  const visible=rows.filter(x=>!x.guide&&!duplicates.has(x.id)&&!sectionIds.has(x.id)&&!variantsHidden.has(x.id)).map(x=>rowMap.get(x.id));
  for(const row of visible){row.unknownStart=row.state==='before'&&(!row.opening||row.opening.status==='unknown');}
+ const acquiredUnconfirmed=visible.filter(x=>x.state==='before'&&x.acquiredUnconfirmed).length;
  const linked=new Set(refs.keys()),other=model(s).rows.filter(x=>!linked.has(x.id));
- return {rows:visible,allRows:rows,rowMap,hasSave,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&x.opening?.status==='candidate').length,openingPartial:visible.filter(x=>x.state==='before'&&x.opening?.status==='partial').length,openingBlocked:visible.filter(x=>x.state==='before'&&x.opening?.status==='blocked').length,openingCount:visible.filter(x=>x.opening).length,unknownStart:visible.filter(x=>x.unknownStart).length,groupedCount:variantsHidden.size,sectionCount:sectionIds.size,other,guideCount:rows.filter(x=>x.guide).length,duplicateCount:duplicates.size};
+ return {rows:visible,allRows:rows,rowMap,hasSave,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&x.opening?.status==='candidate').length,openingPartial:visible.filter(x=>x.state==='before'&&x.opening?.status==='partial').length,openingBlocked:visible.filter(x=>x.state==='before'&&x.opening?.status==='blocked').length,openingCount:visible.filter(x=>x.opening).length,acquiredUnconfirmed,unknownStart:visible.filter(x=>x.unknownStart).length,groupedCount:variantsHidden.size,sectionCount:sectionIds.size,other,guideCount:rows.filter(x=>x.guide).length,duplicateCount:duplicates.size};
 }
 
 root.NangmanQuest={model,csv,verified,labelForBranch,catalogModel,titleText,rewardList};
