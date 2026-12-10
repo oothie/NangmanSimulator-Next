@@ -410,6 +410,12 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      if(c&&r.id!==chapter)c.progress=false;
      if(r.id==='1434'&&r.state!=='done'){
       r.state='before';r.branchReview=true;r.evidence='천기 유적 전체 이야기 진행 중 · 현재 장 확인';
+     }else if(r.id==='1439'&&step===24&&r.state!=='done'){
+      // Original qjd_lyk_23 (record 7271) advances to 24, un-hints
+      // the journal and schedules lqz_maze_wait for 1800 seconds.
+      // Stage 24 is not acceptance of the Nanling chapter.
+      r.state='before';r.branchReview=true;r.evidence='용천진 이야기 완료 · 남령 후속 사건 대기';
+      describe('남령 이야기 수락 전','용천진 사건 종료 후 원본 30분 대기 및 남령 후속 사건 확인');
      }else if(r.id===chapter&&r.state!=='done'){
       r.journalConditions=[{type:2,key:'qjd_lyk',record,actual:step,progress:true,branchDone:false}];
       if(journalShown(record?.hint)){
@@ -530,8 +536,13 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     }else if(r.id==='1560'&&(flag===1||flag===2)){
      r.state='active';r.evidence='원본 표설도결 수련 단계 확인';
      describe(flag===1?'표설도결 초기 구결 습득':'표설도결 7중 개방','초유광과 대화하여 후속 수련 조건 확인');
-    }else if(r.id==='777'&&flag===1&&branchStep(branch.cz_lindehx?.step)===-1){
-     r.state='active';r.evidence='임덕의 후속 서신 수령 전';describe('임덕의 서신','창주 약방에서 후속 대화 확인');
+    }else if(r.id==='777'&&branchStep(branch.cz_lindehx?.step)===-1&&(flag===1||(flagsKnown&&(flag===0||!own(flags,'linde_move'))&&scalar(flags.ld_jdd)===1))){
+     // cz_lindehx_10 (3698) sets ld_jdd=1, closes the branch,
+     // and schedules linde_move=1 after 7200 seconds. fun 462
+     // then delivers the letter and increments linde_move to 2.
+     const ready=flag===1;
+     r.state='active';r.evidence=ready?'임덕의 후속 서신 수령 전':'원본 분기 종료 · 후속 서신 대기';
+     describe('임덕의 서신',ready?'창주 약방에서 후속 대화 확인':'원본 2시간 대기 후 창주 약방에서 임덕의 소식 확인');
     }else if(r.id==='1033'&&(flag===1||flag===2)){
      r.state='active';r.evidence='원본 귀운도 의뢰 진행값 확인';describe('광반생의 의뢰',flag===1?'동해에서 실종된 귀운도 제자 수색':'의뢰 후속 사건 진행');
     }else if(records.some(c=>c.progress||c.branchDone)){
