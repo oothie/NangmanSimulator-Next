@@ -162,6 +162,20 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   for(const id of (Array.isArray(x.subtask)?x.subtask:x.subtask==null?[]:[x.subtask]).map(String)){const list=parents.get(id)||[];list.push(String(x.id));parents.set(id,list);}
   for(const t of terms(x.finish_req)){if(Number(t[0])!==2)continue;const list=refs.get(String(t[1]))||[];list.push(String(x.id));refs.set(String(t[1]),list);}
  }
+ // JHTaskBranchNote.isOneCondOK type 4 calls getItemCountNoColor,
+ // which sums matching item IDs in getItems (bag), not all storage.
+ const dbVersion=scalar(s?.DBVersion);
+ const bagCount=id=>{
+  if(!Array.isArray(s?.Items))return null;
+  let n=0;
+  for(const item of s.Items){
+   if(scalar(item?.ID??item?.id)!==scalar(id))continue;
+   const amount=scalar(item?.Num??item?.num);
+   if(amount===null)return null;
+   n+=amount;
+  }
+  return n;
+ };
  const mainRows=data.filter(x=>Number(x.type)===1&&terms(x.finish_req).length===1&&Number(terms(x.finish_req)[0][0])===1).sort((a,b)=>Number(terms(a.finish_req)[0][1])-Number(terms(b.finish_req)[0][1]));
  const task=scalar(s?.Task?.id),savedStory=scalar(flags.gt_task_num);
  // 9999999 is a waiting sentinel; it must not mark later unreleased chapters complete.
@@ -173,7 +187,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   const [typ,key,op,target]=t,type=Number(typ);
   if(type===1){const value=scalar(key);return {type,key:String(key),op:'>=',target:value,actual:marker,match:hasSave?compare(marker,'>=',value):null,known:marker!==null,progress:markerSource==='task'&&String(firstUnfinished)===String(mainRows.find(x=>Number(terms(x.finish_req)[0][1])===value)?.id)};}
   const record=type===2?branch[key]:null;
-  const actual=type===2?scalar(record?.step):type===3?scalar(flags[key]):null;
+  const actual=type===2?scalar(record?.step):type===3?scalar(flags[key]):type===4?bagCount(key):null;
   const val=scalar(target);let match=hasSave?compare(actual,op,val):null;
   // These two source records use >= -1 for access to training, not proof of completion.
   if(type===2&&['kjg_sxb','kjg_xyz'].includes(key)&&op==='>='&&val===-1&&actual!==null)match=actual===-1;
@@ -196,6 +210,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    const n=related.length===1?titleText(related[0].name):'관련 임무 진행';
    return n;
   }
+  if(c.type===4)return c.key==='9156'?'고서 가방 보유 수량':'가방 아이템 보유 수량';
   if(c.type===3){
    if(c.key==='in_MenPai')return '해당 문파 가입 여부';
    if(/^get_/.test(c.key))return '특수 보상 획득 조건';
@@ -351,6 +366,10 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      if(value!==8){r.state='active';r.evidence=value===7?'원본 기준 최종 서적 전달 기록 미확인':'원본 임무 진행 단계 확인';}
     }
    }
+   if(r.id==='1045'&&r.state!=='done'){
+    const found=r.conditions.find(c=>c.key==='sea_dredge_203'),item=r.conditions.find(c=>c.type===4);
+    if(found?.match===true&&item?.actual>0){r.state='active';r.evidence='고서 발견 및 가방 보유 확인';describe('고서 획득','철한의에게 고서 전달');}
+   }
    if(r.id==='1565'){
     const step=scalar(branch.td_blademaster?.step);
     // td_blademaster_3 explicitly advances to step 4; 30695_6
@@ -363,6 +382,13 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     else if(step===3)describe('수련 후 대화 가능','만인굴 노인과 대화');
     else if(step===-1)describe('신비여인 이야기 종료 기록','');
    }
+  }
+  // A later save format is not proof that the 60014 state machine is
+  // unchanged. Two disputed last-stage records have not been verified
+  // against later-build scripts. Keep them reviewable, not confirmed active or done.
+  if(hasSave&&dbVersion!==null&&dbVersion>60014&&r.state==='active'&&((r.id==='711'&&scalar(flags.branch_swz_yaojiu)===2)||(r.id==='1200'&&scalar(flags.yz_shizhen)===7))){
+   r.state='before';r.versionReview=true;r.evidence='완료 여부 재확인 · 저장 버전과 복원 원본 버전 차이';
+   if(r.sourceStage)r.sourceStage={...r.sourceStage,versionReview:true};
   }
   // Keep other explicitly mapped partial stage checks separate from
   // the original event transitions above.
@@ -587,11 +613,11 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   row.rewardReviewCount=[...registered].filter(k=>!owned.has(k)).length;
   row.rewardReview=hasSave&&row.state==='before'&&!row.releaseReview&&row.rewardReviewCount>0;
   if(row.state==='before'&&(row.acquiredUnconfirmed||row.terminalUnconfirmed)&&row.opening?.status==='candidate')row.opening.status='unknown';
-  row.unknownStart=row.state==='before'&&!row.releaseReview&&!row.acquiredUnconfirmed&&!row.terminalUnconfirmed&&(!row.opening||row.opening.status==='unknown');
+  row.unknownStart=row.state==='before'&&!row.releaseReview&&!row.acquiredUnconfirmed&&!row.terminalUnconfirmed&&!row.versionReview&&(!row.opening||row.opening.status==='unknown');
  }
  const acquiredUnconfirmed=visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.acquiredUnconfirmed).length;
  const linked=new Set(refs.keys()),other=model(s).rows.filter(x=>!linked.has(x.id));
- return {rows:visible,allRows:rows,rowMap,hasSave,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&x.opening?.status==='candidate').length,openingPartial:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&x.opening?.status==='partial').length,openingBlocked:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&x.opening?.status==='blocked').length,openingCount:visible.filter(x=>x.opening).length,factions:[...factionInfo.values()],acquiredUnconfirmed,terminalUnconfirmed:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.terminalUnconfirmed).length,rewardReview:visible.filter(x=>x.rewardReview).length,releaseReview:visible.filter(x=>x.releaseReview).length,unknownStart:visible.filter(x=>x.unknownStart).length,groupedCount:variantsHidden.size,sectionCount:sectionIds.size,bossCount:bossIds.size,other,guideCount:rows.filter(x=>x.guide).length,duplicateCount:duplicates.size};
+ return {rows:visible,allRows:rows,rowMap,hasSave,dbVersion,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&x.opening?.status==='candidate').length,openingPartial:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&x.opening?.status==='partial').length,openingBlocked:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&x.opening?.status==='blocked').length,openingCount:visible.filter(x=>x.opening).length,factions:[...factionInfo.values()],acquiredUnconfirmed,terminalUnconfirmed:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.terminalUnconfirmed).length,rewardReview:visible.filter(x=>x.rewardReview).length,versionReview:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.versionReview).length,releaseReview:visible.filter(x=>x.releaseReview).length,unknownStart:visible.filter(x=>x.unknownStart).length,groupedCount:variantsHidden.size,sectionCount:sectionIds.size,bossCount:bossIds.size,other,guideCount:rows.filter(x=>x.guide).length,duplicateCount:duplicates.size};
 }
 
 root.NangmanQuest={model,csv,verified,labelForBranch,catalogModel,titleText,rewardList,recurringModel};
