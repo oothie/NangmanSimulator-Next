@@ -42,12 +42,25 @@ assert.throws(()=>engine.predict({...base,status:5,tombSeed:0},
  {count:10,refreshes:2,site:'shifang',optimize:true,oil:false}),/제릉 외전/);
 const html=fs.readFileSync('vendor/sanbujin/drops/index.html','utf8');
 const ui=fs.readFileSync('vendor/sanbujin/drops/treasure.js','utf8');
-for(const id of ['treasureTombField','treasureTombRule','treasureView','treasureResults']){
- assert.ok(html.includes('id="'+id+'"'),id);
-}
-for(const mode of ['value="best"','value="shifang"','value="saibei"','value="tomb"'])
- assert.ok(html.includes(mode),mode);
-assert.ok(html.includes('(테스트)'));
-assert.ok(ui.includes("tombRule.value === 'oil'"));
-assert.ok(ui.includes("input.status === 5"));
-console.log('PASS: all original Sanbujin treasure routes and tomb conditions');
+
+for(const id of ['treasureToday','treasureDaily','treasureRefreshes','treasureTombDisabled','treasureResults'])assert.ok(html.includes('id="'+id+'"'),id);
+assert.match(html,/id="treasureTombDisabled"\s+disabled/);
+assert.ok(html.includes('곰·호랑이·제릉'));
+assert.ok(html.includes('treasure-v7-core.js'));
+assert.ok(ui.includes('window.SBJTreasureV7'));
+vm.runInNewContext(fs.readFileSync('vendor/sanbujin/drops/treasure-v7-core.js','utf8'),context);
+const modern=context.window.SBJTreasureV7;
+const synthetic={MainRole:{Level:100},globalVariable:{treasure_hunting_cbt:2,advbox_mode:3,rollenemy_mobei2:3000,rollenemy_sfj2:3000},Rnds:{Sds:{battle_cbt_Adventure:12345,rollenemy_mobei:54321,rollenemy_sfj:98765}},RealTime:1765324800};
+const spec={today:[{region:'target',repeat:3}],daily:[{region:'target',repeat:3}],days:2};
+let r=modern.forecast(synthetic,spec);
+assert.equal(Object.keys(r.results).length,2);
+for(const p of Object.values(r.results)){assert.equal(p.day_offset,0);assert.equal(p.target_daily_hunt,1);assert.equal(p.item,'신비한 경문');}
+synthetic.globalVariable.treasure_hunting_cbt=0;
+synthetic.globalVariable.normal_Adventure03=1000;
+r=modern.forecast(synthetic,spec);
+for(const p of Object.values(r.results)){assert.equal(p.day_offset,0);assert.equal(p.target_daily_hunt,2);assert.equal(p.item,'일반 보물 단서');}
+synthetic.globalVariable.treasure_hunting_cbt=5;
+r=modern.forecast(synthetic,spec);
+for(const p of Object.values(r.results)){assert.equal(p.day_offset,undefined);assert.match(p.result,/제릉 유지 대기/);}
+assert.throws(()=>modern.forecast(synthetic,{today:[{region:'tomb'}],daily:[],days:1}),/지원하지 않는/);
+console.log('PASS: legacy Sanbujin preserved; Korean v7 UI and timing regression');

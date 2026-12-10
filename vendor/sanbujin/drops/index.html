@@ -296,49 +296,25 @@ html[data-theme=ink] #wildDrop .nm-field-grade-4 .nm-field-quality{color:#dab6ff
 .treasure-region-card[aria-pressed="true"]{outline:2px solid var(--accent,#826ca0);outline-offset:-2px}
 @media(max-width:540px){.treasure-regions{grid-template-columns:1fr}}
 </style>
-<section id="treasureDrop" class="wild-panel" aria-label="비단/경문/책장드랍" hidden>
+<section id="treasureDrop" class="wild-panel" aria-label="비단/경문/책장 드랍" hidden>
   <form id="treasureForm" class="wild-form">
-    <div class="treasure-heading">
-      <h2>비단/경문/책장 경로 (테스트)</h2>
-      <p class="progress-note">십방집 · 새북 · 제릉 외전(한국 서버 미출시·실측 미검증)</p>
-    </div>
+    <div class="treasure-heading"><h2>비단/경문/책장 예측 (테스트)</h2></div>
     <div class="wild-fields treasure-fields">
-      <label>최대 사냥 횟수<input id="treasureCount" type="number" min="1" max="500" value="30" required></label>
-      <label>최대 경과 일수 (일일 초기화 횟수)<input id="treasureRefreshes" type="number" min="0" max="60" value="7" required></label>
+      <label>오늘 남은 사냥 횟수<input id="treasureToday" type="number" min="0" max="100" value="0" required></label>
+      <label>내일부터 일일 사냥 횟수<input id="treasureDaily" type="number" min="1" max="100" value="1" required></label>
+      <label>예측 기간 (일)<input id="treasureRefreshes" type="number" min="1" max="365" value="60" required></label>
     </div>
-    <div class="progress-note" aria-label="보물찾기 계산 안내">
-      <p><strong>회차</strong>는 불러온 세이브 이후의 누적 사냥 판정 횟수입니다. <strong>현재·1일 후·2일 후</strong>는 실제 24시간 간격이 아니라 일일 초기화가 각각 0회·1회·2회 지난 구간입니다.</p>
-      <p>현재 계산기는 단서 등장 판정을 하루 최대 10회, 단서 획득은 비단·경문·책장 통합 하루 최대 1개로 가정합니다. 단서가 나오면 보물찾기를 완료하고 다음 일일 초기화 이후 다시 진행하는 경로입니다.</p>
-      <p><strong>초기화 시각 주의:</strong> 한국시간 오전 05시는 다른 일일 콘텐츠를 참고한 추정이며, 보물찾기의 정확한 초기화 시각과 실제 드랍 조건은 인게임 미검증입니다. 비단·경문·책장 중 어느 종류인지도 별도로 예측하지 않습니다.</p>
-      <p><strong>최적 경로</strong>는 단서 획득량과 사냥 판정 횟수를 기준으로 대기 구간도 비교합니다. <strong>고정 사냥</strong>은 해당 지역을 순서대로 진행하며, 십방집과 새북은 같은 단서 난수 순서를 공유합니다.</p>
-      <p><strong>제릉 외전(원본 복원):</strong> 낡은 기름종이 모드에서는 단서 판정 후 특수 적을 추가로 만나야 기름종이를 얻습니다. 제릉 외전은 한국 서버 미출시 가능성이 있어 계산 지원과 실제 획득 가능 여부는 별개입니다. 원본 계산기는 전투 시작 전 체력 6 이상을 전제로 합니다.</p>
-      <p><strong>세이브 상태 주의:</strong> 진행 상태값 2~4는 산부진 원본 계산기의 대기 처리와 메시지를 따릅니다. 게임 내 실제 미완료 임무가 있다는 뜻으로 확정하지 않습니다.</p>
-    </div>
-    <p id="treasureHint" class="progress-note"></p>
-    <p class="progress-note"><strong>테스트 기능:</strong> 보물찾기 상태값과 일일 초기화 규칙은 인게임 검증 중입니다. 예측 결과를 실제 사냥 기록과 대조해 주세요.</p>
+    <p class="progress-note">새북·십방집 단독 사냥 기준 (매일 오전 5시 초기화). 곰·호랑이·제릉 등 다른 사냥을 하면 예측이 달라질 수 있으니 최신 세이브로 다시 계산하세요.</p>
+    <p id="treasureHint" class="progress-note" hidden></p>
     <button type="submit" id="treasureRun" disabled>계산</button>
+    <button type="button" id="treasureTombDisabled" disabled>제릉 유지 (검증 전)</button>
   </form>
   <section id="treasureOutput" class="treasure-output" aria-label="비단/경문/책장 예측 결과" hidden>
-    <div class="treasure-tools">
-      <label>예측 경로<select id="treasureView">
-        <option value="best">최적 경로 · 단서 획득량 우선</option>
-        <option value="shifang">십방집 고정 사냥</option>
-        <option value="saibei">새북 고정 사냥</option>
-        <option value="tomb">제릉 외전 고정 사냥 (한국 서버 미출시·검증 전)</option>
-      </select></label>
-      <label class="treasure-check"><input type="checkbox" id="treasureOnlyHits" checked>비단/경문/책장 드랍만 보기</label>
-    </div>
-    <label id="treasureTombField" class="treasure-tomb-field" hidden>제릉 외전 보물찾기 종류
-      <select id="treasureTombRule">
-        <option value="oil">낡은 기름종이 · 특수 적 추가 판정</option>
-        <option value="clue">일반 보물찾기 단서</option>
-      </select>
-    </label>
     <p id="treasureResult" role="status"></p>
-    <table id="treasureTable" class="treasure-table" hidden>
-      <thead><tr><th scope="col">회차</th><th scope="col">예상 시점</th><th scope="col">지역</th><th scope="col">드랍</th></tr></thead>
+    <div style="overflow-x:auto"><table id="treasureTable" class="treasure-table">
+      <thead><tr><th scope="col">지역</th><th scope="col">예상 시점</th><th scope="col">당일 회차</th><th scope="col">누적 사냥</th><th scope="col">드랍</th></tr></thead>
       <tbody id="treasureResults"></tbody>
-    </table>
+    </table></div>
   </section>
 </section>
 </main>
@@ -357,7 +333,7 @@ html[data-theme=ink] #wildDrop .nm-field-grade-4 .nm-field-quality{color:#dab6ff
 <script defer src="./dungeon-v3-cross-audit.js?rev=1.0.7"></script>
 <script defer src="./dungeon-dual.js?rev=1.0.7"></script>
 <script defer src="./shared-gear-core.js"></script><script defer src="./shared-gear.js"></script>
-<script defer src="./treasure-core.js?rev=original-tomb-20261207"></script><script defer src="./treasure.js?rev=original-tomb-20261207"></script>
+<script defer src="./treasure-core.js?rev=original-tomb-20261207"></script><script defer src="./treasure-v7-core.js?rev=20261210-v7"></script><script defer src="./treasure.js?rev=20261210-v7"></script>
 <script>
 /* Same-origin save relay; data stays in user's browser. */
 (function(){
