@@ -576,3 +576,32 @@ console.log('PASS: second flag-backed source journal and complete sword return s
   assert.equal(fixture({step_px:3},{}).rowMap.get('1560').state,'done');
  }
  console.log('PASS: original differently named quest journal aliases and statue progression');
+
+ // Milestone-scoped alias: later Wolf Valley journal must survive first completion.
+ for(const wrap of [false,true]){
+  const fixture=(flags,Branch)=>api.catalogModel(wrap?{data:{MainRole:{},globalVariable:flags,Branch}}:{MainRole:{},globalVariable:flags,Branch},src);
+  for(const step of [0,1,27,54]){
+   const b={lxz_ylg:{step,hint:true}},a=fixture({ylg_book:0},b),d=fixture({ylg_book:1},b);
+   assert.equal(a.rowMap.get('736').state,'active');assert.ok(!a.rows.some(x=>x.id==='journal:lxz_ylg'));
+   assert.equal(d.rowMap.get('736').state,'done');assert.ok(!d.rows.some(x=>x.id==='journal:lxz_ylg'));
+  }
+  for(const step of [55,56,200,201]){
+   const m=fixture({ylg_book:1},{lxz_ylg:{step,hint:true}});
+   assert.equal(m.rowMap.get('736').state,'done');assert.ok(m.rows.some(x=>x.id==='journal:lxz_ylg'));
+  }
+  for(const step of [0,4,10,12]){
+   const b={cz_lindehx:{step,hint:true}},m=fixture({linde_move:0},b);
+   assert.equal(m.rowMap.get('777').state,'active');assert.ok(!m.rows.some(x=>x.id==='journal:cz_lindehx'));
+  }
+  const letter=fixture({linde_move:1},{cz_lindehx:{step:-1,hint:false}});
+  assert.equal(letter.rowMap.get('777').state,'active');
+  assert.equal(fixture({linde_move:2},{cz_lindehx:{step:-1}}).rowMap.get('777').state,'done');
+  const alt=fixture({}, {cz_lindehx_a:{step:-1}});
+  assert.equal(alt.rowMap.get('777').state,'done');assert.equal(alt.rowMap.get('777').selectedVariant,'778');
+  for(const flag of [1,2,3,4]){
+   const m=fixture({gyd_zx_kbs:flag},{gyd_kbs:{step:0,hint:true}});
+   assert.equal(m.rowMap.get('1033').state,flag<3?'active':'done');assert.ok(!m.rows.some(x=>x.id==='journal:gyd_kbs'));
+  }
+  assert.equal(fixture({gyd_zx_kbs:2},{}).rowMap.get('1033').state,'active');
+ }
+ console.log('PASS: source milestone boundaries, alternate endings, letter delivery and Guiyun request');
