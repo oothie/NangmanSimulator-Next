@@ -1041,3 +1041,24 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   }
  }
  console.log('PASS: silk commission and first Wild Wolf Valley story inferred only from verified later transitions');
+
+ // Original transition boundaries: timer completion is independent from branch closure.
+ for(const wrap of [false,true]){
+  const run=(Branch,globalVariable)=>{const s={MainRole:{},Branch,globalVariable};return api.catalogModel(wrap?{data:s}:s,src);};
+  const branch={cz_lindehx:{step:-1,hint:false}};
+  for(const flags of [{ld_jdd:1},{ld_jdd:1,linde_move:0}]){
+   const r=run(branch,flags).rowMap.get('777');
+   assert.equal(r.state,'active');assert.match(r.evidence,/후속 서신 대기/);assert.match(r.sourceStage.next,/2시간/);
+  }
+  assert.equal(run(branch,{ld_jdd:0,linde_move:0}).rowMap.get('777').state,'before');
+  assert.equal(run({}, {ld_jdd:1,linde_move:0}).rowMap.get('777').state,'before');
+  assert.equal(run(branch,{ld_jdd:1,linde_move:2}).rowMap.get('777').state,'done');
+  const m=run({qjd_lyk:{step:24,hint:false}},{});
+  assert.equal(m.rowMap.get('1437').state,'done');
+  assert.equal(m.rowMap.get('1439').state,'before');
+  assert.equal(m.rowMap.get('1439').branchReview,true);
+  assert.equal(m.rowMap.get('1439').unknownStart,false);
+  assert.match(m.rowMap.get('1439').sourceStage.next,/30분/);
+  assert.ok(!m.rows.some(x=>x.id==='journal:qjd_lyk'));
+ }
+ console.log('PASS: original Tianji and Changzhou timed transitions');
