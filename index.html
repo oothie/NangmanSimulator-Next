@@ -1216,7 +1216,7 @@ html[data-theme="ink"] :is(
 <script src="./data/market-item-ko.js?rev=20261121a"></script>
 <script src="./data/item-icon-manifest.js?rev=1.3.0"></script>
 <script src="./engine/daily-market.js?rev=market-historical-20261130"></script>
-<script src="./engine/quest-branch.js?rev=20261210-quest-defaults-r18"></script>
+<script src="./engine/quest-branch.js?rev=20261210-quest-triggers-r19"></script>
 <script src="./engine/wash-path-model.js"></script>
 <script src="./engine/wash-preview-model.js"></script>
 <script src="./engine/wash-conflict-model.js"></script>
@@ -3619,7 +3619,7 @@ function yyRoleStatGrid(rows,kind){
 }
 // 주인공 문파는 저장값 MenPai 기준. 동료의 ShiLi는 문파가 아닌 소속 정보이다.
 const NANGMAN_SECT_KO=Object.freeze({
- 0:'무문파',1:'소림사',2:'영월궁',3:'태을교',4:'천도문',
+ 0:'무문파',1:'소림사',2:'태을교',3:'천도문',4:'영월궁',
  5:'창랑문',6:'검왕각',7:'극락곡'
 });
 function koreanCharacterSect(raw,source,isMain=false){
