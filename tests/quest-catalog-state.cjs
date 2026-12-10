@@ -1017,3 +1017,27 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(run(null,{qjd_deep_caokong:1}).rowMap.get('1177').state,'done');
  }
  console.log('PASS: Tianji chapter progression and independent deep research save evidence');
+
+ // Earlier quest completion from exact later story transitions, independent of legacy flags.
+ for(const wrap of [false,true]){
+  const run=(Branch,globalVariable)=>{const s={MainRole:{},Branch,globalVariable};return api.catalogModel(wrap?{data:s}:s,src);};
+  for(const flags of [{},{cd_shuxiukq:0}]){
+   for(const step of [-1,4,5,6,10,15]){
+    const m=run({cd_shuxiu:{step,hint:step>=6}},flags);
+    assert.equal(m.rowMap.get('1110').state,'done');
+    assert.ok(m.rowMap.get('1110').completionOverride);
+    assert.equal(m.rowMap.get('1111').state,step===-1?'done':step>=6?'active':'before');
+   }
+   for(const step of [0,1,2,3,16,99])assert.notEqual(run({cd_shuxiu:{step}},flags).rowMap.get('1110').state,'done');
+   assert.equal(run({},flags).rowMap.get('1110').state,'before');
+  }
+  for(const flags of [{},{ylg_book:0}]){
+   for(const step of [55,56,200,201]){
+    const m=run({lxz_ylg:{step,hint:true}},flags);
+    assert.equal(m.rowMap.get('736').state,'done');
+    assert.ok(m.rows.some(x=>x.id==='journal:lxz_ylg'&&x.state==='active'));
+   }
+   for(const step of [-1,0,54,57,999])assert.notEqual(run({lxz_ylg:{step}},flags).rowMap.get('736').state,'done');
+  }
+ }
+ console.log('PASS: silk commission and first Wild Wolf Valley story inferred only from verified later transitions');
