@@ -1105,3 +1105,34 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.ok(conflicting.rows.some(x=>x.id==='journal:qjd_lyk'));
  }
  console.log('PASS: exact Saebuk reward boundary and distinct chapter acceptance');
+
+ // Original event 3369: the only explicit close and completion-flag writer
+ // found in the 60014 direct-key audit. Missing is not an explicit conflict.
+ for(const wrap of [false,true]){
+  const run=(s)=>api.catalogModel(wrap?{data:s}:s,src);
+  const closed={MainRole:{},Branch:{hz_ZanZi:{step:-1,hint:false}}};
+  const done=run({...closed,globalVariable:{}}).rowMap.get('901');
+  assert.equal(done.state,'done');
+  assert.ok(done.completionOverride);
+  for(const v of [0,1])assert.equal(run({...closed,globalVariable:{hz_ZanZi:v}}).rowMap.get('901').state,'before');
+  assert.equal(run(closed).rowMap.get('901').state,'before');
+  assert.equal(run({MainRole:{},Branch:{},globalVariable:{}}).rowMap.get('901').state,'before');
+  // Event 5698: all three skills must be at least eight, with the
+  // invitation timer, school, rank, and unissued invitation.
+  const role={MenPai:6,Taolus:[{ID:21820,Chong:8}],Neis:[{ID:23530,Chong:8}],Qings:[{ID:25530,Chong:8}]};
+  const flags={in_MenPai:6,class_jianwang:4,zhenpai_zg_time:1,caoxuanhe_renwu:0};
+  const sword=(MainRole=role,globalVariable=flags,Branch={})=>run({MainRole,globalVariable,Branch}).rowMap.get('1759');
+  assert.equal(sword().opening.status,'candidate');
+  assert.equal(sword({...role,Taolus:[{ID:21820,Chong:7}]}).opening.status,'blocked');
+  assert.equal(sword({...role,Neis:[]}).opening.status,'blocked');
+  assert.equal(sword(role,{...flags,zhenpai_zg_time:0}).opening.status,'blocked');
+  assert.equal(sword(role,{...flags,class_jianwang:3}).opening.status,'blocked');
+  assert.equal(sword(role,{...flags,in_MenPai:5}).opening.status,'partial');
+  const invited=sword(role,{...flags,caoxuanhe_renwu:1},{jwg_zhenpai_zg:{step:0,hint:false}});
+  assert.equal(invited.state,'before');assert.equal(invited.branchReview,true);assert.match(invited.sourceStage.next,/항인광/);
+  assert.equal(sword(role,{...flags,caoxuanhe_renwu:1},{jwg_zhenpai_zg:{step:1,hint:true}}).state,'active');
+  const future=run({MainRole:role,globalVariable:{...flags,jwg_zhenpai_zg:1},Branch:{jwg_zhenpai_zg:{step:10,hint:true}}});
+  assert.equal(future.rowMap.get('1759').state,'done');
+  assert.ok(future.rows.some(x=>x.id==='journal:jwg_zhenpai_zg'));
+ }
+ console.log('PASS: original hairpin terminal evidence and seven sword invitation predicates');
