@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko" data-theme="paper"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>낭만강호 통합 시뮬레이터 v1.5.1</title>
 <style>
-.version-update{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 13px;margin:12px 0;border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:6px;background:var(--panel);font-size:12px;color:var(--sub)}.version-update strong{color:var(--text);font-size:13px}.tiger-drop-frame{display:block;width:100%;min-height:650px;border:0;background:transparent}
+.version-update{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 13px;margin:12px 0;border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:6px;background:var(--panel);font-size:12px;color:var(--sub)}.version-update strong{color:var(--text);font-size:13px}.version-update{display:block}.version-update summary{cursor:pointer;line-height:1.65;overflow-wrap:anywhere}.version-update summary::marker{color:var(--gold)}.version-update .version-preview{margin-inline-start:10px}.version-history{margin-top:9px;border-top:1px solid var(--border);padding-top:4px}.version-entry{padding:6px 0}.version-entry+.version-entry{border-top:1px solid var(--border)}.version-entry summary span{margin-inline-start:10px}.version-entry ul{margin:6px 0 2px;padding-inline-start:25px;line-height:1.8}.version-entry li{overflow-wrap:anywhere}.tiger-drop-frame{display:block;width:100%;min-height:650px;border:0;background:transparent}
 
 :root{--bg:#f3eee3;--paper:#f8f4eb;--panel:#fffdf7;--text:#231e17;--sub:#776e60;--border:#d6caba;--gold:#9c7941;--green:#336f52;--purple:#865b96;font-family:system-ui,"Malgun Gothic",sans-serif}
 [data-theme=ink]{--bg:#131419;--paper:#1d2027;--panel:#252830;--text:#e9e3d9;--sub:#aba59c;--border:#44454d;--gold:#cca76b;--green:#76bb8c;--purple:#be99d1}
@@ -1250,7 +1250,9 @@ const $=id=>document.getElementById(id),escape=s=>String(s??'').replace(/[&<>"']
 
 function homeView(){
  return '<section class="home-wrap"><h1>낭만강호 통합 시뮬레이터</h1><p class="home-intro">세이브 JSON을 불러오거나 HAR를 변환해 별도로 저장할 수 있습니다.</p>'+
- '<div class="version-update"><strong>v1.5.1 업데이트</strong><span>백과탭 상태효과 설명 추가</span></div>'+ 
+ '<details class="version-update"><summary><strong>v1.5.1 업데이트 내역</strong><span class="version-preview">백과탭 상태효과 설명 추가</span></summary>'+
+ '<div class="version-history"><details class="version-entry"><summary><strong>v1.5.1</strong><span>상세</span></summary><ul><li>백과탭 상태효과 설명 추가</li></ul></details>'+
+ '<details class="version-entry"><summary><strong>v1.5.0</strong><span>상세</span></summary><ul><li>호골 드랍표·최소 먹이 경로 추가</li><li>형산 호랑이 드랍 전용 탭 분리</li><li>암시장 구매 상한 안내</li><li>세수 확장탐색 개선</li><li>90급 이상 관문 드랍 기능 추가</li><li>자색 장비 예측 기능 추가</li></ul></details></div></details>'+ 
  '<div class="home-grid"><div class="home-panel"><h2>세이브 불러오기</h2><p>JSON 파일을 불러오면 인물·장비·세수·드랍 등 모든 탭에 동일하게 적용됩니다.</p>'+
  '<button class="btn primary" id="homeLoadJson" type="button">JSON 세이브 불러오기</button>'+
  (save?'<button class="btn" id="homeClearJson" type="button">세이브 해제</button>':'')+
