@@ -92,6 +92,8 @@ const journalShown=v=>v!==null&&v!==undefined&&v!==false;
 const originalHiddenStages={"partner_10050_join":[106],"partner_10031_three":[42,43],"yz_luoqi":[1,4,0],"canglang_sghx":[0],"wuyu_qijian":[0],"hua_bz":[0,1,18,19],"ywg_secback":[10],"lxz_branch_wuzhe":[12],"nyz_xiaer":[38],"yz_jhyb":[0],"sfj_help":[0],"jjb_eatlover":[10],"cbs_shl":[0],"jhg_jyc":[2],"ty_xingyun":[2,1],"jlg_dtdzhg":[14,15],"wsc_tiansunfenggu":[0],"emei_yxx":[1,42,41],"ly_yxx":[33],"hz_jhpz":[7,9,8,13,0],"hz_murder":[0],"ts_xuelian":[2,3,1,0,4,99],"ly_lyxl":[1,17],"lxz_dianqi":[0],"cz_lyc":[100],"lqz_bjy":[17],"hj_wxjs":[1,7],"partner_10063_step1":[17],"cd_xmjs":[48],"lyg_wugong_tamoon":[0],"sb_saimofei":[11,10],"qls_notears":[6,7,5,4,2,14,0,3,10,8,1,13],"gs_thsz":[15],"partner_10050_step1":[48],"hz_shuipiao":[4],"hz_yshh":[9,10],"gs_ghost":[0],"wsc_mianju":[0],"dh_jcys2":[27],"sfj_bxhs":[0],"nl_zhongwuyue":[3],"partner_10050":[11],"partner_10063_step2":[8,7],"cz_dztstory":[0],"cl_branch_mafei":[0],"qz_baihua":[1,2,0],"cd_am":[0],"hz_dtdzhg2":[1,0],"fmz_shustudent":[0],"cd_ym":[0],"qls_bldf1":[3],"kjg_sxb":[0],"qz_bz":[9,2],"sfj_loulan":[7],"gs_xl":[18],"lingyue_jiayi2":[0],"qc_cxdh":[0],"hj_pf":[111,0],"ywg_lidao":[11],"lxz_knife_chef":[5],"hz_JuBaopen":[0],"hz_SuDiSpring":[0],"nyz_LuRong":[0],"lqz_disaster":[0],"emei_wydx":[0,1111],"lqz_EnRen":[0],"ly_liuruyi_zhaomu":[0],"td_blademaster":[4,2],"hss_LaoHu":[0],"hz_murderqian":[1],"yz_qingqing":[1],"hz_jhpzle":[0]};
 const hiddenStage=(key,step)=>own(originalHiddenStages,key)&&originalHiddenStages[key].includes(step);
 // Source stage labels from path-hash-verified Korean 60014 branch scripts.
+// Stage guidance summarized from path-verified 60014 source tables, not saves.
+const sourceStageGuides={"jlg_dtdzhg":{"0":"육구의 행방|","1":"육구의 행방|남옥루에서 백리사 찾기","2":"육구의 행방|단풍곡에서 탁천남 찾기","3":"천산의 빙학로|남옥루로 돌아가 백리사 찾기","4":"천산의 빙학로|천산에서 빙학우의 행방 조사","5":"천산의 빙학로|천산 목장에서 빙학우의 행방 수소문","6":"천산의 빙학로|노인에게 빙학우의 행방 묻기","7":"천산의 빙학로|숲 깊은 곳으로 이동하여 빙학로 3곳 확인","8":"천산의 빙학로|극락곡으로 돌아가 탁천남과 거래","9":"탁곡에 피어난 성화|육구를 데리고 남옥루로 돌아가기","10":"탁곡에 피어난 성화|백안성과 함께 백골무덤으로 이동","11":"탁곡에 피어난 성화|백골분 파보기","12":"탁곡에 피어난 성화|백안성과 대화","13":"탁곡에 피어난 성화|백리사에게 발견 사실 알리기","14":"탁곡에 피어난 성화|","15":"탁곡에 피어난 성화|","16":"탁곡에 피어난 성화|장제영과 대화","17":"탁곡에 피어난 성화|백리사에게 사건 전달","18":"탁곡에 피어난 성화|깨어난 덕팔이 확인","19":"탁곡에 피어난 성화|덕팔이에게 문의","20":"탁곡에 피어난 성화|영수동으로 이동","21":"탁곡에 피어난 성화|앞쪽의 다툼 확인","22":"탁곡에 피어난 성화|탁천남의 상태 확인","23":"탁곡에 피어난 성화|영수동에서 임천 찾기","24":"탁곡에 피어난 성화|남옥루로 돌아가기","25":"탁곡에 피어난 성화|곡 안에서 새 단서 찾기","26":"탁곡에 피어난 성화|칠사이와 대화","27":"탁곡에 피어난 성화|안내자를 따라 무간옥에 들어가기","28":"탁곡에 피어난 성화|승급의 길이 열릴 때까지 대기","29":"탁곡에 피어난 성화|사투대로 이동","30":"탁곡에 피어난 성화|광장 확인","31":"탁곡에 피어난 성화|남옥루에서 백리사에게 문의","32":"탁곡에 피어난 성화|건물 밖 상황 확인","33":"탁곡에 피어난 성화|무간옥으로 이동","34":"탁곡에 피어난 성화|무간옥 떠나기","35":"탁곡에 피어난 성화|무간옥을 떠나 수상한 자 따라가기","36":"탁곡에 피어난 성화|수상한 사람 따라가기","37":"탁곡에 피어난 성화|칠로 회의가 열릴 때까지 대기","38":"탁곡에 피어난 성화|탁천남 찾기","39":"탁곡에 피어난 성화|석탁 위 서신 확인","40":"탁곡에 피어난 성화|무간옥으로 이동","41":"탁곡에 피어난 성화|무간옥 진입","42":"탁곡에 피어난 성화|칠로 회의가 끝날 때까지 대기","43":"탁곡에 피어난 성화|백리사 찾기"},"hz_dtdzhg2":{"0":"오랜만의 재회|","1":"오랜만의 재회|","2":"오랜만의 재회|두 사람을 따라 배 위에서 이야기 나누기","3":"오랜만의 재회|공제와 대화","4":"오랜만의 재회|화절자를 공제에게 전달","5":"오랜만의 재회|공제와 계속 대화"},"cl_branch_armor":{"0":"창랑보갑|추빈의 소식을 기다리기","1":"창랑보갑|창랑 병갑방에서 추방주에게 창랑보갑 후속 이야기 문의","2":"창랑보갑|대대장에게 보갑 문의","3":"창랑보갑|방선생을 창랑 정사로 안내","4":"창랑보갑|방선생과 대화","5":"창랑보갑|연왕부에서 연왕의 친필 서신을 찾아 방선생에게 전달","6":"창랑보갑|방선생의 서신 위조가 끝날 때까지 대기","7":"창랑보갑|방선생에게 위조 완료 여부 확인","8":"창랑보갑|연왕부에 위조 서신 배치 후 헛소문 퍼뜨리기","9":"창랑보갑|창랑으로 돌아가 방선생에게 보고","10":"창랑보갑|방선생과 친구들이 헛소문을 퍼뜨릴 때까지 대기","11":"창랑보갑|창랑에서 대대장 만나기","12":"창랑보갑|연왕부의 친필 서신을 찾아 방선생에게 전달","13":"창랑보갑|찾은 서신을 방선생에게 전달","14":"창랑보갑|방선생의 서신 위조가 끝날 때까지 대기","15":"창랑보갑|방선생에게 위조 완료 여부 확인","31":"창랑보갑|창랑에서 대대장 만나기"},"sfj_byjpre":{"0":"벽유교 선행 임무|","1":"벽유교 선행 임무|","2":"벽유교 선행 임무|십방집의 백선생 찾기","3":"벽유교 선행 임무|","4":"벽유교 선행 임무|","5":"백선생의 부탁|흑선생 안부 살펴보기","6":"백선생의 부탁|흑선생 장막에서 나온 인물과 대화","7":"백선생의 부탁|흑선생 근황을 백선생에게 알리기","8":"백선생의 부탁|백선생과 신비한 나무함 확인","9":"백선생의 부탁|백선생의 기분이 회복되기를 기다리기","10":"백선생의 부탁|습지 쪽 백선생 찾기","11":"백선생의 부탁|혈흔을 따라 흑풍기 여인 사건 조사","12":"백선생의 부탁|혈흔을 따라 흑풍기 여인 사건 조사","13":"백선생의 부탁|산굴을 밝히고 사건 확인","14":"백선생의 부탁|산굴을 밝히고 사건 확인","15":"백선생의 부탁|오단부족으로 가서 조사","16":"백선생의 부탁|백선생을 찾아 여마적 보호","17":"백선생의 부탁|백선생의 도움 요청 확인","18":"백선생의 부탁|부상당한 여마적이 깨어날 때까지 대기","19":"백선생의 부탁|백선생 찾아가기","20":"백선생의 부탁|십방집에서 흑풍기 마적 처치","21":"백선생의 부탁|흑풍기 마적 사건 확인","22":"백선생의 부탁|밤중 십방집 초소탑에서 흑선생 만나기","23":"백선생의 부탁|밤중 십방집 초소탑에서 흑선생 만나기","24":"모습을 드러낸 벽유|","25":"모습을 드러낸 벽유|방금 얻은 천 조각 조사","26":"모습을 드러낸 벽유|십방집 무도장에서 약속 상대 만나기","27":"모습을 드러낸 벽유|십방집 무도장에서 약속 상대 만나기","28":"모습을 드러낸 벽유|뜻밖의 변고를 흑선생에게 알리기","29":"모습을 드러낸 벽유|흑선생과 운연설이 있는 곳으로 돌아가기","30":"모습을 드러낸 벽유|흑선생과 운연설 만나기","31":"모습을 드러낸 벽유|포박된 여자를 사투르에게 돌려보내기","32":"모습을 드러낸 벽유|조용히 기다리기","33":"모습을 드러낸 벽유|십방집 잡화점 소동 확인","34":"모습을 드러낸 벽유|사투르 찾아가기","35":"모습을 드러낸 벽유|십방집 상인에게 가짜 소식을 퍼뜨려 달라고 요청","36":"모습을 드러낸 벽유|십방집 상인에게 가짜 소식을 퍼뜨려 달라고 요청","37":"모습을 드러낸 벽유|잡화상이 소식을 퍼뜨릴 때까지 기다리기","38":"모습을 드러낸 벽유|십방집 기막석굴에서 벽유교 연락원 처치","39":"모습을 드러낸 벽유|연락원 처치 사실을 사투르에게 보고","40":"모습을 드러낸 벽유|흑선생의 중요한 이야기 듣기","41":"모습을 드러낸 벽유|흑선생의 안배를 기다리기","42":"모습을 드러낸 벽유|흑선생의 중요한 이야기 듣기","43":"모습을 드러낸 벽유|벽유교 지부 습격","44":"모습을 드러낸 벽유|벽유교 지부 사건을 흑선생에게 보고","45":"모습을 드러낸 벽유|보상 지급까지 대기","99":"백선생의 부탁|"},"qjd_lyk":{"0":"천기전 지선|대설산 미로 확인","1":"남양에서 종적을 찾습니다|소녀와 유연강에 대해 대화","2":"남양에서 종적을 찾습니다|남양에서 유연강 소식 4건 조사","3":"남양에서 종적을 찾습니다|자시에 남양 궁경정에서 유연강 만나기","4":"남양에서 종적을 찾습니다|궁경정에서 유연강을 기다리기","5":"남양에서 종적을 찾습니다|궁경정에서 유연강과 대화","6":"남양에서 종적을 찾습니다|유연강이 준비를 마칠 때까지 대기","7":"새북 여행|새북 타각목장 밖에서 유연강 만나기","8":"새북 여행|타각목장에서 각자 소식 조사","9":"새북 여행|타각목장의 어린 목동에게 소식 조사","10":"새북 여행|해 질 무렵 애은산 동굴로 들어가기","11":"새북 여행|애은산 동굴 석문 뒤 동굴로 들어가기","12":"새북 여행|절벽 위에 숨겨진 비밀 찾기","13":"새북 여행|갑자기 나타난 계하성과 대화","14":"새북 여행|계하성을 따라 마당으로 들어가기","15":"새북 여행|새북 임무 종료","16":"실종된 유연강|계하성과 강에서 건진 작은 배 조사","17":"실종된 유연강|봉황산 아래 비밀하천 입구 찾기","18":"실종된 유연강|봉황산 아래 비밀하천 동굴 탐색","19":"실종된 유연강|비밀하천 동굴의 수차 복구 방법 찾기","20":"실종된 유연강|비밀하천 동굴을 통해 봉황산 하곡으로 들어가기","21":"실종된 유연강|하곡에서 실종된 유연강 수색","22":"실종된 유연강|산간하천 깊은 동굴로 들어가기","23":"실종된 유연강|산간하천 마당의 석로로 이동","24":"실종된 유연강|하곡에서 실종된 유연강 수색","25":"남령 미종|유연강에게 남령 사건 묻기","26":"남령 미종|유연강과 함께 구이산에서 사람 찾기","27":"남령 미종|구이산 산기슭 밀림으로 이동","28":"남령 미종|밀림에서 기관성 입구 찾기","29":"남령 미종|남령 기관성 내부로 들어가기","30":"남령 미종|기관성 깊은 곳에서 계하성 찾기","31":"남령 미종|기계 인형을 처치하고 계하성 구출","32":"남령 미종|울고 있는 계하성 진정시키기","33":"남령 미종|유연강의 이야기 듣기","34":"남령 미종|기관성의 사성수 석상 조사","35":"남령 미종|암문을 통해 기관성 깊은 곳으로 들어가기","36":"남령 미종|묵문 밀실의 유연강과 대화"}};
 const sourceJournalStages={
  wsc_stbran01:{0:'진 아저씨 출성|개막',1:'진 아저씨 출성|성 밖의 진 아저씨와 대화',2:'진 아저씨 출성|진 아저씨의 도를 무쌍성 무관의 소하에게 전달',3:'진 아저씨 출성|무쌍성 무관의 소하와 대화',4:'진 아저씨 출성|성 입성 이야기'},
  gyd_zx:{0:'보물을 훔친 자|남자가 검을 들고 다가옵니다',1:'보물을 훔친 자|공지란 위치의 귀운도 제자에게 소식 전달',19:'청추객이 출관하였습니다|',25:'관해문으로 출정|다음 날 묘시에 귀운도 항구에서 광반생과 합류',61:'철한의|목화도에서 광반생과 만나기',63:'차 드세요|귀운루에서 청추객과 만나기',108:'노도중이 침입했습니다|철한의가 당신에게 달려들었습니다',109:'노도중이 침입했습니다|철한의 사망 후 청추객과 대화',120:'무자서|찾아낸 무자서를 원삼식에게 전달',121:'무자서|귀운도 정낭거에서 광반생 찾기',122:'무자서|광반생과 대화'},
@@ -105,7 +107,7 @@ const sourceJournalStages={
  day_LiuShanMen:{0:'육선문·체포|수배 대상 체포',1:'육선문·호위|보호 대상 근처에서 자객 출현 대기',2:'육선문·호위|출현한 자객 체포',3:'육선문·호위|보호 대상 근처의 자객 확인',4:'육선문·호위|출현한 자객 체포',100:'육선문 임무|본부 남궁문주에게 보고'},
  ly_alyd:['길거리 싸움|낙하진 객잔 부근 결투 장소 확인','길거리 싸움|묵청산과 대화','합류|낙양 객잔에서 장흥 만나기','합류|이택의 목적 듣기','길이 멀고 막힌다|이택과 대화','일대일|장흥의 행동 지켜보기','일대일|장흥의 행동 지켜보기','일전|대결 확인',null,'일전|대결 종료','기발하다|장흥과 대화','기발하다|싸움 종료','기다리기|일출까지 휴식','등장|객잔 객실에서 이택과 장흥 찾기','명암|이택과 장흥의 대화 듣기','명암|대장간 앞의 두 사람 따라가기','명암|관아 대청에서 두 사람과 대화','명암|장흥과 대화','인연|태안 객잔에서 장흥과 대화','인연|장흥에게 알고 있는 사실 전달','인연|장흥의 이야기 듣기','인연|객잔에서 날이 밝을 때까지 휴식','선택하기|장흥과 대화','선택하기|장흥을 따라 고소로 이동','선택하기|다음 날 오시에 진취정 방문','선택하기|장흥과 합류','선택하기|고소 진취정 방문','만남|눈앞의 상황 확인','만남|두 사람의 대치 확인','만남|장흥과 대화','명암|대장간에서 진실 조사','명암|대장간 근처 이철공 행방 조사','만남|상황 확인','만남|상황 지켜보기','만남|양전봉과 관련된 상황 확인']
 };
-function journalStage(id,step){const value=sourceJournalStages[id]?.[step];if(!value)return null;const [name,detail]=value.split('|');return {name,detail,source:'original-stage'};}
+function journalStage(id,step){const value=sourceStageGuides[id]?.[step]??sourceJournalStages[id]?.[step];if(!value)return null;const [name,detail]=value.split('|');return {name,detail,source:'original-stage'};}
 function model(save){
  const branch=save?.Branch;
  const values=branch&&typeof branch==='object'&&!Array.isArray(branch)?Object.entries(branch):[];
@@ -822,37 +824,38 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   if(row.state==='before'&&(row.acquiredUnconfirmed||row.terminalUnconfirmed)&&row.opening?.status==='candidate')row.opening.status='unknown';
   row.unknownStart=row.state==='before'&&!row.releaseReview&&!row.acquiredUnconfirmed&&!row.terminalUnconfirmed&&!row.versionReview&&!row.branchReview&&!row.missed&&(!row.opening||row.opening.status==='unknown');
  }
- const acquiredUnconfirmed=visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.acquiredUnconfirmed).length;
+ // Totals must be computed after resolving shared journal rows, not before.
  // The original journal has one entry per Branch key. A catalogue can
  // contain several reward milestones sharing that key. Preserve completion
  // history, but never render duplicate active journal missions for a shared key.
  const linked=new Set(refs.keys()),ledger=model(s).rows,other=ledger.filter(x=>!linked.has(x.id));
- const owners=new Map(),catalogLinks=new Map();
+ const owners=new Map(),catalogLinks=new Map(),shownKeysByRow=new Map();
  const actualRecords=row=>(row.variants||[row]).flatMap(v=>v.conditions.filter(c=>c.type===2&&c.record));
  for(const row of visible){
   const records=actualRecords(row);
   for(const k of new Set(records.map(c=>c.key))){const a=catalogLinks.get(k)||[];a.push(row);catalogLinks.set(k,a);}
   if(row.state!=='active')continue;
-  for(const k of new Set(records.filter(c=>c.progress&&journalShown(c.record.hint)).map(c=>c.key))){const a=owners.get(k)||[];a.push(row);owners.set(k,a);}
+  const keys=[...new Set(records.filter(c=>c.progress&&journalShown(c.record.hint)).map(c=>c.key))];
+  shownKeysByRow.set(row,keys);
+  for(const k of keys){const a=owners.get(k)||[];a.push(row);owners.set(k,a);}
+ }
+ // Resolve the full many-to-many relationship before inserting journal rows.
+ // Otherwise processing one branch first can silently consume a second branch.
+ const ambiguous=new Set();
+ for(const [row,keys] of shownKeysByRow){
+  if(keys.length>1||keys.some(k=>(owners.get(k)||[]).length>1))ambiguous.add(row);
+ }
+ for(const row of ambiguous){
+  row.state='before';row.branchReview=true;row.unknownStart=false;row.evidence='연계 임무 진행 기록 · 게임 임무 목록에서 확인';
+  if(row.opening)row.opening.status='recorded';
  }
  const journalExtra=[];
  for(const x of ledger.filter(x=>x.listed)){
-  const active=owners.get(x.id)||[],related=catalogLinks.get(x.id)||[];
+  const active=(owners.get(x.id)||[]).filter(r=>r.state==='active'),related=catalogLinks.get(x.id)||[];
   if(active.length===1)continue;
-  // For ambiguous multi-milestone catalogue entries, use the actual
-  // saved journal entry once, rather than falsely choosing a later chapter.
-  if(active.length>1){
-   for(const row of active){
-    const positive=actualRecords(row).filter(c=>c.progress);
-    if(positive.some(c=>c.key!==x.id))continue;
-    row.state='before';row.branchReview=true;row.unknownStart=false;row.evidence='연계 임무 진행 기록 · 게임 임무 목록에서 확인';
-    if(row.opening)row.opening.status='recorded';
-   }
-   if(active.some(r=>r.state==='active'))continue;
-  }
   const phase=journalStage(x.id,x.step);
-  const name=phase?.name||(x.source!=='unknown'?x.name:related.length?related[0].name+' · 연계 진행':'명칭 미확인 진행 임무');
-  const detail=phase?.detail||(x.source==='unknown'?'게임 임무 목록에 등록된 진행 기록입니다. 현재 단계 안내는 추가 복원이 필요합니다.':x.detail);
+  const name=phase?.name||(related.length?related[0].name+' · 연계 진행':x.source!=='unknown'?x.name:'명칭 미확인 진행 임무');
+  const detail=phase?.detail||'게임 임무 목록에 등록된 진행 기록입니다. 현재 단계 안내는 추가 확인이 필요합니다.';
   const j={id:'journal:'+x.id,name,type:0,type2:related[0]?.type2??null,type2name:related[0]?.type2name??null,detail,conditions:[],state:'active',evidence:'게임 임무 목록 표시 기록',parents:[...new Set(related.map(r=>r.id))],children:[],reward:[],opening:null,journal:true,sourceStage:{label:name,next:phase?.detail||''},journalRecord:x};
   journalExtra.push(j);visible.push(j);rowMap.set(j.id,j);
  }
@@ -863,6 +866,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   const hint=current&&journalStage(current.key,current.actual);
   if(hint&&row.state==='active')row.sourceStage={label:hint.name,next:hint.detail};
  }
+ const acquiredUnconfirmed=visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.acquiredUnconfirmed).length;
  return {rows:visible,allRows:rows,rowMap,hasSave,dbVersion,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='candidate').length,openingPartial:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='partial').length,openingBlocked:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='blocked').length,openingCount:visible.filter(x=>x.opening).length,factions:[...factionInfo.values()],acquiredUnconfirmed,terminalUnconfirmed:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.terminalUnconfirmed).length,rewardReview:visible.filter(x=>x.rewardReview).length,versionReview:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.versionReview).length,branchReview:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.branchReview).length,missedCount:visible.filter(x=>x.missed).length,releaseReview:visible.filter(x=>x.releaseReview).length,unknownStart:visible.filter(x=>x.unknownStart).length,groupedCount:variantsHidden.size,sectionCount:sectionIds.size,bossCount:bossIds.size,other:other.filter(x=>!x.listed),journalExtraCount:journalExtra.length,guideCount:rows.filter(x=>x.guide).length,duplicateCount:duplicates.size};
 }
 
