@@ -798,7 +798,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   const details=variants.map(x=>({...x,conditions:x.conditions.slice(),children:x.children.slice(),parents:x.parents.slice()}));
   const group={...pick,id:String(ids[0]),name:variants.every(x=>x.name===variants[0].name)?variants[0].name:(ids[0]===96?'항산위망 · 낙엽귀근':pick.name),
    state:groupDone?'done':active.length?'active':'before',
-   evidence:matched.length?pick.evidence:terminalEvidence?'임무 완료 기록 확인 · 세부 결말 미확인':active.length?'관련 진행 기록 확인':pick.evidence,
+   evidence:matched.length?pick.evidence:terminalEvidence?'임무 완료 기록 확인 · 세부 결말 미확인':active.length===1?pick.evidence:active.length?'관련 진행 기록 확인':pick.evidence,
    detail:!matched.length&&terminalEvidence?'저장된 분기는 완료됐습니다. 선택 결과를 특정할 수 없어 원본 결말별 설명은 아래에 구분해 표시합니다.':pick.detail,
    conditions:pick.conditions.slice(),variants:details,selectedVariant:matched.length===1?matched[0].id:null,
    children:[...new Set(variants.flatMap(x=>x.children))],parents:[...new Set(variants.flatMap(x=>x.parents))],
@@ -1216,7 +1216,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   if(active.length===1)continue;
   // A completed flag-backed quest and its stale auxiliary journal record
   // must not be displayed simultaneously as a second accepted mission.
-  if(related.some(r=>r.state==='done'&&r.journalConditions?.some(c=>c.key===x.id)))continue;
+  if(related.some(r=>r.state==='done'&&(r.variants||[r]).some(v=>v.state==='done'&&v.journalConditions?.some(c=>c.key===x.id&&c.progress))))continue;
   const phase=journalStage(x.id,x.step);
   const name=phase?.name||(related.length?related[0].name+' · 연계 진행':x.source!=='unknown'?x.name:'명칭 미확인 진행 임무');
   const detail=phase?.detail||'게임 임무 목록에 등록된 진행 기록입니다. 현재 단계 안내는 추가 확인이 필요합니다.';
