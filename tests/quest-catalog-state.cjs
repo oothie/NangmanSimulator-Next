@@ -638,3 +638,30 @@ console.log('PASS: second flag-backed source journal and complete sword return s
   assert.equal(fixture({wuyu_xuexi:1},{wuyu_qijian:{step:-1}}).rowMap.get('1108').selectedVariant,'1108');
  }
  console.log('PASS: original corpse reward boundary, school library and ghost-city unlock, Wuyu alternate path');
+
+for(const wrap of [false,true]){
+ const fixture=(flags,Branch={},level=70)=>{const s={MainRole:{Level:level},globalVariable:flags,Branch};return api.catalogModel(wrap?{data:s}:s,src);};
+ for(const step of [0,1,2,3]){
+  const b={cd_shuxiu:{step,hint:true}};
+  const a=fixture({cd_shuxiukq:0},b),d=fixture({cd_shuxiukq:1},b);
+  assert.equal(a.rowMap.get('1110').state,'active');assert.equal(a.rowMap.get('1111').state,'before');assert.ok(!a.rows.some(x=>x.id==='journal:cd_shuxiu'));
+  assert.equal(d.rowMap.get('1110').state,'done');assert.ok(!d.rows.some(x=>x.id==='journal:cd_shuxiu'));
+ }
+ for(const step of [4,5])assert.equal(fixture({cd_shuxiukq:1},{cd_shuxiu:{step,hint:false}}).rowMap.get('1111').state,'before');
+ for(const step of [6,7,8,9,11,12,14,15]){
+  const m=fixture({cd_shuxiukq:1},{cd_shuxiu:{step,hint:true}});
+  assert.equal(m.rowMap.get('1110').state,'done');assert.equal(m.rowMap.get('1111').state,'active');
+  assert.ok(!m.rows.some(x=>x.id==='journal:cd_shuxiu'));
+ }
+ for(const stage of [0,1,2,3,4,99]){
+  const m=fixture({tresurehunting_qc:stage},{qcs_nzy:{step:2,hint:true}});
+  assert.equal(m.rowMap.get('1141').state,stage===0?'before':stage===99?'done':'active');
+ }
+ assert.equal(fixture({tresurehunting_qc:0},{},69).rowMap.get('1141').opening.status,'blocked');
+ assert.equal(fixture({tresurehunting_qc:0},{},70).rowMap.get('1141').opening.status,'candidate');
+ assert.equal(fixture({taz_repairBell:0},{gs_ybzs:{step:3,hint:true}}).rowMap.get('950').state,'before');
+ assert.equal(fixture({taz_repairBell:1}).rowMap.get('950').state,'active');
+ assert.equal(fixture({taz_repairBell:100}).rowMap.get('950').state,'done');
+ assert.equal(fixture({yitian_start:0},{lyg_wugong_tamoon2:{step:-1}}).rowMap.get('1614').state,'before');
+}
+console.log('PASS: original silk-shop milestone ownership, independent waterfall treasure flags, and unrelated bell/sect branches');
