@@ -48,8 +48,10 @@ for(const id of ['treasureToday','treasureDaily','treasureRefreshes'])assert.ok(
 assert.ok(html.includes('<th scope="col">예상 지급일</th>'));
 assert.ok(html.includes('<th scope="col">사냥 회차</th>'));
 assert.ok(ui.includes("p.target_daily_hunt+'회차'"));
-assert.ok(ui.includes('daily:route(10),days:365'));
-assert.ok(ui.includes('Math.max(0,10-state.checked)'));
+assert.ok(ui.includes("repeat:100"));
+assert.ok(ui.includes('today:route,daily:route,days:365'));
+assert.ok(html.includes('매일 100회 사냥'));
+assert.ok(html.includes('10회 소진 후에는 신규 생성 난수가 변하지 않지만'));
 assert.match(html,/id="treasureTombDisabled"\s+disabled/);
 assert.ok(html.includes('곰·호랑이·제릉'));
 assert.ok(html.includes('treasure-v7-core.js'));
@@ -70,3 +72,13 @@ r=modern.forecast(synthetic,spec);
 for(const p of Object.values(r.results)){assert.equal(p.day_offset,undefined);assert.match(p.result,/제릉 유지 대기/);}
 assert.throws(()=>modern.forecast(synthetic,{today:[{region:'tomb'}],daily:[],days:1}),/지원하지 않는/);
 console.log('PASS: legacy Sanbujin preserved; Korean v7 UI and timing regression');
+
+// Synthetic regression: daily generation cap does not stop special encounters.
+const afterCap={MainRole:{Level:100},globalVariable:{treasure_hunting_cbt:0,day_cbt_out:9,normal_Adventure03:1000,rollenemy_mobei2:-2000,rollenemy_sfj2:0},Rnds:{Sds:{battle_cbt_Adventure:12345,rollenemy_mobei:1,rollenemy_sfj:98765}},RealTime:1765324800};
+const routeFor=n=>({today:[{region:'target',repeat:n}],daily:[{region:'target',repeat:n}],days:3});
+const ten=modern.forecast(afterCap,routeFor(10)).results['새북'];
+const hundred=modern.forecast(afterCap,routeFor(100)).results['새북'];
+assert.equal(hundred.day_offset,0);
+assert.equal(hundred.target_daily_hunt,11);
+assert.ok(ten.day_offset>0);
+console.log('PASS: 100 hunts continue after the 10 generation checks');
