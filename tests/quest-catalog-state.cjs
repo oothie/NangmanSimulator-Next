@@ -911,3 +911,24 @@ console.log('PASS: dragon scroll milestone, spear reward and departure reset, pa
   assert.equal(no.rowMap.get('1019').sourceGrants[0].state,'unconfirmed');
  }
  console.log('PASS: source command-table close audit and non-conflated intermediate awards');
+
+ // Independently accumulated training bonuses, not inferred from current stats.
+ for(const wrap of [false,true]){
+  const fixture=(flags,roles=[],leavers=[])=>{const s={MainRole:{ID:101},Branch:{},Roles:roles,Leavers:leavers,Items:[]};if(flags!==undefined)s.globalVariable=flags;return api.catalogModel(wrap?{data:s}:s,src);};
+  const get=(m,id)=>m.directTraining.find(x=>x.id===id);
+  for(const n of [0,1,99,100,101,102]){
+   const r=get(fixture({num_guiyun_hit:n}),'guiyun-hit');assert.equal(r.amount,n);assert.equal(r.status,n>=100?'complete':n?'partial':'unconfirmed');
+  }
+  const m=fixture({ng_addmaxhp:101,ng_addmaxzq:200,home_ssrx_max:5,duanwu_qc_mulan:1,qx_soup_8210:195,qx_soup_8211:400,getRX_HanYuGuan_10011:107,getMZ_BiGuanShi_10012:88,getRX_HanYuGuan_10099:100},[{ID:10011}], [{ID:10012}]);
+  assert.equal(get(m,'ng-hp').amount,505);assert.equal(get(m,'ng-hp').threshold,null);
+  assert.equal(get(m,'ng-qi').amount,200);assert.equal(get(m,'ng-qi').status,'complete');
+  assert.equal(get(m,'home-shisuo').amount,5);assert.equal(get(m,'duanwu-mulan-hp').amount,5);assert.equal(get(m,'duanwu-mulan-ren').amount,1);
+  assert.equal(get(m,'soup-8210').amount,195);assert.equal(get(m,'soup-8211').status,'complete');
+  assert.equal(get(m,'hanyuguan:10011').amount,107);assert.equal(get(m,'hanyuguan:10099').roleId,10099);assert.equal(get(m,'biguanshi:10012').amount,88);
+  assert.equal(get(fixture({num_guiyun_hit:-1}),'guiyun-hit').status,'unknown');
+  assert.equal(get(fixture({num_guiyun_hit:1.5}),'guiyun-hit').status,'unknown');
+  assert.equal(get(fixture(undefined),'guiyun-hit').status,'unknown');
+  assert.equal(get(fixture({}),'guiyun-hit').amount,0);
+  assert.equal(get(fixture({eat_8210:200}),'soup-8210').amount,0);
+ }
+ console.log('PASS: direct permanent training counters and per-character ownership');
