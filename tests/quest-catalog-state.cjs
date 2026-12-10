@@ -1136,3 +1136,44 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.ok(future.rows.some(x=>x.id==='journal:jwg_zhenpai_zg'));
  }
  console.log('PASS: original hairpin terminal evidence and seven sword invitation predicates');
+
+ // Source-backed Tianji reward and research conditions. Separate the
+ // puzzle clear, empty depot, next rank and first/second research.
+ for(const wrap of [false,true]){
+  const run=(flags,extra={})=>{const s={MainRole:{},Branch:{},globalVariable:flags,...extra};return api.catalogModel(wrap?{data:s}:s,src);};
+  const initial={dxs_maze_enter:5,dxs_qjmaze_reward1:1};
+  const depot=(Depots)=>({EncryptDepots:{dxs_qjmaze_rewardbox1:{Depots}}});
+  assert.equal(run(initial,depot([])).rowMap.get('1435').state,'done');
+  assert.equal(run(initial,depot([{ID:2601,Num:1}])).rowMap.get('1435').state,'active');
+  assert.notEqual(run(initial).rowMap.get('1435').state,'done');
+  assert.notEqual(run({dxs_maze_enter:4,dxs_qjmaze_reward1:1},depot([])).rowMap.get('1435').state,'done');
+  for(const rank of [1,2,3]){
+   const m=run({qjd_rank_finish:rank});
+   assert.equal(m.rowMap.get('1174').state,'done');
+   assert.equal(m.rowMap.get('1175').state,'active');
+  }
+  assert.equal(run({qjd_core_finish:2}).rowMap.get('1174').state,'done');
+  assert.equal(run({qjd_core_finish:2,qjd_rank_finish:0}).rowMap.get('1174').state,'before');
+  const first={qjd_yunxing_num:2,qjd_deep1_text:'2회 연구완료'};
+  assert.equal(run(first).rowMap.get('1176').state,'done');
+  assert.equal(run({...first,qjd_deep_yunxing:0}).rowMap.get('1176').state,'before');
+  assert.equal(run({...first,qjd_deep1_text:'3회 연구완료'}).rowMap.get('1176').state,'before');
+  const second={qjd_caokong_num:1,qjd_deep2_text:'1회 연구완료'};
+  for(const id of ['1175','1176','1177'])assert.equal(run(second).rowMap.get(id).state,'done');
+  assert.equal(run({qjd_pass:1}).rowMap.get('1177').state,'done');
+  assert.equal(run({qjd_pass:1,qjd_deep_caokong:0}).rowMap.get('1177').state,'before');
+  for(const [id,a,b] of [['1176',1,0],['1177',0,1]]){
+   const flags={qjd_core_finish:1,qjd_rank_deep1:a,qjd_rank_deep2:b,qjd_rank_set:1,qjd_finish_num:3};
+   assert.equal(run(flags).rowMap.get(id).state,'active');
+   assert.match(run(flags).rowMap.get(id).sourceStage.next,/3\/5/);
+   assert.equal(run({...flags,qjd_finish_num:5}).rowMap.get(id).state,'before');
+   assert.equal(run({...flags,qjd_rank_set:0}).rowMap.get(id).state,'before');
+  }
+  const role={LifeSkills:[{ID:308,Level:250}],LifeProps:[]};
+  const open=run({qjd_core_finish:1},{MainRole:role});
+  assert.equal(open.rowMap.get('1176').opening.status,'partial');
+  assert.equal(open.rowMap.get('1177').opening.status,'blocked');
+  const next=run({qjd_core_finish:1,qjd_deep_yunxing:1},{MainRole:{...role,LifeSkills:[{ID:308,Level:300}]}});
+  assert.equal(next.rowMap.get('1177').opening.status,'partial');
+ }
+ console.log('PASS: source Tianji main depot, basic rank, independent research evidence and prerequisites');
