@@ -420,3 +420,36 @@ assert.equal(remainingJournal.rowMap.get('journal:test_shared_branch').state,'ac
 assert.equal(remainingJournal.counts.active,1);
 assert.ok(html.includes("['missed','기회 상실"));
 console.log('PASS: original missed event vs success, shared branch journal uniqueness and completed milestone preservation');
+
+const multiBranchQuest={99101:{id:99101,name:'연계 임무',type:6,finish_req:[[2,'test_quest_a','==',-1],[2,'test_quest_b','==',-1]]}};
+const multiBranchSave={MainRole:{},Branch:{test_quest_a:{step:1,hint:true},test_quest_b:{step:2,hint:true}},globalVariable:{}};
+const multiBranch=api.catalogModel(multiBranchSave,multiBranchQuest);
+assert.equal(multiBranch.rowMap.get('99101').branchReview,true);
+assert.equal(multiBranch.rowMap.get('journal:test_quest_a').state,'active');
+assert.equal(multiBranch.rowMap.get('journal:test_quest_b').state,'active');
+assert.equal(multiBranch.counts.active,2);
+const reversed=api.catalogModel({...multiBranchSave,Branch:Object.fromEntries(Object.entries(multiBranchSave.Branch).reverse())},multiBranchQuest);
+assert.equal(JSON.stringify(reversed.rows.map(x=>x.id).sort()),JSON.stringify(multiBranch.rows.map(x=>x.id).sort()));
+const single=api.catalogModel({...multiBranchSave,Branch:{test_quest_a:{step:1,hint:true},test_quest_b:{step:-1}}},multiBranchQuest);
+assert.equal(single.rowMap.get('99101').state,'active');
+assert.equal(single.journalExtraCount,0);
+const combined={...multiBranchQuest,99102:{id:99102,name:'첫 보상',type:6,finish_req:[2,'test_quest_a','==',-1]}};
+const joint=api.catalogModel(multiBranchSave,combined);
+assert.equal(joint.counts.active,2);
+assert.equal(joint.rowMap.get('99102').branchReview,true);
+assert.equal(joint.rowMap.get('journal:test_quest_b').state,'active');
+const guideCases=[
+ ['jlg_dtdzhg',7,'천산의 빙학로','숲 깊은 곳'],
+ ['hz_dtdzhg2',4,'오랜만의 재회','화절자'],
+ ['cl_branch_armor',8,'창랑보갑','위조 서신'],
+ ['sfj_byjpre',43,'모습을 드러낸 벽유','벽유교 지부'],
+ ['qjd_lyk',31,'남령 미종','계하성']
+];
+for(const [key,step,name,hint] of guideCases){
+ const model=api.model({Branch:{[key]:{step,hint:true}}});
+ const entry=model.rows[0];assert.equal(entry.name,name,key);assert.ok(entry.detail.includes(hint),key);
+ const c=api.catalogModel({MainRole:{},Branch:{[key]:{step,hint:true}},globalVariable:{}},src);
+ const shown=c.rows.filter(r=>r.state==='active'&&(r.journalRecord?.id===key||r.conditions.some(t=>t.key===key)));
+ assert.ok(shown.length>=1,key);assert.ok(shown.some(r=>r.sourceStage?.next?.includes(hint)),key);
+}
+console.log('PASS: many-to-many journal ownership and source stage guidance');
