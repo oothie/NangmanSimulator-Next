@@ -306,7 +306,21 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   // Only these explicit step-like source predicates are eligible for
   // partial progress. Do not treat an arbitrary counter or faction rank
   // as a mission acceptance record.
-  const partialStageKeys={'707':'fmz_Taiqing','711':'branch_swz_yaojiu','1200':'yz_shizhen','955':'hqt_task_step','1133':'search_bagua_dragon','1822':'jlg_msly'};
+  // Catalogue thresholds and persistent event values may differ. These two
+  // alternate completion rules are corroborated by confirmed completed
+  // saves; the event Lua transition itself still requires verification.
+  if(hasSave&&r.state!=='done'){
+   let completion=null;
+   if(r.id==='707'&&scalar(flags.fmz_Taiqing)===1&&scalar(flags.fmz_anshi)===1&&scalar(flags['2624_fmz_hole2'])===1&&idsOf(roleArray(s?.DrugBooks)).has(2633)){
+    completion=['태청관 밀실 및 보상 기록','용호단 제조법 습득'];
+   }
+   if(r.id==='711'&&scalar(flags.branch_swz_yaojiu)===2&&scalar(flags.search_swz_JiuGuan)===1){
+    completion=['약주 관련 조사 및 종료 단계 기록'];
+   }
+   if(completion){r.state='done';r.evidence='완료 확인 세이브와 일치하는 보조 기록';r.completionOverride=completion;r.acquiredUnconfirmed=false;}
+  }
+  // A positive global value alone is not evidence of a currently active mission.
+  const partialStageKeys={'1200':'yz_shizhen','955':'hqt_task_step','1133':'search_bagua_dragon','1822':'jlg_msly'};
   const step=r.conditions.find(c=>c.type===3&&c.key===partialStageKeys[r.id]);
   if(r.state==='before'&&step&&step.actual!==null&&step.target!==null&&step.actual>0&&step.actual<step.target){
    r.state='active';r.evidence='저장된 진행 단계 확인 · 최종 완료 전';r.stageEvidence={actual:step.actual,target:step.target};
