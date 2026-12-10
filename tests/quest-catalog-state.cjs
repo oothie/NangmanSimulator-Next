@@ -389,3 +389,34 @@ for(const school of [1,2,3,4,5,6,7]){
  }
 }
 console.log('PASS: numeric original GetP, invalid step rejection, seven school / five stage / three input-shape matrix');
+
+const missedEvent=api.catalogModel({MainRole:{},Branch:{wsc_stbran01:{step:-1}},globalVariable:{miss_stbran01:1}},src);
+assert.equal(missedEvent.rowMap.get('2719').state,'before');
+assert.equal(missedEvent.rowMap.get('2719').missed,true);
+assert.equal(missedEvent.rowMap.get('2719').unknownStart,false);
+assert.equal(missedEvent.missedCount,1);
+const ignoredEvent=api.catalogModel({MainRole:{},Branch:{wsc_stbran01:{step:-1}},globalVariable:{}},src);
+assert.equal(ignoredEvent.rowMap.get('2719').state,'done');
+assert.equal(ignoredEvent.rowMap.get('2719').selectedVariant,'2720');
+const rescuedEvent=api.catalogModel({MainRole:{},Branch:{wsc_stbran01:{step:-1}},globalVariable:{stbran01_a:1}},src);
+assert.equal(rescuedEvent.rowMap.get('2719').selectedVariant,'2719');
+const conflictingEvent=api.catalogModel({MainRole:{},Branch:{wsc_stbran01:{step:-1}},globalVariable:{stbran01_a:1,miss_stbran01:1}},src);
+assert.equal(conflictingEvent.rowMap.get('2719').state,'before');
+assert.equal(conflictingEvent.rowMap.get('2719').terminalUnconfirmed,true);
+const sharedJournal=api.catalogModel({MainRole:{},Branch:{gyd_zx:{step:61,hint:true}},globalVariable:{}},src);
+assert.equal(sharedJournal.rowMap.get('journal:gyd_zx').name,'철한의');
+assert.equal(sharedJournal.rows.filter(r=>r.state==='active').length,1);
+assert.equal(sharedJournal.rowMap.get('1041').branchReview,true);
+const laterJournal=api.catalogModel({MainRole:{},Branch:{gyd_zx:{step:120,hint:true}},globalVariable:{}},src);
+assert.equal(laterJournal.rowMap.get('1035').state,'done');
+assert.equal(laterJournal.rowMap.get('1041').state,'done');
+assert.equal(laterJournal.rowMap.get('1044').state,'active');
+assert.equal(laterJournal.rowMap.get('1044').sourceStage.label,'무자서');
+assert.equal(laterJournal.rows.filter(r=>r.state==='active').length,1);
+const syntheticMilestone={99041:{id:99041,name:'첫 장',type:2,finish_req:[2,'test_shared_branch','>=',1]}};
+const remainingJournal=api.catalogModel({MainRole:{},Branch:{test_shared_branch:{step:3,hint:true}},globalVariable:{}},syntheticMilestone);
+assert.equal(remainingJournal.rowMap.get('99041').state,'done');
+assert.equal(remainingJournal.rowMap.get('journal:test_shared_branch').state,'active');
+assert.equal(remainingJournal.counts.active,1);
+assert.ok(html.includes("['missed','기회 상실"));
+console.log('PASS: original missed event vs success, shared branch journal uniqueness and completed milestone preservation');
