@@ -303,24 +303,70 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    r.evidence='선행 임무 종료 · 추가 조건 확인 필요';r.terminalUnconfirmed=true;
    r.state='active';
   }
-  // Only these explicit step-like source predicates are eligible for
-  // partial progress. Do not treat an arbitrary counter or faction rank
-  // as a mission acceptance record.
-  // Catalogue thresholds and persistent event values may differ. These two
-  // alternate completion rules are corroborated by confirmed completed
-  // saves; the event Lua transition itself still requires verification.
-  if(hasSave&&r.state!=='done'){
-   let completion=null;
-   if(r.id==='707'&&scalar(flags.fmz_Taiqing)===1&&scalar(flags.fmz_anshi)===1&&scalar(flags['2624_fmz_hole2'])===1&&idsOf(roleArray(s?.DrugBooks)).has(2633)){
-    completion=['태청관 밀실 및 보상 기록','용호단 제조법 습득'];
+  // Korean 60014 original story events and NPC scripts, independently
+  // decoded from Whale/SBV3. These are generic state transitions, not
+  // account-specific save values or examples.
+  if(hasSave){
+   const finish=(reason,condition)=>{
+    r.state='done';r.evidence='원본 실행 조건으로 완료 확인';r.completionOverride=reason;r.acquiredUnconfirmed=false;
+    if(condition){condition.originalMatch=condition.match;condition.match=true;condition.effectiveReason=reason.join(' · ');}
+   };
+   const describe=(label,next)=>{r.sourceStage={label,next};};
+   const depot=s?.EncryptDepots?.fmz_taiqingdan;
+   const contents=depot?.Depots;
+   const depotKnown=contents!==null&&typeof contents==='object';
+   if(r.id==='707'){
+    const value=scalar(flags.fmz_Taiqing);
+    if(value!==null&&value>=99)describe('연단로 보상 수령 완료','');
+    else if(value===1){
+     // fmz_taiqingdan and general refresh check GetDepotCount == 0.
+     // The saved flag can lag behind the empty depot; absence is not empty.
+     if(depotKnown&&Object.keys(contents).length===0){
+      finish(['연단로 보관함의 보상 모두 수령','완료값 갱신 전 저장 가능'],r.conditions.find(c=>c.key==='fmz_Taiqing'));
+      describe('연단로 보상 수령 완료','');
+     }else{
+      describe(depotKnown?'연단로 보상 수령 전 또는 일부 남음':'태청관 벽의 단서 확인','노군산 연단로에서 보상 확인');
+      if(depotKnown&&Object.keys(contents).length>0){r.state='active';r.evidence='연단로에 아직 남은 보상 기록';}
+     }
+    }
    }
-   if(r.id==='711'&&scalar(flags.branch_swz_yaojiu)===2&&scalar(flags.search_swz_JiuGuan)===1){
-    completion=['약주 관련 조사 및 종료 단계 기록'];
+   if(r.id==='711'){
+    const value=scalar(flags.branch_swz_yaojiu);
+    // 30938_8: 1, NPC recipe dialogue: 2, give_30938: 100.
+    // The wine-jar search flag is NOT a completion marker.
+    if(value===100)describe('사담약주 전달 및 제미곤 지급 완료','');
+    else if(value===1||value===2){
+     r.state='active';r.evidence='원본 기준 최종 약주 전달 기록 미확인';
+     describe(value===1?'고질병 의뢰 대화':'약주 제조법 안내 완료','기흔책에게 사담약주 전달');
+    }
    }
-   if(completion){r.state='done';r.evidence='완료 확인 세이브와 일치하는 보조 기록';r.completionOverride=completion;r.acquiredUnconfirmed=false;}
+   if(r.id==='1200'){
+    const value=scalar(flags.yz_shizhen);
+    // 33640_8 / give_33640: delivery 1->2, wait 2->3,
+    // inquiry 3->4, delivery 4->5, wait 5->6, inquiry 6->7,
+    // delivery of Wenhuangjing first volume 7->8 + Shizhenlu.
+    const stages={1:['논화 요청','논화 전달'],2:['논화 전달 완료','2시간 후 다음 의뢰'],3:['다음 의뢰 대기 완료','양문신과 대화'],4:['고악잡편 요청','고악잡편 전달'],5:['고악잡편 전달 완료','2시간 후 다음 의뢰'],6:['다음 의뢰 대기 완료','양문신과 대화'],7:['문황경 초본 요청','문황경 초본 전달 후 식진록 수령'],8:['식진록 지급 완료','']};
+    if(stages[value]){
+     describe(...stages[value]);
+     if(value!==8){r.state='active';r.evidence=value===7?'원본 기준 최종 서적 전달 기록 미확인':'원본 임무 진행 단계 확인';}
+    }
+   }
+   if(r.id==='1565'){
+    const step=scalar(branch.td_blademaster?.step);
+    // td_blademaster_3 explicitly advances to step 4; 30695_6
+    // enables the repeatable technique exchange at >=4. The Wuming
+    // quest checks exactly step 4 before setting td_wumingdao.
+    if(step===4||scalar(flags.td_wumingdao)===1){
+     finish([step===4?'신비여인 이야기 종료 후 비기 교환 단계':'후속 무명도 임무 개방 기록'],r.conditions.find(c=>c.key==='td_blademaster'));
+     describe('이야기 완료 · 비기 교환 및 감시 단계','');
+    }else if(step===2)describe('비기 수련 감시','선택한 비기를 수련');
+    else if(step===3)describe('수련 후 대화 가능','만인굴 노인과 대화');
+    else if(step===-1)describe('신비여인 이야기 종료 기록','');
+   }
   }
-  // A positive global value alone is not evidence of a currently active mission.
-  const partialStageKeys={'1200':'yz_shizhen','955':'hqt_task_step','1133':'search_bagua_dragon','1822':'jlg_msly'};
+  // Keep other explicitly mapped partial stage checks separate from
+  // the original event transitions above.
+  const partialStageKeys={'955':'hqt_task_step','1133':'search_bagua_dragon','1822':'jlg_msly'};
   const step=r.conditions.find(c=>c.type===3&&c.key===partialStageKeys[r.id]);
   if(r.state==='before'&&step&&step.actual!==null&&step.target!==null&&step.actual>0&&step.actual<step.target){
    r.state='active';r.evidence='저장된 진행 단계 확인 · 최종 완료 전';r.stageEvidence={actual:step.actual,target:step.target};
