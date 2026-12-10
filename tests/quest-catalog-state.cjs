@@ -972,3 +972,22 @@ console.log('PASS: dragon scroll milestone, spear reward and departure reset, pa
   assert.notEqual(m.rowMap.get('1019').state,'done');
  }
  console.log('PASS: final story reward distinct from earlier payouts and training ownership scope');
+
+// Known clue, unavailable depot: not a new quest or verified completion.
+for(const wrap of [false,true]){
+ const fixture={MainRole:{},globalVariable:{fmz_Taiqing:1},Branch:{}};
+ const m=api.catalogModel(wrap?{data:fixture}:fixture,src),r=m.rowMap.get('707');
+ assert.equal(r.state,'before');assert.equal(r.branchReview,true);assert.equal(r.unknownStart,false);
+ assert.ok(r.evidence.includes('보상 수령 여부 미확인'));
+ for(const Depots of [null,undefined]){
+  const s={...fixture,EncryptDepots:{fmz_taiqingdan:{Depots}}};
+  assert.equal(api.catalogModel(wrap?{data:s}:s,src).rowMap.get('707').branchReview,true);
+ }
+}
+// Shared terminal evidence must cover every branch, not merely one.
+{
+ const variants={86:{id:86,name:'검증 임무',type:2,finish_req:[[2,'test_a','==',-1],[2,'test_b','==',-1],[3,'test_choice','==',1]]},87:{id:87,name:'검증 임무',type:2,finish_req:[[2,'test_a','==',-1],[2,'test_b','==',-1],[3,'test_choice','==',2]]}};
+ const run=(step)=>api.catalogModel({MainRole:{},Branch:{test_a:{step:-1},test_b:{step,hint:true}},globalVariable:{}},variants).rowMap.get('86');
+ assert.notEqual(run(1).state,'done');assert.equal(run(-1).state,'done');assert.equal(run(-1).selectedVariant,null);
+}
+console.log('PASS: known quest clue without depot is review-only; shared terminal requires all branches');
