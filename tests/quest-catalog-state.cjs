@@ -995,7 +995,7 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
  // Tianji chapter ownership and later chapter evidence: synthetic records.
  for(const wrap of [false,true]){
   const run=(step,flags={})=>{const s={MainRole:{},Branch:step===null?{}:{qjd_lyk:{step,hint:true}},globalVariable:flags};return api.catalogModel(wrap?{data:s}:s,src);};
-  const stages=[[0,'1435'],[1,'1436'],[15,'1436'],[16,'1437'],[23,'1437'],[25,'1439'],[36,'1439']];
+  const stages=[[0,'1435'],[1,'1436'],[14,'1436'],[16,'1437'],[23,'1437'],[25,'1439'],[36,'1439']];
   for(const [step,id] of stages){
    const m=run(step);
    assert.equal(m.rowMap.get(id).state,'active','chapter '+step);
@@ -1081,3 +1081,27 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.ok(sword.rows.some(x=>x.id==='journal:td_px2'));
  }
  console.log('PASS: scoped stale journal suppression and preserved source evidence');
+
+ // Event 790 advances to hidden step 15 only after the first Saebuk reward.
+ for(const wrap of [false,true]){
+  const run=(step,flags,hint=false)=>{const s={MainRole:{},Branch:{qjd_lyk:{step,hint}},globalVariable:flags};return api.catalogModel(wrap?{data:s}:s,src);};
+  for(const flags of [{},{sb_qjmaze_reward1:0},{sb_qjmaze_reward1:1}]){
+   const m=run(15,flags);
+   assert.equal(m.rowMap.get('1435').state,'done');
+   assert.equal(m.rowMap.get('1436').state,'done');
+   assert.equal(m.rowMap.get('1437').state,'before');
+   assert.equal(m.rowMap.get('1437').branchReview,true);
+   assert.equal(m.rowMap.get('1437').unknownStart,false);
+   assert.match(m.rowMap.get('1437').sourceStage.next,/5,10/);
+   assert.ok(!m.rows.some(x=>x.id==='journal:qjd_lyk'));
+  }
+  assert.equal(run(14,{},true).rowMap.get('1436').state,'active');
+  assert.equal(run(16,{},true).rowMap.get('1437').state,'active');
+  assert.match(run(24,{}).rowMap.get('1439').sourceStage.next,/2,17/);
+  // If a newer save explicitly lists this normally-hidden stage, retain
+  // its separate journal record, without reopening the completed chapter.
+  const conflicting=run(15,{},true);
+  assert.equal(conflicting.rowMap.get('1436').state,'done');
+  assert.ok(conflicting.rows.some(x=>x.id==='journal:qjd_lyk'));
+ }
+ console.log('PASS: exact Saebuk reward boundary and distinct chapter acceptance');
