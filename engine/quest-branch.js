@@ -118,5 +118,96 @@ function csv(data){
   return '"'+cell.replace(/"/g,'""')+'"';
  }).join(',')).join('\r\n')+'\r\n';
 }
-root.NangmanQuest={model,csv,verified,labelForBranch};
+
+// Original Korean 60014 task_branch is a completion catalogue, not an accept script.
+// A missing record never proves that a mission is currently available.
+const rewardNames={"1:2123":"청룡옥각","1:2129":"주작옥각","1:2128":"현무옥각","1:2497":"파손된 인형","1:6639":"연왕부 서신","1:6640":"검왕각의 하산","1:2997":"회풍무류검 잔편","1:6641":"잔신파지","1:6642":"진법 시련","1:7429":"평안부","1:7371":"삭북금요","1:7417":"문무패","1:7422":"묵운수설","1:9568":"우영이 초상화","1:7421":"어사금산대","1:7428":"춘화추실","1:7241":"흑초금미","2:20060":"철사장","1:2106":"보물지도","2:24020":"경종술","1:2711":"포정지술","1:2748":"단청 체험","1:2121":"보물지도","1:2724":"구혼각 비밀","1:2141":"비취 영롱잔","1:2400":"도폐","1:2232":"이발권","1:6637":"상표","2:30200":"읍옥곤법","1:2795":"나비독경","2:22430":"청아공","1:2409":"완전한 탁본","3:395":"암기기교","1:3520":"혈적자","1:2633":"용호단","1:4603":"제미곤","1:2444":"막금부","1:2442":"장군야연도","3:480":"천무강기","3:309":"오금희","1:4026":"벽린인조","3:617":"파기법","1:9339":"천년일적로","1:7370":"납염 머리띠","1:9258":"뱀 휘슬","1:9824":"결연의 방울","1:2478":"태산석감당","1:2413":"피장단","3:308":"묵학","1:3733":"병형인형Ⅰ","1:2279":"을형인형","1:2994":"태허도결 잔편","1:2337":"동황장여도","1:2649":"자청금단","1:2636":"익신단","3:310":"팔단금","2:22300":"영난공","1:9507":"안반수의경","1:9527":"문심 요의","1:5741":"조청산","1:3512":"파도석","1:2884":"취어창만","1:2885":"고산유수","1:2630":"무상단","1:2140":"헝겊 천","1:2635":"웅백단","1:5415":"무압반지","2:22170":"원인귀심결","2:20340":"사상검결","1:2134":"오색독충","2:22090":"삼음최심공","1:2211":"마름모 돌덩이","2:20320":"백화창법","2:20460":"열양신장","2:22220":"이화결","1:7278":"자심대","1:4431":"설주","2:24270":"축풍영유보","2:24440":"안란수미결","1:4424":"교룡보도","1:2774":"내공 주석","1:7279":"초롱꽃 화환","3:393":"귀원검의","2:20380":"오옥 검결","1:7210":"호피모자","1:9024":"탕마창의","1:5425":"청형보계","2:20650":"복희도법","1:4430":"복희도","1:2781":"음양진법록","2:20680":"취몽신권","1:2741":"문황경 초본","1:2756":"문황경 잔본","1:2821":"문황경 비본","1:2883":"주광","1:9558":"심도요론","1:2708":"식진록","1:7235":"성녹악추","1:2616":"구전환혼단","2:20350":"혈전오식","1:2814":"화개","2:24240":"천마무","1:5221":"금선의","1:4638":"호익류금당","1:2778":"십방 지지","1:2886":"매화삼롱","2:20420":"분뇌도결","1:3711":"채찍","3:636":"역풍환식","2:20780":"팔면위풍창","2:22440":"선천양기결","2:20660":"밀종대수인","1:7703":"청영면","1:3974":"묵가 목인 도면","1:8411":"도면·옥쇄함","2:22330":"건원공","1:5620":"평안결","1:3518":"철가시","1:3475":"묵침창 도면","1:5972":"의천검"};
+const own=(o,k)=>o!=null&&Object.prototype.hasOwnProperty.call(o,k);
+function scalar(v){if(v===null||v===undefined||v===''||typeof v==='boolean')return typeof v==='boolean'?Number(v):null;if(typeof v==='object'){for(const k of ['Value','value','V','v','Num','num'])if(own(v,k))return scalar(v[k]);return null;}const n=Number(v);return Number.isFinite(n)?n:null;}
+function terms(req){return Array.isArray(req)?(Array.isArray(req[0])?req:[req]).filter(Array.isArray):[];}
+function compare(a,op,b){if(a===null||b===null)return null;switch(op){case'==':return a===b;case'!=':case'~=':return a!==b;case'>=':return a>=b;case'<=':return a<=b;case'>':return a>b;case'<':return a<b;default:return null;}}
+function readRoot(s){return Array.isArray(s)?s[0]:s?.data?.MainRole?s.data:s;}
+function flagsOf(s){const x=s?.globalVariable??s?.GlobalVariable??{};return Array.isArray(x)?Object.fromEntries(x.map(v=>[v.Key??v.key,scalar(v)])):x;}
+function titleText(v){return String(v??'').replace(/#[0-9a-fA-F]{6}#/g,'').replace(/^\[서브\]\s*/,'').replace(/\[소형 세력\]/g,' · 소형 세력').replace(/^\[([^\]]+)\]$/,'$1').trim();}
+function rewardList(raw){return terms(raw).filter(a=>[1,2,3].includes(Number(a[0]))).map(a=>({kind:Number(a[0]),id:String(a[1]),count:scalar(a[2]),name:rewardNames[a[0]+':'+a[1]]??null}));}
+function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
+ const s=readRoot(input),hasSave=Boolean(s?.MainRole),branch=s?.Branch||{},flags=flagsOf(s);
+ const data=Object.values(source).filter(x=>x&&x.id!=null),byId=new Map(data.map(x=>[String(x.id),x])),parents=new Map(),refs=new Map();
+ for(const x of data){
+  for(const id of (Array.isArray(x.subtask)?x.subtask:x.subtask==null?[]:[x.subtask]).map(String)){const list=parents.get(id)||[];list.push(String(x.id));parents.set(id,list);}
+  for(const t of terms(x.finish_req)){if(Number(t[0])!==2)continue;const list=refs.get(String(t[1]))||[];list.push(String(x.id));refs.set(String(t[1]),list);}
+ }
+ const mainRows=data.filter(x=>Number(x.type)===1&&terms(x.finish_req).length===1&&Number(terms(x.finish_req)[0][0])===1).sort((a,b)=>Number(terms(a.finish_req)[0][1])-Number(terms(b.finish_req)[0][1]));
+ const task=scalar(s?.Task?.id),savedStory=scalar(flags.gt_task_num);
+ // 9999999 is a waiting sentinel; it must not mark later unreleased chapters complete.
+ // gt_task_num is a stored story marker, not a verified Lua execution condition.
+ const marker=task!==null&&task!==9999999&&task>=1000000?task:savedStory!==null&&savedStory>=1000000&&savedStory<9999999?savedStory:null;
+ const markerSource=task===9999999?'saved-marker':task!==null&&task>=1000000?'task':'unknown';
+ const firstUnfinished=marker===null?null:mainRows.find(x=>Number(terms(x.finish_req)[0][1])>marker)?.id;
+ function check(t){
+  const [typ,key,op,target]=t,type=Number(typ);
+  if(type===1){const value=scalar(key);return {type,key:String(key),op:'>=',target:value,actual:marker,match:hasSave?compare(marker,'>=',value):null,known:marker!==null,progress:markerSource==='task'&&String(firstUnfinished)===String(mainRows.find(x=>Number(terms(x.finish_req)[0][1])===value)?.id)};}
+  const record=type===2?branch[key]:null;
+  const actual=type===2?scalar(record?.step):type===3?scalar(flags[key]):null;
+  const val=scalar(target),match=hasSave?compare(actual,op,val):null;
+  // Only an actual active branch proves an in-progress branch; a positive
+  // counter may represent partial progress, not proof of mission acceptance.
+  return {type,key:String(key),op:String(op),target:val,actual,match,known:actual!==null,progress:type===2&&actual!==null&&actual>=0,branchDone:type===2&&actual===-1,record};
+ }
+ function describeCondition(c,row){
+  if(c.type===1)return '주요 이야기 진행 기준';
+  if(c.type===2){
+   const related=(refs.get(c.key)||[]).map(id=>byId.get(id)).filter(x=>x&&String(x.id)!==String(row.id)&&Number(x.type)!==99);
+   const n=related.length===1?titleText(related[0].name):'관련 임무 진행';
+   return n;
+  }
+  if(c.type===3){
+   if(/^get_/.test(c.key))return '특수 보상 획득 조건';
+   if(/^quick_/.test(c.key))return '관문 완료 횟수';
+   if(/^Class_|^beifen_/.test(c.key))return '세력 관계·개방 단계';
+   if(/^num_|^win_/.test(c.key))return '누적 수행 횟수';
+   if(/^read_/.test(c.key))return '독서 완료 조건';
+   if(/^buyshop_/.test(c.key))return '상품 구매 조건';
+   if(/^exp_/.test(c.key))return '수련·경험치 조건';
+   return '별도 진행 조건';
+  }
+  return '추가 판정 조건';
+ }
+ const rows=data.map(x=>{
+  const id=String(x.id),conditions=terms(x.finish_req).map(check),all=conditions.length>0&&conditions.every(c=>c.match===true);
+  const anyActive=conditions.some(c=>c.progress);
+  const someDone=conditions.some(c=>c.branchDone);
+  const variant=someDone&&conditions.some(c=>c.type!==2&&c.match===false);
+  const direct=hasSave&&String(s?.Task?.id)===id&&task!==9999999;
+  let state=all?'done':direct||(!variant&&anyActive)?'active':'before';
+  if(!hasSave)state='before';
+  const noProof=conditions.some(c=>c.match===null)||!conditions.length;
+  const partial=conditions.some(c=>c.match===true);
+  const evidence=all?'완료 조건 일치':variant?'분기 선택 조건 불일치':state==='active'?'진행 기록 확인':partial?'일부 조건 충족':noProof?'기록 또는 판정 조건 미확인':'완료 조건 미충족';
+  const p=parents.get(id)||[],guide=/^※|^(?:해금 조건|개방 조건|필요 물자)$/.test(String(x.name??'').trim());
+  const detail=String(x.description??x.desc??'');
+  return {id,name:titleText(x.name)||'이름 미확인 임무',type:Number(x.type),type2:x.type2??null,type2name:x.type2name??null,detail,conditions:conditions.map(c=>({...c,label:describeCondition(c,x)})),state,evidence,variant,guide,parents:p,children:(Array.isArray(x.subtask)?x.subtask:x.subtask==null?[]:[x.subtask]).map(String),reward:rewardList(x.special_reward),opening:null};
+ });
+ const rowMap=new Map(rows.map(x=>[x.id,x]));
+ // Only explicit original catalogue prose with a single identified prerequisite
+ // is promoted to a start candidate. Talk/NPC/time checks are still not executable.
+ const openingRules={'956':{prereq:'656',guide:'957'},'1181':{prereq:'166',guide:'1182'},'1428':{prereq:'1411',guide:'1429'},'1471':{prereq:'1470',guide:'1472'}};
+ for(const row of rows){
+  const guides=row.children.map(id=>rowMap.get(id)).filter(x=>x?.guide);
+  if(guides.length)row.opening={text:guides.map(x=>x.detail).join('\n\n'),status:'unknown'};
+  const rule=openingRules[row.id],pre=rule&&rowMap.get(rule.prereq);
+  if(rule&&pre&&row.opening){
+   row.opening.prereq=pre.name;row.opening.prereqId=pre.id;
+   row.opening.status=pre.state==='done'?'candidate':pre.state==='active'?'blocked':'unknown';
+  }
+  // These describe prerequisites, not an asserted accept-script success.
+  if(row.opening&&row.state!=='before')row.opening.status='recorded';
+ }
+ // Do not count "unlock guide" catalogue entries as additional missions.
+ const visible=rows.filter(x=>!x.guide);
+ const linked=new Set(refs.keys()),other=model(s).rows.filter(x=>!linked.has(x.id));
+ return {rows:visible,allRows:rows,rowMap,hasSave,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&x.opening?.status==='candidate').length,other,guideCount:rows.length-visible.length};
+}
+
+root.NangmanQuest={model,csv,verified,labelForBranch,catalogModel,titleText,rewardList};
 })(typeof window!=='undefined'?window:globalThis);
