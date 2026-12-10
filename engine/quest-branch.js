@@ -1170,6 +1170,16 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // Keep event evidence separate from current inventory, consumption and
  // catalogue conditions. Never infer past faction from present membership.
  const sourceGrantDefs=[
+  // event630: winning a difficulty and claiming its reward are different.
+  // Top-tier claims award exactly one Strength pill regardless of which
+  // lower tiers were already claimed. Never count three separate pills.
+  {quest:null,kind:1,id:2633,count:1,name:'용호단',flag:'jlgtz_tiaozhan_dengjijl3',test:v=>v===1,source:'극락곡 도전 최고 단계 보상 수령',eligible:'jlgtz_tiaozhan_dengji3'},
+  {quest:null,kind:1,id:2635,count:1,name:'웅백단',flag:'give_2812',test:v=>v===1,source:'소림사 경전 전달 보상'},
+  // The two alternatives of the Yuan Sanshi report each award two pills.
+  // A later evaluation flag is set before payout, so retain it as conditional.
+  {quest:null,kind:1,id:2630,count:2,name:'무상단',flag:'gyd_zx_rsl',test:()=>false,conditional:v=>[7,8,9].includes(v),source:'귀운도 원삼식 평가 보고 보상'},
+  {quest:'981',kind:1,id:2630,count:1,name:'무상단',branch:'lqz_shiyun',test:()=>false,conditional:v=>v===-1,source:'시운 최종 대결 후 지급 이벤트 · 종료 경로 확인 필요'},
+  {quest:'2707',kind:1,id:19009,count:1,name:'역풍환식 수련서',branch:'wsc_nfhx',test:()=>false,conditional:v=>v===-1,source:'무굴 조사 최종 보상 · 종료 경로 확인 필요'},
   // The intermediate treasure claims do not close the entire catalogue mission.
   {quest:'1010',kind:1,id:2630,count:3,name:'무상단',flag:'get_qzbz',test:v=>Number.isInteger(v)&&v>=1,source:'천주 비단주머니 보물 획득'},
   {quest:'1047',kind:1,id:2635,count:1,name:'웅백단',flag:'reward_9159',test:v=>Number.isInteger(v)&&v>=1,source:'동해 비장 세 번째 보물 · 우물의 철통'},
@@ -1182,8 +1192,9 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   {quest:'1712',kind:2,id:21650,count:1,name:'등룡 창술',flag:'dragon_cl',test:v=>[10,11,13,99].includes(v),source:'족자 열람 후 무학 습득'}
  ];
  const sourceGrants=sourceGrantDefs.map(d=>{
-  const v=own(flags,d.flag)?scalar(flags[d.flag]):flagsKnown?0:null;
-  const state=v===null?'unknown':d.test(v)?'granted':d.conditional?.(v)?'conditional':'unconfirmed';
+  const v=d.branch?(own(branch,d.branch)?branchStep(branch[d.branch]?.step):branchKnown?-2:null):own(flags,d.flag)?scalar(flags[d.flag]):flagsKnown?0:null;
+  const eligible=d.eligible?(own(flags,d.eligible)?scalar(flags[d.eligible]):flagsKnown?0:null):null;
+  const state=v===null?'unknown':d.test(v)?'granted':d.conditional?.(v)?'conditional':eligible===1?'claimable':'unconfirmed';
   return {quest:d.quest,kind:d.kind,id:d.id,count:d.count,name:d.name,state,source:d.source};
  });
  const grantByQuest=new Map();
@@ -1195,7 +1206,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   {kind:1,id:2636,name:'익신단',effect:'내식 +1 (인물별 최대 5회)',limit:5,mode:'role'},
   {kind:1,id:2649,name:'자청금단',effect:'최대 기혈 영구 증가 (최초 사용·근골 조건에 따라 수치 변동)',limit:1,mode:'role'},
   {kind:1,id:2630,name:'무상단',effect:'공격·방어·기혈·명중·회피·막기·속도 중 영구 증가',mode:'role',stats:[['atk','공격'],['def','방어'],['hp','기혈'],['hit','명중'],['dodge','회피'],['parry','막기'],['speed','속도']]},
-  {kind:1,id:9339,name:'천년일적로',effect:'공격·내경·강기 영구 증가, 내식 +1 및 진기 회복 관련 증가',mode:'counter',counter:'9339_reward',limit:1},
+  {kind:1,id:9339,name:'천년일적로',effect:'진기량에 따라 공격·내경·강기 각각 5~50 증가, 진기 회복 증가 · 1800 진기 이상으로 사용 시 내식 +1',mode:'counter',counter:'9339_reward',limit:1},
   {kind:3,id:395,name:'암기기교',effect:'비기 습득 및 수련 상한 100 개방',mode:'skill',unlock:'maxlv_395',cap:100},
   {kind:3,id:636,name:'역풍환식',effect:'비기 수련 및 수련 상한 300 개방',mode:'skill',unlock:'636_Max_Book',cap:300,manual:19009}
  ];
@@ -1211,7 +1222,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    return {id:x.id,name:x.name,state:x.state,review:!!(x.branchReview||x.terminalUnconfirmed||x.versionReview||x.releaseReview||x.acquiredUnconfirmed),quantity:x.reward.find(v=>v.kind===d.kind&&Number(v.id)===d.id)?.count??grant?.count??1,...(grant?{grantState:grant.state,grantSource:grant.source}:{})};
   });
   const status=d.mode==='skill'?(unlocked!==null&&unlocked>=d.cap?'unlocked':level>0?'learned':quantity>0?'held':'unknown'):used>0||stats.some(x=>x.value>0)?'used':quantity>0?'held':'unknown';
-  const eventGrants=sourceGrants.filter(g=>g.kind===d.kind&&g.id===d.id);
+  const eventGrants=sourceGrants.filter(g=>g.kind===d.kind&&g.id===d.id||d.manual&&g.kind===1&&g.id===d.manual);
   return {...d,roles,used,stats,level,unlocked,quantity,inventoryKnown,flagsKnown,related,eventGrants,status};
  });
  const permanentById=new Map(permanentRewards.map(x=>[x.kind+':'+x.id,x]));

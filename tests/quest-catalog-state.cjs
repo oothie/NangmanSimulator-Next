@@ -852,3 +852,21 @@ console.log('PASS: dragon scroll milestone, spear reward and departure reset, pa
   assert.equal(fixture({get_qzbz:1.5}).rowMap.get('1010').sourceGrants[0].state,'unconfirmed');
  }
  console.log('PASS: independent intermediate treasure grants and non-catalogue award evidence');
+
+ // Exact event630 top-tier claim flag, not the victory flag.
+ for(const wrap of [false,true]){
+  const fixture=(flags,Branch={})=>{const s={MainRole:{},globalVariable:flags,Branch,Items:[]};return api.catalogModel(wrap?{data:s}:s,src);};
+  for(const lower1 of [0,1])for(const lower2 of [0,1])for(const claim of [0,1]){
+   const m=fixture({jlgtz_tiaozhan_dengji3:1,jlgtz_tiaozhan_dengjijl1:lower1,jlgtz_tiaozhan_dengjijl2:lower2,jlgtz_tiaozhan_dengjijl3:claim});
+   const g=m.sourceGrants.find(x=>x.id===2633&&x.quest===null);assert.equal(g.state,claim?'granted':'claimable');assert.equal(g.count,1);
+  }
+  assert.equal(fixture({give_2812:1}).sourceGrants.find(x=>x.source==='소림사 경전 전달 보상').state,'granted');
+  assert.equal(fixture({give_2812:0}).sourceGrants.find(x=>x.source==='소림사 경전 전달 보상').state,'unconfirmed');
+  for(const v of [7,8,9])assert.equal(fixture({gyd_zx_rsl:v}).sourceGrants.find(x=>x.source==='귀운도 원삼식 평가 보고 보상').state,'conditional');
+  const m=fixture({},{lqz_shiyun:{step:-1},wsc_nfhx:{step:-1}});
+  assert.equal(m.rowMap.get('981').state,'done');assert.equal(m.rowMap.get('981').sourceGrants[0].state,'conditional');
+  assert.equal(m.rowMap.get('2707').state,'done');assert.equal(m.rowMap.get('2707').sourceGrants[0].state,'conditional');
+  assert.ok(m.permanentRewards.find(x=>x.id===636).eventGrants.some(g=>g.id===19009));
+  assert.ok(m.permanentRewards.find(x=>x.id===9339).effect.includes('1800'));
+ }
+ console.log('PASS: permanent grant claim boundaries and conditional source evidence');
