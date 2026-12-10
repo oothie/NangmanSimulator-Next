@@ -50,7 +50,7 @@ console.log('PASS: source-backed opening checks, unverified conditions never tre
 
 const completed=api.catalogModel({MainRole:{Level:100,MenPai:7},Task:{id:9999999},Roles:[{ID:10030},{ID:10031},{ID:10044}],Branch:{ywg_secback:{step:-1},lxz_branch_wuzhe:{step:-1},gyd_zx:{step:-1},cd_dmqj:{step:-1},qjd_lyk:{step:-1},yyl_hx:{step:-1},hz_dkdmy:{step:-1},cd_mzss:{step:-1},hz_jhpz:{step:-1}},globalVariable:{jhpzyc:1,gt_task_num:8607090}},src);
 for(const id of ['403','547','1035','1041','1120','1437','86','101','1117','907','430','440','465'])assert.equal(completed.rowMap.get(id).state,'done',id);
-assert.equal(completed.rowMap.get('86').selectedVariant,null);
+assert.equal(completed.rowMap.get('86').selectedVariant,'86');
 assert.equal(completed.rowMap.get('907').selectedVariant,'907');
 assert.equal(completed.rowMap.get('431').state,'before');
 assert.equal(completed.rowMap.get('442').state,'before');
@@ -66,9 +66,9 @@ console.log('PASS: terminal branch grouping, alternate endings, owned companion 
 
 const twoEnds=api.catalogModel({MainRole:{},Branch:{hs_xiaoman:{step:-1},ty_tengchongzhisi:{step:-1}},globalVariable:{}},src);
 assert.equal(twoEnds.rowMap.get('96').state,'done');
-assert.equal(twoEnds.rowMap.get('96').selectedVariant,null);
+assert.equal(twoEnds.rowMap.get('96').selectedVariant,'96');
 const oneEnd=api.catalogModel({MainRole:{},Branch:{hs_xiaoman:{step:-1}},globalVariable:{}},src);
-assert.equal(oneEnd.rowMap.get('96').state,'before');
+assert.equal(oneEnd.rowMap.get('96').state,'done');
 assert.equal(api.catalogModel({MainRole:{},Roles:[{ID:10062}]},src).rowMap.get('570').state,'done');
 console.log('PASS: distinct terminal story branches, no invented ending, acquired companion parent');
 
@@ -136,7 +136,9 @@ assert.equal(noArts.rowMap.get('1020').opening.checks.find(x=>x.label.includes('
 console.log('PASS: actual Chong, all current roles, bag/equipped/depot evidence, item prerequisite');
 
 const progress=api.catalogModel({MainRole:{},Task:{id:9999999},globalVariable:{gt_task_num:8607090,fmz_Taiqing:1,branch_swz_yaojiu:2,yz_shizhen:7,cl_spearreborn:0},Branch:{cbs_jyzgfb:{step:-1},cl_branch_armor:{step:-1}}},src);
-for(const id of ['1200','1719'])assert.equal(progress.rowMap.get(id).state,'active',id);
+assert.equal(progress.rowMap.get('1200').state,'active');
+assert.equal(progress.rowMap.get('1719').state,'before');
+assert.equal(progress.rowMap.get('1719').terminalUnconfirmed,true);
 assert.equal(progress.rowMap.get('707').state,'before');
 assert.equal(progress.rowMap.get('711').state,'active');
 assert.equal(progress.rowMap.get('1234').state,'done');
@@ -275,3 +277,18 @@ const absentBag=api.catalogModel({MainRole:{},globalVariable:{sea_dredge_203:1}}
 assert.equal(absentBag.rowMap.get('1045').conditions.find(c=>c.type===4).match,null);
 assert.ok(html.includes('완료 여부 재확인'));
 console.log('PASS: version-aware disputed last stages, actual catalogue bag-count predicate, unknown inventory');
+
+const missingDefaults={99011:{id:99011,name:'종료 검증',type:2,finish_req:[[2,'t_branch','==',-1],[3,'t_choice','==',0]]},99012:{id:99012,name:'미개방 분기 조건',type:2,finish_req:[[2,'t_other','==',-2],[3,'t_choice','==',1]]}};
+const originalDefaults=api.catalogModel({MainRole:{},Branch:{t_branch:{step:-1}},globalVariable:{}},missingDefaults);
+assert.equal(originalDefaults.rowMap.get('99011').state,'done');
+assert.equal(originalDefaults.rowMap.get('99011').conditions[1].defaulted,true);
+assert.equal(originalDefaults.rowMap.get('99012').conditions[0].actual,-2);
+assert.equal(originalDefaults.rowMap.get('99012').state,'before');
+const absentTable=api.catalogModel({MainRole:{},Branch:{t_branch:{step:-1}}},missingDefaults);
+assert.equal(absentTable.rowMap.get('99011').conditions[1].actual,null);
+assert.equal(absentTable.rowMap.get('99011').state,'before');
+const noBranch=api.catalogModel({MainRole:{},globalVariable:{t_choice:1}},missingDefaults);
+assert.equal(noBranch.rowMap.get('99012').conditions[0].actual,null);
+const explicitDefault=api.catalogModel({MainRole:{},Branch:{},globalVariable:{t_choice:1}},missingDefaults);
+assert.equal(explicitDefault.rowMap.get('99012').state,'done');
+console.log('PASS: original global fallback, absent branch sentinel, missing-table distinction, closed armor branch');
