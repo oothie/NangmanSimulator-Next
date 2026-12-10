@@ -391,6 +391,51 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     if(condition){condition.originalMatch=condition.match;condition.match=true;condition.effectiveReason=reason.join(' · ');}
    };
    const describe=(label,next)=>{r.sourceStage={label,next};};
+   // The original catalogue and decoded qjd_lyk stage guides describe four
+   // consecutive story chapters. A later chapter proves the preceding story
+   // was resolved, not necessarily that a separately tracked item was claimed.
+   if(['1434','1435','1436','1437','1438','1439'].includes(r.id)){
+    const record=branch.qjd_lyk,step=branchStep(record?.step);
+    const knownStep=step===-1||(step!==null&&step>=0&&step<=36);
+    const later=min=>knownStep&&(step===-1||step>=min);
+    const setStoryDone=reason=>{
+     if(r.state==='done')return;
+     r.state='done';r.evidence='후속 이야기 진입으로 선행 이야기 완료 확인';r.completionOverride=[reason,'별도 보상 수령 여부는 도감 조건과 구분'];r.acquiredUnconfirmed=false;
+    };
+    if(r.id==='1435'&&later(1))setStoryDone('대설산 이후 남양 이야기 진입');
+    if(r.id==='1436'&&later(16))setStoryDone('새북 이후 용천진 이야기 진입');
+    if(knownStep&&step>=0){
+     const chapter=step===0?'1435':step<=15?'1436':step<=23?'1437':step===24?null:'1439';
+     const c=r.conditions.find(c=>c.key==='qjd_lyk');
+     if(c&&r.id!==chapter)c.progress=false;
+     if(r.id==='1434'&&r.state!=='done'){
+      r.state='before';r.branchReview=true;r.evidence='천기 유적 전체 이야기 진행 중 · 현재 장 확인';
+     }else if(r.id===chapter&&r.state!=='done'){
+      r.journalConditions=[{type:2,key:'qjd_lyk',record,actual:step,progress:true,branchDone:false}];
+      if(journalShown(record?.hint)){
+       r.state='active';r.evidence='원본 천기 유적 현재 이야기 진행 기록';
+       const phase=journalStage('qjd_lyk',step);if(phase)describe(phase.name,phase.detail);
+      }else if(r.state==='before'){r.branchReview=true;r.evidence='천기 유적 현재 장 진행 기록 · 임무 목록 표시 미확인';}
+     }else if(r.state==='active'){
+      r.state='before';r.evidence='천기 유적 선행 이야기 진행 중';
+     }
+    }
+   }
+   // Newer Korean save schemas record deep research separately from the
+   // 60014 catalogue. Require explicit first-research completion text AND
+   // a positive count and completion record. Do not infer the second study
+   // from the first, or override a contradictory explicit legacy predicate.
+   if(r.id==='1176'&&r.state!=='done'&&!own(flags,'qjd_deep_yunxing')){
+    const n=scalar(flags.qjd_deep1_num),complete=scalar(flags.qjd_deep_finished),label=flags.qjd_deep_text1;
+    const textCount=typeof label==='string'?Number(/^\s*([1-9][0-9]*)\s*회\s*연구\s*완료\s*$/.exec(label)?.[1]):NaN;
+    if(Number.isInteger(n)&&n>0&&Number.isInteger(complete)&&complete>0&&textCount===n){
+     r.state='done';r.evidence='저장된 첫 심화 연구 완료 기록 확인';r.completionOverride=['첫 심화 연구 완료 문구 및 누적 횟수 일치','기존 도감 필드와 다른 저장 형식'];r.acquiredUnconfirmed=false;
+     for(const c of r.conditions)c.legacyReview=true;
+     describe('운행 연구 완료','');
+    }else if(n>0||complete>0||Number.isFinite(textCount)){
+     r.versionReview=true;r.evidence='심화 연구 관련 저장 기록 · 완료 조건 재확인';
+    }
+   }
    const depot=s?.EncryptDepots?.fmz_taiqingdan;
    const contents=depot?.Depots;
    const depotKnown=contents!==null&&typeof contents==='object';
