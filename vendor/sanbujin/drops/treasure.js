@@ -20,7 +20,8 @@ form.addEventListener('submit',event=>{
       const tr=document.createElement('tr'),ok=p.day_offset!==undefined;
       tr.classList.toggle('treasure-hit',ok);
       const date=ok?(p.date||(p.day_offset===0?'당일':p.day_offset+'일 후')):p.result;
-      for(const value of [name,date]){const td=document.createElement('td');td.textContent=value;tr.append(td);}
+      const round=ok?p.target_daily_hunt+'회차':'—';
+      for(const value of [name,date,round]){const td=document.createElement('td');td.textContent=value;tr.append(td);}
       body.append(tr);
     }
     out.hidden=false;

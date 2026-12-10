@@ -46,6 +46,8 @@ const ui=fs.readFileSync('vendor/sanbujin/drops/treasure.js','utf8');
 for(const id of ['treasureRun','treasureTombDisabled','treasureResults'])assert.ok(html.includes('id="'+id+'"'),id);
 for(const id of ['treasureToday','treasureDaily','treasureRefreshes'])assert.ok(!html.includes('id="'+id+'"'),id);
 assert.ok(html.includes('<th scope="col">예상 지급일</th>'));
+assert.ok(html.includes('<th scope="col">사냥 회차</th>'));
+assert.ok(ui.includes("p.target_daily_hunt+'회차'"));
 assert.ok(ui.includes('daily:route(10),days:365'));
 assert.ok(ui.includes('Math.max(0,10-state.checked)'));
 assert.match(html,/id="treasureTombDisabled"\s+disabled/);
