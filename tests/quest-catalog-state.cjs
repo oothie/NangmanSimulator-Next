@@ -148,3 +148,18 @@ const proofOverrides=api.catalogModel({MainRole:{},globalVariable:{quick_wxj:12}
 assert.equal(proofOverrides.rowMap.get('2000').state,'done');
 assert.equal(proofOverrides.rowMap.get('2000').releaseReview,false);
 console.log('PASS: explicit stage evidence, Baishan terminal alternate, server availability review, saved clear overrides review');
+
+const recurring=api.recurringModel({MainRole:{Level:95,MenPai:7},Money:19000,RealTime:1700000000,ResetDay:1699990000,globalVariable:{in_MenPai:7,task_Num:1,open_bailei:1,bailei_lylt:2,time_Biao_Day:1,open_xiaoshili:1,daily_sub_rep:1250,class_jilegu:2},WeiTuoTask:{accept:[118],task:[107,118,106]}});
+assert.equal(recurring.rows.length,14);
+assert.equal(recurring.rows.find(x=>x.id===1).eligibility,'known');
+assert.equal(recurring.rows.find(x=>x.id===2).eligibility,'blocked');
+assert.equal(recurring.rows.find(x=>x.id===4).progress,'met');
+assert.equal(recurring.rows.find(x=>x.id===10).progress,'partial');
+assert.equal(recurring.rows.find(x=>x.id===11).progress,'met');
+assert.equal(recurring.rows.find(x=>x.id===14).eligibility,'unknown');
+assert.equal(recurring.delegated.find(x=>x.id===118).name,'타향 방랑자');
+assert.equal(recurring.delegated.find(x=>x.id===118).accepted,true);
+assert.equal(recurring.delegated.find(x=>x.id===106).conditions[0].match,true);
+assert.equal(api.recurringModel({MainRole:{MenPai:1},WeiTuoTask:{accept:[118]}}).delegated[0].known,false);
+assert.ok(html.includes('일일·반복 임무'));
+console.log('PASS: original daily goal/eligibility and delegated source names, saved-time display');
