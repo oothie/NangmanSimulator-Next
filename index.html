@@ -171,6 +171,7 @@ body{background:var(--bg)!important}
 .wiki-detail-head{display:flex;align-items:center;gap:15px;border-bottom:1px solid var(--border);padding:9px 0 18px}
 .wiki-detail-head h2{font-size:22px;margin:0 0 5px}.wiki-detail-head p{margin:0;color:var(--sub);font-size:13px}
 .wiki-detail-head small{color:var(--green);font-size:11px}
+.wiki-equip-section{padding:15px 0;border-bottom:1px solid var(--border)}.wiki-equip-section h3{font-size:14px;margin:0 0 10px;color:var(--text)}.wiki-equip-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.wiki-equip-buff{border:1px solid var(--border);border-radius:5px;padding:12px;margin:8px 0;line-height:1.7;overflow-wrap:anywhere}.wiki-equip-buff strong{color:var(--text)}.wiki-equip-buff p{margin:5px 0}.wiki-equip-duration{font-size:12px;color:var(--sub)}
 .wiki-description{padding:18px 0;line-height:1.8;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid var(--border)}
 .wiki-detail-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:8px;padding-top:17px}
 .wiki-field{border:1px solid var(--border);padding:9px;border-radius:4px;overflow-wrap:anywhere;font-size:12px}
@@ -1250,7 +1251,7 @@ const $=id=>document.getElementById(id),escape=s=>String(s??'').replace(/[&<>"']
 
 function homeView(){
  return '<section class="home-wrap"><h1>낭만강호 통합 시뮬레이터</h1><p class="home-intro">세이브 JSON을 불러오거나 HAR를 변환해 별도로 저장할 수 있습니다.</p>'+
- '<details class="version-update"><summary><span class="version-summary-text"><strong>v1.5.1 업데이트</strong><span>백과탭 상태효과 설명 추가</span></span><span class="version-chevron" aria-hidden="true"></span></summary><div class="version-history"><div class="version-entry"><strong>v1.5.0 업데이트 내역</strong><ul><li>호골 드랍표·최소 먹이 경로 추가</li><li>형산 호랑이 드랍 전용 탭 분리</li><li>암시장 구매 상한 안내</li><li>세수 확장탐색 개선</li><li>90급 이상 관문 드랍 기능 추가</li><li>자색 장비 예측 기능 추가</li></ul></div></div></details>'+
+ '<details class="version-update"><summary><span class="version-summary-text"><strong>v1.5.1 업데이트</strong><span>백과탭 설명 추가</span></span><span class="version-chevron" aria-hidden="true"></span></summary><div class="version-history"><div class="version-entry"><strong>v1.5.0 업데이트 내역</strong><ul><li>호골 드랍표·최소 먹이 경로 추가</li><li>형산 호랑이 드랍 전용 탭 분리</li><li>암시장 구매 상한 안내</li><li>세수 확장탐색 개선</li><li>90급 이상 관문 드랍 기능 추가</li><li>자색 장비 예측 기능 추가</li></ul></div></div></details>'+
  '<div class="home-grid"><div class="home-panel"><h2>세이브 불러오기</h2><p>JSON 파일을 불러오면 인물·장비·세수·드랍 등 모든 탭에 동일하게 적용됩니다.</p>'+
  '<button class="btn primary" id="homeLoadJson" type="button">JSON 세이브 불러오기</button>'+
  (save?'<button class="btn" id="homeClearJson" type="button">세이브 해제</button>':'')+
@@ -2472,6 +2473,66 @@ function wikiFormatField(key,v){
  if(!value||wikiHasChinese(value))return '';
  return '<div class="wiki-field"><span>'+escape(labels[key])+'</span><b>'+escape(value)+'</b></div>';
 }
+
+function wikiEquipmentInfo(x,ko,src){
+ const o=x.obj||{},id=String(x.id),cfg=equipCatalog()[id]||window.NANGMAN_YY_EQUIP_DATA?.equipment?.[id]||{};
+ const types={1:'권갑',2:'도',3:'검',4:'창곤',5:'허리띠',6:'완갑',7:'내갑',8:'반지',9:'목걸이',10:'의상',11:'머리장식',12:'장신구'};
+ const labels={atk:'공격력',hit:'명중',def:'방어력',hp:'기혈',speed:'속도',dodge:'회피',parry:'막기',nj_base:'내경',neijin:'내경',gq_base:'강기'};
+ const api=window.NANGMAN_STATUS_EFFECTS_KO;
+ const field=(label,value)=>'<div class="wiki-field"><span>'+escape(label)+'</span><b>'+escape(value)+'</b></div>';
+ const section=(title,body)=>'<section class="wiki-equip-section"><h3>'+escape(title)+'</h3>'+body+'</section>';
+ const basic=[];
+ const kind=types[cfg.type??o.type],level=Number(cfg.lv??o.lv);
+ if(kind)basic.push(field('종류',kind));
+ if(level>0)basic.push(field('요구 레벨',level+'급'));
+ for(const [key,value] of Object.entries(cfg.base||o.base||{})){
+  const name=labels[key],n=Number(value);
+  if(name&&value!=null&&Number.isFinite(n))basic.push(field('기본 '+name,n.toLocaleString('ko-KR',{maximumFractionDigits:4})));
+ }
+ let html=basic.length?section('기본 정보 및 능력치','<div class="wiki-equip-stat-grid">'+basic.join('')+'</div>'):'';
+ const notes={
+  1230:'공격 시 일정 확률로 진원을 획득합니다.',2162:'공격 시 일정 확률로 진원을 획득합니다.',1680:'공격 대상의 기혈이 절반 미만일 때 공격력이 증가합니다.',3333:'공격 시 일정 확률로 진원을 획득합니다.',7237:'같은 계열의 무공을 사용하는 적을 공격하면 자신의 공격력이 증가하며 1턴 지속됩니다.',409:'일정 확률로 날카로운 검기를 발출하여 출혈을 일으킵니다.',822:'공격 시 매우 낮은 확률로 피리 소리를 내어 적을 실성 상태로 만듭니다.',835:'공격 시 일정 확률로 독침이 발동하여 적을 중독시킵니다.',2465:'장착 시 월상 교대 효과를 얻습니다.',2060:'장착 시 막을 수 없는 기세 효과를 얻습니다.',3182:'공격 시 일정 확률로 신병무적 효과를 부여합니다.',738:'복희도법과 함께 사용하면 추가 공격 효과가 적용됩니다.',445:'공격 시 일정 확률로 치유되지 않는 상처를 남깁니다.',1019:'칼날로 상대의 갑옷을 베어 방어력을 감소시킵니다.',1726:'치명타 발생 시 피해가 증가합니다.',1679:'도법 사용 시 해당 턴에 공격할 때마다 공격력 증가 효과가 1단계씩 중첩됩니다.',1968:'착용자와 피격자의 기혈 비율이 1%p 차이 날 때마다 흡혈이 0.2% 증가합니다.',2095:'속도가 높을수록 방어 관통력이 증가합니다.',9001:'칼날로 적의 갑옷과 경맥에 상처를 입혀 부상을 중첩시킵니다.',823:'공격 시 일정 확률로 상대의 방어력을 감소시킵니다.',834:'공격 시 일정 확률로 출혈을 일으킵니다.',1643:'공격 시 일정 확률로 어혈 효과를 부여합니다.',1674:'공격 시 일정 확률로 최대 기혈에 비례하여 기혈을 회복합니다.',985:'공격 시 20% 확률로 야영 효과가 발동합니다.',4031:'피격 시 일정 확률로 자신의 기혈을 회복합니다.',255:'공격 시 40% 확률로 상대를 중독시킵니다.',2171:'아대의 약성으로 일정 확률로 일부 독 효과에 면역이 됩니다.',3036:'공격 시 일정 확률로 아대의 날카로운 부분으로 상대에게 상처를 입힙니다.',1969:'치명타 피격 시 해당 피해에 대해 피해면역이 10% 증가합니다.',7215:'전투 중 자신의 속도에 따라 공격력이 증가합니다.',7230:'매 턴 시작 시 무작위로 강화 상태 하나를 얻으며 1턴 지속됩니다.',824:'피격 시 20% 확률로 적을 중독시킵니다.',3145:'피격 후 일정 확률로 자신의 방어력이 증가합니다.',3185:'피격 후 일정 확률로 공격자에게 독 효과를 부여합니다.',2691:'전투 중 처음 세 번 받는 직접 피해는 3,000을 넘지 않습니다.',281:'공격 시 30% 확률로 상대를 마비시킵니다.',986:'공격 시 20% 확률로 용호지력이 발동합니다.',31026:'공격 시 10% 확률로 부정적 상태효과 하나를 정화합니다.',3184:'자신의 상태이상 저항이 증가합니다.',2690:'전투 첫 턴에 자신의 방어력을 희생하여 방어 관통을 얻습니다.',7229:'피격 시 착용자의 기혈이 50% 미만이면 내경 피해 감소 효과를 얻으며 1턴 지속됩니다.',290:'피격 시 10% 확률로 기린 호위가 발동합니다.',948:'공격 시 50% 확률로 추가 피해를 입힙니다.',859:'피격 시 10% 확률로 받는 피해의 일부를 흡수합니다.',2161:'장착 시 기절 효과에 대한 저항을 얻습니다.',29017:'전투 시작 시 착용자를 보호하는 강기가 생성됩니다.',1149:'착용자가 신수의 보호를 받을 수 있습니다.',1668:'피격 시 20% 확률로 현호제세가 발동합니다.',3183:'착용자의 집기가 증가합니다.',7502:'착용자가 회피한 후 영둔 상태를 얻을 수 있습니다.',1508:'장착하여 싸울 때 지정된 두 검법 초식의 위력이 10% 증가합니다.',1517:'상대보다 완력이 높을수록 공격력이 증가합니다.',1529:'상대보다 근골이 높을수록 공격력이 증가합니다.',1527:'상대보다 내식이 높을수록 공격력이 증가합니다.',5000:'장착하여 공격 시 일정 확률로 적에게 상화 상태를 부여합니다.',5001:'일반 공격 및 일반 공격 변초로 받는 피해가 10% 감소합니다.',5002:'전투 2·4·6턴 종료 시 자신의 최대 기혈의 5%를 회복합니다.',5015:'공격 시 대상의 기혈이 40% 미만이면 자신의 진원을 10 회복합니다.',2814:'공격 시 20% 확률로 염화지기가 발동합니다.',2828:'전투 중 매 턴 기혈을 잃는 대신 집기가 증가합니다.',2815:'도심종마대법을 활성화하면 전투 시작 시 마종 상태 1단계를 얻습니다.',507:'화현신검결 활성화 시 화현검기 발동 확률이 증가합니다.',531:'피격 시 10% 확률로 진원을 일부 회복합니다.',535:'지정된 태을 권법·지법 무공 초식의 위력이 증가합니다.',632:'전투 중 능동 초식 사용으로 해당 효과가 처음 발동하면 반드시 막기와 회피를 파기합니다.',1310:'적의 기혈이 절반 미만일 때 공격하면 치명타 확률이 25% 증가합니다.',718:'일정 확률로 한기를 침투시켜 적의 속도를 감소시킵니다.',727:'공격 시 15% 확률로 초식에 음한의 기운이 실립니다.',710:'천모잔월장 사용 시 일정 확률로 지정된 연계 효과가 한 번 더 발동합니다.',731:'무상검결 사용 시 일정 확률로 막기파기가 증가합니다.',31041:'공격 시 일정 확률로 적에게 한기를 부여합니다.',950:'전투 중 행동이 제한되어 전력을 발휘할 수 없습니다.',1140:'지정된 초식을 사용할 때 막기파기와 해당 초식의 피해가 증가합니다.',1136:'지정된 창곤 초식의 재사용 대기시간이 1턴 감소합니다.',2331:'공격 시 일정 확률로 독성 피해를 입힙니다.',2332:'피격 시 일정 확률로 숨겨진 가시로 상대에게 상처를 입힙니다.',2333:'전투 시작 시 진기가 착용자를 강화합니다.'
+ };
+ const buffs=Array.isArray(o.buffs)?o.buffs:[];
+ const lookup=new Map(src.filter(y=>y.source==='buff').map(y=>[String(y.id),y]));
+ const renderBuff=(buffId,condition='')=>{
+  const bid=String(buffId);
+  const row=lookup.get(bid);
+  const metaRecord=window.NANGMAN_V620_BUFF_KO?.[bid];
+  const status=row||(metaRecord?{id:bid,key:'buff:'+bid,source:'buff',cat:'buff',obj:{n:metaRecord[0],desc:metaRecord[1]||'',icon:metaRecord[2]}}:null);
+  // The old equipment-to-status link for cloud sword points at an unrelated quest status.
+  const mismatch=bid==='409';
+  const name=!mismatch&&status?wikiName(status,ko):'';
+  const altNames={7237:'청상',9001:'봉후',7229:'반룡의 보호',7230:'승요·토',7231:'승요·화',7232:'승요·목',7251:'승요·수',7252:'승요·금'};
+  const title=name&&name!=='한국판 명칭 미확인'?name:(mismatch?'출혈 효과':altNames[bid]||'특수효과');
+  const paragraphs=[];
+  if(condition)paragraphs.push('<p>'+escape(condition)+'</p>');
+  if(status&&!mismatch){
+   const meta=wikiBuffMeta(status);
+   const desc=wikiDescription(status,ko);
+   const hidden=/^(?:표시 안 함|보기는 좋으나 쓸모는 없어 표시되지 않습니다)[.\s]*$/.test(desc);
+   const unknown=/^(?:한국판 상세 효과가 확인되지 않았습니다|원본에 상세 설명 및 효과 수치가 없어)/.test(desc);
+   if(desc&&!hidden&&!unknown&&!wikiHasChinese(desc)&&desc!==condition)paragraphs.push('<p>'+escape(desc)+'</p>');
+   const parts=api?.details?.(bid,meta,status.obj)||[];
+   if(parts.length)paragraphs.push('<p>'+escape(parts.join(' · '))+'</p>');
+   const duration=api?.duration?.(meta,status.obj);
+   if(duration&&duration!=='발동 및 지속 시간은 별도 조건에 따름')paragraphs.push('<p class="wiki-equip-duration">'+escape('지속: '+duration)+'</p>');
+   if(!meta)paragraphs.push('<p class="micro">한국판 동일 효과 수치 미확인</p>');
+  }else paragraphs.push('<p class="micro">상태효과 세부 수치 미확인</p>');
+  return '<div class="wiki-equip-buff"><strong>'+escape(title)+'</strong>'+paragraphs.join('')+'</div>';
+ };
+ const effects=[];
+ for(const buff of buffs){
+  if(!buff||buff.id==null)continue;
+  effects.push(renderBuff(buff.id,notes[buff.id]||''));
+  // The additional IDs in the five-element accessory are actual alternative buffs.
+  // Other additional IDs identify martial arts and must not be read as status IDs.
+  if(Number(buff.id)===7230)for(const extra of buff.more||[])if(lookup.has(String(extra)))effects.push(renderBuff(extra));
+ }
+ if(effects.length)html+=section('특수효과',effects.join(''));
+ return html;
+}
+
 function ensureWikiOriginalBuffIcons(){
  if(window.__nangmanBuffIconsStarted)return;
  window.__nangmanBuffIconsStarted=true;
@@ -2547,7 +2608,7 @@ function wikiView(){
   const title=wikiName(selected,ko);
   const desc=wikiDescription(selected,ko);
   detail='<article class="wiki-browser-detail"><div class="wiki-detail-head">'+wikiImgTag(selected,true)+'<div><h2>'+escape(title)+'</h2><p>'+escape(catLabel)+' · #'+escape(selected.id)+(o.lv?' · '+escape(o.lv)+'레벨':'')+'</p>'+'</div></div>'+'<div class="wiki-description">'+escape(desc)+'</div>'+
-  wikiEffectDescription(selected,desc)+'<div class="wiki-detail-fields">'+Object.entries(o).filter(([key])=>!['id','n','desc','name','koName','origin_desc','origin','acquisition','acquire','source_cn'].includes(key)).map(([key,val])=>wikiFormatField(key,val)).join('')+'</div></article>';
+  (selected.cat==='equip'?wikiEquipmentInfo(selected,ko,src):wikiEffectDescription(selected,desc))+'<div class="wiki-detail-fields">'+Object.entries(o).filter(([key])=>!['id','n','desc','name','koName','origin_desc','origin','acquisition','acquire','source_cn'].includes(key)).map(([key,val])=>selected.cat==='equip'&&['lv','type'].includes(key)?'':wikiFormatField(key,val)).join('')+'</div></article>';
  }
  return '<div class="module-wrap wiki-module">'+
  '<div class="wiki-main-heading"><strong>백과</strong><span>'+escape(catLabel)+' '+rows.length+'건</span></div>'+
