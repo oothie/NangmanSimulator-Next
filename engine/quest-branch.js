@@ -257,11 +257,23 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  }
  // Acquisition is separate from completion: the player may have learned
  // the reward before the final conversation or via another route.
- const learned=new Set(roleArray(s?.MainRole?.Taolus).concat(roleArray(s?.MainRole?.Neis),roleArray(s?.MainRole?.Qings)).map(x=>scalar(x?.ID??x?.id)).filter(x=>x!==null));
- const masteredSkills=new Set(roleArray(s?.MainRole?.LifeSkills).concat(roleArray(s?.MainRole?.LifeProps)).map(x=>scalar(x?.ID??x?.id)).filter(x=>x!==null));
+ const currentRoles=[s?.MainRole,...roleArray(s?.Roles)].filter(Boolean);
+ const artsOf=r=>['Taolus','Neis','Qings'].flatMap(k=>roleArray(r?.[k]));
+ const skillsOf=r=>['LifeSkills','LifeProps'].flatMap(k=>roleArray(r?.[k]));
+ const idsOf=list=>new Set(list.map(x=>scalar(x?.ID??x?.id)).filter(x=>x!==null));
+ const learned=idsOf(currentRoles.flatMap(artsOf)),masteredSkills=idsOf(currentRoles.flatMap(skillsOf));
+ const equipped=currentRoles.flatMap(r=>roleArray(r.Equips));
+ const bag=roleArray(s?.Items).concat(roleArray(s?.Equips));
+ const stored=roleArray(s?.EncryptDepots).flatMap(d=>roleArray(d?.Depots));
+ const validItem=x=>scalar(x?.Num)!==0;
+ const held=idsOf(bag.concat(equipped,stored).filter(validItem));
+ const mainArts=artsOf(s?.MainRole);
+ const inventoryKnown=Array.isArray(s?.Items)&&Array.isArray(s?.Equips)&&Array.isArray(s?.Roles)&&s?.EncryptDepots!=null;
+ const itemStatus=id=>held.has(id)?true:inventoryKnown?false:null;
+ const itemLocation=id=>bag.some(x=>scalar(x?.ID??x?.id)===id&&validItem(x))?'가방':equipped.some(x=>scalar(x?.ID??x?.id)===id&&validItem(x))?'착용 장비':stored.some(x=>scalar(x?.ID??x?.id)===id&&validItem(x))?'보관함':null;
  for(const r of rows){
-  r.rewardEvidence=r.reward.filter(v=>v.kind===2&&learned.has(Number(v.id))||v.kind===3&&masteredSkills.has(Number(v.id))).map(v=>({name:v.name,kind:v.kind,id:v.id}));
-  if(r.state==='before'&&r.rewardEvidence.length){r.evidence='보상 습득 확인 · 임무 완료 미확인';r.acquiredUnconfirmed=true;}
+  r.rewardEvidence=r.reward.filter(v=>v.kind===1&&held.has(Number(v.id))||v.kind===2&&learned.has(Number(v.id))||v.kind===3&&masteredSkills.has(Number(v.id))).map(v=>({name:v.name,kind:v.kind,id:v.id,location:v.kind===1?itemLocation(Number(v.id)):'보유 인물 습득'}));
+  if(r.state==='before'&&r.rewardEvidence.length){r.evidence='보상 보유·습득 확인 · 임무 완료 미확인';r.acquiredUnconfirmed=true;}
   // This original catalogue entry has a terminal branch but its second
   // predicate is not satisfied; keep the incomplete reward condition visible.
   if(r.id==='1719'&&r.state==='before'&&r.conditions.some(c=>c.branchDone)){
@@ -331,25 +343,25 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   '915':{pre:['972']},'919':{extra:['자양서원 지동도합']},
   '920':{relation:['Class_des_zysy','간담상조','자양서원']},
   '958':{extra:['도화오 원상 복구']},'992':{extra:['축검산장 지동도합']},'993':{extra:['축검산장 친밀무간']},
-  '1019':{level:85,extra:['거경방 친밀무간']},'1020':{level:100,extra:['절경 100급 및 설주 보유 여부 확인']},
+  '1019':{level:85,extra:['거경방 친밀무간']},'1020':{level:100,items:[[4423,'90급 설주']],extra:['절경 조건 확인']},
   '1032':{extra:['귀운도 공헌 1,000 이상']},'1033':{extra:['귀운도 공헌 2,000 이상']},
   '1035':{extra:['귀운도 공헌 5,000 이상']},'1041':{extra:['귀운도 공헌 15,000 이상']},
   '1043':{extra:['귀운도 공헌 40,000 이상']},'1044':{extra:['귀운도 공헌 40,000 이상']},
-  '1122':{pre:['1121'],extra:['탕마창의 관련 보상 확인']},
+  '1122':{pre:['1120'],extra:['탕마창의 습득·진행 조건 확인']},
   '1132':{relation:['bagua_desc_beifen','간담상조','팔괘문']},
-  '1133':{pre:['1132'],extra:['자금용로 개방']},
-  '1134':{pre:['1133'],extra:['주요 임무 잔신파지']},
+  '1133':{pre:['1132'],arts:[{ids:[20650],name:'진파 복희도법'}],extra:['자금용로 개방']},
+  '1134':{pre:['1132','145'],items:[[4412,'90급 복희도']],extra:['진파 복희도·잔신파지 세부 조건 확인']},
   '1185':{pre:['1150']},'1290':{relation:['kjg_desc_beifen','간담상조','공절곡']},
   '1291':{relation:['kjg_desc_beifen','간담상조','공절곡']},
   '1292':{level:85,relation:['kjg_desc_beifen','간담상조','공절곡'],skill:[313,1,'독술']},
   '1364':{pre:['1363']},
-  '1613':{level:55,skill:[325,270,'빙심결']},
+  '1611':{arts:[{ids:[23230],name:'영월청심공'}]},'1613':{level:55,skill:[325,270,'빙심결']},
   '1616':{pre:['1611','1612'],extra:['거석진 후속 진행']},
-  '1617':{pre:['1616'],extra:['휘월신공 4중']},
-  '1618':{pre:['1616'],extra:['진파 무공 4중']},
-  '1814':{extra:['영서보감 9중']},'1815':{extra:['태음절명수 9중']},
+  '1617':{pre:['1616'],arts:[{ids:[23250],name:'휘월신공',chong:4}]},
+  '1618':{pre:['1616'],arts:[{ids:[21470,21480,21500,121500],name:'영월 진파 초식 무공',chong:4}],extra:['대상 진파 무공 세부 범위 확인']},
+  '1814':{arts:[{ids:[21740],name:'영서보감',chong:9}]},'1815':{arts:[{ids:[21730],name:'태음절명수',chong:9}]},
   '1816':{extra:['극락도 승급']},'1818':{extra:['극락도 승급']},
-  '1820':{extra:['극락도 승급']},'1823':{pre:['1980'],extra:['참육살 완료']},
+  '1820':{extra:['극락도 승급']},'1823':{pre:['1337'],extra:['참육살 완료']},
  };
  const numLevel=scalar(s?.MainRole?.Level),sex=scalar(s?.MainRole?.Sex);
  const countList=x=>Array.isArray(x)?x:x&&typeof x==='object'?Object.values(x):null;
@@ -378,16 +390,27 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   return {text:g.detail,checks,status:blocked?'blocked':complete?'candidate':partial?'partial':'unknown',prereq:pre?.name,prereqId:pre?.id};
  }
  function buildInline(row,rule){
-  const hints=Array.from(String(row.detail||'').matchAll(/\[선행[^\]\n]+\]/g),m=>m[0]);
+  const hints=Array.from(String(row.detail||'').matchAll(/\[(?:선행|선결 조건)[^\]\n]+\]/g),m=>m[0]);
   // Grouped records retain original descriptions even if the selected
   // terminal text differs.
-  if(!hints.length&&row.variants)for(const v of row.variants)for(const h of String(v.detail||'').matchAll(/\[선행[^\]\n]+\]/g))if(!hints.includes(h[0]))hints.push(h[0]);
+  if(!hints.length&&row.variants)for(const v of row.variants)for(const h of String(v.detail||'').matchAll(/\[(?:선행|선결 조건)[^\]\n]+\]/g))if(!hints.includes(h[0]))hints.push(h[0]);
   if(!hints.length)return null;
   const checks=[],add=(label,actual,match)=>checks.push({label,actual,match:hasSave?match:null});
   if(rule?.level!=null)add('주인공 '+rule.level+'급 이상',numLevel===null?'기록 없음':'현재 '+numLevel+'급',numLevel===null?null:numLevel>=rule.level);
   for(const id of rule?.pre||[]){
    const p=rowMap.get(id);
    if(p)add('선행 임무: '+p.name,p.state==='done'?'완료 확인':p.state==='active'?'진행 중':'완료 미확인',p.state==='done'?true:p.state==='active'?false:null);
+  }
+  for(const art of rule?.arts||[]){
+   const found=mainArts.filter(x=>art.ids.includes(scalar(x?.ID??x?.id)));
+   const known=Array.isArray(s?.MainRole?.Taolus)&&Array.isArray(s?.MainRole?.Neis)&&Array.isArray(s?.MainRole?.Qings);
+   const levels=found.map(x=>scalar(x?.Chong)).filter(v=>v!==null),best=levels.length?Math.max(...levels):null;
+   const match=art.chong!=null?best!==null?best>=art.chong:found.length?null:known?false:null:found.length?true:known?false:null;
+   add(art.name+(art.chong?' '+art.chong+'중 이상':' 습득'),found.length?(best!==null?'현재 '+best+'중':'습득 기록 있음'):known?'습득 기록 없음':'기록 없음',match);
+  }
+  for(const [id,name] of rule?.items||[]){
+   const match=itemStatus(id);
+   add(name+' 보유',match===true?itemLocation(id)+' 보유':match===false?'보유 기록 없음':'보유 여부 확인 필요',match);
   }
   if(rule?.skill){
    const [id,level,name]=rule.skill;

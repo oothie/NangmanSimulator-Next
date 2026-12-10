@@ -120,3 +120,17 @@ const factionMissing=api.catalogModel({MainRole:{Level:85},globalVariable:{Class
 assert.equal(factionMissing.rowMap.get('919').opening.status,'blocked');
 assert.equal(factionMissing.rowMap.get('1019').opening.status,'partial');
 console.log('PASS: source faction gates, exact rank checks, no assumed contribution semantics');
+
+const artState=api.catalogModel({MainRole:{Level:100,Taolus:[{ID:21740,Chong:9},{ID:21730,Chong:8}],Neis:[{ID:23250,Chong:4},{ID:23230,Chong:3}],Qings:[],Equips:[]},Roles:[{ID:10030,Neis:[{ID:22300}],Equips:[{ID:4423,Num:1}]}],Items:[],Equips:[],EncryptDepots:{a:{Depots:[{ID:4431,Num:1}]}},Branch:{lyg_wugong_tamoon:{step:-1}}},src);
+assert.equal(artState.rowMap.get('1814').opening.status,'candidate');
+assert.equal(artState.rowMap.get('1815').opening.status,'blocked');
+assert.equal(artState.rowMap.get('1617').opening.status,'candidate');
+assert.equal(artState.rowMap.get('1611').opening.status,'candidate');
+assert.equal(artState.rowMap.get('1020').opening.checks.find(x=>x.label.includes('설주')).match,true);
+assert.equal(artState.rowMap.get('1020').rewardEvidence.find(x=>x.id==='4431').location,'보관함');
+assert.equal(artState.rowMap.get('833').state,'before');
+assert.ok(artState.rowMap.get('833').acquiredUnconfirmed);
+const noArts=api.catalogModel({MainRole:{Taolus:[],Neis:[],Qings:[]},Items:[],Equips:[],Roles:[],EncryptDepots:{}},src);
+assert.equal(noArts.rowMap.get('1814').opening.status,'blocked');
+assert.equal(noArts.rowMap.get('1020').opening.checks.find(x=>x.label.includes('설주')).match,false);
+console.log('PASS: actual Chong, all current roles, bag/equipped/depot evidence, item prerequisite');
