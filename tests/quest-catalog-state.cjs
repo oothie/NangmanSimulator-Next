@@ -136,10 +136,11 @@ assert.equal(noArts.rowMap.get('1020').opening.checks.find(x=>x.label.includes('
 console.log('PASS: actual Chong, all current roles, bag/equipped/depot evidence, item prerequisite');
 
 const progress=api.catalogModel({MainRole:{},Task:{id:9999999},globalVariable:{gt_task_num:8607090,fmz_Taiqing:1,branch_swz_yaojiu:2,yz_shizhen:7,cl_spearreborn:0},Branch:{cbs_jyzgfb:{step:-1},cl_branch_armor:{step:-1}}},src);
-for(const id of ['707','711','1200','1719'])assert.equal(progress.rowMap.get(id).state,'active',id);
+for(const id of ['1200','1719'])assert.equal(progress.rowMap.get(id).state,'active',id);
+for(const id of ['707','711'])assert.equal(progress.rowMap.get(id).state,'before',id);
 assert.equal(progress.rowMap.get('1234').state,'done');
 assert.equal(progress.rowMap.get('1234').selectedVariant,null);
-assert.equal(progress.rowMap.get('707').stageEvidence.actual,1);
+assert.equal(progress.rowMap.get('707').stageEvidence,undefined);
 assert.equal(progress.rowMap.get('169').releaseReview,true);
 assert.equal(progress.rowMap.get('884').releaseReview,true);
 assert.equal(progress.rowMap.get('2000').releaseReview,true);
@@ -217,3 +218,13 @@ assert.equal(api.titleText('[차선임무] 항산위망'),'항산위망');
 assert.equal(api.titleText('차선임무·기인요술'),'기인요술');
 assert.equal(api.titleText('용쟁호투·기인장【작은 세력】'),'용쟁호투·기인장 · 소형 세력');
 console.log('PASS: alternative story outcomes, dungeon unlock vs clear, exclusive tutorial choices, Korean titles');
+
+const confirmedAlternative=api.catalogModel({MainRole:{},DrugBooks:[{ID:2633}],globalVariable:{fmz_Taiqing:1,fmz_anshi:1,'2624_fmz_hole2':1,branch_swz_yaojiu:2,search_swz_JiuGuan:1}},src);
+for(const id of ['707','711']){assert.equal(confirmedAlternative.rowMap.get(id).state,'done');assert.ok(confirmedAlternative.rowMap.get(id).completionOverride);}
+const incompleteAlternative=api.catalogModel({MainRole:{},globalVariable:{fmz_Taiqing:1,fmz_anshi:1,branch_swz_yaojiu:1,search_swz_JiuGuan:1}},src);
+for(const id of ['707','711'])assert.equal(incompleteAlternative.rowMap.get(id).state,'before');
+const originalThreshold=api.catalogModel({MainRole:{},globalVariable:{fmz_Taiqing:99,branch_swz_yaojiu:100}},src);
+for(const id of ['707','711'])assert.equal(originalThreshold.rowMap.get(id).state,'done');
+assert.ok(!/\.quest-(?:result-list|branch-list|area-pills)\{[^}]*overflow-y:auto/.test(html));
+assert.ok(!/\.quest-raw pre,\.quest-delegated pre\{[^}]*overflow:auto/.test(html));
+console.log('PASS: alternate completed quest records and page-level scrolling');
