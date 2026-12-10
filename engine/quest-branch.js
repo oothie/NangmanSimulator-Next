@@ -1236,7 +1236,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   trainingCounter('guiyun-hit','귀운도 파도 수련','num_guiyun_hit','명중',1,100),
   trainingCounter('ng-hp','남궁 선배 경락 조율','ng_addmaxhp','기혈',5),
   trainingCounter('ng-qi','남궁 선배 경락 조율','ng_addmaxzq','단전 상한',1,200),
-  trainingCounter('home-shisuo','가원 석쇄 대련','home_ssrx_max','인내',1),
+  trainingCounter('home-shisuo','가원 석쇄 대련','home_ssrx_max','인내',1,31),
   trainingCounter('duanwu-mulan-hp','단오절 목란탕','duanwu_qc_mulan','기혈',5,1),
   trainingCounter('duanwu-mulan-ren','단오절 목란탕','duanwu_qc_mulan','인내',1,1)
  );
@@ -1253,10 +1253,28 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // Soup rewards use a separate saved cumulative HP counter, not the number
  // of meals; the source grants +5 per group of five, with distinct caps.
  directTraining.push(
-  trainingCounter('soup-8210','음식 영구 기혈 수련 (8210)','qx_soup_8210','기혈',1,200),
-  trainingCounter('soup-8211','음식 영구 기혈 수련 (8211)','qx_soup_8211','기혈',1,400)
+  trainingCounter('soup-8210','삼계탕','qx_soup_8210','기혈',1,200),
+  trainingCounter('soup-8211','소고기무국','qx_soup_8211','기혈',1,400)
  );
+ // The restored item table and individual use events establish separate
+ // per-character consumption counters (not a shared cap across items).
  const permanentDefs=[
+  {kind:1,id:2634,name:'풍령단',effect:'신법 +1 (인물별 최대 5회)',limit:5,mode:'role',perUse:{신법:1}},
+  {kind:1,id:2647,name:'염라화',effect:'1회 유력 +1, 2회 신법 +1, 3회 두 속성 각각 +1',limit:3,mode:'role',steps:[{유력:1},{신법:1},{유력:1,신법:1}]},
+  {kind:1,id:2648,name:'쇄혈정',effect:'1회 근골 +1, 2회 내식 +1, 3회 두 속성 각각 +1',limit:3,mode:'role',steps:[{근골:1},{내식:1},{근골:1,내식:1}]},
+  {kind:1,id:3765,name:'미나리만두',effect:'유력 +1 (인물별 최대 5회)',limit:5,mode:'role',perUse:{유력:1}},
+  {kind:1,id:3766,name:'부추만두',effect:'근골 +1 (인물별 최대 5회)',limit:5,mode:'role',perUse:{근골:1}},
+  {kind:1,id:3767,name:'돼지고기만두',effect:'신법 +1 (인물별 최대 5회)',limit:5,mode:'role',perUse:{신법:1}},
+  {kind:1,id:3768,name:'소고기만두',effect:'내식 +1 (인물별 최대 5회)',limit:5,mode:'role',perUse:{내식:1}},
+  {kind:1,id:8806,name:'쉬원금단',effect:'내기 +20 (인물별 최대 5회, 해당 속성 해금 필요)',limit:5,mode:'role',perUse:{내기:20}},
+  {kind:1,id:8807,name:'응천옥고',effect:'강기 +30 (인물별 최대 5회, 해당 속성 해금 필요)',limit:5,mode:'role',perUse:{강기:30}},
+  {kind:1,id:8823,name:'명사단',effect:'내기 +20 (인물별 최대 5회, 해당 속성 해금 필요)',limit:5,mode:'role',perUse:{내기:20}},
+  {kind:1,id:8824,name:'유귀단',effect:'강기 +20 (인물별 최대 5회, 해당 속성 해금 필요)',limit:5,mode:'role',perUse:{강기:20}},
+  // Account-wide first-use gates. Repeated ordinary consumption does not
+  // re-award these permanent increases.
+  {kind:1,id:3746,name:'납팔죽',effect:'계정 최초 유력·근골·신법·내식 각각 +1',mode:'counter',counter:'first_3746',limit:1,firstUse:true},
+  {kind:1,id:2650,name:'자오쉬골단',effect:'계정 최초 인내 +100 · 현재 인물만으로 수령자 특정 불가',mode:'counter',counter:'first_2650',limit:1,firstUse:true},
+  {kind:1,id:2655,name:'벽린내단',effect:'주인공 최초 내식 +1 및 레벨에 따른 진기 획득',mode:'counter',counter:'eat_2655',limit:1,firstUse:true},
   {kind:1,id:2633,name:'용호단',effect:'유력 +1 (인물별 최대 5회)',limit:5,mode:'role'},
   {kind:1,id:2635,name:'웅백단',effect:'근골 +1 (인물별 최대 5회)',limit:5,mode:'role'},
   {kind:1,id:2636,name:'익신단',effect:'내식 +1 (인물별 최대 5회)',limit:5,mode:'role'},
@@ -1268,7 +1286,18 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  ];
  const permanentRewards=permanentDefs.map(d=>{
   const roles=d.mode==='role'?usedByRole(d.id).map(v=>({...v,name:namesByRole.get(v.roleId)||'인물 '+v.roleId})):[],recorded=roles.reduce((n,v)=>n+v.count,0);
-  const used=d.mode==='role'?(recorded>0?recorded:flagsKnown?0:null):d.mode==='counter'?positiveCounter(d.counter):null;
+  const count=d.mode==='role'?(recorded>0?recorded:flagsKnown?0:null):d.mode==='counter'?positiveCounter(d.counter):null;
+  const used=d.firstUse&&count!==null?Math.min(count,1):count;
+  const roleProgress=d.mode==='role'&&d.limit?(()=>{
+   const ids=new Set([...currentRoles,...formerRoles].map(r=>scalar(r?.ID??r?.id)).filter(n=>Number.isInteger(n)&&n>0));
+   for(const role of roles)ids.add(role.roleId);
+   return [...ids].sort((a,b)=>a-b).map(roleId=>{
+    const n=positiveCounter(d.id+'_'+roleId),valid=n!==null&&n<=d.limit,bonuses={};
+    if(valid&&d.steps)for(const step of d.steps.slice(0,n))for(const [stat,value] of Object.entries(step))bonuses[stat]=(bonuses[stat]||0)+value;
+    if(valid&&d.perUse)for(const [stat,value] of Object.entries(d.perUse))bonuses[stat]=n*value;
+    return {roleId,roleName:namesByRole.get(roleId)||null,used:n,remaining:valid?d.limit-n:null,bonuses:valid&&(d.steps||d.perUse)?bonuses:null};
+   });
+  })():[];
   const stats=(d.stats||[]).map(([key,label])=>({label,value:positiveCounter(d.id+'_'+key)}));
   const allSkills=currentRoles.flatMap(skillsOf).filter(x=>scalar(x?.ID??x?.id)===d.id),levels=allSkills.map(x=>scalar(x?.Level)).filter(x=>x!==null);
   const level=levels.length?Math.max(...levels):null,unlocked=d.unlock?positiveCounter(d.unlock):null;
@@ -1279,7 +1308,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   });
   const status=d.mode==='skill'?(unlocked!==null&&unlocked>=d.cap?'unlocked':level>0?'learned':quantity>0?'held':'unknown'):used>0||stats.some(x=>x.value>0)?'used':quantity>0?'held':'unknown';
   const eventGrants=sourceGrants.filter(g=>g.kind===d.kind&&g.id===d.id||d.manual&&g.kind===1&&g.id===d.manual);
-  return {...d,roles,used,stats,level,unlocked,quantity,inventoryKnown,flagsKnown,related,eventGrants,status};
+  return {...d,roles,roleProgress,used,stats,level,unlocked,quantity,inventoryKnown,flagsKnown,related,eventGrants,status};
  });
  const permanentById=new Map(permanentRewards.map(x=>[x.kind+':'+x.id,x]));
  for(const row of visible)row.permanentRewards=[...new Set([...row.reward,...(row.sourceGrants||[])].map(v=>permanentById.get(v.kind+':'+v.id)).filter(Boolean))];

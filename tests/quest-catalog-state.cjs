@@ -932,3 +932,23 @@ console.log('PASS: dragon scroll milestone, spear reward and departure reset, pa
   assert.equal(get(fixture({eat_8210:200}),'soup-8210').amount,0);
  }
  console.log('PASS: direct permanent training counters and per-character ownership');
+
+ // Restored consumables: distinct per-role limits and non-linear third dose.
+ for(const wrap of [false,true]){
+  const fixture=(flags)=>{const s={MainRole:{ID:101},Roles:[{ID:10011}],Leavers:[{ID:10012}],Branch:{},Items:[]};if(flags!==undefined)s.globalVariable=flags;return api.catalogModel(wrap?{data:s}:s,src);};
+  const m=fixture({'2634_101':5,'2634_10011':2,'2647_101':3,'2647_10011':1,'2648_10012':2,'3765_101':4,'3766_101':5,'3767_101':3,'3768_101':1,'8806_101':5,'8823_101':2,'8807_101':3,'8824_101':4,first_2650:3,first_3746:2,eat_2655:5,home_ssrx_max:31});
+  const get=id=>m.permanentRewards.find(x=>x.id===id),r=(id,role=101)=>get(id).roleProgress.find(x=>x.roleId===role);
+  assert.equal(get(2634).used,7);assert.equal(r(2634).remaining,0);assert.equal(r(2634,10011).remaining,3);assert.equal(r(2634).bonuses['신법'],5);
+  assert.equal(r(2647).bonuses['유력'],2);assert.equal(r(2647).bonuses['신법'],2);assert.equal(r(2647,10011).bonuses['유력'],1);
+  assert.equal(r(2648,10012).bonuses['근골'],1);assert.equal(r(2648,10012).bonuses['내식'],1);
+  assert.equal(r(3765).bonuses['유력'],4);assert.equal(r(3766).bonuses['근골'],5);assert.equal(r(3767).bonuses['신법'],3);assert.equal(r(3768).bonuses['내식'],1);
+  assert.equal(r(8806).bonuses['내기'],100);assert.equal(r(8823).bonuses['내기'],40);assert.equal(r(8807).bonuses['강기'],90);assert.equal(r(8824).bonuses['강기'],80);
+  for(const id of [3746,2650,2655])assert.equal(get(id).used,1);
+  const bad=fixture({'2647_101':4}).permanentRewards.find(x=>x.id===2647).roleProgress.find(x=>x.roleId===101);
+  assert.equal(bad.remaining,null);assert.equal(bad.bonuses,null);
+  assert.equal(fixture(undefined).permanentRewards.find(x=>x.id===2634).roleProgress.find(x=>x.roleId===101).remaining,null);
+  assert.equal(fixture({}).permanentRewards.find(x=>x.id===2634).roleProgress.find(x=>x.roleId===101).remaining,5);
+  assert.equal(m.directTraining.find(x=>x.id==='home-shisuo').status,'complete');
+  assert.equal(fixture({home_ssrx_max:30}).directTraining.find(x=>x.id==='home-shisuo').status,'partial');
+ }
+ console.log('PASS: item-specific consumption limits, third-dose stat gains, and account first-use gates');
