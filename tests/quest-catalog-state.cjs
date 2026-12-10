@@ -991,3 +991,29 @@ for(const wrap of [false,true]){
  assert.notEqual(run(1).state,'done');assert.equal(run(-1).state,'done');assert.equal(run(-1).selectedVariant,null);
 }
 console.log('PASS: known quest clue without depot is review-only; shared terminal requires all branches');
+
+ // Tianji chapter ownership and later chapter evidence: synthetic records.
+ for(const wrap of [false,true]){
+  const run=(step,flags={})=>{const s={MainRole:{},Branch:step===null?{}:{qjd_lyk:{step,hint:true}},globalVariable:flags};return api.catalogModel(wrap?{data:s}:s,src);};
+  const stages=[[0,'1435'],[1,'1436'],[15,'1436'],[16,'1437'],[23,'1437'],[25,'1439'],[36,'1439']];
+  for(const [step,id] of stages){
+   const m=run(step);
+   assert.equal(m.rowMap.get(id).state,'active','chapter '+step);
+   assert.equal(m.rows.filter(x=>x.state==='active'&&['1434','1435','1436','1437','1439','journal:qjd_lyk'].includes(x.id)).length,1);
+   assert.notEqual(m.rowMap.get('1434').state,'done');
+   if(step>=1)assert.equal(m.rowMap.get('1435').state,'done');
+   if(step>=16)assert.equal(m.rowMap.get('1436').state,'done');
+  }
+  for(const id of ['1434','1435','1436','1437','1439'])assert.equal(run(-1).rowMap.get(id).state,'done');
+  assert.equal(run(null).rowMap.get('1435').state,'before');
+  assert.equal(run(99).rowMap.get('1435').state,'before');
+  const newRecord={qjd_deep1_num:3,qjd_deep_finished:1,qjd_deep_text1:'3회 연구완료'};
+  assert.equal(run(null,newRecord).rowMap.get('1176').state,'done');
+  assert.equal(run(null,newRecord).rowMap.get('1177').state,'before');
+  assert.equal(run(null,{...newRecord,qjd_deep_yunxing:0}).rowMap.get('1176').state,'before');
+  assert.equal(run(null,{...newRecord,qjd_deep_text1:'2회 연구완료'}).rowMap.get('1176').state,'before');
+  assert.equal(run(null,{qjd_deep_finished:1}).rowMap.get('1176').state,'before');
+  assert.equal(run(null,{qjd_deep_yunxing:1}).rowMap.get('1176').state,'done');
+  assert.equal(run(null,{qjd_deep_caokong:1}).rowMap.get('1177').state,'done');
+ }
+ console.log('PASS: Tianji chapter progression and independent deep research save evidence');
