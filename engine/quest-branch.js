@@ -566,6 +566,10 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     }
    }
    const flagStages={
+    '779':['ls_ll',{1:['유리잔의 글귀 발견','석벽의 이슬을 유리잔에 받기'],2:['이슬 수집 완료','유리잔을 다시 조사'],3:['화간명월 단서 확인','석벽 기관 열어 석패 획득'],4:['석패 발견','석판 조각들을 모아 완성'],5:['완성된 석패 삽입','청석비 버튼 기관 조작'],6:['청석비 글귀 확인','음양주 의례를 마치고 석함 열기'],7:['꽃바다 보물 획득 완료','']}],
+    '1133':['search_bagua_dragon',{1:['음양어 눈의 홈 발견','묵색 석부 삽입'],2:['석조 용 출현','용린 두 개 삽입'],3:['석제 기관 발견','기관의 글자 조합 해결'],4:['기관 개방 완료','석조 용에서 초식 깨닫기'],5:['복희도법 진급 완료','']}],
+    '1564':['ksdy_tdm',{1:['백호의 꿈 단서 완료','천도문 만호강에게 꿈 문의'],2:['월하호식이 획득','그림을 관찰하여 광사도의 깨닫기'],99:['광사도의 습득 완료','']}],
+    '1662':['ty_hxsyj',{1:['태을검법 수련 조건 달성','화현신검결 후속 수련 조건 확인'],2:['도감 완료 기록 확인','']}],
     '604':['TieSha_Zhang',{1:['현무암 손자국 발견','망우촌에서 손자국 문의'],2:['철사장 단서 조사','진사부에게 장법 문의'],3:['철사장 이야기 확인','진사부에게 전수 경로 문의'],4:['진사부의 소개','진천무관 서진천에게 철장 문의'],5:['철사장 전수 조건 진행','진천무관 관주와 대화'],6:['철사장 습득 완료',''],7:['철사장 구결 10중 개방 완료','']}],
     '803':['mmyj_kuilei_hecheng',{1:['인형 부품 전달 완료','노목공의 연구 결과 기다리기'],2:['병형 인형 수령','묵학 100점 달성 후 기관술 전수 요청'],3:['인형 제작법 습득 완료','']}],
     '640':['huaxiang_ly',{1:['싸움의 풍파 확인','이공자에게 모란미인도 문의'],2:['미인도 도난 사실 확인','성 동쪽 장수재에게 문의'],3:['장수재에게 단서 획득','낙하진 전우춘 찾기'],4:['미인도 회수 진행','미인도를 되찾아 모란에게 전달'],5:['모란미인도 반환 완료',''],6:['그림과 시 완성',''],7:['그림과 시 완성','']}],
@@ -596,17 +600,24 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    // The source opens these journal branches during the flag milestones.
    // Only their relevant progress windows can own a journal entry.
    const phaseLinks={
+    '1564':[['td_tigerbed',1,1]],
     '803':[['jgs_kuilei1',1,1]],
     '640':[['lxz_run',4,4]],
     '1510':[['sl_soujigmq',5,6]],
     '1511':[['sl_damogun',2,2],['sl_damogunxu',5,5]]
    }[r.id];
    if(phaseLinks){
-    const key={'803':'mmyj_kuilei_hecheng','640':'huaxiang_ly','1510':'step_guangming','1511':'step_damogunfa'}[r.id],v=scalar(flags[key]);
+    const key={'803':'mmyj_kuilei_hecheng','640':'huaxiang_ly','1510':'step_guangming','1511':'step_damogunfa','1564':'ksdy_tdm'}[r.id],v=scalar(flags[key]);
     r.journalConditions=phaseLinks.flatMap(([key,min,max])=>{
      const record=branch[key],step=branchStep(record?.step);
      return record&&step!==null&&v!==null&&v>=min&&v<=max?[{type:2,key,record,actual:step,progress:step>=0,branchDone:step===-1}]:[];
     });
+   }
+   if(r.id==='1564'&&r.state==='before'){
+    const dream=scalar(flags.tdm_times_ksdy);
+    if(Number.isInteger(dream)&&dream>=1&&dream<=4){
+     r.state='active';r.evidence='원본 백호 꿈 진행 횟수 확인';describe('백호의 꿈 '+dream+'/5회','다음 꿈까지 원본 12시간 대기');
+    }
    }
    if(r.id==='641'&&r.state==='done')describe('모란미인도에 시를 적어 완성',scalar(flags.huaxiang_ly)===7?'직접 서예로 시를 적음':'모란이 시를 적음');
    if((r.id==='768'||r.id==='769')&&r.state==='done')describe(r.id==='768'?'망자를 묻어줌 또는 본편 정리 기록':'시신을 두고 떠남','');
@@ -839,6 +850,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // Direct NPC dialogue entry commands and their enclosing conditions.
  // All rules use typed comparisons; unobservable map/time/server checks remain unknown.
  const npcRules={
+ '1133':['화산 괘대산 · 음양어 눈 조사',[['branch','cd_baguafuxi2','==',-1,'복희도법 선행 임무 종료'],['flag','search_bagua_dragon','==',0,'음양어 눈 미조사']]],
  '641':['낙양 모란 · 미인도 그림 감상',[['flag','huaxiang_ly','==',5,'모란미인도 반환 완료'],['flag','mudanshi_mingyuefeng','==',1,'명월봉 무명 모란 시 확인']]],
  '1510':['소림 달마원 · 대광명신권',[['sect',1,'소림사'],['skill',305,256,'불법'],['flag','gx_ShaoLin','>=',10000,'공덕 10000 이상'],['unknown','권법 경지 150 이상 및 전수 대화 가능 여부']]],
  '1511':['소림 달마원 · 달마팔법신장',[['sect',1,'소림사'],['skill',305,256,'불법'],['flag','gx_ShaoLin','>=',10000,'공덕 10000 이상'],['unknown','곤법 경지 150 이상 및 전수 대화 가능 여부']]],

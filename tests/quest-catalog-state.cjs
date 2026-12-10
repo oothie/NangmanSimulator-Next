@@ -742,3 +742,25 @@ console.log('PASS: original silk-shop milestone ownership, independent waterfall
   for(const value of [1,2]){const m=fixture({hj_stin:value});assert.equal(m.rowMap.get('768').state,'done');assert.equal(m.rowMap.get('768').selectedVariant,value===1?'768':'769');}
  }
  console.log('PASS: nonmonotonic Iron Palm state, source milestone progress and scoped journal links');
+
+ for(const wrap of [false,true]){
+  const fixture=(flags,Branch={})=>{const s={MainRole:{},globalVariable:flags,Branch};return api.catalogModel(wrap?{data:s}:s,src);};
+  for(const [id,key,states] of [
+   ['779','ls_ll',[[0,'before'],[1,'active'],[2,'active'],[3,'active'],[4,'active'],[5,'active'],[6,'active'],[7,'done']]],
+   ['1133','search_bagua_dragon',[[0,'before'],[1,'active'],[2,'active'],[3,'active'],[4,'active'],[5,'done']]],
+   ['1564','ksdy_tdm',[[0,'before'],[1,'active'],[2,'active'],[99,'done']]],
+   ['1662','ty_hxsyj',[[0,'before'],[1,'active'],[2,'done']]]
+  ])for(const [value,state] of states){
+   const r=fixture({[key]:value}).rowMap.get(id);assert.equal(r.state,state,id+' '+value);
+   if(state==='active')assert.ok(r.sourceStage?.label);
+  }
+  for(const dream of [1,2,3,4]){
+   const r=fixture({tdm_times_ksdy:dream,ksdy_tdm:0}).rowMap.get('1564');assert.equal(r.state,'active');assert.ok(r.sourceStage.label.includes(dream+'/5'));
+  }
+  const tiger=fixture({ksdy_tdm:1},{td_tigerbed:{step:0,hint:true}});
+  assert.equal(tiger.rowMap.get('1564').state,'active');assert.ok(!tiger.rows.some(x=>x.id==='journal:td_tigerbed'));
+  const stone=fixture({search_bagua_dragon:0},{cd_baguafuxi2:{step:-1}});
+  assert.equal(stone.rowMap.get('1133').opening.status,'candidate');
+  assert.equal(fixture({search_bagua_dragon:0},{cd_baguafuxi2:{step:2}}).rowMap.get('1133').opening.status,'blocked');
+ }
+ console.log('PASS: flower-sea and Fuxi state chains, tiger dreams, and original training milestone');
