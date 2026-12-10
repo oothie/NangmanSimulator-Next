@@ -605,3 +605,36 @@ console.log('PASS: second flag-backed source journal and complete sword return s
   assert.equal(fixture({gyd_zx_kbs:2},{}).rowMap.get('1033').state,'active');
  }
  console.log('PASS: source milestone boundaries, alternate endings, letter delivery and Guiyun request');
+
+ // Original event 257: catalogue counter and actual corpse reward collection.
+ for(const wrap of [false,true]){
+  const fixture=(flags,Branch,depots)=>{const s={MainRole:{Level:40},globalVariable:flags,Branch};if(depots!==undefined)s.EncryptDepots=depots;return api.catalogModel(wrap?{data:s}:s,src);};
+  for(const step of [0,1,2,3,4,5,6]){
+   const b={lyg_NeiGongY:{step,hint:true}},m=fixture({xsg_corpse:1},b);
+   assert.equal(m.rowMap.get('1611').state,'active');
+   assert.ok(!m.rows.some(x=>x.id==='journal:lyg_NeiGongY'));
+  }
+  const b={lyg_NeiGongY:{step:6,hint:true}};
+  for(const value of [5,6,10]){
+   const waiting=fixture({xsg_corpse:value},b,{xsg_corpsebox:{Depots:[{ID:1804,Num:1}]}});
+   assert.equal(waiting.rowMap.get('1611').state,'active');
+   assert.equal(waiting.rowMap.get('1611').conditions[0].match,true);
+   assert.ok(!waiting.rows.some(x=>x.id==='journal:lyg_NeiGongY'));
+   assert.equal(fixture({xsg_corpse:value},b).rowMap.get('1611').state,'active');
+   assert.equal(fixture({xsg_corpse:value},b,{xsg_corpsebox:{Depots:{}}}).rowMap.get('1611').state,'done');
+   assert.equal(fixture({xsg_corpse:value},{lyg_NeiGongY:{step:-1}}).rowMap.get('1611').state,'done');
+  }
+  assert.equal(fixture({xsg_corpse:0},{}).rowMap.get('1611').state,'before');
+  assert.equal(fixture({repute:99,open_cunchu_fmz:0},{}).rowMap.get('700').opening.status,'blocked');
+  assert.equal(fixture({repute:100,open_cunchu_fmz:0},{}).rowMap.get('700').opening.status,'candidate');
+  const unlock=fixture({repute:100,open_cunchu_fmz:1,guishi_ly_dating:1},{ly_ghost:{step:2,hint:true},fmz_SuNianxue:{step:4,hint:true}});
+  assert.equal(unlock.rowMap.get('646').state,'done');assert.equal(unlock.rowMap.get('700').state,'done');
+  assert.ok(unlock.rows.some(x=>x.state==='active'&&(x.journalRecord?.id==='ly_ghost'||x.conditions.some(c=>c.key==='ly_ghost'))));
+  assert.equal(fixture({guishi_ly_dating:0},{}).rowMap.get('646').opening.status,'partial');
+  const shortcut=fixture({wuyu_xuexi:1},{wuyu_she:{step:0,hint:''}});
+  assert.equal(shortcut.rowMap.get('1108').state,'done');assert.equal(shortcut.rowMap.get('1108').selectedVariant,'1109');
+  const fight=fixture({wuyu_xuexi:1},{wuyu_qijian:{step:5,hint:true}});
+  assert.equal(fight.rowMap.get('1108').state,'active');
+  assert.equal(fixture({wuyu_xuexi:1},{wuyu_qijian:{step:-1}}).rowMap.get('1108').selectedVariant,'1108');
+ }
+ console.log('PASS: original corpse reward boundary, school library and ghost-city unlock, Wuyu alternate path');
