@@ -1062,3 +1062,22 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.ok(!m.rows.some(x=>x.id==='journal:qjd_lyk'));
  }
  console.log('PASS: original Tianji and Changzhou timed transitions');
+
+ // The actual state may be a scoped auxiliary journal: preserve a single
+ // active alternative's evidence and never swallow a later unknown stage.
+ for(const wrap of [false,true]){
+  const run=(Branch,globalVariable)=>{const s={MainRole:{},Branch,globalVariable};return api.catalogModel(wrap?{data:s}:s,src);};
+  const pending=run({cz_lindehx:{step:-1,hint:false}},{ld_jdd:1,linde_move:0}).rowMap.get('777');
+  assert.equal(pending.state,'active');assert.equal(pending.evidence,'원본 분기 종료 · 후속 서신 대기');
+  // The original source link for the first Wolf Valley story is 0..54.
+  // Unknown newer stages must not be silently swallowed by a completed flag.
+  const later=run({lxz_ylg:{step:57,hint:true}},{ylg_book:1});
+  assert.equal(later.rowMap.get('736').state,'done');
+  assert.ok(later.rows.some(x=>x.id==='journal:lxz_ylg'));
+  // td_px2 is a different awakening record; an unrecognized future
+  // stage is not the old quest's accepted progress window.
+  const sword=run({td_px2:{step:3,hint:true}},{step_px:3});
+  assert.equal(sword.rowMap.get('1560').state,'done');
+  assert.ok(sword.rows.some(x=>x.id==='journal:td_px2'));
+ }
+ console.log('PASS: scoped stale journal suppression and preserved source evidence');
