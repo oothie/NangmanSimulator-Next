@@ -134,3 +134,17 @@ const noArts=api.catalogModel({MainRole:{Taolus:[],Neis:[],Qings:[]},Items:[],Eq
 assert.equal(noArts.rowMap.get('1814').opening.status,'blocked');
 assert.equal(noArts.rowMap.get('1020').opening.checks.find(x=>x.label.includes('설주')).match,false);
 console.log('PASS: actual Chong, all current roles, bag/equipped/depot evidence, item prerequisite');
+
+const progress=api.catalogModel({MainRole:{},Task:{id:9999999},globalVariable:{gt_task_num:8607090,fmz_Taiqing:1,branch_swz_yaojiu:2,yz_shizhen:7,cl_spearreborn:0},Branch:{cbs_jyzgfb:{step:-1},cl_branch_armor:{step:-1}}},src);
+for(const id of ['707','711','1200','1719'])assert.equal(progress.rowMap.get(id).state,'active',id);
+assert.equal(progress.rowMap.get('1234').state,'done');
+assert.equal(progress.rowMap.get('1234').selectedVariant,null);
+assert.equal(progress.rowMap.get('707').stageEvidence.actual,1);
+assert.equal(progress.rowMap.get('169').releaseReview,true);
+assert.equal(progress.rowMap.get('884').releaseReview,true);
+assert.equal(progress.rowMap.get('2000').releaseReview,true);
+assert.equal(progress.rowMap.get('2000').unknownStart,false);
+const proofOverrides=api.catalogModel({MainRole:{},globalVariable:{quick_wxj:12}},src);
+assert.equal(proofOverrides.rowMap.get('2000').state,'done');
+assert.equal(proofOverrides.rowMap.get('2000').releaseReview,false);
+console.log('PASS: explicit stage evidence, Baishan terminal alternate, server availability review, saved clear overrides review');

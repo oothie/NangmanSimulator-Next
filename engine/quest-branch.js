@@ -277,7 +277,16 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   // This original catalogue entry has a terminal branch but its second
   // predicate is not satisfied; keep the incomplete reward condition visible.
   if(r.id==='1719'&&r.state==='before'&&r.conditions.some(c=>c.branchDone)){
-   r.evidence='임무 종료 기록 · 장비 보상 조건 미충족';r.terminalUnconfirmed=true;
+   r.evidence='선행 임무 종료 · 추가 조건 확인 필요';r.terminalUnconfirmed=true;
+   r.state='active';
+  }
+  // Only these explicit step-like source predicates are eligible for
+  // partial progress. Do not treat an arbitrary counter or faction rank
+  // as a mission acceptance record.
+  const partialStageKeys={'707':'fmz_Taiqing','711':'branch_swz_yaojiu','1200':'yz_shizhen','955':'hqt_task_step','1133':'search_bagua_dragon','1822':'jlg_msly'};
+  const step=r.conditions.find(c=>c.type===3&&c.key===partialStageKeys[r.id]);
+  if(r.state==='before'&&step&&step.actual!==null&&step.target!==null&&step.actual>0&&step.actual<step.target){
+   r.state='active';r.evidence='저장된 진행 단계 확인 · 최종 완료 전';r.stageEvidence={actual:step.actual,target:step.target};
   }
  }
  // Headings lacking a predicate are not independent missions.
@@ -296,7 +305,11 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   // Only when both terminal records exist can the unresolved choice be
   // reported as a completed aggregate without assuming a default flag.
   const bothTerminal=ids[0]===96&&variants.every(x=>x.conditions.some(c=>c.type===2&&c.branchDone));
-  const terminalEvidence=sharedBranch||bothTerminal;
+  // The Baishan choice has one independent outcome and two outcomes
+  // that share cbs_jyzgfb. Either terminal branch confirms resolution;
+  // the missing outcome flag must not invent which text is correct.
+  const baishanTerminal=ids[0]===1234&&variants.some(x=>x.conditions.some(c=>c.type===2&&c.key==='cbs_jyzgfb'&&c.branchDone));
+  const terminalEvidence=sharedBranch||bothTerminal||baishanTerminal;
   const groupDone=matched.length>0||terminalEvidence;
   const pick=matched[0]||active[0]||variants.find(x=>x.conditions.some(c=>c.branchDone))||variants[0];
   const details=variants.map(x=>({...x,conditions:x.conditions.slice(),children:x.children.slice(),parents:x.parents.slice()}));
@@ -470,10 +483,18 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   }
  }
  const visible=rows.filter(x=>!x.guide&&!duplicates.has(x.id)&&!sectionIds.has(x.id)&&!variantsHidden.has(x.id)&&!bossIds.has(x.id)).map(x=>rowMap.get(x.id));
- for(const row of visible){row.unknownStart=row.state==='before'&&(!row.opening||row.opening.status==='unknown');}
+ for(const row of visible){
+  // 60014 includes data for unreleased or unverified content. The old
+  // KR availability note is not proof of current server status.
+  const knownReview=['884','885','886','2000','2010','2020'].includes(row.id);
+  const waitingStory=task===9999999&&row.type===1&&row.conditions.some(c=>c.type===1&&c.match===false);
+  row.releaseReview=row.state==='before'&&(knownReview||waitingStory);
+  if(row.releaseReview)row.evidence=waitingStory?'후속 이야기 대기 · 서버 개방 확인 필요':'한국 서버 개방 여부 확인 필요';
+  row.unknownStart=row.state==='before'&&!row.releaseReview&&(!row.opening||row.opening.status==='unknown');
+ }
  const acquiredUnconfirmed=visible.filter(x=>x.state==='before'&&x.acquiredUnconfirmed).length;
  const linked=new Set(refs.keys()),other=model(s).rows.filter(x=>!linked.has(x.id));
- return {rows:visible,allRows:rows,rowMap,hasSave,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&x.opening?.status==='candidate').length,openingPartial:visible.filter(x=>x.state==='before'&&x.opening?.status==='partial').length,openingBlocked:visible.filter(x=>x.state==='before'&&x.opening?.status==='blocked').length,openingCount:visible.filter(x=>x.opening).length,factions:[...factionInfo.values()],acquiredUnconfirmed,unknownStart:visible.filter(x=>x.unknownStart).length,groupedCount:variantsHidden.size,sectionCount:sectionIds.size,bossCount:bossIds.size,other,guideCount:rows.filter(x=>x.guide).length,duplicateCount:duplicates.size};
+ return {rows:visible,allRows:rows,rowMap,hasSave,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.opening?.status==='candidate').length,openingPartial:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.opening?.status==='partial').length,openingBlocked:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.opening?.status==='blocked').length,openingCount:visible.filter(x=>x.opening).length,factions:[...factionInfo.values()],acquiredUnconfirmed,releaseReview:visible.filter(x=>x.releaseReview).length,unknownStart:visible.filter(x=>x.unknownStart).length,groupedCount:variantsHidden.size,sectionCount:sectionIds.size,bossCount:bossIds.size,other,guideCount:rows.filter(x=>x.guide).length,duplicateCount:duplicates.size};
 }
 
 root.NangmanQuest={model,csv,verified,labelForBranch,catalogModel,titleText,rewardList};
