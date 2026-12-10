@@ -324,24 +324,41 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  const artsOf=r=>['Taolus','Neis','Qings'].flatMap(k=>roleArray(r?.[k]));
  const skillsOf=r=>['LifeSkills','LifeProps'].flatMap(k=>roleArray(r?.[k]));
  const idsOf=list=>new Set(list.map(x=>scalar(x?.ID??x?.id)).filter(x=>x!==null));
- const learned=idsOf(currentRoles.flatMap(artsOf)),masteredSkills=idsOf(currentRoles.flatMap(skillsOf));
+ const learned=idsOf(currentRoles.flatMap(artsOf)),skillAcquired=x=>{const lv=scalar(x?.Level??x?.level);return lv===null||lv>0;},masteredSkills=idsOf(currentRoles.flatMap(skillsOf).filter(skillAcquired));
+ const formerRoles=roleArray(s?.Leavers).filter(x=>x&&typeof x==='object');
+ const formerArts=idsOf(formerRoles.flatMap(artsOf)),formerSkills=idsOf(formerRoles.flatMap(skillsOf).filter(skillAcquired));
  const equipped=currentRoles.flatMap(r=>roleArray(r.Equips));
  const bag=roleArray(s?.Items).concat(roleArray(s?.Equips));
  const stored=roleArray(s?.EncryptDepots).flatMap(d=>roleArray(d?.Depots));
  const itemAmount=x=>{const n=scalar(x?.Num??x?.num);return n===null?1:Math.max(0,n);};
  const validItem=x=>itemAmount(x)>0;
  const held=idsOf(bag.concat(equipped,stored).filter(validItem));
- const quantities=new Map();
- for(const item of bag.concat(equipped,stored)){const id=scalar(item?.ID??item?.id);if(id!==null&&validItem(item))quantities.set(id,(quantities.get(id)||0)+itemAmount(item));}
+ const quantities=new Map(),uniqueEquip=new Map();
+ // Original equipment IDs; stackable items can share OnlyID across depots.
+ const questEquipment=new Set([4026,4412,4423,4424,4430,4431,4603,4638,5221,5415,5425,5620,5741,5972,6914,7210,7235,7241,7278,7279,7370,7371,7417,7421,7422,7428,7429,7703]);
+ for(const item of bag.concat(equipped,stored)){
+  const id=scalar(item?.ID??item?.id);if(id===null||!validItem(item))continue;
+  const uid=item?.OnlyID;
+  if(questEquipment.has(id)&&uid!=null&&uid!==0&&uid!=='0'&&uid!==''&&typeof uid!=='boolean'){
+   const key=id+':'+String(uid),n=itemAmount(item),old=uniqueEquip.get(key)||0;
+   if(n>old){uniqueEquip.set(key,n);quantities.set(id,(quantities.get(id)||0)+n-old);}
+  }else quantities.set(id,(quantities.get(id)||0)+itemAmount(item));
+ }
  const mainArts=artsOf(s?.MainRole);
- const inventoryKnown=Array.isArray(s?.Items)&&Array.isArray(s?.Equips)&&Array.isArray(s?.Roles)&&s?.EncryptDepots!=null;
+ const collectionKnown=v=>v!==null&&typeof v==='object';
+ const inventoryKnown=collectionKnown(s?.Items)&&collectionKnown(s?.Equips)&&collectionKnown(s?.Roles)&&collectionKnown(s?.EncryptDepots)&&currentRoles.every(r=>collectionKnown(r.Equips))&&roleArray(s?.EncryptDepots).every(d=>collectionKnown(d?.Depots));
  const itemStatus=id=>held.has(id)?true:inventoryKnown?false:null;
  const itemLocation=id=>bag.some(x=>scalar(x?.ID??x?.id)===id&&validItem(x))?'가방':equipped.some(x=>scalar(x?.ID??x?.id)===id&&validItem(x))?'착용 장비':stored.some(x=>scalar(x?.ID??x?.id)===id&&validItem(x))?'보관함':null;
  for(const r of rows){
-  const rewardStatus=v=>{const id=Number(v.id),required=v.count>0?v.count:1,quantity=v.kind===1?(quantities.get(id)||0):v.kind===2?Number(learned.has(id)):Number(masteredSkills.has(id));return {...v,required,quantity,complete:quantity>=required,location:v.kind===1?itemLocation(id):'보유 인물 습득'};};
+  const rewardStatus=v=>{
+   const id=Number(v.id),required=v.count>0?v.count:1,quantity=v.kind===1?(quantities.get(id)||0):v.kind===2?Number(learned.has(id)):Number(masteredSkills.has(id));
+   const former=v.kind===2?formerArts.has(id):v.kind===3?formerSkills.has(id):false;
+   return {...v,required,quantity,complete:quantity>=required,former,location:v.kind===1?itemLocation(id):quantity>0?'보유 인물 습득':null};
+  };
   r.rewardStatus=r.reward.map(rewardStatus);
   r.rewardEvidence=r.rewardStatus.filter(v=>v.complete);
   r.partialReward=r.rewardStatus.filter(v=>v.quantity>0&&!v.complete);
+  r.formerReward=r.rewardStatus.filter(v=>v.former&&!v.complete);
   if(r.state==='before'&&r.rewardEvidence.length){r.evidence='보상 보유·습득 확인 · 임무 완료 미확인';r.acquiredUnconfirmed=true;}
   // This original catalogue entry has a terminal branch but its second
   // predicate is not satisfied; keep the incomplete reward condition visible.
@@ -466,11 +483,11 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    conditions:pick.conditions.slice(),variants:details,selectedVariant:matched.length===1?matched[0].id:null,
    children:[...new Set(variants.flatMap(x=>x.children))],parents:[...new Set(variants.flatMap(x=>x.parents))],
    reward:matched.length?pick.reward:terminalEvidence?[]:pick.reward,
-   rewardEvidence:pick.rewardEvidence,partialReward:pick.partialReward,rewardStatus:pick.rewardStatus};
+   rewardEvidence:pick.rewardEvidence,partialReward:pick.partialReward,rewardStatus:pick.rewardStatus,formerReward:pick.formerReward};
   // wsc_stbran01_0: late story advancement explicitly sets miss_stbran01=1
   // and closes the branch without the event outcome. A closed branch is not success.
   if(group.id==='2719'&&branchStep(branch.wsc_stbran01?.step)===-1&&scalar(flags.miss_stbran01)===1){
-   group.state='before';group.selectedVariant=null;group.reward=[];group.rewardEvidence=[];group.partialReward=[];group.rewardStatus=[];group.acquiredUnconfirmed=false;
+   group.state='before';group.selectedVariant=null;group.reward=[];group.rewardEvidence=[];group.partialReward=[];group.rewardStatus=[];group.formerReward=[];group.acquiredUnconfirmed=false;
    if((scalar(flags.stbran01_a)??0)>=1){group.terminalUnconfirmed=true;group.evidence='완료와 기회 상실 기록 충돌 · 확인 필요';}
    else{group.missed=true;group.evidence='후속 이야기 진행으로 임무 기회 상실';}
   }
