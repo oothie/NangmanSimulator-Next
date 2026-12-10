@@ -502,8 +502,18 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    const flagJournal={'901':['hz_ZanZi',1,'복숭아나무 비녀 전달 완료'],'1759':['jwg_zhenpai_zg',9,'검왕각 진파무학 습득 참여 자격 획득']}[r.id];
    if(flagJournal){
     const [key,maxStep,completeLabel]=flagJournal,record=branch[key],step=branchStep(record?.step),value=scalar(flags[key]);
-    if(record&&step!==null)r.journalConditions=[{type:2,key,record,actual:step,progress:step>=0,branchDone:step===-1}];
+    if(record&&step!==null)r.journalConditions=[{type:2,key,record,actual:step,progress:step>=0&&step<=maxStep,branchDone:step===-1}];
+    // Event 3369 is the only explicit hairpin close writer found in the
+    // 60014 event/fun/branch key audit. It writes the completion flag in
+    // the same command. Recover absent legacy flags, not conflicting ones.
+    if(r.id==='901'&&step===-1&&flagsKnown&&!own(flags,key)&&r.state!=='done'){
+     finish(['비녀 반환 시 분기 종료 및 완료값 동시 기록 · 기존 완료값 누락'],r.conditions.find(c=>c.key===key));
+    }
     if(r.state==='done')describe(completeLabel,'');
+    else if(r.id==='1759'&&step===0){
+     r.branchReview=true;r.evidence='검왕각 제자의 안내 기록 · 항인광 대화 전';
+     describe('검왕각 진파 임무 개방','기린각에서 항인광과 대화하여 임무 수락');
+    }
     else if(step>=1&&step<=maxStep&&journalShown(record?.hint)){
      r.state='active';r.evidence='원본 임무 목록 수락·진행 기록';
      const phase=journalStage(key,step);
@@ -970,6 +980,9 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   '1617':['영월궁',[['art',23250,7,'휘월신공'],['sect',4,'영월궁']]],
   '1618':['영월궁',[['maxArt',[21470,21480],4,'무상검결 또는 천모잔월장'],['sect',4,'영월궁']]],
   '1628':['영월궁·낙양',[['server','전승 서버 개방 조건'],['flag','wsdex_open','>=',1,'무신전 개방 기록'],['flag','beifen_lyg_old','==',1,'영월궁 전승 자격'],['sect',4,'영월궁']]],
+  // Event 5698 opens and un-hints this quest after all three art
+  // levels, the school rank and invitation flags are checked together.
+  '1759':['검왕각·기린각',[['sect',6,'검왕각'],['flag','class_jianwang','>=',4,'검왕각 승급 단계'],['flag','zhenpai_zg_time','==',1,'진파 임무 개방 대기 완료'],['flag','caoxuanhe_renwu','==',0,'검왕각 제자 안내 전'],['art',21820,8,'서천검법'],['art',23530,8,'검우공'],['art',25530,8,'검투보']]],
   '1722':['창랑문·십방집',[['server','파랑창 서버 개방 조건'],['flag','wsdex_open','>=',1,'무신전 개방 기록'],['branch','cl_dragonspear','==',-1,'창랑 선행 임무 완료'],['sect',5,'창랑문'],['flag','Class_Canglang','==',4,'창랑문 원본 승급 조건']]],
   '402':['낙양',[['flag','nyz_steal','==',100,'남양도 선행 임무 완료'],['story',1301060,9999999]]]
  };
