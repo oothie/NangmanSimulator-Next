@@ -105,3 +105,18 @@ assert.equal(cleared.bossCount,52);
 const partialEnd=api.catalogModel({MainRole:{},Branch:{jlg_dtdzhg:{step:-1},hz_dtdzhg2:{step:1}},globalVariable:{dtdzhg_save1:2}},src);
 assert.equal(partialEnd.rowMap.get('1824').state,'active');
 console.log('PASS: dungeon gate and clear records distinct, boss profiles, actual turn semantics, later independent branch not bypassed');
+
+const faction=api.catalogModel({MainRole:{Level:85,LifeSkills:[{ID:313,Level:202}]},globalVariable:{Class_zysy:5,Class_des_zysy:'간담상조',Class_jjb:6,Class_des_jjb:'친밀무간',beifen_gyd:5,gyd_desc_beifen:'간담상조',gx_gyd:45000,beifen_kjg:5,kjg_desc_beifen:'간담상조',zjsz_shop:4,zjsz_xr_haogan:'친밀무간'}},src);
+assert.equal(faction.factions.length,13);
+assert.equal(faction.rowMap.get('917').state,'done');
+assert.equal(faction.rowMap.get('919').opening.checks.find(c=>c.label.includes('지동도합')).match,true);
+for(const id of ['920','993','1019','1292'])assert.equal(faction.rowMap.get(id).opening.status,'candidate',id);
+assert.equal(faction.rowMap.get('1043').opening.checks.find(c=>c.label.includes('공헌')).match,null);
+assert.equal(faction.rowMap.get('1043').faction.counter,45000);
+assert.equal(faction.rowMap.get('1030').faction.related.length,3);
+assert.equal(faction.rowMap.get('1030').state,'done');
+assert.equal(faction.rowMap.get('1043').state,'before');
+const factionMissing=api.catalogModel({MainRole:{Level:85},globalVariable:{Class_zysy:1,Class_des_zysy:'일반 교제',Class_jjb:5,Class_des_jjb:'간담상조'}},src);
+assert.equal(factionMissing.rowMap.get('919').opening.status,'blocked');
+assert.equal(factionMissing.rowMap.get('1019').opening.status,'partial');
+console.log('PASS: source faction gates, exact rank checks, no assumed contribution semantics');
