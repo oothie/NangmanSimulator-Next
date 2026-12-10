@@ -255,3 +255,23 @@ assert.equal(downstreamBlade.state,'done');
 assert.ok(downstreamBlade.completionOverride[0].includes('무명도'));
 assert.ok(html.includes('원본 진행 상태'));
 console.log('PASS: decoded source stage transitions, depot exhaustion, persistent watcher, final handover conditions');
+
+const laterReview=api.catalogModel({MainRole:{},DBVersion:60015,globalVariable:{yz_shizhen:7,branch_swz_yaojiu:2}},src);
+for(const id of ['711','1200']){
+ const r=laterReview.rowMap.get(id);assert.equal(r.state,'before');assert.equal(r.versionReview,true);assert.equal(r.unknownStart,false);
+}
+assert.equal(laterReview.versionReview,2);
+const laterDone=api.catalogModel({MainRole:{},DBVersion:60015,globalVariable:{yz_shizhen:8,branch_swz_yaojiu:100}},src);
+assert.equal(laterDone.rowMap.get('711').state,'done');
+assert.equal(laterDone.rowMap.get('1200').state,'done');
+assert.equal(laterDone.versionReview,0);
+const bookPending=api.catalogModel({MainRole:{},Items:[{ID:9156,Num:1}],globalVariable:{sea_dredge_203:1}},src);
+assert.equal(bookPending.rowMap.get('1045').state,'active');
+assert.equal(bookPending.rowMap.get('1045').conditions.find(c=>c.type===4).actual,1);
+const bookHanded=api.catalogModel({MainRole:{},Items:[],globalVariable:{sea_dredge_203:1}},src);
+assert.equal(bookHanded.rowMap.get('1045').state,'done');
+assert.equal(api.catalogModel({MainRole:{},Items:[]},src).rowMap.get('1045').state,'before');
+const absentBag=api.catalogModel({MainRole:{},globalVariable:{sea_dredge_203:1}},src);
+assert.equal(absentBag.rowMap.get('1045').conditions.find(c=>c.type===4).match,null);
+assert.ok(html.includes('완료 여부 재확인'));
+console.log('PASS: version-aware disputed last stages, actual catalogue bag-count predicate, unknown inventory');
