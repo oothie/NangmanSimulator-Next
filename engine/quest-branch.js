@@ -156,12 +156,14 @@ const companionQuestIds={"400":10015,"410":10014,"415":10012,"420":10011,"425":1
 const rewardNames={"1:2123":"청룡옥각","1:2129":"주작옥각","1:2128":"현무옥각","1:2497":"파손된 인형","1:6639":"연왕부 서신","1:6640":"검왕각의 하산","1:2997":"회풍무류검 잔편","1:6641":"잔신파지","1:6642":"진법 시련","1:7429":"평안부","1:7371":"삭북금요","1:7417":"문무패","1:7422":"묵운수설","1:9568":"우영이 초상화","1:7421":"어사금산대","1:7428":"춘화추실","1:7241":"흑초금미","2:20060":"철사장","1:2106":"보물지도","2:24020":"경종술","1:2711":"포정지술","1:2748":"단청 체험","1:2121":"보물지도","1:2724":"구혼각 비밀","1:2141":"비취 영롱잔","1:2400":"도폐","1:2232":"이발권","1:6637":"상표","2:30200":"읍옥곤법","1:2795":"나비독경","2:22430":"청아공","1:2409":"완전한 탁본","3:395":"암기기교","1:3520":"혈적자","1:2633":"용호단","1:4603":"제미곤","1:2444":"막금부","1:2442":"장군야연도","3:480":"천무강기","3:309":"오금희","1:4026":"벽린인조","3:617":"파기법","1:9339":"천년일적로","1:7370":"납염 머리띠","1:9258":"뱀 휘슬","1:9824":"결연의 방울","1:2478":"태산석감당","1:2413":"피장단","3:308":"묵학","1:3733":"병형인형Ⅰ","1:2279":"을형인형","1:2994":"태허도결 잔편","1:2337":"동황장여도","1:2649":"자청금단","1:2636":"익신단","3:310":"팔단금","2:22300":"영난공","1:9507":"안반수의경","1:9527":"문심 요의","1:5741":"조청산","1:3512":"파도석","1:2884":"취어창만","1:2885":"고산유수","1:2630":"무상단","1:2140":"헝겊 천","1:2635":"웅백단","1:5415":"무압반지","2:22170":"원인귀심결","2:20340":"사상검결","1:2134":"오색독충","2:22090":"삼음최심공","1:2211":"마름모 돌덩이","2:20320":"백화창법","2:20460":"열양신장","2:22220":"이화결","1:7278":"자심대","1:4431":"설주","2:24270":"축풍영유보","2:24440":"안란수미결","1:4424":"교룡보도","1:2774":"내공 주석","1:7279":"초롱꽃 화환","3:393":"귀원검의","2:20380":"오옥 검결","1:7210":"호피모자","1:9024":"탕마창의","1:5425":"청형보계","2:20650":"복희도법","1:4430":"복희도","1:2781":"음양진법록","2:20680":"취몽신권","1:2741":"문황경 초본","1:2756":"문황경 잔본","1:2821":"문황경 비본","1:2883":"주광","1:9558":"심도요론","1:2708":"식진록","1:7235":"성녹악추","1:2616":"구전환혼단","2:20350":"혈전오식","1:2814":"화개","2:24240":"천마무","1:5221":"금선의","1:4638":"호익류금당","1:2778":"십방 지지","1:2886":"매화삼롱","2:20420":"분뇌도결","1:3711":"채찍","3:636":"역풍환식","2:20780":"팔면위풍창","2:22440":"선천양기결","2:20660":"밀종대수인","1:7703":"청영면","1:3974":"묵가 목인 도면","1:8411":"도면·옥쇄함","2:22330":"건원공","1:5620":"평안결","1:3518":"철가시","1:3475":"묵침창 도면","1:5972":"의천검"};
 Object.assign(rewardNames,{"1:1337":"기인요술","1:1331":"장생결","1:1815":"서자군검","1:1420":"천원락","1:1816":"심음류도술","1:1070":"한석검보","1:1335":"귀운결","1:1033":"쇄허지결","1:1102":"최심단혼","1:1060":"무가곤보","1:1228":"용상반야공·상","1:1330":"용상반야공·하","1:1080":"진운창보","1:1831":"만도수"});
 const own=(o,k)=>o!=null&&Object.prototype.hasOwnProperty.call(o,k);
-function scalar(v){if(v===null||v===undefined||v===''||typeof v==='boolean')return typeof v==='boolean'?Number(v):null;if(typeof v==='object'){for(const k of ['Value','value','V','v','Num','num'])if(own(v,k))return scalar(v[k]);return null;}const n=Number(v);return Number.isFinite(n)?n:null;}
-function branchStep(v){if(typeof v==='boolean'||typeof v==='string'&&!v.trim())return null;const n=scalar(v);return Number.isInteger(n)?n:null;}
+// Preserve text-valued flags and reject malformed numeric records before comparison.
+function unwrapValue(v){if(v!==null&&typeof v==='object'){for(const k of ['Value','value','V','v','Num','num'])if(own(v,k))return unwrapValue(v[k]);return null;}return v;}
+function scalar(v){v=unwrapValue(v);if(v==null||typeof v==='string'&&!v.trim())return null;if(typeof v==='boolean')return Number(v);if(typeof v!=='number'&&typeof v!=='string')return null;const n=Number(v);return Number.isFinite(n)?n:null;}
+function branchStep(v){v=unwrapValue(v);if(typeof v==='boolean'||typeof v==='string'&&!v.trim())return null;const n=scalar(v);return Number.isInteger(n)?n:null;}
 function terms(req){return Array.isArray(req)?(Array.isArray(req[0])?req:[req]).filter(Array.isArray):[];}
 function compare(a,op,b){if(a===null||b===null)return null;switch(op){case'==':return a===b;case'!=':case'~=':return a!==b;case'>=':return a>=b;case'<=':return a<=b;case'>':return a>b;case'<':return a<b;default:return null;}}
 function readRoot(s){return Array.isArray(s)?s[0]:s?.data?.MainRole?s.data:s;}
-function flagsOf(s){const x=s?.globalVariable??s?.GlobalVariable??{};return Array.isArray(x)?Object.fromEntries(x.filter(v=>v&&typeof v==='object'&&(v.Key??v.key)!=null).map(v=>[v.Key??v.key,scalar(v)])):x&&typeof x==='object'?x:{};}
+function flagsOf(s){const x=s?.globalVariable??s?.GlobalVariable??{};if(Array.isArray(x)){const m=new Map();for(const row of x){if(!row||typeof row!=='object'||(row.Key??row.key)==null)continue;const k=String(row.Key??row.key),v=unwrapValue(row);m.set(k,m.has(k)&&!Object.is(m.get(k),v)?null:v);}return Object.fromEntries(m);}return x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,unwrapValue(v)])):{};}
 function titleText(v){if(String(v??'').trim()==='劫镖劫匪')return '표차 습격 도적';return String(v??'').replace(/#[0-9a-fA-F]{6}#/g,'').replace(/^(?:\[(?:서브|차선|차선임무|지선임무)\]|「(?:차선|지선)」|차선임무[·・])\s*/,'').replace(/\[소형 세력\]|【작은 세력】/g,' · 소형 세력').replace(/^\[([^\]]+)\]$/,'$1').trim();}
 function rewardList(raw){return terms(raw).filter(a=>[1,2,3].includes(Number(a[0]))).map(a=>({kind:Number(a[0]),id:String(a[1]),count:scalar(a[2]),name:rewardNames[a[0]+':'+a[1]]??null}));}
 const delegatedSpecs={"101":["심원탐초","단풍곡 약초 창고에 필요한 약초를 찾아 전달"],"105":["화안금정","계곡 내 수상한 사람을 조사하여 붙잡기"],"106":["홍로숙주","매령에서 매화 채집",[["class_jilegu",2]]],"107":["책의 향기","유주 서점에서 경화연 최신 호를 구해 전달"],"108":["수선의 길","사투대 절벽 쪽 파손된 목교 수리"],"109":["수선의 길","절벽 끝 강노의 나무집 수리"],"110":["연단기술","담대의 단약 정제 지원",[["class_jilegu",2]]],"111":["보수의 영섬","밤에 설련에서 한빙 누에를 잡아 영수동으로 전달"],"112":["산해진미","유주 사냥꾼 노씨에게 푸른 뱀을 구매해 전달",[["class_jilegu",2],["dtdzhg_szhw",0]]],"113":["풍도애사","강가에서 삼륜화를 채집하여 전달"],"114":["풀리지 않는 수수께끼","백산에서 실종된 산송장 무리의 행방 조사"],"115":["지난날의 원한","백산에서 발견된 공절곡 관련 사건 조사",[["class_jilegu",2]]],"116":["포풍추역","골짜기에서 동료를 살해한 도망자 추적",[["class_jilegu",2]]],"117":["자연의 합주","무은산간 맥상정에서 음률 합주"],"118":["타향 방랑자","고소 연꽃촌의 부친에게 서신 전달"]};
@@ -751,7 +753,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      add(c[2]+' 소속',mismatch?'문파 저장 기록 불일치':v===null?'기록 없음':v===c[1]?'해당 문파':'다른 문파',mismatch||v===null?null:v===c[1]);break;}
     case 'skill':{
      const list=skillsOf(s?.MainRole),entry=list.find(x=>scalar(x?.ID??x?.id)===c[1]),lv=scalar(entry?.Level);
-     const known=s?.MainRole?.LifeSkills!==null&&typeof s?.MainRole?.LifeSkills==='object';
+     const known=['LifeSkills','LifeProps'].every(k=>s?.MainRole?.[k]!==null&&typeof s?.MainRole?.[k]==='object');
      add(c[3]+' '+c[2]+' 이상',lv===null?'습득 수준 미확인':'현재 '+lv,entry?lv===null?null:lv>=c[2]:known?false:null);break;}
     case 'art':case 'maxArt':case 'artAny':{
      const all=c[0]==='artAny',max=c[0]==='maxArt',roles=all?[...currentRoles,...roleArray(s?.Leavers)]:[s?.MainRole];
@@ -759,10 +761,11 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      const v=artLevel(roles,Array.isArray(c[1])?c[1]:[c[1]],max?'MaxChong':'Chong',c[2],known);
      add(c[3]+' '+(max?'개방 상한 ':'수련 ')+c[2]+'중 이상',v.best===null?'습득 수준 미확인':(max?'상한 ':'현재 ')+v.best+'중',v.match);break;}
     case 'server':case 'unknown':add(c[1],'별도 확인 필요',null);break;
+    default:add('미복원 원본 조건','별도 확인 필요',null);break;
    }
   }
   for(const c of conditions)evaluate(c);
-  const status=checks.some(x=>x.match===false)?'blocked':checks.every(x=>x.match===true)?'candidate':checks.some(x=>x.match===true)?'partial':'unknown';
+  const status=checks.some(x=>x.match===false)?'blocked':checks.length&&checks.every(x=>x.match===true)?'candidate':checks.some(x=>x.match===true)?'partial':'unknown';
   return {text:(sourceKind==='npcDialogue'?'원본 NPC 대화 조건 · ':'원본 지역 진입 시 발동 조건 · ')+map+(row.opening?.text?'\n\n도감 안내:\n'+row.opening.text:''),checks,status,source:sourceKind,map};
  }
  for(const row of new Set(rowMap.values())){

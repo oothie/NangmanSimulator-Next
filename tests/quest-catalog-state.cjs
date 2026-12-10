@@ -487,3 +487,25 @@ assert.ok(!html.includes("['permanent','영구·수련 보상']"));
 assert.ok(!html.includes('x.permanentRewards?.length'));
 assert.ok(html.includes("const tabs=[['active','진행 중'],['done','완료'],['before','시작 전']];"));
 console.log('PASS: source permanent reward usage, learned vs manual, unknown data, no account-specific completion');
+
+// Save-shape parity: textual faction flags must survive array / wrapper normalization.
+const shapeBase={MainRole:{Level:85,LifeSkills:[{ID:313,Level:202}]},Branch:{explore_map:{step:-1}}};
+for(const flags of [{kjg_desc_beifen:'간담상조'},{kjg_desc_beifen:{Value:'간담상조'}},[{Key:'kjg_desc_beifen',Value:'간담상조'}],[{key:'kjg_desc_beifen',value:'간담상조'}]]){
+ const row=api.catalogModel({...shapeBase,globalVariable:flags},src).rowMap.get('1292');assert.equal(row.opening.status,'candidate');
+}
+for(const flags of [[{Key:'kjg_desc_beifen',Value:'간담상조'},{Key:'kjg_desc_beifen',Value:'다른 관계'}],{kjg_desc_beifen:'   '}]){
+ assert.notEqual(api.catalogModel({...shapeBase,globalVariable:flags},src).rowMap.get('1292').opening.status,'candidate');
+}
+for(const val of [' ',{Value:' '},{Value:false},{value:true}]){
+ assert.equal(api.catalogModel({MainRole:{},Branch:{taz_SunXie:{step:val}},globalVariable:{}},src).rowMap.get('6').state,'before');
+}
+for(const flags of [{yz_shizhen:' '},{yz_shizhen:{Value:' '}},[{Key:'yz_shizhen',Value:0},{Key:'yz_shizhen',Value:1}]]){
+ const q=api.catalogModel({MainRole:{Level:100},Branch:{},globalVariable:flags},src).rowMap.get('1200');assert.notEqual(q.opening.status,'candidate');
+}
+const incompleteCooking=api.catalogModel({MainRole:{Level:40,LifeSkills:[]},Branch:{},globalVariable:{}},src).rowMap.get('906');
+assert.equal(incompleteCooking.opening.status,'partial');
+const noCooking=api.catalogModel({MainRole:{Level:40,LifeSkills:[],LifeProps:[]},Branch:{},globalVariable:{}},src).rowMap.get('906');
+assert.equal(noCooking.opening.status,'blocked');
+const actualCooking=api.catalogModel({MainRole:{Level:40,LifeSkills:[],LifeProps:[{ID:314,Level:150}]},Branch:{},globalVariable:{}},src).rowMap.get('906');
+assert.equal(actualCooking.opening.status,'candidate');
+console.log('PASS: text flag parity, conflicting values, malformed nested steps and partial life skill tables');
