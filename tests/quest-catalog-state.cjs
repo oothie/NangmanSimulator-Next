@@ -102,7 +102,7 @@ for(const id of ['1930','1970','1980','1990'])assert.equal(cleared.rowMap.get(id
 assert.equal(cleared.rowMap.get('1970').dungeon.turns,21);
 assert.equal(cleared.rowMap.get('1970').dungeon.wins,3);
 assert.equal(cleared.bossCount,52);
-const partialEnd=api.catalogModel({MainRole:{},Branch:{jlg_dtdzhg:{step:-1},hz_dtdzhg2:{step:1}},globalVariable:{dtdzhg_save1:2}},src);
+const partialEnd=api.catalogModel({MainRole:{},Branch:{jlg_dtdzhg:{step:-1},hz_dtdzhg2:{step:1,hint:true}},globalVariable:{dtdzhg_save1:2}},src);
 assert.equal(partialEnd.rowMap.get('1824').state,'active');
 console.log('PASS: dungeon gate and clear records distinct, boss profiles, actual turn semantics, later independent branch not bypassed');
 
@@ -249,7 +249,7 @@ const bookSeven=api.catalogModel({MainRole:{},globalVariable:{yz_shizhen:7}},src
 assert.ok(bookSeven.sourceStage.next.includes('문황경 초본 전달'));
 assert.equal(api.catalogModel({MainRole:{},globalVariable:{yz_shizhen:0}},src).rowMap.get('1200').state,'before');
 for(const step of [0,1,2,3,4,-1]){
- const q=api.catalogModel({MainRole:{},Branch:{td_blademaster:{step}}},src).rowMap.get('1565');
+ const q=api.catalogModel({MainRole:{},Branch:{td_blademaster:{step,hint:true}}},src).rowMap.get('1565');
  assert.equal(q.state,step===4||step===-1?'done':'active');
 }
 const downstreamBlade=api.catalogModel({MainRole:{},globalVariable:{td_wumingdao:1}},src).rowMap.get('1565');
@@ -341,3 +341,22 @@ assert.equal(journal.rowMap.get('743').journalListed,true);
 assert.equal(journal.counts.active,journal.rows.filter(x=>x.state==='active').length);
 assert.ok(html.includes('게임 임무 목록'));
 console.log('PASS: NPC dialogue prerequisites, OR paths, server uncertainty, missing journal entries and stage labels');
+
+const hiddenWatcher=api.catalogModel({MainRole:{},Branch:{td_blademaster:{step:2,hint:false},qz_baihua:{step:1},taz_SunXie:{step:2,hint:false}},globalVariable:{}},src);
+for(const id of ['1565','1000','6']){const r=hiddenWatcher.rowMap.get(id);assert.equal(r.state,'before',id);assert.equal(r.branchReview,true,id);assert.equal(r.unknownStart,false,id);}
+const visibleWatcher=api.catalogModel({MainRole:{},Branch:{td_blademaster:{step:2,hint:true}},globalVariable:{}},src);
+assert.equal(visibleWatcher.rowMap.get('1565').state,'active');
+const completedWatcher=api.catalogModel({MainRole:{},Branch:{td_blademaster:{step:4,hint:false}},globalVariable:{}},src);
+assert.equal(completedWatcher.rowMap.get('1565').state,'done');
+const anotherSave=api.catalogModel({MainRole:{Level:55},Roles:[{ID:10033,Favour:50}],Branch:{},globalVariable:{}},src);
+assert.equal(anotherSave.rowMap.get('527').opening.status,'candidate');
+assert.equal(api.catalogModel({MainRole:{Level:55},Roles:[],Branch:{},globalVariable:{}},src).rowMap.get('527').opening.status,'blocked');
+assert.equal(api.catalogModel({MainRole:{Level:55},Roles:[{ID:10033,Favour:49}],Branch:{},globalVariable:{}},src).rowMap.get('527').opening.status,'blocked');
+assert.equal(api.catalogModel({MainRole:{Level:55},Roles:[{ID:10033}],Branch:{},globalVariable:{}},src).rowMap.get('527').opening.status,'partial');
+const swordUnlearned=api.catalogModel({MainRole:{MenPai:6,LifeSkills:[],LifeProps:[]},Branch:{},globalVariable:{in_MenPai:6,class_jianwang:4}},src);
+assert.equal(swordUnlearned.rowMap.get('1766').opening.status,'candidate');
+const swordLearned=api.catalogModel({MainRole:{MenPai:6,LifeSkills:[],LifeProps:[{ID:507,Level:1}]},Branch:{},globalVariable:{in_MenPai:6,class_jianwang:4}},src);
+assert.equal(swordLearned.rowMap.get('1766').opening.status,'blocked');
+assert.equal(api.catalogModel({MainRole:{MenPai:6},Branch:{},globalVariable:{in_MenPai:6,class_jianwang:4}},src).rowMap.get('1766').opening.status,'partial');
+assert.ok(html.includes("['branchReview','내부 진행 기록"));
+console.log('PASS: source hidden stages, explicit journal visibility, independent save boundary tests and NPC requirements');
