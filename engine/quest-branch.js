@@ -157,6 +157,12 @@ function recurringModel(input){
 }
 function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  const s=readRoot(input),hasSave=Boolean(s?.MainRole),branch=s?.Branch||{},flags=flagsOf(s),sect=scalar(s?.MainRole?.MenPai),sectIds={shaolin:1,lingyue:2,taiyi:3,tiandao:4,canglang:5,jianwang:6,jilegu:7};
+ // Original 60014 JHDataCenter.branchGetStep returns -2 for absent branches;
+ // getGlobalVariable returns the supplied fallback (normally zero) for absent keys.
+ // Do not synthesize defaults when the entire save table was not supplied.
+ const branchKnown=s?.Branch!==null&&typeof s?.Branch==='object'&&!Array.isArray(s.Branch);
+ const rawFlags=s?.globalVariable??s?.GlobalVariable;
+ const flagsKnown=rawFlags!==null&&typeof rawFlags==='object';
  const data=Object.values(source).filter(x=>x&&x.id!=null).map(x=>String(x.id)==='495'&&Array.isArray(x.subtask)&&x.subtask.includes(497)&&source[496]?.name==='흑백무상'?{...x,subtask:[...new Set([496,...x.subtask])]}:x),byId=new Map(data.map(x=>[String(x.id),x])),parents=new Map(),refs=new Map();
  for(const x of data){
   for(const id of (Array.isArray(x.subtask)?x.subtask:x.subtask==null?[]:[x.subtask]).map(String)){const list=parents.get(id)||[];list.push(String(x.id));parents.set(id,list);}
@@ -187,7 +193,8 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   const [typ,key,op,target]=t,type=Number(typ);
   if(type===1){const value=scalar(key);return {type,key:String(key),op:'>=',target:value,actual:marker,match:hasSave?compare(marker,'>=',value):null,known:marker!==null,progress:markerSource==='task'&&String(firstUnfinished)===String(mainRows.find(x=>Number(terms(x.finish_req)[0][1])===value)?.id)};}
   const record=type===2?branch[key]:null;
-  const actual=type===2?scalar(record?.step):type===3?scalar(flags[key]):type===4?bagCount(key):null;
+  const defaulted=type===2&&branchKnown&&!own(branch,key)||type===3&&flagsKnown&&!own(flags,key);
+  const actual=type===2?(defaulted?-2:scalar(record?.step)):type===3?(defaulted?0:scalar(flags[key])):type===4?bagCount(key):null;
   const val=scalar(target);let match=hasSave?compare(actual,op,val):null;
   // These two source records use >= -1 for access to training, not proof of completion.
   if(type===2&&['kjg_sxb','kjg_xyz'].includes(key)&&op==='>='&&val===-1&&actual!==null)match=actual===-1;
@@ -201,7 +208,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   }
   // Only an actual active branch proves an in-progress branch; a positive
   // counter may represent partial progress, not proof of mission acceptance.
-  return {type,key:String(key),op:String(op),target:val,actual,match,known:actual!==null,progress:type===2&&actual!==null&&actual>=0,branchDone:type===2&&actual===-1,record};
+  return {type,key:String(key),op:String(op),target:val,actual,match,known:actual!==null,defaulted,progress:type===2&&actual!==null&&actual>=0,branchDone:type===2&&actual===-1,record};
  }
  function describeCondition(c,row){
   if(c.type===1)return '주요 이야기 진행 기준';
@@ -316,7 +323,9 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   // predicate is not satisfied; keep the incomplete reward condition visible.
   if(r.id==='1719'&&r.state==='before'&&r.conditions.some(c=>c.branchDone)){
    r.evidence='선행 임무 종료 · 추가 조건 확인 필요';r.terminalUnconfirmed=true;
-   r.state='active';
+   // Closing this branch normally coincides with the final reward event.
+   // A contradictory or reset extra flag is NOT an active branch.
+   r.state='before';
   }
   // Korean 60014 original story events and NPC scripts, independently
   // decoded from Whale/SBV3. These are generic state transitions, not
@@ -369,6 +378,9 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    if(r.id==='1045'&&r.state!=='done'){
     const found=r.conditions.find(c=>c.key==='sea_dredge_203'),item=r.conditions.find(c=>c.type===4);
     if(found?.match===true&&item?.actual>0){r.state='active';r.evidence='고서 발견 및 가방 보유 확인';describe('고서 획득','철한의에게 고서 전달');}
+   }
+   if(r.id==='1719'&&scalar(branch.cl_branch_armor?.step)===-1){
+    describe('분기 종료 기록','신목보갑 지급 기록 별도 확인');
    }
    if(r.id==='1565'){
     const step=scalar(branch.td_blademaster?.step);
