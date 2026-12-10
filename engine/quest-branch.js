@@ -456,6 +456,21 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      describe('유연강의 행방',pre===1?'성도 객잔에서 유연강 소식 문의':pre===2?'성도 후속 사건 확인':'대설산 반공호 부근 유연강과 대화');
     }
    }
+   // Event 5188 only enables the Namyang conversation when both Daxueshan
+   // completion flags are satisfied and qjd_lyk is still at step 0.
+   // The original step-0 journal refers to Daxueshan, not the next chapter.
+   if(['1435','1436'].includes(r.id)&&branchStep(branch.qjd_lyk?.step)===0&&scalar(flags.dxs_maze_enter)===5&&scalar(flags.dxs_qjmaze_reward1)===2){
+    if(r.id==='1435'&&r.state==='done'){
+     const record=branch.qjd_lyk;
+     r.journalConditions=[{type:2,key:'qjd_lyk',record,actual:0,progress:true,branchDone:false}];
+     describe('대설산 기관성 완료','남양 후속 사건은 별도 임무');
+    }
+    if(r.id==='1436'&&r.state==='before'){
+     const met=scalar(flags.qjd_lyk_30190)===1;
+     r.evidence=met?'남양 어린 거지와 대화 완료 · 객잔 후속 대화 전':'대설산 선행 완료 · 남양 후속 사건 시작 전';
+     describe('남양에서 종적을 찾습니다',met?'남양 객잔 점원에게 유연강의 소식 문의':'남양도 (28,20)의 어린 거지에게 유연강 소식 문의');
+    }
+   }
    // Event 2966 writes the original counters, matching text, and legacy
    // completion flag together. Event 2930 gates second research on
    // first completion; the core gate requires all three basic trials.
@@ -1022,6 +1037,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   '850':['형산',[['level',30]]],
   '865':['화산',[['level',90],['branch','dh_wensu','==',-2,'관련 분기 미개방'],['server','돈황 혈안 서버 개방 조건']]],
   '901':['항주',[['level',10]]],
+  '1436':['남양도 (28,20)·객잔',[['flag','dxs_maze_enter','==',5,'대설산 기관성 통과'],['flag','dxs_qjmaze_reward1','==',2,'대설산 주 보물상자 수령 완료'],['branch','qjd_lyk','==',0,'남양 후속 이야기 시작 전'],['server','새북 기관성 서버 개방 조건']]],
   '903':['항주',[['story',1504050]]],
   '904':['항주',[['level',10]]],
   '906':['항주',[['level',30],['skill',314,150,'요리']]],
@@ -1045,6 +1061,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // Direct NPC dialogue entry commands and their enclosing conditions.
  // All rules use typed comparisons; unobservable map/time/server checks remain unknown.
  const npcRules={
+ '1435':['대설산 옹포성 · 다와다길',[['flag','dxs_maze_lyk','<',2,'유연강 선행 문의 가능 단계'],['server','대설산 기관성 서버 개방 조건']]],
  '1176':['천기탑 · 운행 연구',[['questDone','1175','천기핵심 통과'],['skill',308,250,'묵학'],['unknown','원본 연구 개방 주기 및 천기탑 현재 개방 상태']]],
  '1177':['천기탑 · 조작 연구',[['questDone','1175','천기핵심 통과'],['questDone','1176','운행 연구 완료'],['skill',308,300,'묵학'],['unknown','원본 연구 개방 주기 및 천기탑 현재 개방 상태']]],
  '1712':['창랑 추빈 · 까다로운 일',[['flag','Class_Canglang','>=',3,'창랑 승급 단계'],['flag','dragon_cl','==',3,'운룡 창술 선행 완료']]],
