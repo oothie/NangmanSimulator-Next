@@ -41,22 +41,15 @@ assert.equal(engine.sites.tomb,'제릉 외전');
 assert.throws(()=>engine.predict({...base,status:5,tombSeed:0},
  {count:10,refreshes:2,site:'shifang',optimize:true,oil:false}),/제릉 외전/);
 const html=fs.readFileSync('vendor/sanbujin/drops/index.html','utf8');
-const ui=fs.readFileSync('vendor/sanbujin/drops/treasure.js','utf8');
-
-for(const id of ['treasureRun','treasureTombDisabled','treasureResults'])assert.ok(html.includes('id="'+id+'"'),id);
-for(const id of ['treasureToday','treasureDaily'])assert.ok(html.includes('id="'+id+'"'),id);
-assert.ok(!html.includes('id="treasureRefreshes"'));
-assert.ok(html.includes('<th scope="col">예상 지급일</th>'));
-assert.ok(html.includes('<th scope="col">사냥 회차</th>'));
-assert.ok(ui.includes('engine.forecastSeries(save'));
-assert.ok(html.includes('60일 이내'));
-assert.ok(html.includes('첫 보물부터 이후 보물까지 연속 예측'));
-assert.ok(html.includes('max="10000"'));
-assert.ok(html.includes('신규 보물 생성 판정은 하루 최대 10회'));
-assert.match(html,/id="treasureTombDisabled"\s+disabled/);
-assert.ok(html.includes('곰·호랑이·제릉'));
-assert.ok(html.includes('treasure-v7-core.js'));
-assert.ok(ui.includes('window.SBJTreasureV7'));
+const main=fs.readFileSync('index.html','utf8');
+const dungeonUi=fs.readFileSync('vendor/sanbujin/drops/dungeon.js','utf8');
+for(const id of ['dropTreasureLink','treasureDrop','treasureForm','treasureRun','treasureResults']){
+ assert.ok(!html.includes(id),id+' removed from live page');
+ assert.ok(!dungeonUi.includes(id),id+' removed from mode switch');
+}
+assert.ok(!main.includes("['treasure',"));
+for(const script of ['treasure-core.js','treasure-v7-core.js','treasure.js'])assert.ok(!html.includes(script),script+' not loaded');
+for(const id of ['dropWildLink','dropDungeonLink','dropSharedLink'])assert.ok(html.includes(id),id+' preserved');
 vm.runInNewContext(fs.readFileSync('vendor/sanbujin/drops/treasure-v7-core.js','utf8'),context);
 const modern=context.window.SBJTreasureV7;
 const synthetic={MainRole:{Level:100},globalVariable:{treasure_hunting_cbt:2,advbox_mode:3,rollenemy_mobei2:3000,rollenemy_sfj2:3000},Rnds:{Sds:{battle_cbt_Adventure:12345,rollenemy_mobei:54321,rollenemy_sfj:98765}},RealTime:1765324800};
@@ -72,7 +65,7 @@ synthetic.globalVariable.treasure_hunting_cbt=5;
 r=modern.forecast(synthetic,spec);
 for(const p of Object.values(r.results)){assert.equal(p.day_offset,undefined);assert.match(p.result,/제릉 유지 대기/);}
 assert.throws(()=>modern.forecast(synthetic,{today:[{region:'tomb'}],daily:[],days:1}),/지원하지 않는/);
-console.log('PASS: legacy Sanbujin preserved; Korean v7 UI and timing regression');
+console.log('PASS: legacy Sanbujin preserved; retired treasure UI absent; historical timing regression');
 
 // Synthetic regression: daily generation cap does not stop special encounters.
 const afterCap={MainRole:{Level:100},globalVariable:{treasure_hunting_cbt:0,day_cbt_out:9,normal_Adventure03:1000,rollenemy_mobei2:-2000,rollenemy_sfj2:0},Rnds:{Sds:{battle_cbt_Adventure:12345,rollenemy_mobei:1,rollenemy_sfj:98765}},RealTime:1765324800};
