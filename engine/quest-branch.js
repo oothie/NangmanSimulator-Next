@@ -1175,11 +1175,21 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   // lower tiers were already claimed. Never count three separate pills.
   {quest:null,kind:1,id:2633,count:1,name:'용호단',flag:'jlgtz_tiaozhan_dengjijl3',test:v=>v===1,source:'극락곡 도전 최고 단계 보상 수령',eligible:'jlgtz_tiaozhan_dengji3'},
   {quest:null,kind:1,id:2635,count:1,name:'웅백단',flag:'give_2812',test:v=>v===1,source:'소림사 경전 전달 보상'},
-  // The two alternatives of the Yuan Sanshi report each award two pills.
-  // A later evaluation flag is set before payout, so retain it as conditional.
-  {quest:null,kind:1,id:2630,count:2,name:'무상단',flag:'gyd_zx_rsl',test:()=>false,conditional:v=>[7,8,9].includes(v),source:'귀운도 원삼식 평가 보고 보상'},
-  {quest:'981',kind:1,id:2630,count:1,name:'무상단',branch:'lqz_shiyun',test:()=>false,conditional:v=>v===-1,source:'시운 최종 대결 후 지급 이벤트 · 종료 경로 확인 필요'},
-  {quest:'2707',kind:1,id:19009,count:1,name:'역풍환식 수련서',branch:'wsc_nfhx',test:()=>false,conditional:v=>v===-1,source:'무굴 조사 최종 보상 · 종료 경로 확인 필요'},
+  // branch8540 and branch10552 pay the same award on mutually exclusive
+  // report routes. Event2524 selects the routes (kbs=4 or kbs=3).
+  // Evaluation alone precedes payout; require the resulting story step.
+  {quest:null,kind:1,id:2630,count:2,name:'무상단',flag:'gyd_zx_rsl',resolve:()=>{
+   const kbs=own(flags,'gyd_zx_kbs')?scalar(flags.gyd_zx_kbs):flagsKnown?0:null;
+   const rsl=own(flags,'gyd_zx_rsl')?scalar(flags.gyd_zx_rsl):flagsKnown?0:null;
+   const step=own(branch,'gyd_zx')?branchStep(branch.gyd_zx?.step):branchKnown?-2:null;
+   if(kbs===4)return step===-1||step>=14?'granted':'conditional';
+   if([7,8,9].includes(rsl))return kbs===3&&(step===-1||step>=17)?'granted':'conditional';
+   return kbs===null||rsl===null?'unknown':'unconfirmed';
+  },source:'귀운도 원삼식 평가 보고 보상'},
+  // Explicit close-call audit: one source close per branch, both immediately
+  // following the final award. These are original 60014 completion records.
+  {quest:'981',kind:1,id:2630,count:1,name:'무상단',branch:'lqz_shiyun',test:v=>v===-1,source:'시운 최종 대결 후 지급 이벤트'},
+  {quest:'2707',kind:1,id:19009,count:1,name:'역풍환식 수련서',branch:'wsc_nfhx',test:v=>v===-1,source:'무굴 조사 최종 보상'},
   // The intermediate treasure claims do not close the entire catalogue mission.
   {quest:'1010',kind:1,id:2630,count:3,name:'무상단',flag:'get_qzbz',test:v=>Number.isInteger(v)&&v>=1,source:'천주 비단주머니 보물 획득'},
   {quest:'1047',kind:1,id:2635,count:1,name:'웅백단',flag:'reward_9159',test:v=>Number.isInteger(v)&&v>=1,source:'동해 비장 세 번째 보물 · 우물의 철통'},
@@ -1194,7 +1204,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  const sourceGrants=sourceGrantDefs.map(d=>{
   const v=d.branch?(own(branch,d.branch)?branchStep(branch[d.branch]?.step):branchKnown?-2:null):own(flags,d.flag)?scalar(flags[d.flag]):flagsKnown?0:null;
   const eligible=d.eligible?(own(flags,d.eligible)?scalar(flags[d.eligible]):flagsKnown?0:null):null;
-  const state=v===null?'unknown':d.test(v)?'granted':d.conditional?.(v)?'conditional':eligible===1?'claimable':'unconfirmed';
+  const state=d.resolve?d.resolve():v===null?'unknown':d.test(v)?'granted':d.conditional?.(v)?'conditional':eligible===1?'claimable':'unconfirmed';
   return {quest:d.quest,kind:d.kind,id:d.id,count:d.count,name:d.name,state,source:d.source};
  });
  const grantByQuest=new Map();

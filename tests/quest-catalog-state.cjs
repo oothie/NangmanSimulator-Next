@@ -864,9 +864,25 @@ console.log('PASS: dragon scroll milestone, spear reward and departure reset, pa
   assert.equal(fixture({give_2812:0}).sourceGrants.find(x=>x.source==='소림사 경전 전달 보상').state,'unconfirmed');
   for(const v of [7,8,9])assert.equal(fixture({gyd_zx_rsl:v}).sourceGrants.find(x=>x.source==='귀운도 원삼식 평가 보고 보상').state,'conditional');
   const m=fixture({},{lqz_shiyun:{step:-1},wsc_nfhx:{step:-1}});
-  assert.equal(m.rowMap.get('981').state,'done');assert.equal(m.rowMap.get('981').sourceGrants[0].state,'conditional');
-  assert.equal(m.rowMap.get('2707').state,'done');assert.equal(m.rowMap.get('2707').sourceGrants[0].state,'conditional');
+  assert.equal(m.rowMap.get('981').state,'done');assert.equal(m.rowMap.get('981').sourceGrants[0].state,'granted');
+  assert.equal(m.rowMap.get('2707').state,'done');assert.equal(m.rowMap.get('2707').sourceGrants[0].state,'granted');
   assert.ok(m.permanentRewards.find(x=>x.id===636).eventGrants.some(g=>g.id===19009));
   assert.ok(m.permanentRewards.find(x=>x.id===9339).effect.includes('1800'));
  }
  console.log('PASS: permanent grant claim boundaries and conditional source evidence');
+
+ // Source branch close and the two mutually exclusive Yuan Sanshi payouts.
+ for(const wrap of [false,true]){
+  const fixture=(flags,Branch)=>{const s={MainRole:{},globalVariable:flags,Branch,Items:[]};return api.catalogModel(wrap?{data:s}:s,src);};
+  for(const [kbs,rsl,step,state] of [[4,0,13,'conditional'],[4,0,14,'granted'],[4,0,17,'granted'],[4,0,-1,'granted'],[3,6,13,'unconfirmed'],[3,7,16,'conditional'],[3,8,17,'granted'],[3,9,62,'granted'],[3,7,-1,'granted'],[3,7,null,'conditional']]){
+   const m=fixture({gyd_zx_kbs:kbs,gyd_zx_rsl:rsl},step===null?{}:{gyd_zx:{step,hint:false}});
+   const gs=m.sourceGrants.filter(x=>x.source==='귀운도 원삼식 평가 보고 보상');
+   assert.equal(gs.length,1);assert.equal(gs[0].state,state);assert.equal(gs[0].count,2);
+  }
+  for(const step of [-2,0,1,2,3,-1]){
+   const m=fixture({},step===-2?{}:{lqz_shiyun:{step},wsc_nfhx:{step}});
+   for(const id of ['981','2707'])assert.equal(m.rowMap.get(id).sourceGrants[0].state,step===-1?'granted':'unconfirmed');
+  }
+  const noBranch=fixture({},undefined);assert.equal(noBranch.rowMap.get('981').sourceGrants[0].state,'unknown');
+ }
+ console.log('PASS: unique explicit close calls and mutually exclusive report payout routes');
