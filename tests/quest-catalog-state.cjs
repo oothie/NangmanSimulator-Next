@@ -541,3 +541,38 @@ for(const step of [-2,-1,0,1,2,3,4,5,6,7,8,9,10]){
 const swordHidden=api.catalogModel({MainRole:{},Branch:{jwg_zhenpai_zg:{step:5,hint:false}},globalVariable:{}},src);
 assert.equal(swordHidden.rowMap.get('1759').state,'before');assert.equal(swordHidden.rowMap.get('1759').branchReview,true);
 console.log('PASS: second flag-backed source journal and complete sword return stage range');
+
+ // Source global-variable progress and separately named journal records.
+ for(const wrap of [false,true]){
+  const fixture=(flags,Branch)=>api.catalogModel(wrap?{data:{MainRole:{},globalVariable:flags,Branch}}:{MainRole:{},globalVariable:flags,Branch},src);
+  for(const [key,steps] of [['hqt_pretask',[0,1,4,15,17,18,99]],['hqt_challenge',[0,1]]]){
+   for(const step of steps){
+    const b={[key]:{step,hint:true}};
+    const active=fixture({hqt_task_step:30},b);
+    assert.equal(active.rowMap.get('955').state,'active');
+    assert.ok(!active.rows.some(x=>x.id==='journal:'+key));
+    const done=fixture({hqt_task_step:99},b);
+    assert.equal(done.rowMap.get('955').state,'done');
+    assert.ok(!done.rows.some(x=>x.id==='journal:'+key));
+   }
+  }
+  for(const [key,steps,flag] of [['td_px',[0,1],1],['td_px2',[0,1,2],2]]){
+   for(const step of steps){
+    const b={[key]:{step,hint:true}},active=fixture({step_px:flag},b),done=fixture({step_px:3},b);
+    assert.equal(active.rowMap.get('1560').state,'active');
+    assert.ok(!active.rows.some(x=>x.id==='journal:'+key));
+    assert.equal(done.rowMap.get('1560').state,'done');
+    assert.ok(!done.rows.some(x=>x.id==='journal:'+key));
+   }
+  }
+  for(const value of [0,1,2,3,4,5]){
+   const b={cbs_treasure_js:{step:value%2,hint:false}},m=fixture({cbs_stone_statue:value},b);
+   assert.equal(m.rowMap.get('1229').state,value===0?'before':value===5?'done':'active');
+   assert.ok(!m.rows.some(x=>x.id==='journal:cbs_treasure_js'));
+  }
+  assert.equal(fixture({step_px:0},{}).rowMap.get('1560').state,'before');
+  assert.equal(fixture({step_px:1},{}).rowMap.get('1560').state,'active');
+  assert.equal(fixture({step_px:2},{}).rowMap.get('1560').state,'active');
+  assert.equal(fixture({step_px:3},{}).rowMap.get('1560').state,'done');
+ }
+ console.log('PASS: original differently named quest journal aliases and statue progression');
