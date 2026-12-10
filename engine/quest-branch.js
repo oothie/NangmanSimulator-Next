@@ -93,6 +93,12 @@ const originalHiddenStages={"partner_10050_join":[106],"partner_10031_three":[42
 const hiddenStage=(key,step)=>own(originalHiddenStages,key)&&originalHiddenStages[key].includes(step);
 // Source stage labels from path-hash-verified Korean 60014 branch scripts.
 const sourceJournalStages={
+ wsc_stbran01:{0:'진 아저씨 출성|개막',1:'진 아저씨 출성|성 밖의 진 아저씨와 대화',2:'진 아저씨 출성|진 아저씨의 도를 무쌍성 무관의 소하에게 전달',3:'진 아저씨 출성|무쌍성 무관의 소하와 대화',4:'진 아저씨 출성|성 입성 이야기'},
+ gyd_zx:{0:'보물을 훔친 자|남자가 검을 들고 다가옵니다',1:'보물을 훔친 자|공지란 위치의 귀운도 제자에게 소식 전달',19:'청추객이 출관하였습니다|',25:'관해문으로 출정|다음 날 묘시에 귀운도 항구에서 광반생과 합류',61:'철한의|목화도에서 광반생과 만나기',63:'차 드세요|귀운루에서 청추객과 만나기',108:'노도중이 침입했습니다|철한의가 당신에게 달려들었습니다',109:'노도중이 침입했습니다|철한의 사망 후 청추객과 대화',120:'무자서|찾아낸 무자서를 원삼식에게 전달',121:'무자서|귀운도 정낭거에서 광반생 찾기',122:'무자서|광반생과 대화'},
+ ywg_secback:{0:'다시 방문|연지가게의 장미연지를 류여의에게 전달',1:'다시 방문|류여의와 봉명집 왕이모 찾기',2:'다시 방문|지주노인의 집에서 류여의 옥패 찾기',8:'옥패의 비밀|백약론 상권을 약왕에게 전달',9:'옥패의 비밀|류여의와 사금암 정자에서 휴식',14:'풍파재림|류여의 행방 찾기',15:'풍파재림|복면인의 족적 추적',23:'진상규명|낙양 류가 옛 저택 지하실에서 유산 수령'},
+ lxz_branch_wuzhe:{0:'무예 전수|낙하진 낙백서생에게 기초 무공 전수',1:'낙백서생|천주에서 낙백서생의 소식 조사',2:'다른 방법|천주진에서 영녕채 진입 방법 조사',37:'천주 유혼|천도문에 도전',46:'천주 유혼|도연일과 대화',47:'천주 유혼|강호를 유력하며 단성홍의 단서 탐색',48:'천주 유혼|강호를 유력하며 단성홍의 단서 탐색',61:'천주 유혼|십방집 서남쪽 세 그루 고목 아래 수색'},
+ cd_dmqj:{1:'산촌에서 흉악범을 잡다|이찬 체포',38:'옛친구와 재회하다|평락극장에서 방지원과 노래 감상',46:'선교 주술사|사만 주술사를 따라가기',61:'돌변하다|약재를 모아 백선생에게 전달',108:'우고의 난|대월지 공격에 대비하여 지원병 찾기',121:'모닥불 축제|방지원 찾기'},
+ qjd_lyk:{1:'남양에서 종적을 찾습니다|소녀와 유연강에 대해 대화',9:'새북 여행|타각목장 어린 목동에게 소식 조사',23:'실종된 유연강|산간하천 마당의 석로로 이동',24:'실종된 유연강|하곡에서 유연강 수색',25:'남령 미종|유연강에게 남령 사건 문의'},
  lv_100_xilian:['신비한 광석|황릉 인용에게서 떨어진 신비한 금니 확인','신비한 광석|신비한 금니를 현자에게 가져가기','중주천석 승련의 법|절경 돌파 후 묘지기에게 승련의 법 문의','중주천석 승련의 법|유수에게 승련의 법 문의','중주천석 승련의 법|유수와 승련 과정 체험','중주천석 정련법|장비 3개 승련 성공 후 정련법 배우기','중주천석 정련법|유수에게 정련법 문의','중주천석 승련의 법|승련 체험 후 유수와 대화','중주천석 정련법|정련 체험 후 유수와 대화'],
  lv_100_one:['경지 돌파법|현자 방장의 소식을 기다리기','경지 돌파법|소림사 현자 방장에게 잔신파지법 문의','경지 돌파법|현자 방장을 따라 탑림으로 이동','경지 돌파법|현자 방장과 대화','경지 돌파법|단전 손상 시 경지 돌파법 문의','제릉의 비밀|백산 흑수구에서 마지막 묘지기 찾기','제릉의 비밀|제릉 관련 인물에게 접근','경지 돌파법|모피를 입은 남자의 상태 확인','경지 돌파법|누렁이를 따라 피신할 곳 찾기','경지 돌파법|오두막에 안치한 남자 확인','경지 돌파법|묘지기와 대화','경지 돌파법|현자 방장을 따라 절벽 동굴로 이동','경지 돌파법|현자 방장과 대화','경지 돌파법|한계 도달 후 현자 방장에게 심매 깨우치기'],
  ly_biaoju_partner:['표행|동료가 표차를 호송 중','표행|양위표국에서 보수 수령','표행|동료가 표차를 호송 중','표행|거경방에서 보수 수령'],
@@ -459,6 +465,13 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    children:[...new Set(variants.flatMap(x=>x.children))],parents:[...new Set(variants.flatMap(x=>x.parents))],
    reward:matched.length?pick.reward:terminalEvidence?[]:pick.reward,
    rewardEvidence:pick.rewardEvidence,partialReward:pick.partialReward,rewardStatus:pick.rewardStatus};
+  // wsc_stbran01_0: late story advancement explicitly sets miss_stbran01=1
+  // and closes the branch without the event outcome. A closed branch is not success.
+  if(group.id==='2719'&&branchStep(branch.wsc_stbran01?.step)===-1&&scalar(flags.miss_stbran01)===1){
+   group.state='before';group.selectedVariant=null;group.reward=[];group.rewardEvidence=[];group.partialReward=[];group.rewardStatus=[];group.acquiredUnconfirmed=false;
+   if((scalar(flags.stbran01_a)??0)>=1){group.terminalUnconfirmed=true;group.evidence='완료와 기회 상실 기록 충돌 · 확인 필요';}
+   else{group.missed=true;group.evidence='후속 이야기 진행으로 임무 기회 상실';}
+  }
   for(const x of variants){rowMap.set(x.id,group);if(x.id!==group.id)variantsHidden.add(x.id);}
  }
  for(const id of sectionIds){const x=rowMap.get(id),kids=x.children.map(k=>rowMap.get(k)).filter(y=>y&&!y.guide);
@@ -797,7 +810,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   row.releaseReview=row.state==='before'&&(knownReview||waitingStory);
   if(row.releaseReview)row.evidence=waitingStory?'후속 이야기 대기 · 서버 개방 확인 필요':'한국 서버 개방 여부 확인 필요';
   const branchConditions=row.conditions.filter(c=>c.type===2);
-  if(row.state==='before'&&!row.dungeon&&branchConditions.length&&branchConditions.every(c=>c.branchDone)){
+  if(row.state==='before'&&!row.missed&&!row.dungeon&&branchConditions.length&&branchConditions.every(c=>c.branchDone)){
    row.terminalUnconfirmed=true;
    if(!row.releaseReview&&!row.acquiredUnconfirmed)row.evidence='임무 종료 기록 확인 · 추가 조건 미확인';
   }
@@ -805,23 +818,52 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   const owned=new Set((row.rewardEvidence||[]).map(v=>v.kind+':'+v.id));
   const registered=new Set(row.reward.map(v=>v.kind+':'+v.id));
   row.rewardReviewCount=[...registered].filter(k=>!owned.has(k)).length;
-  row.rewardReview=hasSave&&row.state==='before'&&!row.releaseReview&&row.rewardReviewCount>0;
+  row.rewardReview=hasSave&&row.state==='before'&&!row.releaseReview&&!row.missed&&row.rewardReviewCount>0;
   if(row.state==='before'&&(row.acquiredUnconfirmed||row.terminalUnconfirmed)&&row.opening?.status==='candidate')row.opening.status='unknown';
-  row.unknownStart=row.state==='before'&&!row.releaseReview&&!row.acquiredUnconfirmed&&!row.terminalUnconfirmed&&!row.versionReview&&!row.branchReview&&(!row.opening||row.opening.status==='unknown');
+  row.unknownStart=row.state==='before'&&!row.releaseReview&&!row.acquiredUnconfirmed&&!row.terminalUnconfirmed&&!row.versionReview&&!row.branchReview&&!row.missed&&(!row.opening||row.opening.status==='unknown');
  }
  const acquiredUnconfirmed=visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.acquiredUnconfirmed).length;
+ // The original journal has one entry per Branch key. A catalogue can
+ // contain several reward milestones sharing that key. Preserve completion
+ // history, but never render duplicate active journal missions for a shared key.
  const linked=new Set(refs.keys()),ledger=model(s).rows,other=ledger.filter(x=>!linked.has(x.id));
- // Real journal entries missing from the completion catalogue must not disappear.
- const journalExtra=other.filter(x=>x.listed).map(x=>({id:'journal:'+x.id,name:x.name,type:0,type2:null,type2name:null,detail:x.detail,conditions:[],state:'active',evidence:'게임 임무 목록 표시 기록',parents:[],children:[],reward:[],opening:null,journal:true,sourceStage:{label:x.name,next:x.source==='original-stage'?x.detail:''},journalRecord:x}));
- for(const x of journalExtra){visible.push(x);rowMap.set(x.id,x);}
+ const owners=new Map(),catalogLinks=new Map();
+ const actualRecords=row=>(row.variants||[row]).flatMap(v=>v.conditions.filter(c=>c.type===2&&c.record));
  for(const row of visible){
-  const recorded=(row.variants||[row]).flatMap(v=>v.conditions.filter(c=>c.type===2&&c.record));
+  const records=actualRecords(row);
+  for(const k of new Set(records.map(c=>c.key))){const a=catalogLinks.get(k)||[];a.push(row);catalogLinks.set(k,a);}
+  if(row.state!=='active')continue;
+  for(const k of new Set(records.filter(c=>c.progress&&journalShown(c.record.hint)).map(c=>c.key))){const a=owners.get(k)||[];a.push(row);owners.set(k,a);}
+ }
+ const journalExtra=[];
+ for(const x of ledger.filter(x=>x.listed)){
+  const active=owners.get(x.id)||[],related=catalogLinks.get(x.id)||[];
+  if(active.length===1)continue;
+  // For ambiguous multi-milestone catalogue entries, use the actual
+  // saved journal entry once, rather than falsely choosing a later chapter.
+  if(active.length>1){
+   for(const row of active){
+    const positive=actualRecords(row).filter(c=>c.progress);
+    if(positive.some(c=>c.key!==x.id))continue;
+    row.state='before';row.branchReview=true;row.unknownStart=false;row.evidence='연계 임무 진행 기록 · 게임 임무 목록에서 확인';
+    if(row.opening)row.opening.status='recorded';
+   }
+   if(active.some(r=>r.state==='active'))continue;
+  }
+  const phase=journalStage(x.id,x.step);
+  const name=phase?.name||(x.source!=='unknown'?x.name:related.length?related[0].name+' · 연계 진행':'명칭 미확인 진행 임무');
+  const detail=phase?.detail||(x.source==='unknown'?'게임 임무 목록에 등록된 진행 기록입니다. 현재 단계 안내는 추가 복원이 필요합니다.':x.detail);
+  const j={id:'journal:'+x.id,name,type:0,type2:related[0]?.type2??null,type2name:related[0]?.type2name??null,detail,conditions:[],state:'active',evidence:'게임 임무 목록 표시 기록',parents:[...new Set(related.map(r=>r.id))],children:[],reward:[],opening:null,journal:true,sourceStage:{label:name,next:phase?.detail||''},journalRecord:x};
+  journalExtra.push(j);visible.push(j);rowMap.set(j.id,j);
+ }
+ for(const row of visible){
+  const recorded=actualRecords(row);
   if(recorded.length)row.journalListed=recorded.some(c=>c.progress&&journalShown(c.record.hint));
   const current=recorded.find(c=>c.progress&&journalShown(c.record.hint));
   const hint=current&&journalStage(current.key,current.actual);
   if(hint&&row.state==='active')row.sourceStage={label:hint.name,next:hint.detail};
  }
- return {rows:visible,allRows:rows,rowMap,hasSave,dbVersion,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&x.opening?.status==='candidate').length,openingPartial:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&x.opening?.status==='partial').length,openingBlocked:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&x.opening?.status==='blocked').length,openingCount:visible.filter(x=>x.opening).length,factions:[...factionInfo.values()],acquiredUnconfirmed,terminalUnconfirmed:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.terminalUnconfirmed).length,rewardReview:visible.filter(x=>x.rewardReview).length,versionReview:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.versionReview).length,branchReview:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.branchReview).length,releaseReview:visible.filter(x=>x.releaseReview).length,unknownStart:visible.filter(x=>x.unknownStart).length,groupedCount:variantsHidden.size,sectionCount:sectionIds.size,bossCount:bossIds.size,other:other.filter(x=>!x.listed),journalExtraCount:journalExtra.length,guideCount:rows.filter(x=>x.guide).length,duplicateCount:duplicates.size};
+ return {rows:visible,allRows:rows,rowMap,hasSave,dbVersion,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='candidate').length,openingPartial:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='partial').length,openingBlocked:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='blocked').length,openingCount:visible.filter(x=>x.opening).length,factions:[...factionInfo.values()],acquiredUnconfirmed,terminalUnconfirmed:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.terminalUnconfirmed).length,rewardReview:visible.filter(x=>x.rewardReview).length,versionReview:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.versionReview).length,branchReview:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.branchReview).length,missedCount:visible.filter(x=>x.missed).length,releaseReview:visible.filter(x=>x.releaseReview).length,unknownStart:visible.filter(x=>x.unknownStart).length,groupedCount:variantsHidden.size,sectionCount:sectionIds.size,bossCount:bossIds.size,other:other.filter(x=>!x.listed),journalExtraCount:journalExtra.length,guideCount:rows.filter(x=>x.guide).length,duplicateCount:duplicates.size};
 }
 
 root.NangmanQuest={model,csv,verified,labelForBranch,catalogModel,titleText,rewardList,recurringModel};
