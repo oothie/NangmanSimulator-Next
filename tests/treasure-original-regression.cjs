@@ -47,11 +47,10 @@ for(const id of ['treasureRun','treasureTombDisabled','treasureResults'])assert.
 for(const id of ['treasureToday','treasureDaily','treasureRefreshes'])assert.ok(!html.includes('id="'+id+'"'),id);
 assert.ok(html.includes('<th scope="col">예상 지급일</th>'));
 assert.ok(html.includes('<th scope="col">사냥 회차</th>'));
-assert.ok(ui.includes("p.target_daily_hunt+'회차'"));
-assert.ok(ui.includes("repeat:100"));
-assert.ok(ui.includes('today:route,daily:route,days:365'));
-assert.ok(html.includes('매일 100회 사냥'));
-assert.ok(html.includes('10회 소진 후에는 신규 생성 난수가 변하지 않지만'));
+assert.ok(ui.includes('engine.forecastRange(save)'));
+assert.ok(html.includes('60일 이내'));
+assert.ok(html.includes('하루 10~100회'));
+assert.ok(html.includes('신규 보물 생성 판정은 하루 최대 10회'));
 assert.match(html,/id="treasureTombDisabled"\s+disabled/);
 assert.ok(html.includes('곰·호랑이·제릉'));
 assert.ok(html.includes('treasure-v7-core.js'));
@@ -82,3 +81,12 @@ assert.equal(hundred.day_offset,0);
 assert.equal(hundred.target_daily_hunt,11);
 assert.ok(ten.day_offset>0);
 console.log('PASS: 100 hunts continue after the 10 generation checks');
+
+const rangeCase=modern.forecastRange(afterCap);
+assert.equal(rangeCase.generation.day,0);
+assert.equal(rangeCase.generation.round,1);
+assert.equal(rangeCase.results['새북'].ranges[0].min,11);
+assert.ok(rangeCase.results['새북'].ranges.some(x=>x.day===1));
+const blockedRange=modern.forecastRange(synthetic);
+assert.match(blockedRange.generation.result,/제릉 유지/);
+console.log('PASS: 60-day range, same-day and later-day payout');

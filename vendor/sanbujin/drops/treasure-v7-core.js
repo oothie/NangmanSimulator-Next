@@ -25,5 +25,92 @@ const future={};for(const day of plan)for(const h of day)if(h.eligible)future[h.
 if(blocked())return result(blocked());if(s.level<30&&[0,1].includes(s.status))return result('신규 생성 불가');let all=0,tc=0;for(let d=0;d<plan.length;d++){if(d){s.checked=0;s.boost+=10;if(s.status===1)s.status=0;}let tday=0;for(let i=0;i<plan[d].length;i++){const h=plan[d][i];all++;if(h.region===target){tc++;tday++;}if(h.eligible)future[h.region]--;let a;try{a=act(s,h,order,oil)}catch(e){return result(e.message||'미확정 조건');}if(a.item){if(h.region!==target)return result('다른 단서 선행 지급 — 완료 후 최신 세이브 필요');return {result:'단서 지급 예상',day_offset:d,date:dateAt(base,d),target_daily_hunt:tday,target_total_hunts:tc,all_daily_hunt:i+1,all_total_hunts:all,item:a.item};}if(a.warning)return result('임무 분기 이후 미확정');if(blocked())return result(blocked());}}
 return result(s.status===5?'제릉 유지 대기 상태 — 기존 보물 해결 후 재계산 필요':'계획 범위 내 단서 미획득');}
 function forecast(raw,spec){const {state,base}=loadSave(raw),results={};for(const [target,name] of Object.entries(TARGETS))results[name]=one(state,spec,target,base,NATIVE_ORDER,false);return {base_date:base,results};}
-root.SBJTreasureV7=Object.freeze({forecast,loadSave});
+
+// The daily generation lane is independent of the region's special encounter lane.
+// Enumerate every attainable cumulative hunt count, not a fixed daily route.
+const RANGE_DAYS=60, MIN_HUNTS=10, MAX_HUNTS=100;
+function questBlock(s,target){
+ if(target!=='sfj')return '';
+ const f=k=>s.flags[k]??0,step=k=>s.steps[k]??-1;
+ if((f('hawk_out')===5&&step('cl_dragonspear')===99)||step('sfj_byjpre')===20||(step('cl_plq')===3&&f('plq_sfj')<3)||step('gyq_hx')===16)return '십방집 임무 진행 상태 확인 필요';
+ return '';
+}
+function generation(initial,base){
+ const s=JSON.parse(JSON.stringify(initial));
+ if(s.status===2)return {existing:true,result:'일반 보물 생성 완료'};
+ if(s.status===3)return result('기존 보물찾기 진행 중');
+ if(s.status===4)return result('보물찾기 상태 확인 필요');
+ if(s.status===5)return result('제릉 유지 대기 상태 (검증 전)');
+ if(s.level<30)return result('신규 생성 불가');
+ for(let d=0;d<=RANGE_DAYS;d++){
+  if(d){s.checked=0;s.boost+=10;if(s.status===1)s.status=0;}
+  if(s.status!==0)continue;
+  for(let r=1;r<=MIN_HUNTS&&s.checked<10;r++){
+   if(draw(s,'battle_cbt_Adventure',1010)<=10+s.boost)return {day:d,date:dateAt(base,d),round:r,result:'신규 보물 생성 예상'};
+   s.checked++;
+  }
+ }
+ return result('60일 이내 신규 생성 미예측');
+}
+function rangeFor(initial,base,g,target){
+ const block=questBlock(initial,target);if(block)return result(block);
+ if(!g.existing&&g.day===undefined)return result(g.result);
+ if(g.existing&&!([1,2,3,4].includes(initial.mode)))return result('기존 단서 유형 확인 필요');
+ const s=JSON.parse(JSON.stringify(initial)),rule=RULES[target];
+ const cap=(RANGE_DAYS+1)*MAX_HUNTS;
+ let counter=s.flags[rule.counter]??0;
+ const hit=new Uint8Array(cap+1),next=new Int32Array(cap+2);
+ for(let k=1;k<=cap;k++){
+  const special=draw(s,rule.seed,1000)-s.medicine*10<=counter;
+  counter+=special?rule.hit:rule.miss;
+  hit[k]=special?1:0;
+ }
+ for(let k=cap;k>=1;k--)next[k]=hit[k]?k:next[k+1];
+ if(g.existing){
+  const k=next[1];return k?{result:'단서 지급 예상',additional:k,day:0,date:base}:result('60일 범위 내 지급 미예측');
+ }
+ const d=g.day,r=g.round;
+ // The save day's already-consumed generation checks are known, its remaining
+ // regional hunts are not. Complete the remaining checks and consider up to 100
+ // additional eligible hunts. Subsequent full days contain 10..100 hunts.
+ const remaining=initial.status===0?Math.max(0,10-initial.checked):0;
+ const pMin=d===0?0:remaining+(d-1)*MIN_HUNTS;
+ const pMax=d===0?0:d*MAX_HUNTS;
+ const offsets=new Set();
+ let outside=false;
+ for(let p=pMin;p<=pMax;p++){
+  const k=next[p+r+1]; // The creation battle itself cannot award the clue.
+  if(!k){outside=true;continue;}
+  offsets.add(k-p);
+ }
+ const windows=new Map();
+ function record(day,round){
+  const v=windows.get(day);if(v){v.min=Math.min(v.min,round);v.max=Math.max(v.max,round);}
+  else windows.set(day,{day,date:dateAt(base,day),min:round,max:round});
+ }
+ // Preserve possible later-day payouts when a day's hunt count ends before
+ // the next special. Every hunt count in the stated interval is attainable.
+ let pending=offsets;
+ for(let day=d;day<=RANGE_DAYS&&pending.size;day++){
+  const following=new Set(),min=day===d&&d===0?Math.max(r,remaining):MIN_HUNTS;
+  for(const n of pending){
+   if(n<=MAX_HUNTS)record(day,n);
+   for(let h=min;h<=Math.min(MAX_HUNTS,n-1);h++)following.add(n-h);
+  }
+  pending=following;
+ }
+ if(pending.size)outside=true;
+ const ranges=[...windows.values()].sort((a,b)=>a.day-b.day);
+ return ranges.length?{result:'단서 지급 예상',ranges,outside}:result('60일 범위 내 지급 미예측');
+}
+function forecastRange(raw){
+ const {state,base}=loadSave(raw),results={};
+ let g;try{g=generation(state,base);}catch(e){g=result(e.message);}
+ for(const [target,name] of Object.entries(TARGETS)){
+  try{results[name]=rangeFor(state,base,g,target);}catch(e){results[name]=result(e.message);}
+ }
+ return {base_date:base,generation:g,results};
+}
+
+root.SBJTreasureV7=Object.freeze({forecast,forecastRange,loadSave});
 })(window);
