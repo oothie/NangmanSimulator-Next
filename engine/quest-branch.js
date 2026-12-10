@@ -438,6 +438,62 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      }
     }
    }
+   // Daxueshan: event 1162 creates and fills the main depot before
+   // setting reward1=1. Event 3757 writes reward1=2 only after it is empty.
+   if(r.id==='1435'&&r.state!=='done'){
+    const entry=scalar(flags.dxs_maze_enter),reward=scalar(flags.dxs_qjmaze_reward1),pre=scalar(flags.dxs_maze_lyk);
+    const box=s?.EncryptDepots?.dxs_qjmaze_rewardbox1?.Depots;
+    const boxKnown=box!==null&&typeof box==='object';
+    if(entry===5&&reward===1&&boxKnown&&Object.keys(box).length===0){
+     finish(['대설산 기관성 통과 및 주 보물상자 수령 완료 · 완료값 갱신 전'],r.conditions.find(c=>c.key==='dxs_qjmaze_reward1'));
+     describe('대설산 주 보물상자 수령 완료','');
+    }else if(entry===5&&reward===1){
+     if(boxKnown){r.state='active';r.evidence='대설산 기관성 주 보물상자 보상 남음';}
+     else if(r.state==='before'){r.branchReview=true;r.evidence='대설산 기관성 통과 · 보물상자 수령 여부 미확인';}
+     describe('대설산 주 보물상자','기관성 (16,22) 주 보물상자 확인');
+    }else if([1,2,3].includes(pre)&&r.state==='before'){
+     r.branchReview=true;r.evidence='대설산 기관성 선행 사건 진행 기록';
+     describe('유연강의 행방',pre===1?'성도 객잔에서 유연강 소식 문의':pre===2?'성도 후속 사건 확인':'대설산 반공호 부근 유연강과 대화');
+    }
+   }
+   // Event 2966 writes the original counters, matching text, and legacy
+   // completion flag together. Event 2930 gates second research on
+   // first completion; the core gate requires all three basic trials.
+   // Explicit contradictory legacy flags are not overwritten.
+   if(['1174','1175','1176','1177'].includes(r.id)){
+    const core=scalar(flags.qjd_core_finish),rank=scalar(flags.qjd_rank_finish);
+    const countMatches=(key,label)=>{
+     const n=scalar(flags[key]),str=flags[label];
+     return Number.isInteger(n)&&n>0&&typeof str==='string'&&Number(/^\s*([1-9][0-9]*)\s*회\s*연구\s*완료\s*$/.exec(str)?.[1])===n;
+    };
+    const first=scalar(flags.qjd_deep_yunxing)===1||!own(flags,'qjd_deep_yunxing')&&countMatches('qjd_yunxing_num','qjd_deep1_text');
+    const second=scalar(flags.qjd_deep_caokong)===1||!own(flags,'qjd_deep_caokong')&&(countMatches('qjd_caokong_num','qjd_deep2_text')||scalar(flags.qjd_pass)===1);
+    const recovered={
+     '1174':['qjd_rank_finish',core===1||core===2,'천기핵심 개방은 원본 기본 시험 3단계 통과 후 가능'],
+     '1175':['qjd_core_finish',first||second,'원본 심화 연구는 천기핵심 통과 후에만 가능'],
+     '1176':['qjd_deep_yunxing',first||second,'원본 운행 연구 완료 기록 또는 조작 연구 완료'],
+     '1177':['qjd_deep_caokong',second,'원본 조작 연구 완료 횟수·문구 또는 전체 관문 통과 기록']
+    }[r.id];
+    if(r.state!=='done'&&flagsKnown&&!own(flags,recovered[0])&&recovered[1]){
+     finish([recovered[2]],r.conditions.find(c=>c.key===recovered[0]));
+    }
+    if(r.id==='1175'){
+     if(r.state==='done'&&core===1)describe('천기핵심 기관 파훼 완료','천기밀고 개방 및 보상 수령은 별도 확인');
+     if(r.state==='done'&&core===2)describe('천기밀고 개방 완료','보상 수령 여부 별도 확인');
+     if(r.state==='before'&&[1,2,3].includes(rank)){
+      r.state='active';r.evidence='천기탑 기본 시험 통과 단계 확인';
+      describe('기본 기관술 시험 '+rank+'/3단계',rank===3?'천기핵심 시험 도전':'다음 기본 기관술 시험 도전');
+     }
+    }
+    if(r.id==='1176'||r.id==='1177'){
+     const firstStudy=r.id==='1176',ownStage=scalar(flags[firstStudy?'qjd_rank_deep1':'qjd_rank_deep2']),otherStage=scalar(flags[firstStudy?'qjd_rank_deep2':'qjd_rank_deep1']),n=scalar(flags.qjd_finish_num);
+     if(r.state==='before'&&core>=1&&ownStage===1&&otherStage===0&&scalar(flags.qjd_rank_set)===1&&Number.isInteger(n)&&n>=0&&n<=5){
+      if(n<5){r.state='active';r.evidence='원본 심화 연구 기관 활성화 기록';}
+      else{r.branchReview=true;r.evidence='기관실 5개 해제 · 최종 연구 완료값 확인 필요';}
+      describe(firstStudy?'운행 연구':'조작 연구',n<5?'기관실 '+n+'/5개 해제':'최종 연구 완료 처리 확인');
+     }
+    }
+   }
    // Newer Korean save schemas record deep research separately from the
    // 60014 catalogue. Require explicit first-research completion text AND
    // a positive count and completion record. Do not infer the second study
@@ -989,6 +1045,8 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // Direct NPC dialogue entry commands and their enclosing conditions.
  // All rules use typed comparisons; unobservable map/time/server checks remain unknown.
  const npcRules={
+ '1176':['천기탑 · 운행 연구',[['questDone','1175','천기핵심 통과'],['skill',308,250,'묵학'],['unknown','원본 연구 개방 주기 및 천기탑 현재 개방 상태']]],
+ '1177':['천기탑 · 조작 연구',[['questDone','1175','천기핵심 통과'],['questDone','1176','운행 연구 완료'],['skill',308,300,'묵학'],['unknown','원본 연구 개방 주기 및 천기탑 현재 개방 상태']]],
  '1712':['창랑 추빈 · 까다로운 일',[['flag','Class_Canglang','>=',3,'창랑 승급 단계'],['flag','dragon_cl','==',3,'운룡 창술 선행 완료']]],
  '1719':['창랑 추빈 · 보물 무기',[['flag','dragon_cl','>=',99,'창랑 선행 이야기 조건'],['flag','unlock_ywf','>=',2,'연왕부 개방 조건'],['flag','Class_Canglang','>=',4,'창랑 승급 단계'],['flag','cl_spearreborn','==',0,'수색 의뢰 수락 전']]],
  '1612':['영월궁 거석진 · 도전',[['sect',4,'영월궁'],['flag','gx_LinYue','>=',500,'최소 도전 공헌 500'],['unknown','아직 도전 가능한 거석진 오브젝트 여부']]],
@@ -1088,6 +1146,10 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      for(const child of children)evaluate(child);
      const list=checks.splice(offset),match=reduceChecks(list,c[0]);
      add(c[0]==='any'?c[1]:'모든 조건',list.map(x=>x.label+' · '+(x.match===true?'충족':x.match===false?'미충족':'미확인')).join(' / '),match);break;}
+    case 'questDone':{
+     const q=rowMap.get(String(c[1]));
+     const match=q?.state==='done'?true:q?.state==='active'||q?.conditions?.length&&q.conditions.every(v=>v.known)&&q.conditions.some(v=>v.match===false)?false:null;
+     add(c[2],match===true?'완료 확인':match===false?'미완료':'기록 없음',match);break;}
     case 'partner':{
      const known=s?.Roles!==null&&typeof s?.Roles==='object',r=roleArray(s?.Roles).find(x=>scalar(x?.ID??x?.id)===c[1]);add(c[2]+' 현재 동행',r?'동행 중':known?'동행하지 않음':'기록 없음',r?true:known?false:null);break;}
     case 'favour':{
