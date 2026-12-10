@@ -886,3 +886,28 @@ console.log('PASS: dragon scroll milestone, spear reward and departure reset, pa
   const noBranch=fixture({},undefined);assert.equal(noBranch.rowMap.get('981').sourceGrants[0].state,'unknown');
  }
  console.log('PASS: unique explicit close calls and mutually exclusive report payout routes');
+
+ // Original branchClose table commands and independent intermediate awards.
+ for(const wrap of [false,true]){
+  const fixture=(flags,Branch)=>{const s={MainRole:{},globalVariable:flags,Branch,Items:[]};return api.catalogModel(wrap?{data:s}:s,src);};
+  const m=fixture({lft_choice:1,lft_yincang:2},{jwg_bjy:{step:-1},hz_lft:{step:-1},hj_zx:{step:347},jjb_eatlover:{step:18}});
+  assert.equal(m.sourceGrants.find(x=>x.source==='검왕각 검총 잔검 전달').state,'granted');
+  const pagoda=m.rowMap.get('912');
+  assert.equal(pagoda.state,'done');
+  assert.equal(pagoda.sourceGrants.find(x=>x.id===2636).state,'granted');
+  assert.equal(pagoda.sourceGrants.find(x=>x.id===2630).state,'conditional');
+  assert.equal(m.rowMap.get('764').sourceGrants[0].state,'conditional');
+  assert.notEqual(m.rowMap.get('764').state,'done');
+  assert.equal(m.rowMap.get('1019').sourceGrants[0].state,'conditional');
+  assert.notEqual(m.rowMap.get('1019').state,'done');
+  const closed=fixture({lft_choice:0},{hz_lft:{step:-1},hj_zx:{step:-1}});
+  assert.equal(closed.rowMap.get('912').state,'done');
+  assert.equal(closed.rowMap.get('912').sourceGrants.filter(x=>x.id===2636).length,1);
+  assert.equal(closed.rowMap.get('764').sourceGrants[0].state,'granted');
+  assert.ok(closed.permanentRewards.find(x=>x.id===2636).eventGrants.some(x=>x.quest==='912'&&x.state==='granted'));
+  const no=fixture({},{hz_lft:{step:62},hj_zx:{step:346},jjb_eatlover:{step:17}});
+  assert.equal(no.sourceGrants.find(x=>x.source==='뇌봉탑 혜능선사 송별 보상').state,'unconfirmed');
+  assert.equal(no.rowMap.get('764').sourceGrants[0].state,'unconfirmed');
+  assert.equal(no.rowMap.get('1019').sourceGrants[0].state,'unconfirmed');
+ }
+ console.log('PASS: source command-table close audit and non-conflated intermediate awards');

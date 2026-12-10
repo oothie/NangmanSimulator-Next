@@ -1170,6 +1170,17 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // Keep event evidence separate from current inventory, consumption and
  // catalogue conditions. Never infer past faction from present membership.
  const sourceGrantDefs=[
+  // The close audit includes both Lua calls and table branchClose commands.
+  {quest:null,kind:1,id:2636,count:1,name:'익신단',branch:'jwg_bjy',test:v=>v===-1,source:'검왕각 검총 잔검 전달'},
+  {quest:'912',kind:1,id:2636,count:1,name:'익신단',branch:'hz_lft',test:v=>v===-1,source:'뇌봉탑 혜능선사 송별 보상'},
+  // lft_yincang=2 can be reached via a father-son dialogue without
+  // the monk's two-pill award. Do not treat the hidden flag as receipt.
+  {quest:'912',kind:1,id:2630,count:2,name:'무상단',flag:'lft_yincang',test:()=>false,conditional:v=>v===2,source:'뇌봉탑 별도 진실 전달 보상 · 선택 경로 확인 필요'},
+  // The story grant precedes the catalogue terminal condition.
+  // A specific later step is evidence but other possible entry routes
+  // have not been exhausted; only confirmed closure is granted.
+  {quest:'764',kind:1,id:9339,count:1,name:'천년일적로',branch:'hj_zx',test:v=>v===-1,conditional:v=>v>=347,source:'용호상박 창주 백염 보고 보상'},
+  {quest:'1019',kind:1,id:2630,count:2,name:'무상단',branch:'jjb_eatlover',test:()=>false,conditional:v=>v===-1||v>=18,source:'거경방 육비 사례 · 중간 지급 기록'},
   // event630: winning a difficulty and claiming its reward are different.
   // Top-tier claims award exactly one Strength pill regardless of which
   // lower tiers were already claimed. Never count three separate pills.
