@@ -630,7 +630,7 @@ button[data-export-csv],a[download$=".csv"]{display:none!important}
 .equip-detail-buttons .btn:disabled{opacity:.4!important}
 [data-theme=ink] .equipment-host iframe{background:var(--paper)!important}
 [data-theme=ink] .equip-detail-full,[data-theme=ink] .equip-detail-full *{border-color:var(--border)}
-.wiki-equipment-details{width:100%;max-width:390px;margin:14px 0;padding:11px 14px!important;display:block;background:transparent!important;border:1px solid var(--gold)!important;color:var(--text)!important;font-weight:700}.wiki-equipment-details:hover{background:#ad8b4c22!important}
+
 
 /* v0.10.52: distinct equipment detail controls; colors signal functions, while
    their surfaces and active states use the integrated paper/ink palette. */
@@ -2546,7 +2546,7 @@ function wikiView(){
   const k=ko.get(selected.key),o=selected.obj;
   const title=wikiName(selected,ko);
   const desc=wikiDescription(selected,ko);
-  detail='<article class="wiki-browser-detail"><div class="wiki-detail-head">'+wikiImgTag(selected,true)+'<div><h2>'+escape(title)+'</h2><p>'+escape(catLabel)+' · #'+escape(selected.id)+(o.lv?' · '+escape(o.lv)+'레벨':'')+'</p>'+'</div></div>'+ (selected.cat==='equip'&&equipCatalog()[String(selected.id)]?'<button class="btn wiki-equipment-details" data-equip-id="'+escape(selected.id)+'" type="button">장비 상세 · 정련 / 망정 / 촉련</button>':'')+'<div class="wiki-description">'+escape(desc)+'</div>'+
+  detail='<article class="wiki-browser-detail"><div class="wiki-detail-head">'+wikiImgTag(selected,true)+'<div><h2>'+escape(title)+'</h2><p>'+escape(catLabel)+' · #'+escape(selected.id)+(o.lv?' · '+escape(o.lv)+'레벨':'')+'</p>'+'</div></div>'+'<div class="wiki-description">'+escape(desc)+'</div>'+
   wikiEffectDescription(selected,desc)+'<div class="wiki-detail-fields">'+Object.entries(o).filter(([key])=>!['id','n','desc','name','koName','origin_desc','origin','acquisition','acquire','source_cn'].includes(key)).map(([key,val])=>wikiFormatField(key,val)).join('')+'</div></article>';
  }
  return '<div class="module-wrap wiki-module">'+
