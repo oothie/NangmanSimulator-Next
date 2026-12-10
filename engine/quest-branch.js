@@ -128,7 +128,7 @@ const dungeonKeys={1900:'jxz',1904:'zjb',1910:'mmyj',1920:'xyl',1930:'trm',1940:
 // Source catalogue and specialItem shop gates. Numeric access stages and saved relationship text are distinct.
 const factionSpecs={"760":["기인장","qiren_shop",1],"917":["자양서원","Class_zysy",2,"Class_des_zysy","repute_zysy"],"956":["도화오","beifen_thw",2,"thw_desc_beifen","gx_thw"],"990":["축검산장","zjsz_shop",2,"zjsz_xr_haogan"],"1017":["거경방","Class_jjb",2,"Class_des_jjb","repute_jjb"],"1030":["귀운도","beifen_gyd",1,"gyd_desc_beifen","gx_gyd"],"1130":["팔괘문","beifen_bagua",null,"bagua_desc_beifen","gx_baguamen"],"1181":["창산파","beifen_csp",1],"1288":["공절곡","beifen_kjg",2,"kjg_desc_beifen","gx_kjg"],"1428":["대소사"],"1471":["마르 부족","beifen_xy",null,"xy_desc_beifen","gx_xy"],"2704":["순방영","beifen_xfy",1],"2709":["동선보각","beifen_tsbg",1]};
 const factionRequirements={"762":["760","간담상조"],"919":["917","지동도합",3],"920":["917","간담상조"],"992":["990","지동도합"],"993":["990","친밀무간"],"1019":["1017","친밀무간"],"1032":["1030",null,null,1000],"1033":["1030",null,null,2000],"1035":["1030",null,null,5000],"1041":["1030",null,null,15000],"1043":["1030",null,null,40000],"1044":["1030",null,null,40000],"1132":["1130","간담상조"],"1290":["1288","간담상조"],"1291":["1288","간담상조"],"1292":["1288","간담상조"]};
-const questVariantGroups=[[86,87],[88,89],[96,97],[101,102],[403,404],[510,512],[511,513],[547,548],[734,735],[768,769],[867,868],[881,882,883],[907,908],[912,913],[972,973],[1035,1036],[1041,1042],[1108,1109],[1117,1118],[1120,1121],[1232,1233],[1234,1235,1236],[1437,1438],[2719,2720],[2721,2722,2723],[1824,1825,1826,1827]];
+const questVariantGroups=[[86,87],[88,89],[96,97],[101,102],[403,404],[510,512],[511,513],[547,548],[734,735],[768,769],[867,868],[881,882,883],[907,908],[912,913],[972,973],[1035,1036],[1041,1042],[1108,1109],[1117,1118],[1120,1121],[1232,1233],[1234,1235,1236],[1437,1438],[2714,2715,2716],[2719,2720],[2721,2722,2723],[1824,1825,1826,1827]];
 const companionQuestIds={"400":10015,"410":10014,"415":10012,"420":10011,"425":10013,"430":10031,"435":10029,"440":10030,"445":10032,"450":10034,"455":10038,"460":10042,"465":10044,"470":10045,"475":10046,"480":10048,"485":10028,"490":10052,"495":10041,"500":10050,"507":10056,"510":10039,"512":10039,"515":10037,"520":10055,"525":10033,"530":10025,"535":10026,"540":10027,"545":10024,"550":10040,"555":10057,"560":10059,"562":10053,"565":10060,"570":10062,"572":10063};
 const rewardNames={"1:2123":"청룡옥각","1:2129":"주작옥각","1:2128":"현무옥각","1:2497":"파손된 인형","1:6639":"연왕부 서신","1:6640":"검왕각의 하산","1:2997":"회풍무류검 잔편","1:6641":"잔신파지","1:6642":"진법 시련","1:7429":"평안부","1:7371":"삭북금요","1:7417":"문무패","1:7422":"묵운수설","1:9568":"우영이 초상화","1:7421":"어사금산대","1:7428":"춘화추실","1:7241":"흑초금미","2:20060":"철사장","1:2106":"보물지도","2:24020":"경종술","1:2711":"포정지술","1:2748":"단청 체험","1:2121":"보물지도","1:2724":"구혼각 비밀","1:2141":"비취 영롱잔","1:2400":"도폐","1:2232":"이발권","1:6637":"상표","2:30200":"읍옥곤법","1:2795":"나비독경","2:22430":"청아공","1:2409":"완전한 탁본","3:395":"암기기교","1:3520":"혈적자","1:2633":"용호단","1:4603":"제미곤","1:2444":"막금부","1:2442":"장군야연도","3:480":"천무강기","3:309":"오금희","1:4026":"벽린인조","3:617":"파기법","1:9339":"천년일적로","1:7370":"납염 머리띠","1:9258":"뱀 휘슬","1:9824":"결연의 방울","1:2478":"태산석감당","1:2413":"피장단","3:308":"묵학","1:3733":"병형인형Ⅰ","1:2279":"을형인형","1:2994":"태허도결 잔편","1:2337":"동황장여도","1:2649":"자청금단","1:2636":"익신단","3:310":"팔단금","2:22300":"영난공","1:9507":"안반수의경","1:9527":"문심 요의","1:5741":"조청산","1:3512":"파도석","1:2884":"취어창만","1:2885":"고산유수","1:2630":"무상단","1:2140":"헝겊 천","1:2635":"웅백단","1:5415":"무압반지","2:22170":"원인귀심결","2:20340":"사상검결","1:2134":"오색독충","2:22090":"삼음최심공","1:2211":"마름모 돌덩이","2:20320":"백화창법","2:20460":"열양신장","2:22220":"이화결","1:7278":"자심대","1:4431":"설주","2:24270":"축풍영유보","2:24440":"안란수미결","1:4424":"교룡보도","1:2774":"내공 주석","1:7279":"초롱꽃 화환","3:393":"귀원검의","2:20380":"오옥 검결","1:7210":"호피모자","1:9024":"탕마창의","1:5425":"청형보계","2:20650":"복희도법","1:4430":"복희도","1:2781":"음양진법록","2:20680":"취몽신권","1:2741":"문황경 초본","1:2756":"문황경 잔본","1:2821":"문황경 비본","1:2883":"주광","1:9558":"심도요론","1:2708":"식진록","1:7235":"성녹악추","1:2616":"구전환혼단","2:20350":"혈전오식","1:2814":"화개","2:24240":"천마무","1:5221":"금선의","1:4638":"호익류금당","1:2778":"십방 지지","1:2886":"매화삼롱","2:20420":"분뇌도결","1:3711":"채찍","3:636":"역풍환식","2:20780":"팔면위풍창","2:22440":"선천양기결","2:20660":"밀종대수인","1:7703":"청영면","1:3974":"묵가 목인 도면","1:8411":"도면·옥쇄함","2:22330":"건원공","1:5620":"평안결","1:3518":"철가시","1:3475":"묵침창 도면","1:5972":"의천검"};
 Object.assign(rewardNames,{"1:1337":"기인요술","1:1331":"장생결","1:1815":"서자군검","1:1420":"천원락","1:1816":"심음류도술","1:1070":"한석검보","1:1335":"귀운결","1:1033":"쇄허지결","1:1102":"최심단혼","1:1060":"무가곤보","1:1228":"용상반야공·상","1:1330":"용상반야공·하","1:1080":"진운창보","1:1831":"만도수"});
@@ -157,7 +157,7 @@ function recurringModel(input){
 }
 function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  const s=readRoot(input),hasSave=Boolean(s?.MainRole),branch=s?.Branch||{},flags=flagsOf(s),sect=scalar(s?.MainRole?.MenPai),sectIds={shaolin:1,lingyue:2,taiyi:3,tiandao:4,canglang:5,jianwang:6,jilegu:7};
- const data=Object.values(source).filter(x=>x&&x.id!=null),byId=new Map(data.map(x=>[String(x.id),x])),parents=new Map(),refs=new Map();
+ const data=Object.values(source).filter(x=>x&&x.id!=null).map(x=>String(x.id)==='495'&&Array.isArray(x.subtask)&&x.subtask.includes(497)&&source[496]?.name==='흑백무상'?{...x,subtask:[...new Set([496,...x.subtask])]}:x),byId=new Map(data.map(x=>[String(x.id),x])),parents=new Map(),refs=new Map();
  for(const x of data){
   for(const id of (Array.isArray(x.subtask)?x.subtask:x.subtask==null?[]:[x.subtask]).map(String)){const list=parents.get(id)||[];list.push(String(x.id));parents.set(id,list);}
   for(const t of terms(x.finish_req)){if(Number(t[0])!==2)continue;const list=refs.get(String(t[1]))||[];list.push(String(x.id));refs.set(String(t[1]),list);}
@@ -251,9 +251,10 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    // Shared tutorial completion is not proof that all three mutually exclusive initial companions joined.
    row.state='before';row.evidence='해당 초기 동료 영입 기록 없음';
   }
+  if(row.type===2&&partner&&partnerNames[String(partner)])row.name=row.name.replace(/·\s*[^·]+$/,'·'+partnerNames[String(partner)]);
   if(row.type===2&&partner&&owned.has(partner)){
    row.state='done';row.evidence='동료 영입 기록 확인';row.recruited=true;
-   if(partnerNames[String(partner)])row.name=row.name.replace(/·\s*[^·]+$/,'· '+partnerNames[String(partner)]);
+
   }
  }
  // Explicit past-school rank flags referenced by the original 60014 shop /
@@ -280,14 +281,20 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  const equipped=currentRoles.flatMap(r=>roleArray(r.Equips));
  const bag=roleArray(s?.Items).concat(roleArray(s?.Equips));
  const stored=roleArray(s?.EncryptDepots).flatMap(d=>roleArray(d?.Depots));
- const validItem=x=>scalar(x?.Num)!==0;
+ const itemAmount=x=>{const n=scalar(x?.Num??x?.num);return n===null?1:Math.max(0,n);};
+ const validItem=x=>itemAmount(x)>0;
  const held=idsOf(bag.concat(equipped,stored).filter(validItem));
+ const quantities=new Map();
+ for(const item of bag.concat(equipped,stored)){const id=scalar(item?.ID??item?.id);if(id!==null&&validItem(item))quantities.set(id,(quantities.get(id)||0)+itemAmount(item));}
  const mainArts=artsOf(s?.MainRole);
  const inventoryKnown=Array.isArray(s?.Items)&&Array.isArray(s?.Equips)&&Array.isArray(s?.Roles)&&s?.EncryptDepots!=null;
  const itemStatus=id=>held.has(id)?true:inventoryKnown?false:null;
  const itemLocation=id=>bag.some(x=>scalar(x?.ID??x?.id)===id&&validItem(x))?'가방':equipped.some(x=>scalar(x?.ID??x?.id)===id&&validItem(x))?'착용 장비':stored.some(x=>scalar(x?.ID??x?.id)===id&&validItem(x))?'보관함':null;
  for(const r of rows){
-  r.rewardEvidence=r.reward.filter(v=>v.kind===1&&held.has(Number(v.id))||v.kind===2&&learned.has(Number(v.id))||v.kind===3&&masteredSkills.has(Number(v.id))).map(v=>({name:v.name,kind:v.kind,id:v.id,location:v.kind===1?itemLocation(Number(v.id)):'보유 인물 습득'}));
+  const rewardStatus=v=>{const id=Number(v.id),required=v.count>0?v.count:1,quantity=v.kind===1?(quantities.get(id)||0):v.kind===2?Number(learned.has(id)):Number(masteredSkills.has(id));return {...v,required,quantity,complete:quantity>=required,location:v.kind===1?itemLocation(id):'보유 인물 습득'};};
+  r.rewardStatus=r.reward.map(rewardStatus);
+  r.rewardEvidence=r.rewardStatus.filter(v=>v.complete);
+  r.partialReward=r.rewardStatus.filter(v=>v.quantity>0&&!v.complete);
   if(r.state==='before'&&r.rewardEvidence.length){r.evidence='보상 보유·습득 확인 · 임무 완료 미확인';r.acquiredUnconfirmed=true;}
   // This original catalogue entry has a terminal branch but its second
   // predicate is not satisfied; keep the incomplete reward condition visible.
@@ -335,7 +342,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    conditions:pick.conditions.slice(),variants:details,selectedVariant:matched.length===1?matched[0].id:null,
    children:[...new Set(variants.flatMap(x=>x.children))],parents:[...new Set(variants.flatMap(x=>x.parents))],
    reward:matched.length?pick.reward:terminalEvidence?[]:pick.reward,
-   rewardEvidence:[...new Map(variants.flatMap(x=>x.rewardEvidence||[]).map(v=>[v.kind+':'+v.id,v])).values()]};
+   rewardEvidence:pick.rewardEvidence,partialReward:pick.partialReward,rewardStatus:pick.rewardStatus};
   for(const x of variants){rowMap.set(x.id,group);if(x.id!==group.id)variantsHidden.add(x.id);}
  }
  for(const id of sectionIds){const x=rowMap.get(id),kids=x.children.map(k=>rowMap.get(k)).filter(y=>y&&!y.guide);
