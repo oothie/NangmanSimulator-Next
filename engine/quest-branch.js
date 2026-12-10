@@ -1170,6 +1170,13 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // Keep event evidence separate from current inventory, consumption and
  // catalogue conditions. Never infer past faction from present membership.
  const sourceGrantDefs=[
+  // The intermediate treasure claims do not close the entire catalogue mission.
+  {quest:'1010',kind:1,id:2630,count:3,name:'무상단',flag:'get_qzbz',test:v=>Number.isInteger(v)&&v>=1,source:'천주 비단주머니 보물 획득'},
+  {quest:'1047',kind:1,id:2635,count:1,name:'웅백단',flag:'reward_9159',test:v=>Number.isInteger(v)&&v>=1,source:'동해 비장 세 번째 보물 · 우물의 철통'},
+  // These records have no verified independent catalogue mapping; retain
+  // individual evidence, never sum them as distinct guaranteed awards.
+  {quest:null,kind:1,id:2630,count:3,name:'무상단',flag:'get_9034',test:v=>Number.isInteger(v)&&v>=1,source:'별도 보물 아이템 개봉 이벤트'},
+  {quest:null,kind:1,id:2630,count:2,name:'무상단',flag:'hzx_reward',test:v=>v===2,conditional:v=>v===1,source:'기인장 겨루기 보상'},
   {quest:'1822',kind:1,id:2630,count:1,name:'무상단',flag:'jlg_msly',test:v=>v===5,source:'경화연 최종 지급 이벤트'},
   {quest:'1614',kind:1,id:1802,count:1,name:'청연보법 비결 잔본',flag:'yitian_start',test:v=>v>=2,conditional:v=>v===1,source:'한월령 전달 및 후속 잔본 지급'},
   {quest:'1712',kind:2,id:21650,count:1,name:'등룡 창술',flag:'dragon_cl',test:v=>[10,11,13,99].includes(v),source:'족자 열람 후 무학 습득'}
@@ -1204,7 +1211,8 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    return {id:x.id,name:x.name,state:x.state,review:!!(x.branchReview||x.terminalUnconfirmed||x.versionReview||x.releaseReview||x.acquiredUnconfirmed),quantity:x.reward.find(v=>v.kind===d.kind&&Number(v.id)===d.id)?.count??grant?.count??1,...(grant?{grantState:grant.state,grantSource:grant.source}:{})};
   });
   const status=d.mode==='skill'?(unlocked!==null&&unlocked>=d.cap?'unlocked':level>0?'learned':quantity>0?'held':'unknown'):used>0||stats.some(x=>x.value>0)?'used':quantity>0?'held':'unknown';
-  return {...d,roles,used,stats,level,unlocked,quantity,inventoryKnown,flagsKnown,related,status};
+  const eventGrants=sourceGrants.filter(g=>g.kind===d.kind&&g.id===d.id);
+  return {...d,roles,used,stats,level,unlocked,quantity,inventoryKnown,flagsKnown,related,eventGrants,status};
  });
  const permanentById=new Map(permanentRewards.map(x=>[x.kind+':'+x.id,x]));
  for(const row of visible)row.permanentRewards=[...new Set([...row.reward,...(row.sourceGrants||[])].map(v=>permanentById.get(v.kind+':'+v.id)).filter(Boolean))];

@@ -832,3 +832,23 @@ console.log('PASS: dragon scroll milestone, spear reward and departure reset, pa
   assert.equal(fixture({dragon_cl:10},[]).rowMap.get('1712').sourceGrants[0].state,'granted');
  }
  console.log('PASS: verified omitted event grants, current possession independent, faction-at-delivery not inferred');
+
+ // Intermediate treasure grants must remain independent of quest completion.
+ for(const wrap of [false,true]){
+  const fixture=(flags,Branch={})=>{const s={MainRole:{},globalVariable:flags,Branch,Items:[]};return api.catalogModel(wrap?{data:s}:s,src);};
+  const m=fixture({get_qzbz:1,reward_9159:1,reward_9161:0,get_9034:1,hzx_reward:2},{qz_bz:{step:16,hint:true}});
+  const pouch=m.rowMap.get('1010'),sea=m.rowMap.get('1047');
+  assert.notEqual(pouch.state,'done');assert.equal(sea.state,'before');
+  assert.equal(pouch.sourceGrants[0].state,'granted');assert.equal(pouch.sourceGrants[0].count,3);
+  assert.equal(sea.sourceGrants[0].state,'granted');assert.equal(sea.sourceGrants[0].id,2635);
+  const pills=m.permanentRewards.find(x=>x.id===2630);
+  assert.equal(pills.quantity,0);assert.equal(pills.status,'unknown');
+  assert.equal(pills.eventGrants.filter(g=>g.quest===null&&g.state==='granted').length,2);
+  const none=fixture({get_qzbz:0,reward_9159:0,reward_9161:1,hzx_reward:1});
+  assert.equal(none.rowMap.get('1047').state,'done');
+  assert.equal(none.rowMap.get('1047').sourceGrants[0].state,'unconfirmed');
+  assert.equal(none.sourceGrants.find(g=>g.source==='기인장 겨루기 보상').state,'conditional');
+  assert.equal(fixture({get_qzbz:-1}).rowMap.get('1010').sourceGrants[0].state,'unconfirmed');
+  assert.equal(fixture({get_qzbz:1.5}).rowMap.get('1010').sourceGrants[0].state,'unconfirmed');
+ }
+ console.log('PASS: independent intermediate treasure grants and non-catalogue award evidence');
