@@ -1250,9 +1250,7 @@ const $=id=>document.getElementById(id),escape=s=>String(s??'').replace(/[&<>"']
 
 function homeView(){
  return '<section class="home-wrap"><h1>낭만강호 통합 시뮬레이터</h1><p class="home-intro">세이브 JSON을 불러오거나 HAR를 변환해 별도로 저장할 수 있습니다.</p>'+
- '<details class="version-update"><summary><strong>v1.5.1 업데이트 내역</strong><span class="version-preview">백과탭 상태효과 설명 추가</span></summary>'+
- '<div class="version-history"><details class="version-entry"><summary><strong>v1.5.1</strong><span>상세</span></summary><ul><li>백과탭 상태효과 설명 추가</li></ul></details>'+
- '<details class="version-entry"><summary><strong>v1.5.0</strong><span>상세</span></summary><ul><li>호골 드랍표·최소 먹이 경로 추가</li><li>형산 호랑이 드랍 전용 탭 분리</li><li>암시장 구매 상한 안내</li><li>세수 확장탐색 개선</li><li>90급 이상 관문 드랍 기능 추가</li><li>자색 장비 예측 기능 추가</li></ul></details></div></details>'+ 
+ '<details class="version-update"><summary><strong>v1.5.0 업데이트 내역</strong><span class="version-preview">상세</span></summary><div class="version-history"><div class="version-entry"><ul><li>호골 드랍표·최소 먹이 경로 추가</li><li>형산 호랑이 드랍 전용 탭 분리</li><li>암시장 구매 상한 안내</li><li>세수 확장탐색 개선</li><li>90급 이상 관문 드랍 기능 추가</li><li>자색 장비 예측 기능 추가</li></ul></div></div></details>'+
  '<div class="home-grid"><div class="home-panel"><h2>세이브 불러오기</h2><p>JSON 파일을 불러오면 인물·장비·세수·드랍 등 모든 탭에 동일하게 적용됩니다.</p>'+
  '<button class="btn primary" id="homeLoadJson" type="button">JSON 세이브 불러오기</button>'+
  (save?'<button class="btn" id="homeClearJson" type="button">세이브 해제</button>':'')+
@@ -2492,20 +2490,57 @@ function ensureWikiOriginalBuffIcons(){
   if(v==='wiki')render();
  });
 }
-function wikiView(){
- ensureWikiOriginalBuffIcons();
- const ko=wikiKoMap(),src=wikiRows(),q=wikiQuery.trim().toLowerCase();
- const rows=src.filter(x=>{
+function wikiFilterRows(src,ko){
+ const q=wikiQuery.trim().normalize('NFC').toLowerCase();
+ const api=window.NANGMAN_STATUS_EFFECTS_KO;
+ return src.filter(x=>{
   if(x.cat!==wikiSelectedCategory)return false;
   if(!q)return true;
-  const text=x.id+' '+wikiName(x,ko)+' '+(x.obj.n||'')+' '+(ko.get(x.key)?.desc||x.obj.desc||'')+(x.source==='buff'?' '+wikiDescription(x,ko)+' '+window.NANGMAN_STATUS_EFFECTS_KO.details(x.id,wikiBuffMeta(x),x.obj).join(' '):'');
-  return window.NANGMAN_STATUS_EFFECTS_KO.matches(text,q);
+  const text=[x.id,wikiName(x,ko),x.obj.n,ko.get(x.key)?.desc,x.obj.desc].filter(Boolean).join(' ');
+  const match=value=>api?.matches?api.matches(value,q):String(value||'').normalize('NFC').toLowerCase().includes(q);
+  if(match(text))return true;
+  return x.source==='buff'&&match(wikiDescription(x,ko)+' '+(api?.details?.(x.id,wikiBuffMeta(x),x.obj)||[]).join(' '));
  });
- const selected=rows.find(x=>x.key===wikiDetail)||rows[0]||null;
- const catLabel=wikiCategories.find(x=>x[0]===wikiSelectedCategory)?.[1]||'백과';
+}
+function wikiCategoryLabel(){return wikiCategories.find(x=>x[0]===wikiSelectedCategory)?.[1]||'백과'}
+function wikiListMarkup(rows,ko,catLabel,selectedKey){
+ return '<section class="wiki-browser-list"><div class="wiki-result-count">'+catLabel+' · '+rows.length+'건</div><div class="wiki-list-scroll">'+(rows.slice(wikiOffset,wikiOffset+120).map(x=>'<button class="wiki-result-row '+(selectedKey===x.key?'selected':'')+'" data-wiki-detail="'+escape(x.key)+'">'+wikiImgTag(x)+'<span><strong>'+escape(wikiName(x,ko))+'</strong><small>#'+escape(x.id)+' · '+escape(wikiCategories.find(c=>c[0]===x.cat)?.[1]||'한국판 자료')+'</small></span></button>').join('')||'<div class="blank">'+(wikiSourceError?escape(wikiSourceError):'일치하는 항목이 없습니다.')+'</div>')+'</div><div class="wiki-pager"><button data-wiki-paging="prev" '+(wikiOffset===0?'disabled':'')+'>이전</button><span>'+(rows.length?wikiOffset+1:0)+'–'+Math.min(rows.length,wikiOffset+120)+' / '+rows.length+'</span><button data-wiki-paging="next" '+(wikiOffset+120>=rows.length?'disabled':'')+'>다음</button></div></section>';
+}
+function bindWikiList(){
+ const list=document.querySelector('#view .wiki-browser-list');
+ if(!list)return;
+ list.onclick=e=>{
+  const row=e.target.closest('[data-wiki-detail]');
+  if(row&&list.contains(row)){rememberWikiList();wikiDetail=row.dataset.wikiDetail;render();return}
+  const pager=e.target.closest('[data-wiki-paging]');
+  if(pager&&list.contains(pager)&&!pager.disabled){
+   wikiOffset=Math.max(0,wikiOffset+(pager.dataset.wikiPaging==='next'?120:-120));
+   wikiOffsetByCategory[wikiSelectedCategory]=wikiOffset;
+   wikiListScrollByCategory[wikiSelectedCategory]=0;refreshWikiList();
+  }
+ };
+}
+function refreshWikiList(){
+ const list=document.querySelector('#view .wiki-browser-list');
+ if(v!=='wiki'||!list)return;
+ const ko=wikiKoMap(),rows=wikiFilterRows(wikiRows(),ko),catLabel=wikiCategoryLabel();
+ wikiOffset=Math.min(wikiOffset,Math.max(0,Math.floor((rows.length-1)/120)*120));
+ list.outerHTML=wikiListMarkup(rows,ko,catLabel,wikiDetail);
+ const heading=document.querySelector('#view .wiki-main-heading span');
+ if(heading)heading.textContent=catLabel+' '+rows.length+'건';
+ wikiListScrollByCategory[wikiSelectedCategory]=0;
+ bindWikiList();
+}
+function wikiView(){
+ ensureWikiOriginalBuffIcons();
+ const ko=wikiKoMap(),src=wikiRows(),rows=wikiFilterRows(src,ko);
+ wikiOffset=Math.min(wikiOffset,Math.max(0,Math.floor((rows.length-1)/120)*120));
+ const selected=src.find(x=>x.cat===wikiSelectedCategory&&x.key===wikiDetail)||rows[0]||null;
+ wikiDetail=selected?.key??null;
+ const catLabel=wikiCategoryLabel();
  const catbar='<nav class="wiki-category-bar">'+wikiCategories.map(([id,label])=>'<button data-wiki-cat="'+id+'" class="'+(id===wikiSelectedCategory?'active':'')+'">'+label+'</button>').join('')+'</nav>';
  const search='<label class="wiki-search-label"><input id="wikiSearch" type="search" placeholder="이름 · ID · 원문 검색" value="'+escape(wikiQuery)+'"></label>';
- const list='<section class="wiki-browser-list"><div class="wiki-result-count">'+catLabel+' · '+rows.length+'건</div><div class="wiki-list-scroll">'+(rows.slice(wikiOffset,wikiOffset+120).map(x=>'<button class="wiki-result-row '+(selected?.key===x.key?'selected':'')+'" data-wiki-detail="'+escape(x.key)+'">'+wikiImgTag(x)+'<span><strong>'+escape(wikiName(x,ko))+'</strong><small>#'+escape(x.id)+' · '+escape(wikiCategories.find(c=>c[0]===x.cat)?.[1]||'한국판 자료')+'</small></span></button>').join('')||'<div class="blank">'+(wikiSourceError?escape(wikiSourceError):'일치하는 항목이 없습니다.')+'</div>')+'</div><div class="wiki-pager"><button data-wiki-paging="prev" '+(wikiOffset===0?'disabled':'')+'>이전</button><span>'+(rows.length?wikiOffset+1:0)+'–'+Math.min(rows.length,wikiOffset+120)+' / '+rows.length+'</span><button data-wiki-paging="next" '+(wikiOffset+120>=rows.length?'disabled':'')+'>다음</button></div></section>';
+ const list=wikiListMarkup(rows,ko,catLabel,wikiDetail);
  let detail='<div class="wiki-detail-empty">항목을 선택하면 원본 이미지·설명·효과가 표시됩니다.</div>';
  if(selected){
   const k=ko.get(selected.key),o=selected.obj;
@@ -5376,7 +5411,27 @@ if($('questBranchExport'))$('questBranchExport').onclick=()=>{
  link.download='Nangman_Quest_Branches_'+new Date().toISOString().slice(0,10)+'.csv';
  document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
-document.querySelectorAll('[data-module-tab]').forEach(el=>el.onclick=()=>{const [key,id]=el.dataset.moduleTab.split(':');if(key==='equip'){equipTab=id;equipDetail=null;}if(key==='wiki')wikiTab=id;if(key==='daily')dailyTab=id;if(key==='quest'){questTab=id;questSearch='';questFocusedId=null;questRegion='all';questVisibleLimit=200;questCatalogLimit=150}if(key==='character')characterTab=id;render()});if($('downloadRole'))$('downloadRole').onclick=()=>{const r=roles[selected];if(!r)return;const url=URL.createObjectURL(new Blob([JSON.stringify(r.raw,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nangman_role_'+r.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),500)};if($('exportWashDiagnostic'))$('exportWashDiagnostic').onclick=()=>{const data={version:'v1.5.1',mode:'diagnostic-only',character:roles[selected]?.name??null,roleId:roles[selected]?.id??null,candidates:washCandidates(roles[selected],save)};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nangman_wash_field_diagnostic.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),500)};if($('wikiSearch')){const field=$('wikiSearch');const apply=()=>{const next=field.value.normalize('NFC');if(next===wikiQuery)return;wikiQuery=next;wikiOffset=0;wikiDetail=null;const pos=field.selectionStart;render();const el=$('wikiSearch');if(el){el.focus();if(pos!=null)el.setSelectionRange(pos,pos)}};field.oncompositionstart=()=>{wikiSearchComposing=true};field.oncompositionend=()=>{wikiSearchComposing=false;apply()};field.oninput=e=>{if(e.isComposing||wikiSearchComposing)return;apply()};field.onblur=()=>{if(wikiSearchComposing){wikiSearchComposing=false;const next=field.value.normalize('NFC');if(next!==wikiQuery){wikiQuery=next;wikiOffset=0;wikiDetail=null;}}};}document.querySelectorAll('[data-wiki-cat]').forEach(el=>el.onclick=()=>{rememberWikiList();wikiOffsetByCategory[wikiSelectedCategory]=wikiOffset;wikiSelectedCategory=el.dataset.wikiCat;wikiOffset=wikiOffsetByCategory[wikiSelectedCategory]||0;wikiDetail=null;wikiSkipCapture=true;render()});document.querySelectorAll('[data-wiki-detail]').forEach(el=>el.onclick=()=>{rememberWikiList();wikiDetail=el.dataset.wikiDetail;render()});document.querySelectorAll('[data-wiki-paging]').forEach(el=>el.onclick=()=>{wikiOffset=Math.max(0,wikiOffset+(el.dataset.wikiPaging==='next'?120:-120));wikiOffsetByCategory[wikiSelectedCategory]=wikiOffset;wikiListScrollByCategory[wikiSelectedCategory]=0;wikiDetail=null;wikiSkipCapture=true;render()});if($('closeWikiDetail'))$('closeWikiDetail').onclick=()=>{wikiDetail=null;render()};if($('initSanEquip'))$('initSanEquip').onclick=()=>window.dispatchEvent(new CustomEvent('nangman-equip-init'));if($('previewSanEquip'))$('previewSanEquip').onclick=()=>window.dispatchEvent(new CustomEvent('nangman-equip-preview',{detail:{paperId:$('equipPaper').value,npcId:$('equipNpc').value,count:Number($('equipPreviewCount').value)}}));
+document.querySelectorAll('[data-module-tab]').forEach(el=>el.onclick=()=>{const [key,id]=el.dataset.moduleTab.split(':');if(key==='equip'){equipTab=id;equipDetail=null;}if(key==='wiki')wikiTab=id;if(key==='daily')dailyTab=id;if(key==='quest'){questTab=id;questSearch='';questFocusedId=null;questRegion='all';questVisibleLimit=200;questCatalogLimit=150}if(key==='character')characterTab=id;render()});if($('downloadRole'))$('downloadRole').onclick=()=>{const r=roles[selected];if(!r)return;const url=URL.createObjectURL(new Blob([JSON.stringify(r.raw,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nangman_role_'+r.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),500)};if($('exportWashDiagnostic'))$('exportWashDiagnostic').onclick=()=>{const data={version:'v1.5.1',mode:'diagnostic-only',character:roles[selected]?.name??null,roleId:roles[selected]?.id??null,candidates:washCandidates(roles[selected],save)};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nangman_wash_field_diagnostic.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),500)};if($('wikiSearch')){
+ const field=$('wikiSearch');
+ const apply=()=>{
+  const next=field.value.normalize('NFC');
+  if(next===wikiQuery)return;
+  wikiQuery=next;wikiOffset=0;wikiOffsetByCategory[wikiSelectedCategory]=0;
+  refreshWikiList();
+ };
+ field.oncompositionstart=()=>{wikiSearchComposing=true};
+ field.oncompositionend=()=>{wikiSearchComposing=false;apply()};
+ field.oninput=e=>{if(!e.isComposing&&!wikiSearchComposing)apply()};
+ field.onsearch=()=>{if(!wikiSearchComposing)apply()};
+ field.onblur=()=>{wikiSearchComposing=false;apply()};
+ field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&!wikiSearchComposing)apply()};
+}
+document.querySelectorAll('[data-wiki-cat]').forEach(el=>el.onclick=()=>{
+ rememberWikiList();wikiOffsetByCategory[wikiSelectedCategory]=wikiOffset;
+ wikiSelectedCategory=el.dataset.wikiCat;wikiOffset=wikiQuery.trim()?0:(wikiOffsetByCategory[wikiSelectedCategory]||0);
+ wikiDetail=null;wikiSkipCapture=true;render();
+});
+bindWikiList();if($('closeWikiDetail'))$('closeWikiDetail').onclick=()=>{wikiDetail=null;render()};if($('initSanEquip'))$('initSanEquip').onclick=()=>window.dispatchEvent(new CustomEvent('nangman-equip-init'));if($('previewSanEquip'))$('previewSanEquip').onclick=()=>window.dispatchEvent(new CustomEvent('nangman-equip-preview',{detail:{paperId:$('equipPaper').value,npcId:$('equipNpc').value,count:Number($('equipPreviewCount').value)}}));
 
 if($('equipSearch'))$('equipSearch').oninput=e=>{equipSearch=e.target.value;const p=e.target.selectionStart;render();const x=$('equipSearch');x.focus();x.setSelectionRange(p,p)};
 if($('equipOwnSearch'))$('equipOwnSearch').oninput=e=>{equipOwnSearch=e.target.value;const p=e.target.selectionStart;render();const x=$('equipOwnSearch');x.focus();x.setSelectionRange(p,p)};
