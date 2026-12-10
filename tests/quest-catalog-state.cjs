@@ -130,7 +130,7 @@ assert.equal(artState.rowMap.get('1020').opening.checks.find(x=>x.label.includes
 assert.equal(artState.rowMap.get('1020').rewardEvidence.find(x=>x.id==='4431').location,'보관함');
 assert.equal(artState.rowMap.get('833').state,'before');
 assert.ok(artState.rowMap.get('833').acquiredUnconfirmed);
-const noArts=api.catalogModel({MainRole:{Taolus:[],Neis:[],Qings:[]},Items:[],Equips:[],Roles:[],EncryptDepots:{}},src);
+const noArts=api.catalogModel({MainRole:{Taolus:[],Neis:[],Qings:[],Equips:[]},Items:[],Equips:[],Roles:[],EncryptDepots:{}},src);
 assert.equal(noArts.rowMap.get('1814').opening.status,'blocked');
 assert.equal(noArts.rowMap.get('1020').opening.checks.find(x=>x.label.includes('설주')).match,false);
 console.log('PASS: actual Chong, all current roles, bag/equipped/depot evidence, item prerequisite');
@@ -453,3 +453,17 @@ for(const [key,step,name,hint] of guideCases){
  assert.ok(shown.length>=1,key);assert.ok(shown.some(r=>r.sourceStage?.next?.includes(hint)),key);
 }
 console.log('PASS: many-to-many journal ownership and source stage guidance');
+
+const equipmentFixture={MainRole:{Equips:[]},Roles:[],Items:[{ID:2630,OnlyID:7,Num:2}],Equips:[{ID:5415,OnlyID:9,Num:1}],EncryptDepots:{a:{Depots:[{ID:2630,OnlyID:7,Num:3},{ID:5415,OnlyID:9,Num:1}]}},Leavers:{old:{ID:10002,Neis:[{ID:22300}]}},Branch:{},globalVariable:{}};
+const eqModel=api.catalogModel(equipmentFixture,{99111:{id:99111,name:'장비 보상',type:2,finish_req:[2,'test_equipment','==',-1],special_reward:[1,5415,2]},99112:{id:99112,name:'단약 보상',type:2,finish_req:[2,'test_drug','==',-1],special_reward:[1,2630,5]}});
+assert.equal(eqModel.rowMap.get('99111').rewardStatus[0].quantity,1);
+assert.equal(eqModel.rowMap.get('99111').rewardStatus[0].complete,false);
+assert.equal(eqModel.rowMap.get('99112').rewardStatus[0].quantity,5);
+assert.equal(eqModel.rowMap.get('99112').rewardStatus[0].complete,true);
+const formerModel=api.catalogModel(equipmentFixture,src);
+assert.equal(formerModel.rowMap.get('833').formerReward[0].id,'22300');
+assert.equal(formerModel.rowMap.get('833').state,'before');
+assert.equal(api.catalogModel({MainRole:{LifeSkills:[{ID:636,Level:0}]},globalVariable:{}},src).rowMap.get('2707').rewardEvidence.length,0);
+const missingWorn=api.catalogModel({MainRole:{Taolus:[],Neis:[],Qings:[]},Items:[],Equips:[],Roles:[],EncryptDepots:{}},src);
+assert.equal(missingWorn.rowMap.get('1020').opening.checks.find(x=>x.label.includes('설주')).match,null);
+console.log('PASS: original equipment versus stackable identity, former companion reward, and missing inventory');
