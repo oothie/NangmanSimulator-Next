@@ -43,7 +43,11 @@ assert.throws(()=>engine.predict({...base,status:5,tombSeed:0},
 const html=fs.readFileSync('vendor/sanbujin/drops/index.html','utf8');
 const ui=fs.readFileSync('vendor/sanbujin/drops/treasure.js','utf8');
 
-for(const id of ['treasureToday','treasureDaily','treasureRefreshes','treasureTombDisabled','treasureResults'])assert.ok(html.includes('id="'+id+'"'),id);
+for(const id of ['treasureRun','treasureTombDisabled','treasureResults'])assert.ok(html.includes('id="'+id+'"'),id);
+for(const id of ['treasureToday','treasureDaily','treasureRefreshes'])assert.ok(!html.includes('id="'+id+'"'),id);
+assert.ok(html.includes('<th scope="col">예상 지급일</th>'));
+assert.ok(ui.includes('daily:route(10),days:365'));
+assert.ok(ui.includes('Math.max(0,10-state.checked)'));
 assert.match(html,/id="treasureTombDisabled"\s+disabled/);
 assert.ok(html.includes('곰·호랑이·제릉'));
 assert.ok(html.includes('treasure-v7-core.js'));

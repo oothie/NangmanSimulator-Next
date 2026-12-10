@@ -299,12 +299,7 @@ html[data-theme=ink] #wildDrop .nm-field-grade-4 .nm-field-quality{color:#dab6ff
 <section id="treasureDrop" class="wild-panel" aria-label="비단/경문/책장 드랍" hidden>
   <form id="treasureForm" class="wild-form">
     <div class="treasure-heading"><h2>비단/경문/책장 예측 (테스트)</h2></div>
-    <div class="wild-fields treasure-fields">
-      <label>오늘 남은 사냥 횟수<input id="treasureToday" type="number" min="0" max="100" value="0" required></label>
-      <label>내일부터 일일 사냥 횟수<input id="treasureDaily" type="number" min="1" max="100" value="1" required></label>
-      <label>예측 기간 (일)<input id="treasureRefreshes" type="number" min="1" max="365" value="60" required></label>
-    </div>
-    <p class="progress-note">새북·십방집 단독 사냥 기준 (매일 오전 5시 초기화). 곰·호랑이·제릉 등 다른 사냥을 하면 예측이 달라질 수 있으니 최신 세이브로 다시 계산하세요.</p>
+    <p class="progress-note">새북·십방집 단독 사냥, 하루 10회 기준 (오전 5시 초기화). 곰·호랑이·제릉 등 다른 사냥을 하면 예측이 달라질 수 있으니 최신 세이브로 다시 계산하세요.</p>
     <p id="treasureHint" class="progress-note" hidden></p>
     <button type="submit" id="treasureRun" disabled>계산</button>
     <button type="button" id="treasureTombDisabled" disabled>제릉 유지 (검증 전)</button>
@@ -312,7 +307,7 @@ html[data-theme=ink] #wildDrop .nm-field-grade-4 .nm-field-quality{color:#dab6ff
   <section id="treasureOutput" class="treasure-output" aria-label="비단/경문/책장 예측 결과" hidden>
     <p id="treasureResult" role="status"></p>
     <div style="overflow-x:auto"><table id="treasureTable" class="treasure-table">
-      <thead><tr><th scope="col">지역</th><th scope="col">예상 시점</th><th scope="col">당일 회차</th><th scope="col">누적 사냥</th><th scope="col">드랍</th></tr></thead>
+      <thead><tr><th scope="col">지역</th><th scope="col">예상 지급일</th></tr></thead>
       <tbody id="treasureResults"></tbody>
     </table></div>
   </section>
@@ -333,7 +328,7 @@ html[data-theme=ink] #wildDrop .nm-field-grade-4 .nm-field-quality{color:#dab6ff
 <script defer src="./dungeon-v3-cross-audit.js?rev=1.0.7"></script>
 <script defer src="./dungeon-dual.js?rev=1.0.7"></script>
 <script defer src="./shared-gear-core.js"></script><script defer src="./shared-gear.js"></script>
-<script defer src="./treasure-core.js?rev=original-tomb-20261207"></script><script defer src="./treasure-v7-core.js?rev=20261210-v7"></script><script defer src="./treasure.js?rev=20261210-v7"></script>
+<script defer src="./treasure-core.js?rev=original-tomb-20261207"></script><script defer src="./treasure-v7-core.js?rev=20261210-v7"></script><script defer src="./treasure.js?rev=20261210-date-only"></script>
 <script>
 /* Same-origin save relay; data stays in user's browser. */
 (function(){
