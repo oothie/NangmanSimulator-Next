@@ -498,6 +498,12 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    }
    // The original hqt_task_step and step_px writers use differently named
    // journal branches. Link them without changing the original finish_req.
+   // Restored branch 7390 sets ylg_book=1 before entering step 55.
+   // Only the independently identified later stages are used as proof;
+   // a closed or unfamiliar branch alone does not prove this milestone.
+   if(r.id==='736'&&r.state!=='done'&&[55,56,200,201].includes(branchStep(branch.lxz_ylg?.step))){
+    finish(['야낭곡 첫 이야기 종료 후 후속 단계 진입 기록'],r.conditions.find(c=>c.key==='ylg_book'));
+   }
    const linkedJournalSpecs={
     '955':[['hqt_pretask',[0,1,2,3,4,5,7,8,9,10,11,12,13,14,15,16,17,18,99]],['hqt_challenge',[0,1]]],
     '1560':[['td_px',[0,1]],['td_px2',[0,1,2]]],
@@ -575,6 +581,13 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    // owns steps 6-15. Steps 4/5 are not accepted follow-up missions.
    if(r.id==='1110'){
     const record=branch.cd_shuxiu,step=branchStep(record?.step);
+    // Restored branch 9739 writes cd_shuxiukq before advancing to step 4.
+    // Branch 1805 delivers the later hat and closes the same story.
+    // Even when the older unlock flag is absent, these explicit later
+    // stages establish completion of the first silk commission.
+    if(r.state!=='done'&&(step===-1||(step!==null&&step>=4&&step<=15))){
+     finish(['병풍공작도 완료 후 후속 봉제 이야기 진입 기록'],r.conditions.find(c=>c.key==='cd_shuxiukq'));
+    }
     if(step!==null&&step>=0&&step<=3){
      r.journalConditions=[{type:2,key:'cd_shuxiu',record,actual:step,progress:true,branchDone:false}];
      if(r.state!=='done'&&journalShown(record.hint)){
