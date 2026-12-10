@@ -360,3 +360,32 @@ assert.equal(swordLearned.rowMap.get('1766').opening.status,'blocked');
 assert.equal(api.catalogModel({MainRole:{MenPai:6},Branch:{},globalVariable:{in_MenPai:6,class_jianwang:4}},src).rowMap.get('1766').opening.status,'partial');
 assert.ok(html.includes("['branchReview','내부 진행 기록"));
 console.log('PASS: source hidden stages, explicit journal visibility, independent save boundary tests and NPC requirements');
+
+const numericProps=api.catalogModel({MainRole:{},Money:200000,Items:[],Branch:{},globalVariable:{num_Biao:16}},src);
+assert.equal(numericProps.rowMap.get('650').opening.status,'partial');
+assert.equal(numericProps.rowMap.get('650').opening.checks.find(c=>c.label.includes('은화')).match,true);
+const lowMoney=api.catalogModel({MainRole:{},Money:199999,Items:[],Branch:{},globalVariable:{num_Biao:16,3001:999999}},src);
+assert.equal(lowMoney.rowMap.get('650').opening.status,'blocked');
+const noMoney=api.catalogModel({MainRole:{},Branch:{},globalVariable:{num_Biao:16,3001:999999}},src);
+assert.equal(noMoney.rowMap.get('650').opening.checks.find(c=>c.label.includes('은화')).match,null);
+const bookBranches=Object.fromEntries(['shopbook_end','shopbook_ly','shopbook_cd','shopbook_hz','shopbook_sfj','shopbook_yz'].map(k=>[k,{step:-1}]));
+const hasBook=api.catalogModel({MainRole:{},Items:[{ID:6637,Num:1}],Branch:bookBranches,globalVariable:{}},src);
+assert.equal(hasBook.rowMap.get('651').opening.status,'blocked');
+assert.equal(api.catalogModel({MainRole:{},Items:[],Branch:bookBranches,globalVariable:{}},src).rowMap.get('651').opening.status,'partial');
+const fixedHidden=api.catalogModel({MainRole:{},Branch:{hz_jhpz:{step:13}},globalVariable:{}},src);
+assert.equal(fixedHidden.rowMap.get('907').branchReview,true);
+for(const invalid of [true,false,1.5,'   ',{},null]){const r=api.catalogModel({MainRole:{},Branch:{taz_SunXie:{step:invalid}},globalVariable:{}},src);assert.equal(r.rowMap.get('6').state,'before');}
+const malformed=api.catalogModel({MainRole:{},Branch:{taz_SunXie:{step:-1}},globalVariable:[null,{Key:'repute',Value:200}]},src);
+assert.equal(malformed.rowMap.get('6').state,'done');
+assert.equal(malformed.rowMap.get('631').opening.checks[0].match,null);
+for(const school of [1,2,3,4,5,6,7]){
+ for(const stage of [-2,-1,0,2,4]){
+  const base={MainRole:{MenPai:school,Level:50,LifeSkills:[],LifeProps:[],Taolus:[],Neis:[],Qings:[]},Roles:[],Branch:{td_blademaster:{step:stage,hint:stage===0}},globalVariable:{in_MenPai:school}};
+  const a=api.catalogModel(base,src),b=api.catalogModel([base],src),c=api.catalogModel({data:base},src);
+  assert.equal(JSON.stringify(a.counts),JSON.stringify(b.counts));assert.equal(JSON.stringify(a.counts),JSON.stringify(c.counts));
+  assert.equal(a.rowMap.get('1565').state,stage===-1||stage===4?'done':stage===0?'active':'before');
+  assert.equal(a.counts.active+a.counts.done+a.counts.before,a.rows.length);
+  assert.equal(new Set(a.rows.map(x=>x.id)).size,a.rows.length);
+ }
+}
+console.log('PASS: numeric original GetP, invalid step rejection, seven school / five stage / three input-shape matrix');
