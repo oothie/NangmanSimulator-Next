@@ -156,7 +156,7 @@ function recurringModel(input){
  return {delegated,accepted:accepted.length,posted:posted.length,hasSave};
 }
 function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
- const s=readRoot(input),hasSave=Boolean(s?.MainRole),branch=s?.Branch||{},flags=flagsOf(s),sect=scalar(s?.MainRole?.MenPai),sectIds={shaolin:1,lingyue:2,taiyi:3,tiandao:4,canglang:5,jianwang:6,jilegu:7};
+ const s=readRoot(input),hasSave=Boolean(s?.MainRole),branch=s?.Branch||{},flags=flagsOf(s),sect=scalar(s?.MainRole?.MenPai),sectIds={shaolin:1,taiyi:2,tiandao:3,lingyue:4,canglang:5,jianwang:6,jilegu:7};
  // Original 60014 JHDataCenter.branchGetStep returns -2 for absent branches;
  // getGlobalVariable returns the supplied fallback (normally zero) for absent keys.
  // Do not synthesize defaults when the entire save table was not supplied.
@@ -379,6 +379,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     const found=r.conditions.find(c=>c.key==='sea_dredge_203'),item=r.conditions.find(c=>c.type===4);
     if(found?.match===true&&item?.actual>0){r.state='active';r.evidence='고서 발견 및 가방 보유 확인';describe('고서 획득','철한의에게 고서 전달');}
    }
+   if(r.id==='743'&&scalar(branch.ly_alyd?.step)===0)describe('낙하진 객잔 앞의 다툼','장흥·이택과 목해·묵청산의 사건을 확인');
    if(r.id==='1719'&&scalar(branch.cl_branch_armor?.step)===-1){
     describe('분기 종료 기록','신목보갑 지급 기록 별도 확인');
    }
@@ -562,6 +563,76 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   const blocked=checks.some(c=>c.match===false),complete=checks.length>0&&checks.every(c=>c.match===true),partial=checks.some(c=>c.match===true);
   return {text:hints.map(h=>h.slice(1,-1)).join('\n'),checks,status:blocked?'blocked':complete?'candidate':partial?'partial':'unknown'};
  }
+ // Exact map-entry triggers from the 60014 branchTrigger scripts.
+ // Transcribed as typed predicates, not executable Lua. Server state absent
+ // from local saves remains unknown; actual entry into the indicated map is separate.
+ const triggerRules={
+  '600':['망우촌',[['story',1101100,9999999]]],
+  '602':['망우촌',[['story',1101100,9999999]]],
+  '612':['남양도',[['level',1]]],
+  '614':['남양도',[['level',1]]],
+  '701':['봉명집',[['level',30]]],
+  '741':['낙하진',[['branch','yz_qinzuiliu','==',-1,'유주 선행 임무 완료'],['level',50]]],
+  '805':['태안진',[['server','관문 해금 서버 조건'],['level',70]]],
+  '850':['형산',[['level',30]]],
+  '865':['화산',[['level',90],['branch','dh_wensu','==',-2,'관련 분기 미개방'],['server','돈황 혈안 서버 개방 조건']]],
+  '903':['항주',[['story',1504050]]],
+  '904':['항주',[['level',10]]],
+  '906':['항주',[['level',30],['skill',314,150,'요리']]],
+  '947':['고소',[['level',15]]],
+  '974':['용천진',[['level',10]]],
+  '975':['용천진',[['level',10]]],
+  '1103':['성도',[['branch','cd_xzyq','==',-2,'해당 분기 미개방'],['branch','cd_panwang','==',-1,'반왕 관련 선행 임무 완료'],['branch','cd_lyxl','<',0,'관련 분기 진행 중이 아님'],['server','서버 개방 조건']]],
+  '1142':['청성산',[['level',45],['flag','join_JuHunGe','==',1,'구혼각 가입 기록'],['artAny',20150,10,'최심장'],['unknown','원본 초식 습득 여부 비교']]],
+  '1154':['아미산',[['level',90]]],
+  '1155':['낙양',[['branch','emei_wydx','==',-1,'의문의 향기 완료'],['branch','ly_lyxl','==',-1,'낙양 선행 임무 완료'],['level',90]]],
+  '1156':['창랑문',[['branch','emei_wydxhx','==',-1,'낙양의 소동 완료'],['branch','cd_daozhongmi','==',-1,'성도 선행 임무 완료']]],
+  '1617':['영월궁',[['art',23250,7,'휘월신공'],['sect',4,'영월궁']]],
+  '1618':['영월궁',[['maxArt',[21470,21480],4,'무상검결 또는 천모잔월장'],['sect',4,'영월궁']]],
+  '1628':['영월궁·낙양',[['server','전승 서버 개방 조건'],['flag','wsdex_open','>=',1,'무신전 개방 기록'],['flag','beifen_lyg_old','==',1,'영월궁 전승 자격'],['sect',4,'영월궁']]],
+  '1722':['창랑문·십방집',[['server','파랑창 서버 개방 조건'],['flag','wsdex_open','>=',1,'무신전 개방 기록'],['branch','cl_dragonspear','==',-1,'창랑 선행 임무 완료'],['sect',5,'창랑문'],['flag','Class_Canglang','==',4,'창랑문 원본 승급 조건']]],
+  '402':['낙양',[['flag','nyz_steal','==',100,'남양도 선행 임무 완료'],['story',1301060,9999999]]]
+ };
+ function buildSourceTrigger(row,rule){
+  if(!rule||!hasSave)return null;
+  const [map,conditions]=rule,checks=[];
+  const add=(label,actual,match)=>checks.push({label,actual,match});
+  const valueFlag=k=>own(flags,k)?scalar(flags[k]):flagsKnown?0:null;
+  const valueBranch=k=>own(branch,k)?scalar(branch[k]?.step):branchKnown?-2:null;
+  function artLevel(roles,ids,field,threshold,known){
+   const found=roles.flatMap(artsOf).filter(x=>ids.includes(scalar(x?.ID??x?.id)));
+   const vals=found.map(x=>scalar(x?.[field])).filter(x=>x!==null),best=vals.length?Math.max(...vals):null;
+   return {best,match:best!==null&&best>=threshold?true:found.some(x=>scalar(x?.[field])===null)||!known?null:best===null?false:best>=threshold};
+  }
+  const artKnown=role=>['Taolus','Neis','Qings'].every(k=>role?.[k]!==null&&typeof role?.[k]==='object');
+  for(const c of conditions){
+   switch(c[0]){
+    case 'level':add('주인공 '+c[1]+'급 이상',numLevel===null?'기록 없음':'현재 '+numLevel+'급',numLevel===null?null:numLevel>=c[1]);break;
+    case 'story':{
+     const rawTask=task!==null&&task>=1000000?task:null;
+     const current=rawTask===null?'기록 없음':rawTask===9999999?'현재 본편 대기':'주요 이야기 기록 확인';
+     add('원본 주요 이야기 진행 조건',current,rawTask===null?null:rawTask>=c[1]&&(c[2]==null||rawTask<=c[2]));break;}
+    case 'branch':{const v=valueBranch(c[1]);add(c[4],v===null?'기록 없음':v===-1?'완료':v===-2?'미개방':'진행 단계 '+v,compare(v,c[2],c[3]));break;}
+    case 'flag':{const v=valueFlag(c[1]);add(c[4],v===null?'기록 없음':'저장 조건 '+v,compare(v,c[2],c[3]));break;}
+    case 'sect':{
+     const v=own(flags,'in_MenPai')?scalar(flags.in_MenPai):sect;
+     const mismatch=v!==null&&sect!==null&&v!==sect;
+     add(c[2]+' 소속',mismatch?'문파 저장 기록 불일치':v===null?'기록 없음':v===c[1]?'해당 문파':'다른 문파',mismatch||v===null?null:v===c[1]);break;}
+    case 'skill':{
+     const list=skillsOf(s?.MainRole),entry=list.find(x=>scalar(x?.ID??x?.id)===c[1]),lv=scalar(entry?.Level);
+     const known=s?.MainRole?.LifeSkills!==null&&typeof s?.MainRole?.LifeSkills==='object';
+     add(c[3]+' '+c[2]+' 이상',lv===null?'습득 수준 미확인':'현재 '+lv,entry?lv===null?null:lv>=c[2]:known?false:null);break;}
+    case 'art':case 'maxArt':case 'artAny':{
+     const all=c[0]==='artAny',max=c[0]==='maxArt',roles=all?[...currentRoles,...roleArray(s?.Leavers)]:[s?.MainRole];
+     const known=roles.every(artKnown)&&(!all||s?.Roles!=null&&s?.Leavers!=null);
+     const v=artLevel(roles,Array.isArray(c[1])?c[1]:[c[1]],max?'MaxChong':'Chong',c[2],known);
+     add(c[3]+' '+(max?'개방 상한 ':'수련 ')+c[2]+'중 이상',v.best===null?'습득 수준 미확인':(max?'상한 ':'현재 ')+v.best+'중',v.match);break;}
+    case 'server':case 'unknown':add(c[1],'별도 확인 필요',null);break;
+   }
+  }
+  const status=checks.some(x=>x.match===false)?'blocked':checks.every(x=>x.match===true)?'candidate':checks.some(x=>x.match===true)?'partial':'unknown';
+  return {text:'원본 지역 진입 시 발동 조건 · '+map+(row.opening?.text?'\n\n도감 안내:\n'+row.opening.text:''),checks,status,source:'branchTrigger',map};
+ }
  for(const row of new Set(rowMap.values())){
   const guides=row.children.map(id=>rowMap.get(id)).filter(x=>x?.guide);
   row.guides=guides;
@@ -570,6 +641,8 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   const rule=openingRules[row.id],opening=rule&&buildOpening(row,rule);
   if(opening)row.opening=opening;
   if(!row.opening)row.opening=buildInline(row,inlineRules[row.id]);
+  const trigger=buildSourceTrigger(row,triggerRules[row.id]);
+  if(trigger)row.opening=trigger;
   if(row.dungeonOpening)row.opening=row.dungeonOpening;
   const initialIds=['415','420','425'];
   if(row.state==='before'&&initialIds.includes(row.id)&&initialIds.some(id=>id!==row.id&&owned.has(companionQuestIds[id]))){row.opening={text:'초기 동료는 선택 영입 방식입니다.',checks:[{label:'초기 동료 선택',actual:'다른 초기 동료 영입 기록 확인',match:false}],status:'blocked'};row.evidence='다른 초기 동료 영입 확인';}
