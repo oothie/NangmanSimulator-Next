@@ -528,3 +528,16 @@ for(const wrapper of [false,true]){
  assert.equal(hairpin(100,-1,false,1,wrapper).rowMap.get('901').terminalUnconfirmed,true);
 }
 console.log('PASS: original hairpin trigger, flag/branch split, hidden steps, and duplicate journal prevention');
+
+// All same-key flag/branch catalogue aliases in the 60014 source: hairpin and sword return.
+for(const step of [-2,-1,0,1,2,3,4,5,6,7,8,9,10]){
+ for(const flag of [0,1]){
+  const m=api.catalogModel({MainRole:{MenPai:6},Branch:step===-2?{}:{jwg_zhenpai_zg:{step,hint:step>=1&&step<=9}},globalVariable:{jwg_zhenpai_zg:flag}},src);
+  const r=m.rowMap.get('1759');assert.equal(r.state,flag===1?'done':step>=1&&step<=9?'active':'before');
+  assert.ok(!m.rows.some(x=>x.id==='journal:jwg_zhenpai_zg'));
+  assert.equal(r.conditions.length,1);
+ }
+}
+const swordHidden=api.catalogModel({MainRole:{},Branch:{jwg_zhenpai_zg:{step:5,hint:false}},globalVariable:{}},src);
+assert.equal(swordHidden.rowMap.get('1759').state,'before');assert.equal(swordHidden.rowMap.get('1759').branchReview,true);
+console.log('PASS: second flag-backed source journal and complete sword return stage range');
