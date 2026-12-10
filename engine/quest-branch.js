@@ -403,19 +403,30 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      r.state='done';r.evidence='후속 이야기 진입으로 선행 이야기 완료 확인';r.completionOverride=[reason,'별도 보상 수령 여부는 도감 조건과 구분'];r.acquiredUnconfirmed=false;
     };
     if(r.id==='1435'&&later(1))setStoryDone('대설산 이후 남양 이야기 진입');
-    if(r.id==='1436'&&later(16))setStoryDone('새북 이후 용천진 이야기 진입');
+    // 60014 event 790: at step 14, grant item 3974 and reputation,
+    // advance to 15, unhint and write sb_qjmaze_reward1=1 in the
+    // same execution block. Step 15 is already the reward boundary.
+    if(r.id==='1436'&&step===15&&r.state!=='done'){
+     finish(['새북 기관성 보상 지급 후 15단계 진입 기록'],r.conditions.find(c=>c.key==='sb_qjmaze_reward1'));
+     describe('새북 기관성 보상 지급 완료','용천진 후속 이야기는 별도 임무');
+    }else if(r.id==='1436'&&later(16))setStoryDone('새북 이후 용천진 이야기 진입');
     if(knownStep&&step>=0){
-     const chapter=step===0?'1435':step<=15?'1436':step<=23?'1437':step===24?null:'1439';
+     const chapter=step===0?'1435':step<=14?'1436':step===15?null:step<=23?'1437':step===24?null:'1439';
      const c=r.conditions.find(c=>c.key==='qjd_lyk');
      if(c&&r.id!==chapter)c.progress=false;
      if(r.id==='1434'&&r.state!=='done'){
       r.state='before';r.branchReview=true;r.evidence='천기 유적 전체 이야기 진행 중 · 현재 장 확인';
+     }else if((r.id==='1437'||r.id==='1438')&&step===15&&r.state!=='done'){
+      // Original event 243 starts chapter 3 at step 16 on entering
+      // Longquan (5,10). The preceding stage is not acceptance.
+      r.state='before';r.branchReview=true;r.evidence='새북 이야기 완료 · 용천진 후속 사건 대기';
+      describe('용천진 이야기 수락 전','용천진 (5,10)에서 후속 사건 확인 · 서버 개방 조건 별도 확인');
      }else if(r.id==='1439'&&step===24&&r.state!=='done'){
       // Original qjd_lyk_23 (record 7271) advances to 24, un-hints
       // the journal and schedules lqz_maze_wait for 1800 seconds.
       // Stage 24 is not acceptance of the Nanling chapter.
       r.state='before';r.branchReview=true;r.evidence='용천진 이야기 완료 · 남령 후속 사건 대기';
-      describe('남령 이야기 수락 전','용천진 사건 종료 후 원본 30분 대기 및 남령 후속 사건 확인');
+      describe('남령 이야기 수락 전','용천진 사건 종료 후 원본 30분 대기 · 남령 (2,17), 게임 내 시간 및 서버 개방 조건 확인');
      }else if(r.id===chapter&&r.state!=='done'){
       r.journalConditions=[{type:2,key:'qjd_lyk',record,actual:step,progress:true,branchDone:false}];
       if(journalShown(record?.hint)){
