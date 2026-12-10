@@ -316,3 +316,28 @@ const linkedTrigger=api.catalogModel({MainRole:{Level:50},Branch:{yz_qinzuiliu:{
 assert.equal(linkedTrigger.rowMap.get('741').opening.status,'candidate');
 assert.ok(html.includes("2:'태을교',3:'천도문',4:'영월궁'"));
 console.log('PASS: original branch triggers, school IDs, current vs max training stage, server and prerequisite checks');
+
+const npcOpen=api.catalogModel({MainRole:{Level:70},Branch:{},globalVariable:{repute:200}},src);
+assert.equal(npcOpen.rowMap.get('647').opening.source,'npcDialogue');
+assert.equal(npcOpen.rowMap.get('647').opening.status,'candidate');
+assert.equal(npcOpen.rowMap.get('1200').opening.status,'candidate');
+assert.equal(npcOpen.rowMap.get('711').opening.status,'candidate');
+assert.equal(api.catalogModel({MainRole:{Level:69},Branch:{},globalVariable:{repute:200}},src).rowMap.get('647').opening.status,'blocked');
+const npcOr=api.catalogModel({MainRole:{},Branch:{gyd_zx:{step:-1}},globalVariable:{}},src);
+assert.equal(npcOr.rowMap.get('1046').opening.status,'candidate');
+assert.equal(api.catalogModel({MainRole:{},Branch:{},globalVariable:{}},src).rowMap.get('1046').opening.status,'blocked');
+const npcServer=api.catalogModel({MainRole:{Level:90},Branch:{},globalVariable:{gusu_rqlst:1}},src);
+assert.equal(npcServer.rowMap.get('658').opening.status,'partial');
+const npcBlade=api.catalogModel({MainRole:{MenPai:6,Taolus:[{ID:21840,Chong:9}],Neis:[],Qings:[]},globalVariable:{in_MenPai:6,class_jianwang:4}},src);
+assert.equal(npcBlade.rowMap.get('1761').opening.status,'candidate');
+const journal=api.catalogModel({MainRole:{},Branch:{lv_100_xilian:{step:5,hint:true},ly_biaoju_partner:{step:1,hint:true,trace:false},dmqj_js:{step:2,hint:false},ly_alyd:{step:13,hint:true}},globalVariable:{}},src);
+assert.equal(journal.journalExtraCount,2);
+assert.equal(journal.rowMap.get('journal:lv_100_xilian').name,'중주천석 정련법');
+assert.equal(journal.rowMap.get('journal:ly_biaoju_partner').journalRecord.traced,false);
+assert.ok(journal.other.some(x=>x.id==='dmqj_js'));
+assert.ok(!journal.other.some(x=>x.id==='lv_100_xilian'));
+assert.equal(journal.rowMap.get('743').sourceStage.next,'객잔 객실에서 이택과 장흥 찾기');
+assert.equal(journal.rowMap.get('743').journalListed,true);
+assert.equal(journal.counts.active,journal.rows.filter(x=>x.state==='active').length);
+assert.ok(html.includes('게임 임무 목록'));
+console.log('PASS: NPC dialogue prerequisites, OR paths, server uncertainty, missing journal entries and stage labels');
