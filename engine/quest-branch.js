@@ -555,6 +555,12 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    // independently of journal branches and of a particular player's save.
    // Final rice/antidote deliveries can bypass intermediate dialogue values.
    const flagStages={
+    '731':['ridding',{1:['말 길들이기 수락','소두산에서 명마 길들이기'],2:['명마 길들이기 성공','소부자에게 결과 보고'],3:['말 길들이기 보상 수령 완료','']}],
+    '1672':['find_TaiXi',{1:['청허노조의 분실물 의뢰','태을산 문심정 (4,7) 수색'],2:['태식정미론 발견','청허노조에게 태식정미론 전달'],3:['태식정미론 전달 완료','후속 태식술 수련 조건 확인']}],
+    '976':['nf_mianfen',{1:['농부의 밀가루 전달 부탁','용천진 서맹의 집에 밀가루 전달'],2:['밀가루 전달 완료','']}],
+    '642':['search_30502',{1:['서문을 따라 보물 위치 확인','낙양 (24,5) 수색'],2:['서문의 보물 발견 완료','']}],
+    '1173':['nl_fish_cook',{1:['연못 물고기 의뢰 수락','왕 아주머니에게 미꾸라지 다섯 마리 전달'],2:['물고기 전달 및 조리법 해금 완료','']}],
+    '1333':['qls_xyss',{1:['설서 이야기 듣기','십방집의 이야기꾼에게 선우 주인장 소식 전달'],2:['안부 전달 완료','']}],
     '709':['branch_fmz_laotian',{1:['노전의 부탁 확인','지주에게서 쌀 세 포대를 되찾거나 직접 마련'],2:['쌀 세 포대 확보','운수촌 노전에게 쌀 세 포대 전달'],100:['노전에게 쌀 전달 완료','']}],
     '1112':['bfr_xy',{1:['백부인의 의뢰 수락','갈약사에게 만능환 처방 문의'],2:['갈약사의 처방 확인','삼봉촌 농부의 아내에게 구기자 전달'],3:['구기자 전달 및 계화떡 수령 완료','']}],
     '802':['taz_zhangqi',{1:['거야못의 장기 문의','집사의 해독제 부탁 확인'],2:['해독제 의뢰 진행','고소 의원에게 장기 해독법 문의'],3:['피장단 제조법 확인','임유웅에게 피장단 전달'],100:['피장단 전달 및 해독 완료','']}],
@@ -800,6 +806,11 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // Direct NPC dialogue entry commands and their enclosing conditions.
  // All rules use typed comparisons; unobservable map/time/server checks remain unknown.
  const npcRules={
+ '731':['낙하진 소두산 · 말 길들이기',[['flag','ridding','==',0,'말 길들이기 수락 전']]],
+ '1672':['태을산 청허노조 · 잃어버린 물건',[['level',50],['flag','find_TaiXi','==',0,'분실물 의뢰 수락 전']]],
+ '976':['용천진 농부 · 근황',[['flag','nf_mianfen','==',0,'밀가루 전달 수락 전']]],
+ '1173':['남령 왕 아주머니 · 연못 물고기',[['flag','nl_fish_cook','==',0,'물고기 의뢰 수락 전']]],
+ '1333':['기련산 은풍 주점 · 설서',[['branch','qls_djzx','!=',20,'주점 대화 가능 조건'],['flag','qls_xyss','==',0,'안부 전달 의뢰 전']]],
  '709':['봉명집 운수촌 · 지주노인',[['flag','branch_fmz_laotian','==',0,'첫 부탁 대화 전']]],
  '1112':['성도 백부인 · 걱정거리',[['flag','bfr_xy','==',0,'만능환 의뢰 수락 전']]],
  '802':['태안진 임씨 집사 · 장기',[['any','거야못 문의 또는 해독제 부탁 단계',[['flag','taz_zhangqi','==',0,'거야못 문의 전'],['flag','taz_zhangqi','==',1,'장기 문의 가능']]]]],

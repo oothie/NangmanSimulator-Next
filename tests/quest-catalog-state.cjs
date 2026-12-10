@@ -690,3 +690,29 @@ console.log('PASS: original silk-shop milestone ownership, independent waterfall
   assert.equal(fixture({branch_fmz_laotian:100}).rowMap.get('709').state,'done');
  }
  console.log('PASS: source flag-only progression, direct delivery completion, exact Buddhist skill boundaries');
+
+ // Explicit milestones use original write values, never another active branch
+ // sharing the same NPC or a reward-item possession inference.
+ for(const wrap of [false,true]){
+  const fixture=(flags,Branch={},role={Level:50})=>{const s={MainRole:role,globalVariable:flags,Branch};return api.catalogModel(wrap?{data:s}:s,src);};
+  for(const [id,key,states] of [
+   ['731','ridding',[[0,'before'],[1,'active'],[2,'active'],[3,'done'],[42,'before']]],
+   ['1672','find_TaiXi',[[0,'before'],[1,'active'],[2,'active'],[3,'done'],[42,'before']]],
+   ['976','nf_mianfen',[[0,'before'],[1,'active'],[2,'done'],[3,'done']]],
+   ['642','search_30502',[[0,'before'],[1,'active'],[2,'done'],[42,'before']]],
+   ['1173','nl_fish_cook',[[0,'before'],[1,'active'],[2,'done'],[3,'done']]],
+   ['1333','qls_xyss',[[0,'before'],[1,'active'],[2,'done'],[42,'before']]]
+  ])for(const [value,state] of states){
+   const m=fixture({[key]:value}),r=m.rowMap.get(id);
+   assert.equal(r.state,state,id+' '+value);
+   if(state==='active')assert.ok(r.sourceStage?.next);
+   assert.equal(r.conditions.length,1);
+  }
+  assert.equal(fixture({find_TaiXi:0},{},{Level:49}).rowMap.get('1672').opening.status,'blocked');
+  assert.equal(fixture({find_TaiXi:0},{},{Level:50}).rowMap.get('1672').opening.status,'candidate');
+  assert.equal(fixture({qls_xyss:0},{qls_djzx:{step:20}}).rowMap.get('1333').opening.status,'blocked');
+  assert.equal(fixture({qls_xyss:0},{qls_djzx:{step:19}}).rowMap.get('1333').opening.status,'candidate');
+  assert.equal(fixture({qls_xyss:1},{sfj_loulan:{step:1,hint:true}}).rowMap.get('1333').state,'active');
+  assert.equal(fixture({search_30502:0,task_30502:1,num_30502:4}).rowMap.get('642').state,'before');
+ }
+ console.log('PASS: horse report, Taixi source milestone, flour, dog treasure, fish recipe, and storyteller boundaries');
