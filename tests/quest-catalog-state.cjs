@@ -467,3 +467,20 @@ assert.equal(api.catalogModel({MainRole:{LifeSkills:[{ID:636,Level:0}]},globalVa
 const missingWorn=api.catalogModel({MainRole:{Taolus:[],Neis:[],Qings:[]},Items:[],Equips:[],Roles:[],EncryptDepots:{}},src);
 assert.equal(missingWorn.rowMap.get('1020').opening.checks.find(x=>x.label.includes('설주')).match,null);
 console.log('PASS: original equipment versus stackable identity, former companion reward, and missing inventory');
+
+const permanentFixture={MainRole:{ID:101,Name:'주인공',LifeSkills:[{ID:395,Level:1},{ID:636,Level:0}],LifeProps:[],Equips:[],Taolus:[],Neis:[],Qings:[]},Roles:[{ID:10001,Name:'동료',Equips:[]}],Items:[{ID:2630,OnlyID:7,Num:2},{ID:19009,Num:1}],Equips:[],EncryptDepots:{a:{Depots:[{ID:2630,OnlyID:7,Num:3}]}},Branch:{},globalVariable:{'2633_101':2,'2633_10001':1,'2630_101':3,'2630_hit':5,'2630_atk':2,'9339_reward':1,maxlv_395:100,'636_Max_Book':0}};
+const pmodel=api.catalogModel(permanentFixture,src);
+const pr=id=>pmodel.permanentRewards.find(x=>x.id===id);
+assert.equal(pr(2633).used,3);assert.equal(pr(2633).roles.length,2);assert.equal(pr(2633).status,'used');assert.equal(pr(2630).quantity,5);
+assert.equal(pr(2630).stats.find(x=>x.label==='명중').value,5);assert.equal(pr(9339).status,'used');
+assert.equal(pr(395).status,'unlocked');assert.equal(pr(395).level,1);
+assert.equal(pr(636).status,'held');assert.equal(pr(636).quantity,1);assert.equal(pr(636).level,0);
+assert.equal(pmodel.rowMap.get('707').state,'before');assert.ok(pmodel.rowMap.get('707').permanentRewards.some(x=>x.id===2633));
+const noFlags=api.catalogModel({MainRole:{}},src);
+assert.equal(noFlags.permanentRewards.find(x=>x.id===2633).used,null);
+assert.equal(noFlags.permanentRewards.find(x=>x.id===9339).used,null);
+const emptyFlags=api.catalogModel({MainRole:{},globalVariable:{}},src);
+assert.equal(emptyFlags.permanentRewards.find(x=>x.id===2633).used,0);
+assert.equal(emptyFlags.permanentRewards.find(x=>x.id===2633).status,'unknown');
+assert.ok(html.includes("['permanent','영구·수련 보상']"));
+console.log('PASS: source permanent reward usage, learned vs manual, unknown data, no account-specific completion');
