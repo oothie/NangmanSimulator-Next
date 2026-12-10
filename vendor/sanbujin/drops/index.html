@@ -299,7 +299,11 @@ html[data-theme=ink] #wildDrop .nm-field-grade-4 .nm-field-quality{color:#dab6ff
 <section id="treasureDrop" class="wild-panel" aria-label="비단/경문/책장 드랍" hidden>
   <form id="treasureForm" class="wild-form">
     <div class="treasure-heading"><h2>비단/경문/책장 예측 (테스트)</h2></div>
-    <p class="progress-note">새북·십방집 단독 사냥, 하루 10회 기준 (오전 5시 초기화). 곰·호랑이·제릉 등 다른 사냥을 하면 예측이 달라질 수 있으니 최신 세이브로 다시 계산하세요.</p>
+    <div class="progress-note">
+      <p>새북 또는 십방집 한 지역에서 매일 10회 이상 사냥하는 기준으로 각각 예상 지급일을 계산합니다.</p>
+      <p>신규 보물 생성 판정은 하루 최대 10회이며, 한국시간 오전 5시에 초기화됩니다. 오늘 남은 판정 횟수는 불러온 세이브를 기준으로 자동 반영합니다.</p>
+      <p>곰·호랑이·제릉 등 다른 지역에서 사냥하거나 새북과 십방집을 섞어 사냥하면 난수가 변경되어 예상 지급일이 달라질 수 있습니다. 다른 사냥을 했다면 최신 세이브로 다시 계산하세요.</p>
+    </div>
     <p id="treasureHint" class="progress-note" hidden></p>
     <button type="submit" id="treasureRun" disabled>계산</button>
     <button type="button" id="treasureTombDisabled" disabled>제릉 유지 (검증 전)</button>
