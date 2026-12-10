@@ -569,7 +569,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     '779':['ls_ll',{1:['유리잔의 글귀 발견','석벽의 이슬을 유리잔에 받기'],2:['이슬 수집 완료','유리잔을 다시 조사'],3:['화간명월 단서 확인','석벽 기관 열어 석패 획득'],4:['석패 발견','석판 조각들을 모아 완성'],5:['완성된 석패 삽입','청석비 버튼 기관 조작'],6:['청석비 글귀 확인','음양주 의례를 마치고 석함 열기'],7:['꽃바다 보물 획득 완료','']}],
     '1133':['search_bagua_dragon',{1:['음양어 눈의 홈 발견','묵색 석부 삽입'],2:['석조 용 출현','용린 두 개 삽입'],3:['석제 기관 발견','기관의 글자 조합 해결'],4:['기관 개방 완료','석조 용에서 초식 깨닫기'],5:['복희도법 진급 완료','']}],
     '1564':['ksdy_tdm',{1:['백호의 꿈 단서 완료','천도문 만호강에게 꿈 문의'],2:['월하호식이 획득','그림을 관찰하여 광사도의 깨닫기'],99:['광사도의 습득 완료','']}],
-    '1662':['ty_hxsyj',{1:['태을검법 수련 조건 달성','화현신검결 후속 수련 조건 확인'],2:['도감 완료 기록 확인','']}],
+    '1662':['ty_hxsyj',{1:['태을검법 수련 조건 달성','태을산 지역 이벤트로 화현칠검 변화 확인'],2:['화현칠검 초식 변화 완료','']}],
     '604':['TieSha_Zhang',{1:['현무암 손자국 발견','망우촌에서 손자국 문의'],2:['철사장 단서 조사','진사부에게 장법 문의'],3:['철사장 이야기 확인','진사부에게 전수 경로 문의'],4:['진사부의 소개','진천무관 서진천에게 철장 문의'],5:['철사장 전수 조건 진행','진천무관 관주와 대화'],6:['철사장 습득 완료',''],7:['철사장 구결 10중 개방 완료','']}],
     '803':['mmyj_kuilei_hecheng',{1:['인형 부품 전달 완료','노목공의 연구 결과 기다리기'],2:['병형 인형 수령','묵학 100점 달성 후 기관술 전수 요청'],3:['인형 제작법 습득 완료','']}],
     '640':['huaxiang_ly',{1:['싸움의 풍파 확인','이공자에게 모란미인도 문의'],2:['미인도 도난 사실 확인','성 동쪽 장수재에게 문의'],3:['장수재에게 단서 획득','낙하진 전우춘 찾기'],4:['미인도 회수 진행','미인도를 되찾아 모란에게 전달'],5:['모란미인도 반환 완료',''],6:['그림과 시 완성',''],7:['그림과 시 완성','']}],
@@ -621,6 +621,21 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    }
    if(r.id==='641'&&r.state==='done')describe('모란미인도에 시를 적어 완성',scalar(flags.huaxiang_ly)===7?'직접 서예로 시를 적음':'모란이 시를 적음');
    if((r.id==='768'||r.id==='769')&&r.state==='done')describe(r.id==='768'?'망자를 묻어줌 또는 본편 정리 기록':'시신을 두고 떠남','');
+   // The first monk quiz writes 1. The follow-up writes +1 twice
+   // before checking the final reward; state 3 is an intermediate value.
+   if(r.id==='633'){
+    const v=scalar(flags.jiaoliu_fx);
+    if(v===1){r.state='active';r.evidence='첫 불학 문답 완료 · 원본 도감 완료값 이전';describe('첫 불학 문답 완료','행각승을 다시 만나 불학 문답 진행');}
+    if(r.state==='done')describe('불학 교류 도감 완료','후속 행각승 재회와 구분');
+   }
+   if(r.id==='634'){
+    const v=scalar(flags.jiaoliu_fx);
+    if(v===2||v===3)describe(v===3?'후속 문답 보상 지급 전 단계':'행각승 재회 가능 단계','행각승과 후속 문답 및 보상 확인');
+    if(v===3&&r.state==='before'){r.branchReview=true;r.evidence='원본 보상 지급 직전 기록 · 완료값 미확인';}
+    if(v===4&&r.state==='done')describe('행각승 후속 문답 및 보상 완료','');
+   }
+   if(r.id==='950'&&scalar(flags.taz_repairBell)===1)describe('고동종 수리 요청','삼끈 5개와 유력 80 이상으로 동종 수리');
+   if(r.id==='1508'&&scalar(flags.tupo_305)===3)describe('무량수경 번역·열람 단계','번역된 무량수경을 소림사에 증정하면 임무 완료');
    if(r.id==='1045'&&r.state!=='done'){
     const found=r.conditions.find(c=>c.key==='sea_dredge_203'),item=r.conditions.find(c=>c.type===4);
     if(found?.match===true&&item?.actual>0){r.state='active';r.evidence='고서 발견 및 가방 보유 확인';describe('고서 획득','철한의에게 고서 전달');}
@@ -850,6 +865,8 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // Direct NPC dialogue entry commands and their enclosing conditions.
  // All rules use typed comparisons; unobservable map/time/server checks remain unknown.
  const npcRules={
+ '633':['낙양 행각승 · 불학 교류',[['flag','jiaoliu_fx','==',0,'첫 불학 문답 전'],['unknown','행각승 등장 여부']]],
+ '634':['행각승 · 후속 불학 교류',[['flag','jiaoliu_fx','>=',2,'첫 불학 교류 도감 완료'],['flag','jiaoliu_fx','<=',3,'최종 보상 지급 전'],['unknown','행각승 재등장 여부']]],
  '1133':['화산 괘대산 · 음양어 눈 조사',[['branch','cd_baguafuxi2','==',-1,'복희도법 선행 임무 종료'],['flag','search_bagua_dragon','==',0,'음양어 눈 미조사']]],
  '641':['낙양 모란 · 미인도 그림 감상',[['flag','huaxiang_ly','==',5,'모란미인도 반환 완료'],['flag','mudanshi_mingyuefeng','==',1,'명월봉 무명 모란 시 확인']]],
  '1510':['소림 달마원 · 대광명신권',[['sect',1,'소림사'],['skill',305,256,'불법'],['flag','gx_ShaoLin','>=',10000,'공덕 10000 이상'],['unknown','권법 경지 150 이상 및 전수 대화 가능 여부']]],

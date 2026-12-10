@@ -764,3 +764,21 @@ console.log('PASS: original silk-shop milestone ownership, independent waterfall
   assert.equal(fixture({search_bagua_dragon:0},{cd_baguafuxi2:{step:2}}).rowMap.get('1133').opening.status,'blocked');
  }
  console.log('PASS: flower-sea and Fuxi state chains, tiger dreams, and original training milestone');
+
+ for(const wrap of [false,true]){
+  const fixture=(flags)=>{const s={MainRole:{},globalVariable:flags,Branch:{}};return api.catalogModel(wrap?{data:s}:s,src);};
+  for(const value of [0,1,2,3,4]){
+   const m=fixture({jiaoliu_fx:value}),first=m.rowMap.get('633'),second=m.rowMap.get('634');
+   assert.equal(first.state,value===0?'before':value===1?'active':'done');
+   assert.equal(second.state,value===4?'done':'before');
+   if(value===3)assert.equal(second.branchReview,true);
+   if(value===2)assert.equal(second.opening.status,'partial');
+  }
+  const bell=fixture({taz_repairBell:1}).rowMap.get('950');
+  assert.equal(bell.state,'active');assert.ok(bell.sourceStage.next.includes('삼끈 5개'));assert.ok(bell.sourceStage.next.includes('80'));
+  const sutra=fixture({tupo_305:3}).rowMap.get('1508');
+  assert.equal(sutra.state,'active');assert.ok(sutra.sourceStage.next.includes('증정'));
+  assert.equal(fixture({tupo_305:4}).rowMap.get('1508').state,'done');
+  assert.ok(fixture({ty_hxsyj:1}).rowMap.get('1662').sourceStage.next.includes('태을산'));
+ }
+ console.log('PASS: recovered numeric-table opcodes unlock monk, bell, sutra and Taiyi source transitions');
