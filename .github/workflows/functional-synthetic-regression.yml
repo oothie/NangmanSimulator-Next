@@ -8,6 +8,8 @@ on:
       - 'vendor/yysim/**'
       - 'data/**'
       - 'tests/*synthetic.cjs'
+      - 'tests/quest-catalog-state.cjs'
+      - 'index.html'
       - '.github/workflows/functional-synthetic-regression.yml'
   pull_request:
     branches: [main]
@@ -33,3 +35,5 @@ jobs:
         run: node tests/dungeon-success-synthetic.cjs
       - name: Korean original icons and manifest
         run: node tests/original-icon-assets-synthetic.cjs
+      - name: Korean quest catalogue save-state regression
+        run: node tests/quest-catalog-state.cjs

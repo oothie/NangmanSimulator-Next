@@ -1215,7 +1215,7 @@ html[data-theme="ink"] :is(
 <script src="./data/market-item-ko.js?rev=20261121a"></script>
 <script src="./data/item-icon-manifest.js?rev=1.3.0"></script>
 <script src="./engine/daily-market.js?rev=market-historical-20261130"></script>
-<script src="./engine/quest-branch.js?rev=20261210-quest-unified"></script>
+<script src="./engine/quest-branch.js?rev=20261210-quest-unified-r2"></script>
 <script src="./engine/wash-path-model.js"></script>
 <script src="./engine/wash-preview-model.js"></script>
 <script src="./engine/wash-conflict-model.js"></script>
@@ -5302,6 +5302,7 @@ function questUnifiedCondition(c){
   expected=c.op==='=='&&c.target===-1?'임무 완료':c.target===-1?'완료 단계 비교':({'>=':'단계 '+c.target+' 이상','>':'단계 '+c.target+' 초과','<=':'단계 '+c.target+' 이하','==':'단계 '+c.target}[c.op]||'지정 단계');
   actual=c.actual===null?'저장 기록 없음':c.actual===-1?'완료 기록':'현재 단계 '+c.actual;
  }else if(c.type===1){expected='해당 이야기 완료';actual=c.match===true?'저장된 이야기 기준 충족':c.match===false?'해당 이야기 이전':'진행값 확인 불가';}
+ else if(c.type===3&&c.key==='in_MenPai'){expected='해당 문파 가입';actual=c.match===true?'현재 가입 문파':c.match===false?'현재 소속 문파 아님':'이전 소속 기록 확인 필요';}
  else if(c.type===3){
   expected=({'==':c.target===0?'미발생·기본 상태':'기준값 '+c.target,'>=':c.target+' 이상','>':c.target+' 초과','<=':c.target+' 이하'}[c.op]||'별도 조건');
   actual=c.actual===null?'저장 기록 없음':'현재 '+c.actual;
@@ -5317,6 +5318,8 @@ function questUnifiedDetail(x,m){
  const sub=x.children.map(id=>m.rowMap.get(id)).filter(y=>y&&!y.guide);
  const parents=x.parents.map(id=>m.rowMap.get(id)).filter(y=>y&&!y.guide);
  const relations=(label,rows)=>rows.length?'<section class="quest-unified-section"><h4>'+label+'</h4><div class="quest-relations">'+rows.map(y=>'<button type="button" class="btn quest-relation" data-quest-open="'+escape(y.id)+'">'+escape(y.name)+'</button>').join('')+'</div></section>':'';
+ const otherGuides=(x.guides||[]).filter(y=>!/해금 조건|입문 조건|개방 조건|시작 조건/.test(y.name));
+ const guideHtml=otherGuides.map(y=>'<section class="quest-unified-section"><h4>'+escape(y.name.replace(/^※\s*/,''))+'</h4>'+questUnifiedStory(y.detail)+'</section>').join('');
  const opening=x.opening?'<section class="quest-unified-section"><h4>시작·해금 안내</h4>'+
   (x.opening.prereq?'<p class="micro">선행 임무: '+escape(x.opening.prereq)+' · '+(x.opening.status==='candidate'?'선행 완료 확인':x.opening.status==='blocked'?'진행 중':'세이브 확인 필요')+'</p>':'')+
   questUnifiedStory(x.opening.text)+'</section>':'';
@@ -5325,7 +5328,7 @@ function questUnifiedDetail(x,m){
  (originalTrace.some(c=>c.record.trace===true)?'<div class="quest-field"><span>임무 추적</span><b>추적 중</b></div>':'')+
  (originalTrace.some(c=>Number(c.record.recv)>1000000000)?'<div class="quest-field"><span>수락 기록</span><b>'+escape(marketDate(Number(originalTrace.find(c=>Number(c.record.recv)>1000000000).record.recv)))+'</b></div>':'')+'</div>'+
  '<section class="quest-unified-section"><h4>임무 내용</h4>'+(x.detail?questUnifiedStory(x.detail):'<p class="micro">등록된 설명 없음</p>')+'</section>'+
- opening+(x.reward.length?'<section class="quest-unified-section"><h4>특수 보상</h4>'+questUnifiedReward(x)+'<p class="micro">임무 자료의 등록 보상이며 별도 획득 여부를 보증하지 않습니다.</p></section>':'')+
+ opening+guideHtml+(x.reward.length?'<section class="quest-unified-section"><h4>특수 보상</h4>'+questUnifiedReward(x)+'<p class="micro">임무 자료의 등록 보상이며 별도 획득 여부를 보증하지 않습니다.</p></section>':'')+
  (x.conditions.length?'<section class="quest-unified-section"><h4>진행·완료 확인</h4><div class="quest-record-data">'+x.conditions.map(questUnifiedCondition).join('')+'</div></section>':'<p class="micro">완료 판정 자료가 없습니다.</p>')+
  relations('상위 임무',parents)+relations('관련 하위 임무',sub)+'</div>';
 }
@@ -5353,6 +5356,7 @@ function questView(){
  const extra=questTab==='active'&&!focus&&!q?'<details class="quest-unified-extra"><summary>별도 이벤트 기록 · '+extras.length+'건</summary><p class="micro">임무 도감에 직접 대응되지 않는 확인된 이벤트입니다.</p>'+extras.map(x=>'<div class="quest-field"><b>'+escape(x.name)+'</b><small>'+escape(x.detail)+' · 진행 단계 '+escape(x.step)+'</small></div>').join('')+'<p class="micro">나머지 분기 기록 '+(m.other.length-extras.length)+'건은 임무와 대응되지 않아 목록에서 제외했습니다.</p></details><details class="quest-unified-extra"><summary>위탁 임무</summary><p>수락 '+current.delegated.accepted.length+'건 · 저장된 목록 '+current.delegated.recorded.length+'건</p><p class="micro">위탁 임무 이름과 원본 수락 조건은 별도 대조가 필요합니다.</p></details>':'';
  return '<div class="module-wrap">'+moduleHero('임무','')+nav+'<div class="module-panel quest-unified-page">'+
  (m.waiting&&questTab==='active'?'<p class="micro">주요 이야기는 다음 이야기 대기 상태입니다.</p>':'')+
+ '<p class="micro">원본 임무의 완료 조건과 저장 상태를 대조한 결과입니다. 여러 조건은 모두 충족해야 완료로 분류하며, 주요 이야기 진행값은 저장 기준입니다. 미출시 여부와 실제 임무 수락 가능 여부는 별도 확인이 필요합니다.</p>'+
  (focus?'<button type="button" class="btn" id="questClearFocus">임무 목록으로</button>':filters)+
  '<p class="micro">검색 결과 '+filtered.length+'건'+(focus?'':' · '+Math.min(filtered.length,questCatalogLimit)+'건 표시')+'</p>'+
  (rows?'<div class="quest-result-list">'+rows+'</div>':'<p class="notice">'+(questStartOnly&&questTab==='before'?'현재 원본 안내에서 선행 완료가 확인된 시작 후보가 없습니다.':'조건에 맞는 임무가 없습니다.')+'</p>')+
