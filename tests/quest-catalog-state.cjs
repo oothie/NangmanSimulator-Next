@@ -124,7 +124,7 @@ console.log('PASS: source faction gates, exact rank checks, no assumed contribut
 const artState=api.catalogModel({MainRole:{Level:100,Taolus:[{ID:21740,Chong:9},{ID:21730,Chong:8}],Neis:[{ID:23250,Chong:4},{ID:23230,Chong:3}],Qings:[],Equips:[]},Roles:[{ID:10030,Neis:[{ID:22300}],Equips:[{ID:4423,Num:1}]}],Items:[],Equips:[],EncryptDepots:{a:{Depots:[{ID:4431,Num:1}]}},Branch:{lyg_wugong_tamoon:{step:-1}}},src);
 assert.equal(artState.rowMap.get('1814').opening.status,'candidate');
 assert.equal(artState.rowMap.get('1815').opening.status,'blocked');
-assert.equal(artState.rowMap.get('1617').opening.status,'candidate');
+assert.equal(artState.rowMap.get('1617').opening.status,'blocked');
 assert.equal(artState.rowMap.get('1611').opening.status,'candidate');
 assert.equal(artState.rowMap.get('1020').opening.checks.find(x=>x.label.includes('설주')).match,true);
 assert.equal(artState.rowMap.get('1020').rewardEvidence.find(x=>x.id==='4431').location,'보관함');
@@ -292,3 +292,27 @@ assert.equal(noBranch.rowMap.get('99012').conditions[0].actual,null);
 const explicitDefault=api.catalogModel({MainRole:{},Branch:{},globalVariable:{t_choice:1}},missingDefaults);
 assert.equal(explicitDefault.rowMap.get('99012').state,'done');
 console.log('PASS: original global fallback, absent branch sentinel, missing-table distinction, closed armor branch');
+
+for(const [menpai,id] of [[1,'1500'],[2,'1650'],[3,'1550'],[4,'1600'],[5,'1700'],[6,'1750'],[7,'1800']]){
+ const state=api.catalogModel({MainRole:{MenPai:menpai},globalVariable:{in_MenPai:menpai}},src);
+ assert.equal(state.rowMap.get(id).state,'done');
+}
+const lowTrigger=api.catalogModel({MainRole:{Level:14},Branch:{},globalVariable:{}},src);
+assert.equal(lowTrigger.rowMap.get('947').opening.status,'blocked');
+assert.equal(lowTrigger.rowMap.get('947').opening.source,'branchTrigger');
+const eligibleTrigger=api.catalogModel({MainRole:{Level:15},Branch:{},globalVariable:{}},src);
+assert.equal(eligibleTrigger.rowMap.get('947').opening.status,'candidate');
+const noServer=api.catalogModel({MainRole:{Level:100},Branch:{},globalVariable:{}},src);
+assert.equal(noServer.rowMap.get('805').opening.status,'partial');
+assert.equal(noServer.rowMap.get('805').opening.checks.find(c=>c.label.includes('서버')).match,null);
+const sourceBook=api.catalogModel({MainRole:{MenPai:4,Neis:[{ID:23250,Chong:7}],Taolus:[{ID:21470,Chong:1,MaxChong:4}],Qings:[]},globalVariable:{in_MenPai:4}},src);
+assert.equal(sourceBook.rowMap.get('1617').opening.status,'candidate');
+assert.equal(sourceBook.rowMap.get('1618').opening.status,'candidate');
+const wrongSchool=api.catalogModel({MainRole:{MenPai:2,Neis:[{ID:23250,Chong:7}],Taolus:[],Qings:[]},globalVariable:{in_MenPai:2}},src);
+assert.equal(wrongSchool.rowMap.get('1617').opening.status,'blocked');
+const unknownCap=api.catalogModel({MainRole:{MenPai:4,Taolus:[{ID:21470,Chong:4}],Neis:[],Qings:[]},globalVariable:{in_MenPai:4}},src);
+assert.equal(unknownCap.rowMap.get('1618').opening.status,'partial');
+const linkedTrigger=api.catalogModel({MainRole:{Level:50},Branch:{yz_qinzuiliu:{step:-1}},globalVariable:{}},src);
+assert.equal(linkedTrigger.rowMap.get('741').opening.status,'candidate');
+assert.ok(html.includes("2:'태을교',3:'천도문',4:'영월궁'"));
+console.log('PASS: original branch triggers, school IDs, current vs max training stage, server and prerequisite checks');
