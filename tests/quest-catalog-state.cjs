@@ -31,3 +31,17 @@ const html=fs.readFileSync('index.html','utf8');
 assert.ok(html.includes("['active','진행 중'],['done','완료'],['before','시작 전']"));
 assert.ok(html.includes('compositionend'));
 console.log('PASS: original catalogue state mapping, waiting sentinel, reward names, explicit unlock candidates, unknown predicates, IME');
+
+const unsect=api.catalogModel({MainRole:{Level:80,MenPai:0,Sex:2,Neis:[{ID:22350}],Taolus:[{ID:20410}]},Task:{id:9999999},Branch:{},globalVariable:{num_Biao:7,gt_task_num:8607090}},src);
+assert.equal(unsect.rowMap.get('1500').opening.status,'blocked');
+assert.equal(unsect.rowMap.get('1600').opening.status,'candidate');
+assert.equal(unsect.rowMap.get('1288').opening.status,'partial');
+assert.equal(unsect.rowMap.get('1017').opening.status,'partial');
+assert.equal(unsect.rowMap.get('990').opening.status,'unknown');
+const low=api.catalogModel({MainRole:{Level:39,MenPai:0,Sex:1},globalVariable:{num_Biao:10}},src);
+assert.equal(low.rowMap.get('1017').opening.status,'blocked');
+assert.equal(low.rowMap.get('1288').opening.status,'blocked');
+assert.equal(low.rowMap.get('1500').opening.status,'candidate');
+assert.equal(low.rowMap.get('1750').opening.status,'blocked');
+assert.ok(unsect.openingCount>=19);
+console.log('PASS: source-backed opening checks, unverified conditions never treated as satisfied');

@@ -199,27 +199,66 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   return {id,name:titleText(x.name)||'이름 미확인 임무',type:Number(x.type),type2:x.type2??null,type2name:x.type2name??null,detail,conditions:conditions.map(c=>({...c,label:describeCondition(c,x)})),state,evidence,variant,guide,parents:p,children:(Array.isArray(x.subtask)?x.subtask:x.subtask==null?[]:[x.subtask]).map(String),reward:rewardList(x.special_reward),opening:null};
  });
  const rowMap=new Map(rows.map(x=>[x.id,x]));
- // Only explicit original catalogue prose with a single identified prerequisite
- // is promoted to a start candidate. Talk/NPC/time checks are still not executable.
- const openingRules={'956':{prereq:'656',guide:'957'},'1181':{prereq:'166',guide:'1182'},'1428':{prereq:'1411',guide:'1429'},'1471':{prereq:'1470',guide:'1472'}};
+ // Readable predicates from the Korean 60014 catalogue's actual unlock guides.
+ // These evaluate only stated prerequisites; the accept script is not present.
+ const openingRules={
+  '956':{prereq:'656',guide:'957'},'1181':{prereq:'166',guide:'1182'},'1428':{prereq:'1411',guide:'1429'},'1471':{prereq:'1470',guide:'1472'},
+  '917':{guide:'918',extra:['문황경 통독 여부','필사본을 자양선생에게 전달']},
+  '990':{guide:'991',extra:['주요 임무 「사견 해결」 완료 — 동일 명칭의 완료 코드 미확인','오담림과 대화']},
+  '1017':{guide:'1018',level:40,escort:5,extra:['낙양에서 완료한 표행 5회 이상인지 확인']},
+  '1030':{guide:'1031',extra:['항주성 밖 검객 사건 및 귀운도 진입','도둑 추적 임무']},
+  '1130':{guide:'1131',extra:['동삼천과 대화','팔괘문의 재흥 임무 및 복희도보 구매']},
+  '1288':{guide:'1289',level:80,arts:[['Neis',22350,'만상마공'],['Taolus',20410,'현음장']],extra:['불귀객 대결 및 추천서 전달']},
+  '2704':{guide:'2705',extra:['순방영 재료 제공 임무 완료']},
+  '2709':{guide:'2710',extra:['보각 투자 조건 완료']},
+  '1500':{guide:'1501',unsect:true,sex:1},
+  '1550':{guide:'1551',unsect:true,extra:['천도문 원한도 없음 — 전용 상태 변수 미확인']},
+  '1600':{guide:'1601',unsect:true,sex:2},
+  '1650':{guide:'1651',unsect:true,extra:['태을교 원한도 없음 — 전용 상태 변수 미확인']},
+  '1700':{guide:'1701',unsect:true,extra:['도덕치 0 초과 — 도덕치 판정 함수 미확인']},
+  '1750':{guide:'1751',unsect:true,level:80,prereq:'95',extra:['검법 경지 400 이상 — 경지 계산식 확인 필요']},
+  '1800':{guide:'1801',unsect:true,level:70,extra:['입곡 임무 활성화 및 완료 — 개방 조건 미확인']}
+ };
+ const numLevel=scalar(s?.MainRole?.Level),sex=scalar(s?.MainRole?.Sex);
+ const countList=x=>Array.isArray(x)?x:x&&typeof x==='object'?Object.values(x):null;
+ function buildOpening(row,rule){
+  const g=rowMap.get(rule.guide);
+  if(!g||!row.children.includes(rule.guide))return null;
+  const checks=[];
+  const add=(label,actual,match)=>checks.push({label,actual,match:hasSave?match:null});
+  if(rule.level!=null)add('주인공 '+rule.level+'급 이상',numLevel===null?'기록 없음':'현재 '+numLevel+'급',numLevel===null?null:numLevel>=rule.level);
+  if(rule.unsect)add('다른 문파에 가입하지 않은 상태',sect===null?'기록 없음':sect===0?'무문파':'다른 문파 소속',sect===null?null:sect===0);
+  if(rule.sex!=null)add(rule.sex===1?'남성':'여성',sex===1?'남성':sex===2?'여성':'기록 없음',sex===1||sex===2?sex===rule.sex:null);
+  const pre=rule.prereq?rowMap.get(rule.prereq):null;
+  if(pre)add('선행 임무: '+pre.name,pre.state==='done'?'완료 조건 일치':pre.state==='active'?'진행 중':'완료 미확인',pre.state==='done'?true:pre.state==='active'?false:null);
+  if(rule.escort){
+   const n=scalar(flags.num_Biao);
+   add('표행 '+rule.escort+'회 이상 (전체 누적)',n===null?'기록 없음':'전체 '+n+'회',n===null?null:n>=rule.escort);
+  }
+  for(const [key,id,name] of rule.arts||[]){
+   const list=countList(s?.MainRole?.[key]);
+   add(name+' 습득',list===null?'기록 없음':list.some(v=>scalar(v?.ID??v?.id)===id)?'습득 기록 있음':'습득 기록 없음',list===null?null:list.some(v=>scalar(v?.ID??v?.id)===id));
+  }
+  for(const label of rule.extra||[])add(label,'직접 확인 필요',null);
+  const blocked=checks.some(c=>c.match===false),complete=checks.length>0&&checks.every(c=>c.match===true),partial=checks.some(c=>c.match===true);
+  // candidate: every enumerated prerequisite passes (not a verified accept).
+  // partial: some stated prerequisites pass but another condition is unknown.
+  return {text:g.detail,checks,status:blocked?'blocked':complete?'candidate':partial?'partial':'unknown',prereq:pre?.name,prereqId:pre?.id};
+ }
  for(const row of rows){
   const guides=row.children.map(id=>rowMap.get(id)).filter(x=>x?.guide);
   row.guides=guides;
   const starts=guides.filter(x=>/해금 조건|입문 조건|개방 조건|시작 조건/.test(x.name));
-  if(starts.length)row.opening={text:starts.map(x=>x.detail).join('\n\n'),status:'unknown'};
-  const rule=openingRules[row.id],pre=rule&&rowMap.get(rule.prereq);
-  if(rule&&pre&&row.opening){
-   row.opening.prereq=pre.name;row.opening.prereqId=pre.id;
-   row.opening.status=pre.state==='done'?'candidate':pre.state==='active'?'blocked':'unknown';
-  }
-  // These describe prerequisites, not an asserted accept-script success.
+  if(starts.length)row.opening={text:starts.map(x=>x.detail).join('\n\n'),checks:[],status:'unknown'};
+  const rule=openingRules[row.id],opening=rule&&buildOpening(row,rule);
+  if(opening)row.opening=opening;
   if(row.opening&&row.state!=='before')row.opening.status='recorded';
  }
  // Do not count "unlock guide" catalogue entries as additional missions.
  const duplicates=new Set(rows.filter(x=>x.type===12&&x.conditions.some(c=>c.key==='in_MenPai'&&c.op==='=='&&c.target===-1)&&rows.some(y=>y.type===12&&y.type2===x.type2&&y.name===x.name&&y.conditions.some(c=>c.key==='in_MenPai'&&c.op==='>='))).map(x=>x.id));
  const visible=rows.filter(x=>!x.guide&&!duplicates.has(x.id));
  const linked=new Set(refs.keys()),other=model(s).rows.filter(x=>!linked.has(x.id));
- return {rows:visible,allRows:rows,rowMap,hasSave,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&x.opening?.status==='candidate').length,other,guideCount:rows.filter(x=>x.guide).length,duplicateCount:duplicates.size};
+ return {rows:visible,allRows:rows,rowMap,hasSave,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&x.opening?.status==='candidate').length,openingPartial:visible.filter(x=>x.state==='before'&&x.opening?.status==='partial').length,openingBlocked:visible.filter(x=>x.state==='before'&&x.opening?.status==='blocked').length,openingCount:visible.filter(x=>x.opening).length,other,guideCount:rows.filter(x=>x.guide).length,duplicateCount:duplicates.size};
 }
 
 root.NangmanQuest={model,csv,verified,labelForBranch,catalogModel,titleText,rewardList};
