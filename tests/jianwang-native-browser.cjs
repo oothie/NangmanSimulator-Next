@@ -16,7 +16,7 @@ const server=http.createServer((req,res)=>{
  page.on('pageerror',e=>errors.push(String(e)));page.on('dialog',d=>d.accept());
  const url='http://127.0.0.1:'+server.address().port+'/';
  await page.goto(url,{waitUntil:'domcontentloaded'});
- const fake=(id)=>({MainRole:{ID:id,Name:'SYNTHETIC_JW_UI',Level:100,ZiZhi:153,Sex:1},Items:[],MakeRnd:{Seeds:{},LuckySeeds:{},IDSeeds:{},MakeLucky:{},RedSeeds:{5707:123456}},Rnds:{Sds:{}},globalVariable:{},Branch:{},RealTime:1700000000});
+ const fake=(id)=>({MainRole:{ID:id,Name:'SYNTHETIC_JW_UI',Level:100,ZiZhi:153,Sex:1},Roles:[{ID:201,Name:'합성 동료 A',Level:100},{ID:202,Name:'합성 동료 B',Level:100}],Leavers:[{ID:203,Name:'합성 이탈 인물',Level:100}],Items:[],MakeRnd:{Seeds:{},LuckySeeds:{},IDSeeds:{},MakeLucky:{},RedSeeds:{5707:123456}},Rnds:{Sds:{}},globalVariable:{'2633_201':5,'2633_202':2,'3255_atk':10},Branch:{},RealTime:1700000000});
  const upload=async(id)=>{await page.locator('#file').setInputFiles({name:'synthetic-jw.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fake(id)))});await page.waitForFunction(id=>document.getElementById('topSaveStatus').textContent.includes('세이브 연결'),id);await page.waitForFunction(async id=>(await window.NangmanPrivateSave.read())?.data?.MainRole?.ID===id,id);};
  const tab=async(name)=>{await page.locator('[data-view="equip"]').click();await page.locator('[data-module-tab="equip:'+name+'"]').click();};
  const autoStart=page.locator('.native-jw-auto #autoJianwangStartSword'),manualStart=page.locator('.native-jw-manual #jianwangEquipSelect'),run=page.locator('.native-jw-auto #btnAutoJianwangPredict');
@@ -41,6 +41,33 @@ const server=http.createServer((req,res)=>{
   const size=await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.clientWidth]);
   assert.ok(size[0]<=size[1]+2,'account '+mode+' overflow '+size);
  }
+ for(const mode of ['consumable','training']){
+  await page.locator('[data-account-growth="'+mode+'"]').click();
+  await page.locator('[data-growth-scope="companion"]').click();
+  assert.equal(await page.locator('.growth-role-card').count(),2);
+  assert.deepEqual(await page.locator('.growth-role-card h3').allTextContents(),['합성 동료 A','합성 동료 B']);
+  assert.equal(await page.locator('.account-workspace .account-paged-table').count(),0);
+  if(mode==='consumable'){
+   const tile=page.locator('.growth-role-card').first().locator('.growth-record-tile').filter({has:page.locator('.growth-record-name',{hasText:'용호단'})});
+   assert.match(await tile.innerText(),/5 \/ 5/);
+   await page.locator('[data-growth-filter="remaining"]').click();
+   assert.equal(await tile.count(),0);
+   await page.locator('[data-growth-filter="all"]').click();
+  }
+  if(mode==='training')assert.equal(await page.locator('.growth-role-card').getByText('육선문 용두 정련',{exact:true}).count(),0);
+  await page.locator('[data-growth-scope="main"]').click();
+  assert.equal(await page.locator('.growth-role-card').count(),1);
+  assert.equal(await page.locator('.growth-role-card h3').innerText(),'SYNTHETIC_JW_UI');
+  if(mode==='training')assert.equal(await page.locator('.growth-role-card').getByText('육선문 용두 정련',{exact:true}).count(),1);
+  for(const width of [360,390,768,1200]){
+   await page.setViewportSize({width,height:844});
+   const size=await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.clientWidth]);
+   assert.ok(size[0]<=size[1]+2,'account growth card overflow '+width+' '+size);
+  }
+ }
+ await page.setViewportSize({width:390,height:844});
+ await page.locator('[data-account-growth="cultivation"]').click();
+ assert.equal(await page.locator('.account-workspace .account-paged-table').count(),1);
  await page.locator('[data-account-tab="jianghu"]').click();
  assert.ok(!(await page.locator('.account-workspace').innerText()).includes('Branch.trace'));
  await page.locator('[data-account-tab="map"]').click();
