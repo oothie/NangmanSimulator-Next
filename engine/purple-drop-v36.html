@@ -12493,12 +12493,19 @@ function model(save){let sds={...(save.Rnds?.Sds||{})},gv={...(save.globalVariab
  return out}
  return {play:g=>({연왕부:playYan,창옥:playDcy,벽유교:playByj,유씨별원:playLiu}[g])()};}
 function edsFor(id,index){const val=raw(save?.Rnds?.Eds?.[String(id)]);if(!Number.isSafeInteger(val)||val<=0)return null;let current=val,r=null;const step=window.__edsLabDiagnostics__?.step;if(typeof step!=='function')return null;for(let k=0;k<index;k++){r=step(current);current=r.after}return r}
-function forecast(){if(GATES.some(g=>counts[g]>3)||GATES.reduce((n,g)=>n+counts[g],0)>6)throw Error('관문: 한 곳 최대 3회·합계 최대 6회만 가능합니다.');if(!save?.Rnds?.Sds||!save?.Rnds?.Eds)throw Error('세이브 Rnds.Sds/Eds를 찾을 수 없습니다.');
+function forecast(days=1){if(!Number.isInteger(days)||days<1||days>7)throw Error('관문 예측은 1~7일만 가능합니다.');if(GATES.some(g=>!Number.isInteger(counts[g])||counts[g]<0||counts[g]>3)||GATES.reduce((n,g)=>n+counts[g],0)>6)throw Error('관문: 하루 한 곳 최대 3회·합계 최대 6회만 가능합니다.');if(!save?.Rnds?.Sds||!save?.Rnds?.Eds)throw Error('세이브 Rnds.Sds/Eds를 찾을 수 없습니다.');
  if(!window.__edsLabDiagnostics__?.validateKnown?.())throw Error('Eds 계산 검증 실패');
- const engine=model(save),events=[],warnings=[];for(const g of order){const count=counts[g]||0;for(let t=1;t<=count;t++){
-  try{const result=engine.play(g);for(const row of result)if(row.id)events.push({...row,turn:t})}
-  catch(e){throw Error(`${g} ${t}회차 원본 관문 RNG 계산 중단: ${e.message}`)}
+ const engine=model(save),events=[],warnings=[];
+ // Keep one replay state across all days: boss streams, win counts,
+ // material counters and the Liu key-use assumption must not restart.
+ // Daily entry limits govern the plan, not the RNG. Native refresh parity
+ // beyond the existing replay model remains conditional.
+ for(let day=1;day<=days;day++)for(const g of order){const count=counts[g]||0;for(let t=1;t<=count;t++){
+  const turn=(day-1)*count+t;
+  try{const result=engine.play(g);for(const row of result)if(row.id)events.push({...row,turn,day,dayTurn:t})}
+  catch(e){throw Error(`${day}일차 ${g} ${t}회차 원본 관문 RNG 계산 중단: ${e.message}`)}
  }}
+ if(days>1)warnings.push('관문 다일 예측: 매일 같은 횟수·승리·고리 열쇠 즉시 사용 가정, 일일 갱신의 모든 원본 분기는 미검증입니다.');
  const ordinal=new Map();rows=[];
  for(const ev of events){
   const base=(ordinal.get(ev.id)||0)+1;ordinal.set(ev.id,base);
@@ -12525,7 +12532,7 @@ function calculate(){if(!save){$('v6Status').textContent='관문을 시작하기
  }catch(e){rows=[];$('v6Status').innerHTML='<span class="v6-err">분석 중단: '+esc(e.message)+'</span>';$('v6List').innerHTML=''}}
 function openDetail(x){if(!x?.seed)return;const c=window.EQUIP_DATA?.equipment?.[String(x.id)];if(!c)return alert('해당 장비의 상세 데이터가 없습니다.');if(typeof window.__edsLabOpenDetail!=='function')return alert('장비 상세 모듈을 찾을 수 없습니다.');
  $('v6Main').hidden=true;$('v6Detail').hidden=false;
- const sourceInfo=document.getElementById('v7SourceInfo');if(sourceInfo)sourceInfo.innerHTML='<strong>동일 장비 '+x.ordinal+'번째 획득 · 정련 시드 연결</strong>'; $('v6DetailTitle').textContent=`${name(x.id)} · ${x.gate} ${x.turn}회 · ${x.ordinal}번째`;
+ const sourceInfo=document.getElementById('v7SourceInfo');if(sourceInfo)sourceInfo.innerHTML='<strong>동일 장비 '+x.ordinal+'번째 획득 · 정련 시드 연결</strong>'; $('v6DetailTitle').textContent=`${name(x.id)} · ${x.gate} ${x.day?x.day+'일차 '+x.dayTurn:x.turn}회 · ${x.ordinal}번째`;
  const preview=window.__purpleDropOptions?.preview(x.id,x.seed.value);
  const baseExts=(preview?.slots||[]).slice(0,3).map(slot=>({prop:slot.key,value:Number(slot.value)}));
  if(baseExts.length!==3||baseExts.some(z=>!z.prop||!Number.isFinite(z.value)))
@@ -12535,7 +12542,7 @@ function openDetail(x){if(!x?.seed)return;const c=window.EQUIP_DATA?.equipment?.
 $('v6Back').onclick=()=>{$('v6Main').hidden=false;$('v6Detail').hidden=true;window.scrollTo(0,0)};
 $('v6SaveFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{if(f.size>70*1024*1024)throw Error('70MB를 초과하는 파일입니다.');const r=root(JSON.parse(await f.text()));if(!r?.Rnds?.Sds||!r?.Rnds?.Eds)throw Error('Rnds.Sds/Eds가 없습니다.');save=r;$('v6FileLabel').textContent=f.name;calculate()}catch(err){save=null;$('v6FileLabel').textContent='읽기 실패';$('v6Status').textContent='읽기 실패: '+err.message}});
 $('v6Clear').addEventListener('click',()=>{save=null;rows=[];$('v6SaveFile').value='';$('v6FileLabel').textContent='세이브 미선택';calculate()});
-window.__purpleV8OpenDetail=openDetail;renderControls();calculate();window.__purpleOptionSourceV7={slots:sourceOptionModel,pipeline:SOURCE_OPTION_PIPELINE,certainty:"slot-count-only-drop-only"};window.__purpleDropV8={getScenarios:()=>rows.flatMap(g=>g.variants.map(v=>({id:v.id,gate:v.gate,boss:v.boss,turn:v.turn,variant:v.variant,ordinal:v.ordinal,seed:v.seed})))},window.__purpleGateV6={setSaveForTests:s=>{save=root(s);calculate()},forecast:()=>{const r=forecast();return {purple:rows,events:r.events,warnings:r.warnings}},setCounts:(obj)=>{for(const g of GATES)counts[g]=Math.max(0,Math.min(3,Number(obj[g]||0)));renderControls();calculate()},setOrder:a=>{if(Array.isArray(a)&&a.length===4&&GATES.every(g=>a.includes(g))){order=a.slice();renderControls();calculate()}}};
+window.__purpleV8OpenDetail=openDetail;renderControls();calculate();window.__purpleOptionSourceV7={slots:sourceOptionModel,pipeline:SOURCE_OPTION_PIPELINE,certainty:"slot-count-only-drop-only"};window.__purpleDropV8={getScenarios:()=>rows.flatMap(g=>g.variants.map(v=>({id:v.id,gate:v.gate,boss:v.boss,turn:v.turn,variant:v.variant,ordinal:v.ordinal,seed:v.seed})))},window.__purpleGateV6={setSaveForTests:s=>{save=root(s);calculate()},forecast:(days=1)=>{const r=forecast(days);return {purple:rows,events:r.events,warnings:r.warnings}},setCounts:(obj)=>{for(const g of GATES)counts[g]=Math.max(0,Math.min(3,Number(obj[g]||0)));renderControls();calculate()},setOrder:a=>{if(Array.isArray(a)&&a.length===4&&GATES.every(g=>a.includes(g))){order=a.slice();renderControls();calculate()}}};
 })();
 </script>
 <style id="v10-style">
@@ -12739,7 +12746,8 @@ const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,
 const gates=['연왕부','창옥','벽유교','유씨별원'],places=['제릉','새북','십방집'];
 const shortNames={4009:'수라장갑',4209:'지수검',4409:'천운도',4609:'흑살곤',4809:'옥형 허리띠',5009:'자미아대',5209:'오잠보갑',5409:'청운반지',5609:'청운추',4811:'길달허리띠',5015:'우스아대',5213:'호여목갑',5420:'소부반지',5616:'기목각추'};
 const cfg={연왕부:0,창옥:0,벽유교:0,유씨별원:0,제릉:0,새북:0,십방집:0};
-const order=[...gates,...places],limit={gate:3,gateDaily:6,field:2000};
+const order=[...gates,...places],limit={gate:3,gateDaily:6,field:2000,days:7};
+let repeatDays=1;
 let localSave=null, all=[], purple=[], groups=new Map(),warn=[];
 const edsChainCache=new Map();
 function resetEdsChain(){edsChainCache.clear()}
@@ -12758,13 +12766,14 @@ function validateDailyGates(){
 }
 function renderInputs(){
  const host=$('v9Controls');
- host.innerHTML='<div class="v31-input-head">관문 <small>관문별 최대 3회 · 합계 최대 6회 · <b id="v32GateTotal"></b></small></div><div class="v31-input-grid">'+
+ host.innerHTML='<div class="v31-input-head">관문 <small>하루 관문별 최대 3회 · 합계 최대 6회 · <b id="v32GateTotal"></b></small></div><div class="v31-input-grid">'+
   gates.map(g=>`<label class="v31-place"><span>${g}</span><select data-place="${g}" aria-label="${g} 클리어 횟수">${[0,1,2,3].map(n=>`<option value="${n}" ${cfg[g]===n?'selected':''}>${n}회</option>`).join('')}</select></label>`).join('')+
-  '</div><div class="v31-input-head">필드 <small>일반 사냥 · 최대 2,000회</small></div><div class="v31-input-grid">'+
+  '<label class="v31-place"><span>반복 일수</span><select id="v9Days" aria-label="관문 반복 일수">'+Array.from({length:limit.days},(_,i)=>i+1).map(n=>`<option value="${n}" ${repeatDays===n?'selected':''}>${n}일치</option>`).join('')+'</select></label>'+
+  '</div><div class="v31-input-head">필드 <small>지역별 총 사냥 · 최대 2,000회 (일수와 무관)</small></div><div class="v31-input-grid">'+
   places.map(g=>`<label class="v31-place"><span>${g}</span><input type="number" inputmode="numeric" data-place="${g}" min="0" max="2000" value="${cfg[g]}"></label>`).join('')+
   '</div><div class="v31-runbar"><button id="v9Run" type="button">드랍 예측</button><button id="v9Reset" type="button">횟수 초기화</button></div>';
  function refreshGates(){
-  const total=gateTotal();$('v32GateTotal').textContent=total+' / 6회';
+  const total=gateTotal();$('v32GateTotal').textContent='하루 '+total+' / 6회 · 총 '+(total*repeatDays)+'회';
   host.querySelectorAll('select[data-place]').forEach(el=>{
    const key=el.dataset.place,remaining=6-(total-cfg[key]);
    el.querySelectorAll('option').forEach(op=>op.disabled=Number(op.value)>Math.min(3,remaining));
@@ -12781,10 +12790,12 @@ function renderInputs(){
  host.querySelectorAll('input[data-place]').forEach(el=>el.onchange=()=>{
   const key=el.dataset.place;cfg[key]=Math.max(0,Math.min(2000,Math.floor(Number(el.value)||0)));el.value=cfg[key];
  });
- $('v9Run').onclick=recalc;$('v9Reset').onclick=()=>{for(const k of order)cfg[k]=0;renderInputs();recalc()};
+ $('v9Days').onchange=e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=1&&n<=limit.days)repeatDays=n;refreshGates();};
+ $('v9Run').onclick=recalc;$('v9Reset').onclick=()=>{for(const k of order)cfg[k]=0;repeatDays=1;renderInputs();recalc()};
  refreshGates();
 }
-function prefixPath(e){return `${e.place} ${e.turn}회차${e.boss?' · '+e.boss:''} (${['','백색','녹색','청색','자색'][e.grade]})`}
+function placeRound(e){return e.place+' '+(e.kind==='gate'&&e.day?e.day+'일차 '+e.dayTurn+'회차'+(e.day>1?' (누적 '+e.turn+'회차)':''):e.turn+'회차');}
+function prefixPath(e){return `${placeRound(e)}${e.boss?' · '+e.boss:''} (${['','백색','녹색','청색','자색'][e.grade]})`}
 function plan(target,k,items){
  // All drops from the target lane preceding the target are unavoidable.
  // From every other lane, only a chronological prefix is selectable: a later
@@ -12795,7 +12806,9 @@ function plan(target,k,items){
  if(k<=prior.length)return {ok:false,why:`목표 장소에서 자색 이전에 같은 ID가 ${prior.length}개 먼저 나옵니다. 최소 ${prior.length+1}번째 획득입니다.`};
  const wanted=k-1-prior.length;
  const lanes=order.filter(place=>place!==target.place).map(place=>({
-  place,items:items.filter(e=>e.place===place).sort((a,b)=>a.turn-b.turn||a._seq-b._seq)
+  // A later day's gate clear cannot precede a gate target on an
+  // earlier day. Field totals have no calendar assignment in this UI.
+  place,items:items.filter(e=>e.place===place&&!(target.kind==='gate'&&target.day&&e.kind==='gate'&&e.day>target.day)).sort((a,b)=>a.turn-b.turn||a._seq-b._seq)
  }));
  const possible=lanes.reduce((n,l)=>n+l.items.length,0);
  if(possible<wanted)return {ok:false,why:`지정한 범위의 다른 장소에서 획득 가능한 동일 ID가 ${possible}개뿐이므로 ${k}번째로 만들 수 없습니다.`};
@@ -12811,7 +12824,7 @@ function plan(target,k,items){
     const total=count+n,older=nextStates.get(total);
     if(!older||cost<older.cost){
      nextStates.set(total,{cost,chosen:n?base.chosen.concat(lane.items.slice(0,n)):base.chosen,
-      cutoffs:n?base.cutoffs.concat([[lane.place,lane.items[n-1].turn]]):base.cutoffs});
+      cutoffs:n?base.cutoffs.concat([lane.items[n-1]]):base.cutoffs});
     }
    }
   }
@@ -12820,8 +12833,11 @@ function plan(target,k,items){
  const best=states.get(wanted);
  if(!best)return {ok:false,why:`다른 장소의 선행 드랍 순서를 지키면서 ${k}번째 획득이 되는 조합을 찾지 못했습니다.`};
  const before=[...prior,...best.chosen];
- const ops=best.cutoffs.map(([place,turn])=>`${place} ${turn}회차까지 먼저 진행`);
- ops.push(`${target.place} ${target.turn}회차 · ${target.boss||'특수몹'}의 자색 획득`);
+ const ops=best.cutoffs.map(e=>placeRound(e)+'까지 먼저 진행');
+ // Multi-day prefixes are parallel requirements within daily limits,
+ // not a claim that one entire multi-day lane must precede another.
+ if(target.kind==='gate'&&target.day>1)ops.push('목표 관문 이전 회차는 일차별로 진행');
+ ops.push(`${placeRound(target)} · ${target.boss||'특수몹'}의 자색 획득`);
  return {ok:true,before,ops,ordinal:k,forced:prior.length,extra:best.chosen.length,cost:best.cost};
 }
 function eds(id,ordinal){
@@ -12846,7 +12862,7 @@ function routeSeedAudit(target,k,occurrences){
  // Each distinct piece of loot advances the SAME keyed Eds, irrespective of
  // source lane or quality. Compare the sequential replay to the random-access
  // ordinal routine, and never mutate the user save.
- const sorted=[...result.before,target];
+ const sorted=[...result.before].sort((a,b)=>(a.day||0)-(b.day||0)||a.turn-b.turn||a._seq-b._seq).concat(target);
  if(sorted.length!==k||new Set(sorted).size!==k)return {ok:false,reason:'경로 선행 아이템 수 또는 중복이 잘못되었습니다.'};
  const timeline=[];let state=beginning;
  try{
@@ -12857,7 +12873,7 @@ function routeSeedAudit(target,k,occurrences){
    const affixes=window.__purpleDropOptions?.preview(target.id,rolled.value);
    const slotCount={1:0,2:1,3:2,4:3}[item.grade];
    const slots=Number.isInteger(slotCount)?(affixes?.slots||[]).slice(0,slotCount):[];
-   timeline.push({at:i+1,place:item.place,turn:item.turn,boss:item.boss,grade:item.grade,
+   timeline.push({at:i+1,place:item.place,turn:item.turn,day:item.day,dayTurn:item.dayTurn,kind:item.kind,boss:item.boss,grade:item.grade,
     id:item.id,seedBefore:state,seedAfter:rolled.after,sourceRoll:rolled.value,
     mj:rolled.mj,cz:rolled.cz,slots,source:item.kind});
    state=rolled.after;
@@ -12874,7 +12890,7 @@ function routeSeedHtml(a){if(!a.ok)return '<p class="v24-bad">'+esc(a.reason)+'<
  return '<div class="v24-trace-summary">동일 ID '+a.ordinal+'개 연속 소비 · 시작 Eds '+a.initial+
  ' · 종료 Eds '+a.final+' · 세이브 변경 없음: '+(a.unchangedSave?'확인':'불일치')+'</div>'+
  '<div class="v24-table-scroll"><table><thead><tr><th>순번</th><th>획득처</th><th>색상</th><th>이전 Eds</th><th>이후 Eds</th><th>초기 추첨값</th><th>정련 시드</th><th>망정 시드</th><th>최초 옵션 후보</th></tr></thead><tbody>'+
- a.entries.map(x=>'<tr'+(x.at===a.ordinal?' class="v24-target"':'')+'><td>'+x.at+'</td><td>'+esc(x.place+' '+x.turn+'회차'+(x.boss?' · '+x.boss:''))+'</td><td>'+esc(['','백색','녹색','청색','자색'][x.grade]||'미확인')+'</td><td>'+x.seedBefore+'</td><td>'+x.seedAfter+'</td><td>'+x.sourceRoll+'</td><td>'+x.cz+'</td><td>'+x.mj+'</td><td>'+esc(x.slots.length?x.slots.map(o=>o.name+' '+formatPropValue(o.key,Number(o.value))).join(' / '):x.grade===1?'없음':'옵션 후보 불가')+'</td></tr>').join('')+
+ a.entries.map(x=>'<tr'+(x.at===a.ordinal?' class="v24-target"':'')+'><td>'+x.at+'</td><td>'+esc(placeRound(x)+(x.boss?' · '+x.boss:''))+'</td><td>'+esc(['','백색','녹색','청색','자색'][x.grade]||'미확인')+'</td><td>'+x.seedBefore+'</td><td>'+x.seedAfter+'</td><td>'+x.sourceRoll+'</td><td>'+x.cz+'</td><td>'+x.mj+'</td><td>'+esc(x.slots.length?x.slots.map(o=>o.name+' '+formatPropValue(o.key,Number(o.value))).join(' / '):x.grade===1?'없음':'옵션 후보 불가')+'</td></tr>').join('')+
  '</tbody></table></div><p class="v24-disclaimer">색상과 장비 ID는 드랍 예측이며 실제 게임 검증과 구분해야 합니다. 옵션 종류·수치는 후보이고, 옵션별 S는 미복원입니다. 정련·망정은 원본 Eds에서 파생한 조건부 시드입니다.</p>';
 }
 function recalc(){const st=$('v6Status'),out=$('v9Groups');out.innerHTML='';if(!localSave){st.textContent='오늘의 사냥·관문 시작 전 최신 세이브를 불러오세요.';const list=$('v35EquipmentList');if(list){list.hidden=true;list.replaceChildren()}return}
@@ -12882,8 +12898,8 @@ function recalc(){const st=$('v6Status'),out=$('v9Groups');out.innerHTML='';if(!
   validateDailyGates();
   const counts={};for(const g of gates)counts[g]=cfg[g];
   window.__purpleGateV6.setCounts(counts);
-  const gate=window.__purpleGateV6.forecast();warn=[...gate.warnings];
-  all=gate.events.map((x,i)=>({place:x.gate,turn:x.turn,boss:x.boss,id:x.id,grade:x.grade,kind:'gate',_seq:i}));
+  const gate=window.__purpleGateV6.forecast(repeatDays);warn=[...gate.warnings];
+  all=gate.events.map((x,i)=>({place:x.gate,turn:x.turn,day:x.day,dayTurn:x.dayTurn,boss:x.boss,id:x.id,grade:x.grade,kind:'gate',_seq:i}));
   // The source-derived field replay is the sole selected field producer.
   // Keep candidate arithmetic for offline regression only, never as a fallback
   // that could turn a failed source forecast into apparently valid predictions.
@@ -12910,7 +12926,7 @@ function recalc(){const st=$('v6Status'),out=$('v9Groups');out.innerHTML='';if(!
   purple=all.filter(x=>x.grade===4);groups=new Map();for(const x of purple){if(!groups.has(x.id))groups.set(x.id,[]);groups.get(x.id).push(x)}
   const allTypes=new Set(all.map(e=>e.id)).size;
   const listOpen=$('v35EquipmentList')?.hidden===false;
-  st.innerHTML=`<div class="v31-summary"><button type="button" class="v35-summary-action" id="v35EquipmentToggle" aria-expanded="${listOpen}" aria-controls="v35EquipmentList">예측 장비 <b>${all.length}</b>개 <small>${listOpen?'접기':'목록 보기'}</small></button><span>자색 <b>${purple.length}</b>개</span><span>장비 종류 <b>${allTypes}</b>종</span></div>${warn.length?'<details class="v31-notes"><summary>예측 참고사항</summary><p>'+warn.map(esc).join(' · ')+'</p></details>':''}`;
+  st.innerHTML=`<div class="v31-summary"><span>관문 <b>${repeatDays}일 · ${gateTotal()*repeatDays}회</b></span><button type="button" class="v35-summary-action" id="v35EquipmentToggle" aria-expanded="${listOpen}" aria-controls="v35EquipmentList">예측 장비 <b>${all.length}</b>개 <small>${listOpen?'접기':'목록 보기'}</small></button><span>자색 <b>${purple.length}</b>개</span><span>장비 종류 <b>${allTypes}</b>종</span></div>${warn.length?'<details class="v31-notes"><summary>예측 참고사항</summary><p>'+warn.map(esc).join(' · ')+'</p></details>':''}`;
   const summaryList=$('v35EquipmentList');
   if(summaryList){
    const summary=new Map();
@@ -12927,13 +12943,13 @@ function recalc(){const st=$('v6Status'),out=$('v9Groups');out.innerHTML='';if(!
    const edsStart=num(localSave?.Rnds?.Eds?.[String(id)]),hasEds=Number.isSafeInteger(edsStart)&&edsStart>0;
    view.push(`<section class="v9-group"><h2 class="v6-purple">${esc(itemName(id))} <small>#${id}</small></h2><p class="v9-stats">자색 ${targets.length}개 · 동일 ID 전체 ${occurrences.length}개 ${hasEds?'':' · 정련 시드 없음'}</p>`);
    for(const t of targets){const base=occurrences.filter(e=>e._global<=t._global).length;
-    view.push(`<div class="v9-claim"><b>${esc(t.place)} ${t.turn}회차${t.boss?' · '+esc(t.boss):''} · 자색</b>`);
+    view.push(`<div class="v9-claim"><b>${esc(placeRound(t))}${t.boss?' · '+esc(t.boss):''} · 자색</b>`);
     const minOrdinal=1+occurrences.filter(e=>e.place===t.place&&(e.turn<t.turn||(e.turn===t.turn&&e._seq<t._seq))).length;
     for(const k of Array.from({length:Math.max(0,occurrences.length-minOrdinal+1)},(_,i)=>minOrdinal+i)){
      const r=plan(t,k,occurrences),seed=eds(id,k);
      const op=seed?window.__purpleDropOptions?.preview(id,seed.value):null;
      const optionLine=op?.slots?.length?op.slots.map(x=>`옵션 ${x.position} ${esc(x.name)} ${esc(formatPropValue(x.key,Number(x.value)))}`).join(' · '):'옵션 후보 계산 불가';
-     view.push(`<div class="v9-route ${r.ok?'':'v31-unavailable'}"><div class="v31-route-top"><strong>${k}번째 획득</strong><span class="v31-path">${r.ok?esc(r.ops.join(' → ')):esc(r.why)}</span></div>${r.ok?`<div class="v31-options">${optionLine}</div><button class="v9-detail" data-v9-detail="${t._global}:${k}" ${seed?'':'disabled'}>장비 상세 · 정련 / 망정</button>`:''}</div>`);
+     view.push(`<div class="v9-route ${r.ok?'':'v31-unavailable'}"><div class="v31-route-top"><strong>${k}번째 획득</strong><span class="v31-path">${r.ok?esc(r.ops.join(repeatDays>1?' / ':' → ')):esc(r.why)}</span></div>${r.ok?`<div class="v31-options">${optionLine}</div><button class="v9-detail" data-v9-detail="${t._global}:${k}" ${seed?'':'disabled'}>장비 상세 · 정련 / 망정</button>`:''}</div>`);
     }view.push('</div>')
    }view.push('</section>')
   }
@@ -12949,7 +12965,7 @@ main.querySelector('.v6-note').textContent='장비 옵션은 예측값입니다.
 $('v6SaveFile').addEventListener('change',async event=>{const f=event.target.files?.[0];if(!f)return;try{setSave(JSON.parse(await f.text()))}catch(e){localSave=null;resetEdsChain();all=[];purple=[];groups=new Map();$('v9Groups').replaceChildren();const list=$('v35EquipmentList');if(list){list.hidden=true;list.replaceChildren()}$('v6Status').textContent='세이브 읽기 실패: '+e.message}});
 $('v6Clear').addEventListener('click',()=>{localSave=null;resetEdsChain();all=[];purple=[];groups=new Map();recalc();});
 renderInputs();recalc();;
-window.__purpleV9={setSaveForTests:setSave,setCounts:next=>{for(const [k,v] of Object.entries(next))if(k in cfg)cfg[k]=Math.max(0,Math.min(places.includes(k)?2000:3,Math.floor(Number(v)||0)));renderInputs();recalc()},getForecast:()=>({all,purple,groups:[...groups].map(([id,events])=>({id,events})),warnings:warn,counts:{...cfg}}),planFor:(target,k)=>plan(target,k,all.filter(e=>e.id===target.id)),planCheck:(target,k,items)=>plan(target,k,items),auditRoute:(target,k,items)=>routeSeedAudit(target,k,items||all.filter(e=>e.id===target.id))};
+window.__purpleV9={setSaveForTests:setSave,setCounts:next=>{for(const [k,v] of Object.entries(next))if(k in cfg)cfg[k]=Math.max(0,Math.min(places.includes(k)?2000:3,Math.floor(Number(v)||0)));renderInputs();recalc()},setDays:days=>{if(!Number.isInteger(days)||days<1||days>limit.days)throw Error('관문 예측은 1~7일만 가능합니다.');repeatDays=days;renderInputs();recalc()},getForecast:()=>({days:repeatDays,all,purple,groups:[...groups].map(([id,events])=>({id,events})),warnings:warn,counts:{...cfg}}),planFor:(target,k)=>plan(target,k,all.filter(e=>e.id===target.id)),planCheck:(target,k,items)=>plan(target,k,items),auditRoute:(target,k,items)=>routeSeedAudit(target,k,items||all.filter(e=>e.id===target.id))};
 })();
 </script>
 <style id="purple-v11-scroll-fix">

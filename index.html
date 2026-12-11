@@ -5393,7 +5393,7 @@ function others(){
  if(v==='drop')return '<div class="module-wrap">'+moduleHero('드랍','')+
  '<nav class="simple-tabs" aria-label="드랍 종류">'+[['wild','필드 사냥 · 제릉 포함'],['dungeon','관문 드랍'],['purple','자색 드랍 예측'],['tiger','호골 드랍'],['treasure','보물지도']].map(([key,label])=>
  '<button type="button" data-drop-mode="'+key+'" class="'+(dropSelectedMode===key?'active':'')+'">'+label+'</button>').join('')+'</nav>'+
- (dropSelectedMode==='dungeon'?'<div id="dungeonTestHost" class="module-panel" aria-label="관문 드랍 테스트"></div>':dropSelectedMode==='purple'?'<p class="micro" style="margin:12px 0;line-height:1.7">관문 자색 장비 드랍 예측은 <strong>예측하려는 당일에 필드 사냥과 관문을 아직 진행하지 않은 세이브 파일</strong>을 불러와서 이용해 주세요.</p>':
+ (dropSelectedMode==='dungeon'?'<div id="dungeonTestHost" class="module-panel" aria-label="관문 드랍 테스트"></div>':dropSelectedMode==='purple'?'<p class="micro" style="margin:12px 0;line-height:1.7">관문 자색 장비 드랍 예측은 <strong>예측 시작일에 필드 사냥과 관문을 아직 진행하지 않은 세이브 파일</strong>을 불러와서 이용해 주세요.</p>':
  dropSelectedMode==='tiger'?'<div id="tigerDropHost" class="module-panel"><p class="micro">호골 드랍 엔진을 연결하고 있습니다.</p></div>':
  '')+
  '</div>';
@@ -6108,7 +6108,7 @@ function updatePurpleVisibility(){
   purpleFrame=document.createElement('iframe');purpleFrame.title='자색 드랍 예측';
   purpleFrame.className='purple-drop-iframe';purpleFrame.loading='eager';
   purpleFrame.referrerPolicy='same-origin';
-  purpleFrame.src='./engine/purple-drop-v36.html?rev=purple-131-dark-text-audit';
+  purpleFrame.src='./engine/purple-drop-v36.html?rev=purple-7day-20261211';
   purpleFrame.addEventListener('load',()=>{purpleSentVersion=-1;sendThemeToPurple();sendSaveToPurple(true)});
   host.appendChild(purpleFrame);
  }
