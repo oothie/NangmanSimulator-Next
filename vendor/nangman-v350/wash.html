@@ -615,6 +615,81 @@ html[data-theme="ink"] #washModule :is(.small,.muted,.sim-help,small){
  #simPane .sim-right>.card{min-width:0!important;max-width:100%!important;}
 }
 </style>
+<style id="manual-wash-mobile-first">
+#washModule,#washModule *{box-sizing:border-box}
+#washModule .card{min-width:0;max-width:100%}
+#washModule .tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible!important}
+#washModule .tabs button{min-width:0;white-space:normal!important;min-height:42px;line-height:1.3}
+#washModule #pityPane{display:none!important}
+#simPane.active,#simPane .sim-workspace{height:auto!important;min-height:0!important;overflow:visible!important}
+#simPane .sim-workspace{display:flex!important;flex-direction:column;gap:12px;min-width:0}
+#simPane .sim-right{order:0;display:flex!important;flex-direction:column;gap:10px;padding:10px;min-width:0}
+#simPane .sim-left{order:1;min-height:0!important;padding:10px}
+#simPane .sim-start{order:0}
+#simPane #simSummary{order:1;min-height:0!important;height:auto!important}
+#simPane .sim-slot-card{order:2}
+#simPane .sim-actions{order:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:6px}
+#simPane .sim-actions button{white-space:normal;min-height:42px;line-height:1.25}
+#simPane .sim-actions .sim-inline-run{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:flex-start}
+#simPane .sim-exchange-actions{order:4}
+#simPane #simExchangePreview{order:5;min-height:0!important}
+#simPane .sim-advanced{order:6}
+#simPane .sim-advanced summary,#simPane .sim-left-log summary{cursor:pointer;font-weight:700;padding:8px 0}
+#simPane .sim-left-top,#simPane .sim-left-log,#simPane #simRecentLog{min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important}
+#simPane .sim-left-log:not([open]){display:block}
+#simPane .sim-left-log:not([open])>:not(summary){display:none}
+#simPane .sim-left-top>div[style*="overflow:hidden"]{overflow:visible!important}
+#simPane .sim-compact-row>*{min-width:0;max-width:100%}
+#simPane .sim-compact-row label{white-space:normal;max-width:100%}
+#washModule select{max-width:100%;min-width:0}
+#simPane #simSlots{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto!important}
+#simPane #simSlots>div{min-height:0!important;min-width:0;overflow-wrap:anywhere}
+#simPane #simSlots>div>div:first-child{flex-wrap:wrap}
+#simPane #simSlots button{min-height:38px}
+#washModule .scroll{max-height:none!important;overflow:visible!important}
+#washModule :is(#rawPane,#nPane,#simPane) table:not([style*="display:none"]){width:100%!important;min-width:0!important;white-space:normal!important;table-layout:fixed}
+#washModule #nPane .n-subtabs{display:none!important}
+#washModule #nPane table,#washModule #nPane tbody{display:block}
+#washModule #nPane thead{display:none}
+#washModule #nPane tbody tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:8px;border-bottom:1px solid var(--site-line,#ccd1d7)}
+#washModule #nPane tbody td{min-width:0;overflow-wrap:anywhere;white-space:normal;text-align:center;border-radius:5px;padding:6px 3px}
+#washModule #nPane tbody td:nth-child(1){grid-column:span 2;font-weight:700}
+#washModule #nPane tbody td:nth-child(2){grid-column:span 3;font-weight:700}
+#washModule #nPane tbody td:nth-child(1)::before{content:"N = "}
+#washModule #nPane tbody td:nth-child(2)::before{content:"소모 "}
+#washModule #nPane tbody td:nth-child(n+3)::before{display:block;font-size:10px;opacity:.85;content:"치환 " counter(exchange)}
+#washModule #nPane tbody tr{counter-reset:exchange}
+#washModule #nPane tbody td:nth-child(n+3){counter-increment:exchange}
+@media(max-width:760px){
+ #washModule :is(#rawPane,#simPane) table:not([style*="display:none"]),#washModule :is(#rawPane,#simPane) tbody:not(#simLogBody){display:block}
+ #washModule :is(#rawPane,#simPane) thead{display:none}
+ #washModule :is(#rawBody,#simRawBody) tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:8px;border-bottom:1px solid var(--site-line,#ccd1d7)}
+ #washModule :is(#rawBody,#simRawBody) td{min-width:0;text-align:left;overflow-wrap:anywhere;white-space:normal;border-radius:4px}
+ #washModule :is(#rawBody,#simRawBody) td[colspan]{grid-column:1/-1}
+ #washModule :is(#rawBody,#simRawBody) td:not([colspan])::before{display:block;font-size:10px;opacity:.8;content:""}
+ #rawBody td:nth-child(1)::before{content:"원시 순번"!important}
+ #rawBody td:nth-child(2)::before{content:"소모 세수단"!important}
+ #rawBody td:nth-child(3)::before{content:"자맥"!important}
+ #rawBody td:nth-child(4)::before{content:"천장"!important}
+ #rawBody td:nth-child(5)::before{content:"충돌맥"!important}
+ #rawBody td:nth-child(6)::before{content:"충돌맥 순번"!important}
+ #rawBody td:nth-child(7)::before{content:"무한교체"!important}
+ #simRawBody td:nth-child(1)::before{content:"상태"!important}
+ #simRawBody td:nth-child(2)::before{content:"원시 순번"!important}
+ #simRawBody td:nth-child(3)::before{content:"현재 필요량"!important}
+ #simRawBody td:nth-child(4)::before{content:"누적 / 남은 세수단"!important}
+ #simRawBody td:nth-child(5)::before{content:"자맥"!important}
+ #simRawBody td:nth-child(6)::before{content:"천장"!important}
+ #simRawBody td:nth-child(7)::before{content:"충돌맥"!important}
+ #simRawBody td:nth-child(8)::before{content:"무한교체"!important}
+ #washModule #nPane tbody tr{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #washModule #nPane tbody td:nth-child(1){grid-column:span 1}
+ #washModule #nPane tbody td:nth-child(2){grid-column:span 2}
+ #simPane .sim-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #simPane .sim-exchange-actions label{flex:1 1 100%}
+ #simPane .sim-exchange-actions select{width:100%}
+}
+</style>
 </head>
 <body>
 <main>
@@ -654,24 +729,23 @@ html[data-theme="ink"] #washModule :is(.small,.muted,.sim-help,small){
 <div style="height:9px;background:#e3e6e9;border-radius:999px;overflow:hidden;margin-top:7px"><div id="calcProgress" style="height:100%;width:0;background:#7188a5"></div></div>
 </div>
 
-<details class="card" id="specialCard" open>
+<details class="card" id="specialCard">
 <summary style="cursor:pointer;font-size:18px;font-weight:700;user-select:none">특수맥 조건</summary>
 <div style="margin-top:10px">
-<div class="small" style="margin-bottom:8px">주인공/캐릭터 조건에 따라 출현 가능한 특수맥을 직접 켜고 끌 수 있습니다. 체크값은 원시맥·무한교체·천장/도맥 계산에 모두 동일하게 적용됩니다.<br>특수맥이 해금될 때마다 원시맥 테이블의 후보가 늘어나 전체 세수단 소모량이 증가할 수 있습니다. 세수단 소모량을 줄이는 것이 목적이라면 불필요한 특수맥은 적을수록 유리합니다.</div>
+<div class="small" style="margin-bottom:8px">주인공/캐릭터 조건에 따라 출현 가능한 특수맥을 직접 켜고 끌 수 있습니다. 체크값은 모의 세수작·원시맥·무한교체 계산에 동일하게 적용됩니다.<br>특수맥이 해금될 때마다 원시맥 테이블의 후보가 늘어나 전체 세수단 소모량이 증가할 수 있습니다. 세수단 소모량을 줄이는 것이 목적이라면 불필요한 특수맥은 적을수록 유리합니다.</div>
 <div id="specialChecks" class="grid"></div>
 </div>
 </details>
 
 <div class="card">
 <div class="tabs">
-<button class="active" data-pane="rawPane">원시 자맥</button>
-<button data-pane="simPane">모의 세수작</button>
-<button data-pane="nPane">무한교체 N표</button>
-<button data-pane="pityPane">천장·도맥/카맥</button>
+<button class="active primary" data-pane="simPane" aria-pressed="true">모의 세수작</button>
+<button data-pane="rawPane" aria-pressed="false">원시맥 보기</button>
+<button data-pane="nPane" aria-pressed="false">무한교체 N표</button>
 
 </div>
 
-<div id="rawPane" class="pane active">
+<div id="rawPane" class="pane">
 <div class="row" style="margin-bottom:8px">
 <label>표시 자맥 수 <select id="rawCount"><option selected>30</option><option>60</option><option>100</option></select></label>
 <label>원시 계산 개방 칸 <select id="rawSlots"><option value="0">0칸</option><option value="1">1칸</option><option value="2">2칸</option><option value="3">3칸</option><option value="4">4칸</option></select></label>
@@ -686,9 +760,9 @@ html[data-theme="ink"] #washModule :is(.small,.muted,.sim-help,small){
 </tr></thead><tbody id="rawBody"></tbody></table></div>
 </div>
 
-<div id="simPane" class="pane">
+<div id="simPane" class="pane active">
 <div class="sim-workspace">
-  <section class="sim-left">
+  <section class="sim-left" aria-label="원시 자맥 예측 및 동작 기록">
     <div class="sim-left-top">
       <div class="sim-compact-row" style="margin-bottom:6px">
         <b>앞으로의 원시 자맥 7개</b>
@@ -700,30 +774,28 @@ html[data-theme="ink"] #washModule :is(.small,.muted,.sim-help,small){
         <th>상태</th><th>원시 #</th><th>현재 상태 기준 필요량</th><th id="simTotalPillsHead">전체 소모량</th><th>자맥</th><th>천장</th><th>가장 가까운 충돌맥</th><th>무한교체</th>
       </tr></thead><tbody id="simRawBody"></tbody></table></div>
     </div>
-    <div class="sim-left-log">
-      <div class="sim-compact-row" style="margin-bottom:6px"><b>최근 동작</b><span class="small">#1부터 전체 기록 · 스크롤</span><span style="margin-left:auto"></span><button id="simExportPracticalBtn">실전 로그 내보내기</button></div>
-      <div id="simRecentLog" class="small">동작 기록 없음</div>
-    </div>
+    <details class="sim-left-log"><summary>최근 동작 기록</summary>
+      <div class="sim-compact-row" style="margin-bottom:6px"><span class="small">최근 기록부터 30개씩 표시</span><span style="margin-left:auto"></span><button id="simExportPracticalBtn">실전 로그 내보내기</button></div>
+      <div id="simRecentLog" class="small">동작 기록 없음</div><div class="row log-page"><button type="button" id="simLogPrev">이전</button><span id="simLogPageLabel" class="small">1 / 1</span><button type="button" id="simLogNext">다음</button></div>
+    </details>
   </section>
-  <section class="sim-right">
-    <div class="sim-compact-row">
-      <button id="simStartBtn" class="primary">현재 세이브 상태로 시작</button>
-    </div>
+  <section class="sim-right" aria-label="모의 세수작 조작">
+    <div class="sim-compact-row sim-start"><button id="simStartBtn" class="primary">현재 세이브 상태로 시작</button><span class="small">실제 세이브는 변경되지 않습니다.</span></div>
     <div id="simSummary" class="good">시뮬레이션을 시작하세요.</div>
-    <div class="sim-compact-row">
-      <button id="simWash1">세수 1</button><button id="simWash5">세수 5</button><button id="simWash10">세수 10</button>
+    <div class="sim-compact-row sim-actions">
+      <button id="simWash1" class="primary">세수 1회</button><button id="simWash5">5회</button><button id="simWash10">10회</button>
       <button id="simWashPurple">다음 자맥까지</button><button id="simWashPair">다음 자맥+충돌맥</button>
       <button id="simWashDualAnchor">다음 자맥 전 2충돌맥</button>
       <button id="simWashNextExchangeAnchor">다음 치환맥+충돌맥</button>
       <span class="sim-inline-run"><label>반복 <input id="simWashCustomN" type="number" min="1" max="5000" value="20" style="width:70px"></label><button id="simWashCustom">실행</button></span>
     </div>
-    <div class="card" style="padding:7px;margin:0"><div class="sim-compact-row"><b>현재 슬롯 · 잠금</b><button id="simUnlockAllBtn">전체 해제</button><span style="margin-left:auto"></span><button id="simBackBtn">← 뒤로</button><button id="simResetBtn">초기화</button><button id="simExpandBtn">칸 +1</button></div><div id="simSlots" class="grid" style="margin-top:6px"></div></div>
-    <div class="sim-compact-row">
+    <div class="card sim-slot-card" style="padding:7px;margin:0"><div class="sim-compact-row"><b>현재 재능 · 잠금</b><button id="simUnlockAllBtn">전체 해제</button><span style="margin-left:auto"></span><button id="simBackBtn">← 뒤로</button><button id="simResetBtn">초기화</button><button id="simExpandBtn">칸 +1</button></div><div id="simSlots" class="grid" style="margin-top:6px"></div></div>
+    <div class="sim-compact-row sim-exchange-actions">
       <label>충돌/치환 대상 <select id="simExchangeSel"></select></label><button id="simExchangeBtn">선택 자맥 치환</button><button id="simPreviewExchangeBtn">현재 치환열 15개 보기</button>
     </div>
     <div id="simExchangePreview" class="small"></div>
-    <div class="card" style="padding:7px;margin:0">
-      <div class="sim-compact-row"><b>현재 자맥 전 충돌맥 준비</b>
+    <details class="card sim-advanced" style="padding:7px;margin:0"><summary>충돌맥 준비</summary>
+      <div class="sim-compact-row">
         <label>준비할 자맥 <select id="simFindTalentSel" style="max-width:190px"></select></label>
         <button id="simFindTalentBtn">가장 가까운 하위맥 찾기</button>
         <button id="simFindAndLockBtn">찾아서 이동·잠금</button>
@@ -731,7 +803,7 @@ html[data-theme="ink"] #washModule :is(.small,.muted,.sim-help,small){
       <div class="sim-compact-row" style="margin-top:5px">
         <span id="simFindTalentResult" class="small">준비할 자맥만 선택하세요. 다음 원시 자맥 전 구간에서 같은 계열의 백·녹·파맥 중 가장 가까운 충돌맥을 자동으로 찾습니다.</span>
       </div>
-    </div>
+    </details>
     <table style="display:none"><tbody id="simLogBody"></tbody></table>
   </section>
 </div>
@@ -751,7 +823,7 @@ html[data-theme="ink"] #washModule :is(.small,.muted,.sim-help,small){
 </div>
 <div id="nMsg" class="small" style="margin-bottom:8px"></div>
 <div class="scroll"><table><thead><tr>
-<th>N</th><th>기준상태에서 N회 소모</th><th>최초치환 seed</th>
+<th>N</th><th>기준상태에서 N회 소모</th>
 <th>치환1</th><th>치환2</th><th>치환3</th><th>치환4</th><th>치환5</th>
 <th>치환6</th><th>치환7</th><th>치환8</th><th>치환9</th><th>치환10</th>
 <th>치환11</th><th>치환12</th><th>치환13</th><th>치환14</th><th>치환15</th>
@@ -761,7 +833,7 @@ html[data-theme="ink"] #washModule :is(.small,.muted,.sim-help,small){
 
 </div>
 
-<div id="pityPane" class="pane">
+<div id="pityPane" class="pane" hidden inert aria-hidden="true">
 <div class="row" style="margin-bottom:8px">
 <button id="daoRawBeforeBtn">1. 천장 전 모든 원시맥 보기</button>
 <button id="daoExchangeWindowBtn"> 2. 원시 #600~천장 이후 6개 교체맥 보기</button>
@@ -2219,7 +2291,7 @@ function simReady(){
 }
 function simTalentText(slot){
  const t=BYID.get(+slot.id);
- return `${nm(slot.id)} · ${qualityLabel(t?.weight||1)} · type ${t?.type??"-"}`;
+ return `${nm(slot.id)} · ${qualityLabel(t?.weight||1)}`;
 }
 function simLog(action,result=""){
  if(!SIM)return;
@@ -2477,7 +2549,7 @@ function simUpdateExchangePreview(){
  try{
    const seed=SIM.luck_seed_inited?+SIM.luck_seed:+SIM.seed;
    const seq=exchangeSequence(seed,SIM,15);
-   simExchangePreview.innerHTML=`<b>${SIM.luck_seed_inited?"현재 고정 치환열 · 다음 치환맥부터":"현재 최초치환 기준 예상열"}</b> · seed ${seed}<br>${seq.map((x,i)=>`${i+1}. ${x.name}`).join(" → ")}`;
+   simExchangePreview.innerHTML=`<b>${SIM.luck_seed_inited?"현재 고정 치환열 · 다음 치환맥부터":"현재 최초치환 기준 예상열"}</b><br>${seq.map((x,i)=>`${i+1}. ${x.name}`).join(" → ")}`;
  }catch(e){simExchangePreview.innerHTML=`<span class="bad">${e.message}</span>`}
 }
 
@@ -2491,7 +2563,7 @@ function simRenderRawTable(){
  if(totalHead)totalHead.textContent=stockMode?"남은 세수단":"전체 소모량";
  if(!body)return;
  if(!RAW.length){
-   body.innerHTML='<tr><td colspan="8" class="small">원시 자맥 탭에서 먼저 원시맥 계산을 실행하세요.</td></tr>';
+   body.innerHTML='<tr><td colspan="8" class="small">위의 원시맥 보기 버튼에서 원시맥을 계산하면 여기에도 표시됩니다.</td></tr>';
    if(info)info.textContent="";
    return;
  }
@@ -2545,6 +2617,19 @@ function simRenderRawTable(){
  body.innerHTML=h||'<tr><td colspan="8">현재 위치 이후 표시할 원시 자맥이 없습니다.</td></tr>';
 }
 
+let simLogPage=1;
+function renderSimRecentLog(){
+ const recent=document.getElementById("simRecentLog"),prev=document.getElementById("simLogPrev"),next=document.getElementById("simLogNext"),label=document.getElementById("simLogPageLabel");
+ if(!recent)return;
+ const size=30, count=SIM?SIM_LOG.length:0,pages=Math.max(1,Math.ceil(count/size));
+ simLogPage=Math.max(1,Math.min(pages,simLogPage));
+ const end=count-(simLogPage-1)*size;
+ const items=count?SIM_LOG.slice(Math.max(0,end-size),end).reverse():[];
+ recent.innerHTML=items.map(x=>`<div><b>#${x.n} ${x.action}</b><br><span class="small">세수 ${x.wash}회 · ${simLogPillStatus(x.pills)} · 천장 ${x.lucky}</span>${x.result?`<br>${x.result}`:""}</div>`).join("")||"동작 기록 없음";
+ if(label)label.textContent=simLogPage+" / "+pages;
+ if(prev)prev.disabled=simLogPage<=1;
+ if(next)next.disabled=simLogPage>=pages;
+}
 function simRefresh(){
  if(!SIM){
    simSlots.innerHTML="";
@@ -2554,13 +2639,13 @@ function simRefresh(){
    simPopulateFindTalentOptions();
    const fr=document.getElementById("simFindTalentResult");if(fr)fr.textContent="준비할 자맥만 선택하세요. 다음 원시 자맥 전 구간에서 같은 계열의 백·녹·파맥 중 가장 가까운 충돌맥을 자동으로 찾습니다.";
    simLogBody.innerHTML="";
-   const recent=document.getElementById("simRecentLog");if(recent)recent.innerHTML="동작 기록 없음";
+   simLogPage=1;renderSimRecentLog();
    simRenderRawTable();
    return;
  }
  const slots=simOpenSlots(SIM);
  const locked=SIM.talents.filter(t=>t.locked).length;
- simSummary.innerHTML=`<b>${SIM_ROLE_NAME||"캐릭터"}</b> · <b>열린 슬롯 ${slots}칸</b> · 현재 맥 ${SIM.talents.length}개 · 잠금 ${locked}개 · 세수 ${SIM.total_wash}회 · 누적 ${SIM.total_pills}단 · TalLucky ${SIM.tal_lucky} · Born seed ${SIM.seed} · Luck ${SIM.luck_seed_inited?SIM.luck_seed:"미고정"}`;
+ simSummary.innerHTML=`<b>${SIM_ROLE_NAME||"캐릭터"}</b> · <b>열린 슬롯 ${slots}칸</b> · 현재 맥 ${SIM.talents.length}개 · 잠금 ${locked}개 · 세수 ${SIM.total_wash}회 · 누적 ${SIM.total_pills}단 · 천장 ${SIM.tal_lucky}`;
 
  const slotConflictRows=exchangeConflictsExact(SIM);
  let sh="";
@@ -2635,10 +2720,7 @@ function simRefresh(){
  simLogBody.innerHTML=SIM_LOG.map(x=>`<tr>
    <td>${x.n}</td><td>${x.action}</td><td>${x.wash}</td><td>${x.pills}</td><td>${x.lucky}</td><td>${x.luck}</td><td>${x.result}</td>
  </tr>`).join("");
- const recent=document.getElementById("simRecentLog");
- if(recent){
-   recent.innerHTML=[...SIM_LOG].reverse().map(x=>`<div><b>#${x.n} ${x.action}</b><br><span class="small">세수 ${x.wash}회 · ${simLogPillStatus(x.pills)} · TalLucky ${x.lucky}${x.luck!=="-"?` · Luck ${x.luck}`:""}</span>${x.result?`<br>${x.result}`:""}</div>`).join("")||"동작 기록 없음";
- }
+ simLogPage=1;renderSimRecentLog();
  simRenderRawTable();
 }
 function simStart(){
@@ -3255,22 +3337,13 @@ function calcN(){
 
    const st=stateFromSave(SAVE,roleObj(),+vipSel.value,rawCalcZizhi()),rows=exchangeNRows(st,c,+nMax.value,15);
    LAST_N_ROWS=rows
-   nBody.innerHTML=rows.map(r=>`<tr><td>${r.n}</td><td>${r.pills}단</td><td>${r.luck}</td>${r.draws.map(d=>`<td class="q4">${d.name}</td>`).join("")}</tr>`).join("");
-
-   const r12=rows.find(r=>r.n===12);
-   const pass=(c.talent_name==="도법 절륜" && c.conflictName==="도법 고수" &&
-               r12 && r12.luck===1389334149 &&
-               r12.draws[0]?.name==="귀연정천" &&
-               r12.draws[1]?.name==="혼원기맥" &&
-               r12.draws[2]?.name==="표홀약신");
+   nBody.innerHTML=rows.map(r=>`<tr><td>${r.n}</td><td>${r.pills}단</td>${r.draws.map(d=>`<td class="q4">${d.name}</td>`).join("")}</tr>`).join("");
 
    const cutoff=rows.nextPurpleN;
    nMsg.innerHTML=`선택 원시 #${c.wash_no} · <b>${c.talent_name}</b> /
    가장 가까운 충돌맥 <b>${c.conflictName}</b> (원시 #${c.conflictWashNo}) /
    기준: ${rows.openSlots}칸 중 2칸 잠금 + 자유 ${rows.freeSlots}칸
-   ${cutoff!=null?` / <b>다음 자맥 ${nm(rows.nextPurpleId)}이 N=${cutoff}에서 등장 → 무한교체 유효 N은 0~${cutoff-1}</b>`:""}
-   ${r12?` / N=12 seed <b>${r12.luck}</b> / ${r12.draws.slice(0,3).map(x=>x.name).join(" → ")}`:""}
-   ${pass?'<span class="good"> · 상호건 N=12 회귀 PASS</span>':''}`;
+   ${cutoff!=null?` / <b>다음 자맥 ${nm(rows.nextPurpleId)}이 N=${cutoff}에서 등장 → 무한교체 유효 N은 0~${cutoff-1}</b>`:""}`;
  }catch(e){nMsg.innerHTML=`<span class="bad">${e.message}</span>`;nBody.innerHTML=""}
 }
 async function loadSelectedSave(){
@@ -3323,9 +3396,9 @@ async function loadSelectedSave(){
 
 function setupTabs(){
  document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
-   document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));
+   document.querySelectorAll(".tabs button").forEach(x=>{x.classList.remove("active","primary");x.setAttribute("aria-pressed","false");});
    document.querySelectorAll(".pane").forEach(x=>x.classList.remove("active"));
-   b.classList.add("active");
+   b.classList.add("active","primary");b.setAttribute("aria-pressed","true");
    document.getElementById(b.dataset.pane).classList.add("active");
 
    // 탭 전환은 상태를 바꾸지 않는다.
@@ -3371,6 +3444,8 @@ const simPillStock=document.getElementById("simPillStock");
 if(simPillStock)simPillStock.oninput=()=>{if(SIM)simRefresh();else simRenderRawTable();};
 
 simStartBtn.onclick=simStart;
+document.getElementById("simLogPrev").onclick=()=>{simLogPage--;renderSimRecentLog();};
+document.getElementById("simLogNext").onclick=()=>{simLogPage++;renderSimRecentLog();};
 const simExportPracticalBtnEl=document.getElementById("simExportPracticalBtn");
 if(simExportPracticalBtnEl)simExportPracticalBtnEl.onclick=simExportPracticalLog;
 simBackBtn.onclick=simBack;
