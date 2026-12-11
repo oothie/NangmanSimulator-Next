@@ -54,7 +54,7 @@ function model(save){let sds={...(save.Rnds?.Sds||{})},gv={...(save.globalVariab
  const flag=(id,npc,yes)=>{const k='drop_'+id+'_'+npc;if(yes)gv[k]=1;else delete gv[k]};
  const rare=(id,npc,key,bound,condition,test)=>{if(!condition)return;const hit=test(draw(key,bound))&&!Number(gv['drop_'+id+'_'+npc]||0);flag(id,npc,hit)};
  const accum=(id,npc,key,bound,limit,hitDelta,missDelta)=>{const k='roll_'+id+'_'+npc,old=Number(gv[k]||0),hit=draw(key,bound)-old<limit;gv[k]=old+(hit?hitDelta:missDelta);flag(id,npc,hit);return hit};
- const equip=(gate,boss,npc,pool,key,color,includeMissColor=false,mode='default')=>{const hit=wt(key,mode==='special'?[[50,true],[10,false],[40,false]]:[[50,true],[50,false]]);const slot=hit?draw(key,pool.length):0;const grade=(slot||includeMissColor)?wt(key,color):0;const id=slot?pool[slot-1]:null;return {gate,boss,npc,id,grade,color:COLORS[grade]||'',name:id?name(id):'미드랍'}};
+ const equip=(gate,boss,npc,pool,key,color,includeMissColor=false,mode='default')=>{const hit=wt(key,mode==='special'?[[50,true],[10,false],[40,false]]:[[50,true],[50,false]]);const slot=hit?draw(key,gate==='벽유교'?4:pool.length):0;const grade=(slot||includeMissColor)?wt(key,color):0;const id=slot?pool[slot-1]:null;return {gate,boss,npc,id,grade,color:COLORS[grade]||'',name:id?name(id):'미드랍'}};
  function playYan(){const out=[],win=Number(gv.win_ywf||0),key=n=>'seed_'+n;
  const rareY=(id,npc,bound,condition,test)=>rare(id,npc,key(npc),bound,condition,test);
  rareY(2364,33654,1000,win>=3,v=>v-win<=50);
@@ -82,7 +82,8 @@ function model(save){let sds={...(save.Rnds?.Sds||{})},gv={...(save.globalVariab
  accum(2923,35221,key,100,45,-55,45);unique(35221,7267,50,win>5);unique(35221,7266,100);
  const step=raw(save.Branch?.byj_bz?.step),eligible=win>=10&&!Number(gv.glm_open||0);
  if(eligible&&!Number.isFinite(step))throw Error('벽유교 임무 단계 없음');
- if(eligible&&step<0)accum(3970,35221,key,100,10,-50,10);
+ // Korean 60014 35227_1: key success subtracts 70; each boss draws slot 1..4.
+ if(eligible&&step<0)accum(3970,35221,key,100,10,-70,10);
  out.push(equip('벽유교','불로선인',35221,B_POOLS[35221],key,GC,true));gv.win_byj=win+1;return out}
  function playLiu(){const out=[],win=Number(gv.win_lsby||0),key='seed_lsby';
  // Entry-scoped variables are reset for each successful clear.
