@@ -21,6 +21,28 @@
     return {seed: hit.seed, index};
   }
 
+// 60014 sfj_enemy: the spear-training battle is selected AFTER the encounter roll.
+// GetWuGongId uses the active Taolu; GetWeaponType uses the first equipped type 1..4.
+function shifangTraining(role,equipment,remaining){
+ if(remaining<=0)return 0;
+ const list=v=>Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):null;
+ const number=v=>Number(v?.Value??v?.value??v?.V??v?.v??v);
+ const gong=number(role?.GongLi);
+ if(Number.isFinite(gong)&&(gong<=0||gong>=80))return 0;
+ const skills=list(role?.Taolus);
+ if(skills){const active=skills.find(x=>x?.Active===true||x?.Active===1);if(number(active?.ID??0)!==21680)return 0;}
+ const gear=list(role?.Equips);
+ let weapon=0,unknown=!gear;
+ for(const e of gear||[]){
+  const type=number(equipment?.[String(e?.ID)]?.type);
+  if(!Number.isFinite(type)){unknown=true;continue;}
+  if(type>=1&&type<=4){weapon=type;break;}
+ }
+ if(weapon!==4&&!unknown)return 0;
+ if(!skills||!Number.isFinite(gong)||unknown)throw Error('십방집 파랑창 수련 조건을 확인할 장착 무학·무기·공력 데이터가 없습니다.');
+ return remaining;
+}
+
   function open(archive, target) {
     const top = Array.isArray(archive) ? archive[0] : archive;
     const rnd = top?.Rnds ?? top?.rnds ?? top?.m_tRands ?? top?.RandData ?? top?.randData ?? {};
@@ -38,7 +60,9 @@
     const shifang=target.npcId===32224?{
       bypass:asNumber(flags?.hawk_out)===5&&step('cl_dragonspear')===99,
       substitute:step('sfj_byjpre')===20,
-      mayAdvance:(asNumber(flags?.get_reward_byj)||0)===0
+      mayAdvance:(asNumber(flags?.get_reward_byj)||0)===0,
+      trainingRemaining:step('cl_plq')===3?Math.max(0,3-(asNumber(flags?.plq_sfj)||0)):0,
+      trainingRole:step('cl_plq')===3?top?.MainRole:null
     }:null;
     return {shifang,seed: asNumber(sds[target.seedKey]), tigerSeed: asNumber(sds[target.tigerTypeSeedKey]),
       encounterSeed: encounter ? asNumber(sds[encounter.seedKey]) : null,
@@ -150,17 +174,20 @@
       throw Error('현재 세이브에 해당 대상의 드랍 또는 특수몹 조우 순서가 없습니다');
     const state = {...input, sds: {...input.sds}, eds: {...input.eds}};
     if(state.shifang?.bypass)throw Error('십방집 특수 임무 전투가 진행 중입니다. 일반 사냥으로 복귀한 최신 세이브가 필요합니다.');
+    let training=shifangTraining(state.shifang?.trainingRole,equipment,state.shifang?.trainingRemaining||0);
     const rows = [];
     for (let index = 0; index < options.pad + options.count; index++) {
       let encounterInfo = null;
       if (target.kind === 'story' && target.encounter) encounterInfo = encounterRoll(state, target);
-      const substituted=encounterInfo?.encounter&&state.shifang?.substitute;
+      const trainingBattle=training>0;
+      if(trainingBattle)training--;
+      const substituted=!trainingBattle&&encounterInfo?.encounter&&state.shifang?.substitute;
       if(substituted&&state.shifang.mayAdvance&&index+1<options.pad+options.count)
         throw Error('십방집 임무 몬스터 출현 이후 임무 단계가 달라질 수 있습니다. 해당 사냥까지 예측하고 최신 세이브로 다시 계산하세요.');
-      const row = substituted||encounterInfo && !encounterInfo.encounter ? {} :
+      const row = trainingBattle||substituted||encounterInfo && !encounterInfo.encounter ? {} :
         target.kind === 'tigerbone' ? tiger(state, options.bait) : loot(state, target);
-      if (encounterInfo) Object.assign(row, {spawn: encounterInfo.encounter&&!substituted,
-        questSubstitution:!!substituted,
+      if (encounterInfo) Object.assign(row, {spawn: encounterInfo.encounter&&!substituted&&!trainingBattle,
+        questSubstitution:!!substituted,questTraining:trainingBattle,
         encounterRoll: encounterInfo.encounterRoll, encounterScoreBefore: encounterInfo.scoreBefore,
         encounterScoreAfter: encounterInfo.scoreAfter});
       // Game table equipment[7200] has appearance data and no combat affixes.
