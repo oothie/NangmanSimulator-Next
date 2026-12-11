@@ -404,7 +404,9 @@ const conflictingEvent=api.catalogModel({MainRole:{},Branch:{wsc_stbran01:{step:
 assert.equal(conflictingEvent.rowMap.get('2719').state,'before');
 assert.equal(conflictingEvent.rowMap.get('2719').terminalUnconfirmed,true);
 const sharedJournal=api.catalogModel({MainRole:{},Branch:{gyd_zx:{step:61,hint:true}},globalVariable:{}},src);
-assert.equal(sharedJournal.rowMap.get('journal:gyd_zx').name,'철한의');
+assert.equal(sharedJournal.rowMap.get('1035').state,'active');
+assert.equal(sharedJournal.rowMap.get('1035').sourceStage.label,'철한의');
+assert.ok(!sharedJournal.rows.some(r=>r.id==='journal:gyd_zx'));
 assert.equal(sharedJournal.rows.filter(r=>r.state==='active').length,1);
 assert.equal(sharedJournal.rowMap.get('1041').branchReview,true);
 const laterJournal=api.catalogModel({MainRole:{},Branch:{gyd_zx:{step:120,hint:true}},globalVariable:{}},src);
@@ -1475,3 +1477,44 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(letter.rowMap.get('421').state,'done');assert.ok(letter.rows.some(r=>r.id==='journal:hua_ChengYuanFeng3'));
  }
  console.log('PASS: source companion recruitment, shared branch reopens, and final-story proof');
+
+ // r65: source-backed chapter separation and abandonment.
+ {
+  const run=(key,step,hint=true,globalVariable={},extra={})=>api.catalogModel({MainRole:{Level:100,MenPai:3},Branch:{[key]:{step,hint}},globalVariable,...extra},src);
+  const activeCount=(m,key,ids)=>m.rows.filter(r=>r.state==='active'&&(ids.includes(r.id)||r.id==='journal:'+key)).length;
+  for(const [key,first,second,early,boundary,later,end] of [
+   ['ywg_secback','403','405',8,9,11,23],
+   ['cd_dmqj','1120','1122',37,38,44,121],
+   ['partner_10053','563','564',28,29,30,86]
+  ]){
+   const a=run(key,early);assert.equal(a.rowMap.get(first).state,'active');assert.equal(a.rowMap.get(second).state,'before');assert.equal(activeCount(a,key,[first,second]),1);
+   const b=run(key,boundary,false);assert.equal(b.rowMap.get(first).state,'done');assert.notEqual(b.rowMap.get(second).state,'done');
+   for(const step of [later,end]){
+    const m=run(key,step);assert.equal(m.rowMap.get(first).state,'done');assert.equal(m.rowMap.get(second).state,'active');assert.equal(activeCount(m,key,[first,second]),1);
+   }
+   const z=run(key,-1,false);assert.equal(z.rowMap.get(first).state,'done');assert.equal(z.rowMap.get(second).state,'done');
+  }
+  for(const step of [0,61,63,107,118,120,160]){
+   const m=run('gyd_zx',step),id=step<62?'1035':step<108?'1041':'1044';
+   assert.equal(m.rowMap.get(id).state,'active');assert.equal(activeCount(m,'gyd_zx',['1035','1041','1044']),1);
+  }
+  for(const step of [62,108,110]){
+   const m=run('gyd_zx',step,step!==62);
+   assert.equal(m.rowMap.get('1035').state,'done');
+   assert.equal(m.rowMap.get('1041').state,step>=108?'done':'before');
+   assert.equal(m.rowMap.get('1044').state,'before');
+   assert.equal(activeCount(m,'gyd_zx',['1035','1041','1044']),step===62?0:1);
+  }
+  const paused=run('td_branch_wuming',-1,false,{step1_wuming_td:1,step_wuming_td:12,Class_Tiandao:6,in_MenPai:3,td_history:2});
+  for(const id of ['1566','1567']){
+   const r=paused.rowMap.get(id);assert.equal(r.state,'before');assert.equal(r.pausedQuest,true);assert.equal(r.opening.status,'candidate');assert.match(r.sourceStage.next,/재시작/);
+  }
+  const success=run('td_branch_wuming',-1,false,{td_history:4});assert.equal(success.rowMap.get('1567').state,'done');
+  const contradiction=run('td_branch_wuming',-1,false,{step1_wuming_td:1,td_history:4});assert.equal(contradiction.rowMap.get('1567').terminalUnconfirmed,true);
+  const live=run('td_branch_wuming',12,true);assert.equal(live.rowMap.get('1567').state,'active');assert.equal(activeCount(live,'td_branch_wuming',['1566','1567']),1);
+  const early=run('hz_jhpz',31);assert.equal(early.rowMap.get('909').state,'before');assert.equal(early.rowMap.get('907').state,'active');
+  const reunion=api.catalogModel({MainRole:{},Branch:{hz_jhpz:{step:-1},hz_jhpzle:{step:0,hint:false}},globalVariable:{jhpzyc:1}},src);
+  assert.equal(reunion.rowMap.get('907').state,'done');assert.equal(reunion.rowMap.get('909').state,'before');assert.match(reunion.rowMap.get('909').evidence,/재회 개방/);
+  const complete=api.catalogModel({MainRole:{},Branch:{hz_jhpz:{step:-1},hz_jhpzle:{step:-1}},globalVariable:{jhpzyc:1}},src);assert.equal(complete.rowMap.get('909').state,'done');
+ }
+ console.log('PASS: r65 source chapter ownership and Wuming abandonment/restart');
