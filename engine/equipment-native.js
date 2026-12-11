@@ -897,6 +897,7 @@ function planStrongPath(grades, startLevel, targetLevel, minGrade, needLv) {
 function collectEquipsFromSave(data) {
     const root = Array.isArray(data) ? data[0] : data;
     const out = [];
+    if(!root||typeof root!=='object')return out;
     const seen = new Set();
 
     const pushList = (list, src, equipped) => {
@@ -924,10 +925,12 @@ function collectEquipsFromSave(data) {
 
     pushList(root.MainRole?.Equips, '주인공 장비', true);
     asRoleList(root.Roles).forEach((r, i) => {
+        if(!r||typeof r!=='object')return;
         const name = r.Name || r.name || `동료${i + 1}`;
         pushList(r.Equips, name, true);
     });
     asRoleList(root.Leavers).forEach((r, i) => {
+        if(!r||typeof r!=='object')return;
         const name = r.Name || r.name || `이탈 동료${i + 1}`;
         pushList(r.Equips, name, true);
     });
@@ -4421,7 +4424,17 @@ function paintJianwang(m){
 function redSwordRows(rows){return `<div class="scroll218"><table class="tbl218"><thead><tr><th>#</th><th>단계</th><th>옵션 1</th><th>옵션 2</th><th>옵션 3</th><th>옵션 4</th></tr></thead><tbody>${(rows||[]).map((r,i)=>{const es=r.exts||r.equip?.exts||[];return `<tr><td>${i+1}</td><td>${esc(r.toName||r.name||r.equip?.name||'홍무')}</td>${[0,1,2,3].map(j=>`<td>${es[j]?`${esc(propLabel218(es[j].prop))} ${esc(formatPropValue(es[j].prop,es[j].value))}`:''}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`}
 
 function mount(){if(q('#rk218'))return;const x=E('main');x.id='rk218';x.innerHTML=`<div class="rk218-top"><div class="rk218-nav"><button data-v="find">장비 찾기</button><button data-v="auto">자동 시뮬레이션</button><button data-v="region">지역별 제작 목록</button><button data-v="unique">유일템</button><button data-v="owned">보유 장비</button><button data-v="jianwang">검왕각 홍무</button></div><div class="rsel" id="rsel"></div></div><div id="rmain"></div>`;document.body.appendChild(x);qa('#rk218 [data-v]').forEach(b=>b.onclick=()=>open(b.dataset.v));initRecipes();refreshSel()}
-function syncOwned(){try{R.owned=((typeof collectEquipsFromSave==='function'&&window.__EQUIP_SAVE_ROOT__)?collectEquipsFromSave(window.__EQUIP_SAVE_ROOT__):((typeof saveEquips!=='undefined'&&saveEquips)||[]).filter(e=>!e._crafted)).filter(e=>!sourceHasJjsz(e))}catch(_){R.owned=[]}refreshSel()}
+let ownedSaveMemo=null;
+function syncOwned(){
+ try{
+  const root=window.__EQUIP_SAVE_ROOT__;
+  if(root){
+   if(ownedSaveMemo?.root!==root)ownedSaveMemo={root,rows:collectEquipsFromSave(root).filter(e=>!sourceHasJjsz(e))};
+   R.owned=ownedSaveMemo.rows;
+  }else{ownedSaveMemo=null;R.owned=((typeof saveEquips!=='undefined'&&saveEquips)||[]).filter(e=>!e._crafted&&!sourceHasJjsz(e));}
+ }catch(_){ownedSaveMemo=null;R.owned=[]}
+ refreshSel();
+}
 function refreshSel(){const e=R.sel?.equip||R.sel;const el=q('#rsel');if(el)el.innerHTML=e?`현재 장비: <b>${esc(e.name||ename(EQUIP_DATA.equipment[String(e.id)]||e))}</b>`:'현재 장비: <b>선택 없음</b>'}
 function open(v){R.view=v;qa('.rk218-nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));const m=q('#rmain');if(v==='find')paintFind(m);else if(v==='region')paintRegion(m);else if(v==='unique')paintUnique(m);else if(v==='owned')paintOwned(m);else if(v==='jianwang')paintJianwang(m);else if(v==='auto')window.paintAutoEquip339(m)}
 function chips(host,items,on,pick){host.innerHTML='';for(const it of items){if(it.sep){host.append(E('span','chip sep',''));continue}const b=E('button','chip'+(on(it.v)?' on':''),it.n);b.type='button';b.onclick=()=>pick(it.v);host.append(b)}}
@@ -5067,7 +5080,7 @@ function paintOwned(m){
  };
  field.oninput=e=>{if(!e.isComposing)draw()};field.oncompositionend=draw;draw();
 }
-const oldLoad=window.loadSaveData;if(typeof oldLoad==='function')window.loadSaveData=function(j){const v=oldLoad(j);R.region.cache.clear();R.region.renderToken++;R.owned=[];R.sel=null;R.ownedExpandedGroup=null;R.ownedQuery='';refreshSel();return v};
+const oldLoad=window.loadSaveData;if(typeof oldLoad==='function')window.loadSaveData=function(j){const v=oldLoad(j);R.region.cache.clear();R.region.renderToken++;ownedSaveMemo=null;R.owned=[];R.sel=null;R.ownedExpandedGroup=null;R.ownedQuery='';refreshSel();return v};
 
 /* ===== v2.64 Roboking-native equipment engine (v2.75 keeps this stable base; only budget-max search/cost display patched) =====
    No embedded ZIP/WASM engine. Formulas follow current roboking123/jianghu-helper JS:
