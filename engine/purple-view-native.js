@@ -92,5 +92,11 @@ export function createPurpleView(equipmentData,onDetail){
  }
  $('run').onclick=run;$('reset').onclick=()=>{for(const g of places)cfg[g]=0;days=1;renderInputs();run();};$('countDetails').ontoggle=renderCounts;$('prev').onclick=()=>{page--;renderRoutes();};$('next').onclick=()=>{page++;renderRoutes();};
  renderInputs();run();
- return {node,apply(save){if(disposed||save===saveRef)return;saveRef=save||null;engine.setSave(saveRef);run();},dispose(){disposed=true;engine.clear();saveRef=null;clearResult();node.remove();}};
+ let forecastDirty=false;
+ return {node,apply(save,active=true){
+  if(disposed)return;
+  const next=save||null;
+  if(next!==saveRef){saveRef=next;engine.setSave(saveRef);clearResult();forecastDirty=true;$('status').textContent=saveRef?'최신 세이브 적용 · 예측 대기':'오늘의 사냥·관문 시작 전 최신 세이브를 불러오세요.';}
+  if(active&&forecastDirty){forecastDirty=false;run();}
+ },dispose(){disposed=true;forecastDirty=false;engine.clear();saveRef=null;clearResult();node.remove();}};
 }
