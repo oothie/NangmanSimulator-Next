@@ -32,7 +32,15 @@
       : counters.no_drop_3065;
     const flags = Array.isArray(counters) ? Object.fromEntries(counters.map(x => [x?.Key ?? x?.key, asNumber(x)])) : counters;
     const encounter = target.encounter;
-    return {seed: asNumber(sds[target.seedKey]), tigerSeed: asNumber(sds[target.tigerTypeSeedKey]),
+    // 60014 sfj_enemy: the hawk event jumps past the normal encounter.
+    // In pre-Byeokyu step 20 an encounter is NPC 35206, not 32224.
+    const step=key=>asNumber(top?.Branch?.[key]?.step??top?.Branch?.[key]?.Step);
+    const shifang=target.npcId===32224?{
+      bypass:asNumber(flags?.hawk_out)===5&&step('cl_dragonspear')===99,
+      substitute:step('sfj_byjpre')===20,
+      mayAdvance:(asNumber(flags?.get_reward_byj)||0)===0
+    }:null;
+    return {shifang,seed: asNumber(sds[target.seedKey]), tigerSeed: asNumber(sds[target.tigerTypeSeedKey]),
       encounterSeed: encounter ? asNumber(sds[encounter.seedKey]) : null,
       encounterScore: encounter ? asNumber(flags?.[encounter.counterKey]) : null,
       // An absent eat_2659 flag means no encounter-boost medicine was used.
@@ -141,13 +149,18 @@
         !Number.isFinite(input.encounterBoost)))
       throw Error('현재 세이브에 해당 대상의 드랍 또는 특수몹 조우 순서가 없습니다');
     const state = {...input, sds: {...input.sds}, eds: {...input.eds}};
+    if(state.shifang?.bypass)throw Error('십방집 특수 임무 전투가 진행 중입니다. 일반 사냥으로 복귀한 최신 세이브가 필요합니다.');
     const rows = [];
     for (let index = 0; index < options.pad + options.count; index++) {
       let encounterInfo = null;
       if (target.kind === 'story' && target.encounter) encounterInfo = encounterRoll(state, target);
-      const row = encounterInfo && !encounterInfo.encounter ? {} :
+      const substituted=encounterInfo?.encounter&&state.shifang?.substitute;
+      if(substituted&&state.shifang.mayAdvance&&index+1<options.pad+options.count)
+        throw Error('십방집 임무 몬스터 출현 이후 임무 단계가 달라질 수 있습니다. 해당 사냥까지 예측하고 최신 세이브로 다시 계산하세요.');
+      const row = substituted||encounterInfo && !encounterInfo.encounter ? {} :
         target.kind === 'tigerbone' ? tiger(state, options.bait) : loot(state, target);
-      if (encounterInfo) Object.assign(row, {spawn: encounterInfo.encounter,
+      if (encounterInfo) Object.assign(row, {spawn: encounterInfo.encounter&&!substituted,
+        questSubstitution:!!substituted,
         encounterRoll: encounterInfo.encounterRoll, encounterScoreBefore: encounterInfo.scoreBefore,
         encounterScoreAfter: encounterInfo.scoreAfter});
       // Game table equipment[7200] has appearance data and no combat affixes.
