@@ -1840,3 +1840,41 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   }
  }
  console.log('PASS: r77 exact original sequel directions');
+
+ // r78: exact source stage labels and monitor progress. Do not infer
+ // completion from a bag or a partially filled depot.
+ {
+  const run=(key,step,globalVariable={},extra={})=>api.catalogModel({MainRole:{Level:100},Branch:{[key]:{step,hint:true}},globalVariable,...extra},src);
+  for(let step=0;step<=8;step++){
+   const m=run('ywg_secback',step),r=m.rowMap.get('403');
+   assert.equal(r.state,'active');assert.ok(r.sourceStage?.next);
+  }
+  for(let step=11;step<=23;step++){
+   const m=run('ywg_secback',step),r=m.rowMap.get('405');
+   assert.equal(r.state,'active');assert.ok(r.sourceStage?.next);
+  }
+  const items=[{ID:3052,Num:30},{ID:3051,Num:30}];
+  const mk=(a,b)=>({EncryptDepots:{lxz_GongDeXiang:{Depots:[{ID:3052,Num:a,DepotCount:999},{ID:3051,Num:b,DepotCount:999}]}},Items:items});
+  for(const n of [0,1,29,30,31]){
+   const r=run('ywg_secback',13,{lxz_shujin:1},mk(n,29)).rowMap.get('405');
+   assert.equal(r.state,'active');assert.match(r.sourceStage.next,new RegExp('영지 '+n+'/30 · 인삼 29/30'));
+   assert.ok(!r.sourceStage.next.includes('발동 대기'));
+  }
+  assert.match(run('ywg_secback',13,{lxz_shujin:1},mk(30,30)).rowMap.get('405').sourceStage.next,/발동 대기/);
+  assert.match(run('ywg_secback',13,{lxz_shujin:0},mk(30,30)).rowMap.get('405').sourceStage.next,/활성 상태 확인/);
+  assert.match(run('ywg_secback',13,{}, {Items:items}).rowMap.get('405').sourceStage.next,/영지 미확인 · 인삼 미확인/);
+  assert.match(run('ywg_secback',13,{}, {EncryptDepots:{lxz_GongDeXiang:{Depots:{}}}}).rowMap.get('405').sourceStage.next,/영지 0\/30 · 인삼 0\/30/);
+  for(let n=0;n<=4;n++){
+   assert.match(run('ywg_secback',22,{ywg_news:n}).rowMap.get('405').sourceStage.next,new RegExp(n+'/4'));
+   assert.match(run('qjd_lyk',2,{qjd_lyk_nyz:n}).rowMap.get('1436').sourceStage.next,new RegExp(n+'/4'));
+  }
+  assert.match(run('qjd_lyk',2,{qjd_lyk_nyz:5}).rowMap.get('1436').sourceStage.next,/미확인/);
+  assert.match(run('lxz_branch_wuzhe',42,{avenge_lxz:16},{Items:[{ID:3025,Num:59},{ID:2004,Num:20},{ID:2006,Num:19},{ID:6202,Num:30}]}).rowMap.get('547').sourceStage.next,/자금 59\/60 · 월광석 20\/20 · 얼음잠사 19\/20 · 음양화 30\/30/);
+  for(const step of [13,16,17,18,19,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46]){
+   const r=run('lxz_branch_wuzhe',step,{avenge_lxz:16}).rowMap.get('547');assert.equal(r.state,'active');assert.ok(r.sourceStage?.next);
+  }
+  for(const step of [49,50,51,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,90,100,103,104]){
+   const r=run('lxz_branch_wuzhe',step,{avenge_lxz:20}).rowMap.get('549');assert.equal(r.state,'active');assert.ok(r.sourceStage?.next);
+  }
+ }
+ console.log('PASS: r78 exact companion story stages, real depot and monitor counters');
