@@ -136,5 +136,11 @@ take('function loadHarEngine(){','async function convertHomeHar').replace("impor
 "const first=loadHarEngine();if(first!==loadHarEngine())throw Error('duplicate import');await first.catch(()=>{});if(harEngineLoading!==null||loads)throw Error('failed prerequisite');fail=false;await loadHarEngine();await loadHarEngine();if(requests!==2||loads!==1)throw Error('retry or reuse');})()")();
 console.log('PASS deferred reference assets and HAR prerequisite retry');
 
+new Function(
+`const window={YYWashTargetCatalog:[{quality:4,items:[{id:1}]}]},characterEntries=x=>x||[];let calls=0;const api={routeOutcome:(raw,ids)=>({raw,ids,n:++calls})};`+
+take('let washGradeRef=null','function wash(){')+
+`if(washTalentGrade(1)!==4||washTalentGrade(99)!==1)throw Error('grade');window.YYWashTargetCatalog=[{quality:3,items:[{id:1}]}];if(washTalentGrade(1)!==3)throw Error('grade invalidate');const raw={},report={result:raw,desiredIds:[1]};const a=washRouteAnalysis(api,report);if(a!==washRouteAnalysis(api,report)||calls!==1)throw Error('route memo');report.desiredIds=[2];if(washRouteAnalysis(api,report)===a||calls!==2)throw Error('goal invalidate');report.result={};if(washRouteAnalysis(api,report).n!==3)throw Error('route replacement');if(washSavedPills(null)!==null||washSavedPills({Items:[{ID:2601,Num:3}]})!==3||washSavedPills({Items:[]})!==0)throw Error('pills');`)();
+console.log('PASS wash display cache, goal and result invalidation, and missing save handling');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
