@@ -13,6 +13,14 @@ export async function createEquipmentView({onOpen,onClose}={}){
    jwManualHost=realDocument.createElement('section');jwManualHost.className='native-jw-manual';
    const panel=document.getElementById('panelJianwang'),preview=document.getElementById('previewBody').closest('.history-panel'),log=document.getElementById('makeLog').closest('.history-panel');
    panel.querySelector('.jh-toolbar')?.remove();
+   const config=panel.querySelector('.jianwang-panel'),heading=config.querySelector('.panel-header h2'),intro=config.querySelector('.panel-header .meta-text');
+   heading.textContent='현재 전용무기';intro.textContent='성장·재주조·쇄검 순서를 미리 확인합니다.';
+   const label=(id,text)=>{const el=document.getElementById(id)?.parentElement?.querySelector('label');if(el)el.textContent=text;};
+   label('jianwangEquipSelect','보유 검배·전용무기');label('jianwangActionSelect','진행 절차');label('jianwangKeepSelect','기존 부가 능력치 유지');label('jianwangCount','미리보기 횟수');label('jianwangCycleCount','쇄검 + 재주조 미리보기 횟수');
+   const fold=(title,nodes)=>{const d=realDocument.createElement('details');d.className='jw-fold';const sum=realDocument.createElement('summary');sum.textContent=title;d.append(sum);nodes[0].before(d);d.append(...nodes);return d;};
+   const rules=config.querySelector('.jianwang-rule-grid');if(rules)fold('검왕각 진행 규칙',[rules]);
+   const cycle=document.getElementById('jianwangCycleCount').closest('.config-row'),cycleActions=document.getElementById('btnJianwangCyclePreview').closest('.action-buttons');fold('쇄검 · 재주조 반복 예측',[cycle,cycleActions]);
+   document.getElementById('btnJianwangPreview').textContent='현재 과정 미리보기';document.getElementById('btnJianwangApply').textContent='1회 모의 실행';document.getElementById('btnJianwangCyclePreview').textContent='쇄검 미리보기';
    const actions=panel.querySelector('.action-panel .action-buttons'),reset=realDocument.createElement('button');
    reset.type='button';reset.className='btn';reset.textContent='검왕각 모의 상태 초기화';
    reset.onclick=()=>{if(!saveLoaded)return;for(const sword of collectJianwangSwords()){const key=runtimeKey(sword);if(equipRuntimeSnapshot[key])equipRuntime[key]=JSON.parse(JSON.stringify(equipRuntimeSnapshot[key]));}jianwangRedSeed=jianwangRedSeedSnapshot;jianwangReforgeCounts={...jianwangReforgeCountsSnapshot};refreshJianwangVirtualFirstSword();fillJianwangEquipSelect(false);clearPreview('초기화 완료');logLines=[];logPage=1;renderLogPage();};
@@ -34,7 +42,7 @@ export async function createEquipmentView({onOpen,onClose}={}){
   if(jwAutoView){jwAutoView.apply(window.__EQUIP_SAVE_ROOT__||null);return;}
   if(jwAutoPending)return;
   jwAutoHost.textContent='검왕각 자동 탐색 준비 중…';
-  jwAutoPending=import('./jianwang-auto-native.js?rev=1').then(async mod=>{
+  jwAutoPending=import('./jianwang-auto-native.js?rev=2').then(async mod=>{
    if(disposed)return;
    jwAutoView=await mod.createJianwangAutoView(jwAutoHost,EQUIP_DATA);
    if(disposed){jwAutoView.dispose();return;}
@@ -51,7 +59,7 @@ export async function createEquipmentView({onOpen,onClose}={}){
  .native-jw-manual,.native-jw-auto{width:100%;min-width:0;max-width:100%;color:var(--host-text,var(--text-primary));padding:4px 0}
  .native-jw-manual .config-panel,.native-jw-manual .action-panel,.native-jw-manual .history-panel,.native-jw-auto .jw-card{background:var(--host-panel,var(--bg-card));border:1px solid var(--host-border,var(--border-color));border-radius:8px;margin:0 0 12px;padding:12px;min-width:0}
  .native-jw-manual :is(.config-group,.panel-header,.config-row,.action-buttons),.native-jw-auto *{min-width:0;max-width:100%}
- .native-jw-manual :is(.jianwang-seed,.jianwang-rule-grid){display:none!important}
+ .native-jw-manual .jianwang-seed{display:none!important}
  .native-jw-manual .table-wrap{overflow:visible!important;max-height:none!important}
  .native-jw-manual :is(.config-group label,.cost-hint,.meta-text){color:var(--host-sub,var(--text-secondary))}
  .native-jw-manual :is(select,input,button),.native-jw-auto :is(select,input,button){min-height:40px;max-width:100%;white-space:normal;overflow-wrap:anywhere;background:var(--host-panel,var(--bg-secondary));color:var(--host-text,var(--text-primary));border:1px solid var(--host-border,var(--border-color));border-radius:6px;padding:7px}
@@ -64,13 +72,33 @@ export async function createEquipmentView({onOpen,onClose}={}){
  .native-jw-auto details{margin-top:8px}.native-jw-auto summary{cursor:pointer;padding:7px 0}
  .native-jw-auto ol{padding-left:23px}.native-jw-auto .jw-result-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}
  @container ne-equipment (max-width:760px){
- .native-jw-manual .config-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .native-jw-manual .action-buttons{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .native-jw-manual .config-row{display:grid!important;grid-template-columns:minmax(0,1fr);gap:9px}
+ .native-jw-manual .action-buttons{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px}
  .native-jw-manual .preview-table{width:100%!important;min-width:0!important;table-layout:fixed}
  .native-jw-manual .preview-table :is(th,td){white-space:normal!important;min-width:0!important;overflow-wrap:anywhere!important;padding:5px!important}
  .native-jw-manual .pager-bar{flex-wrap:wrap}
  }
  @container ne-equipment (max-width:430px){.native-jw-manual .config-row,.native-jw-auto .jw-grid{grid-template-columns:minmax(0,1fr)}}
+ 
+ .native-jw-manual,.native-jw-auto{--bg-card:var(--host-panel);--bg-secondary:var(--host-bg);--bg-primary:var(--host-bg);--bg-card-hover:var(--host-hover);--border-color:var(--host-border);--border-accent:var(--host-gold);--text-primary:var(--host-text);--text-secondary:var(--host-sub);--text-muted:var(--host-sub);--purple-bright:var(--host-gold);--font-serif:inherit;--font-sans:inherit;font-family:inherit;font-size:14px;line-height:1.55}
+ .native-jw-manual .jw-fold,.native-jw-auto .jw-fold{margin:10px 0;padding:10px;border:1px solid var(--host-border);border-radius:8px}
+ .native-jw-manual .jw-fold>summary,.native-jw-auto .jw-fold>summary{cursor:pointer;font-weight:700;padding:4px 0}
+ .native-jw-manual .panel-header h2{font-size:16px;color:var(--host-text)}
+ .native-jw-auto .jianwang-auto-panel{background:var(--host-panel);border:1px solid var(--host-border);padding:14px;border-radius:8px}
+ .native-jw-auto .jw-intro{font-size:12px;color:var(--host-sub);margin-bottom:12px}
+ .native-jw-auto .jianwang-auto-config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .native-jw-auto .jianwang-auto-summary,.native-jw-auto .jianwang-auto-final,.native-jw-auto .jianwang-auto-path-wrap,.native-jw-auto .jianwang-resources-wrap,.native-jw-auto .jianwang-attach-wrap{background:var(--host-panel);border:1px solid var(--host-border);border-radius:8px;padding:12px;margin:10px 0}
+ .native-jw-auto .jianwang-auto-metrics>div,.native-jw-auto .jianwang-auto-path-step{background:var(--host-bg);border-color:var(--host-border);color:var(--host-text)}
+ .native-jw-auto .ai-progress-fill{background:var(--host-gold)}
+ .native-jw-auto .ai-progress-track{background:var(--host-border)}
+ .native-jw-auto .jianwang-auto-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .native-jw-auto .jianwang-auto-step-exts{display:flex;flex-wrap:wrap;gap:5px}
+ .native-jw-auto .jianwang-prop-token{color:var(--host-text);background:var(--host-bg);border:1px solid var(--host-border);border-radius:4px;padding:3px 6px}
+ .native-jw-manual .btn-wash-gold,.native-jw-auto .btn-ai-predict{background:var(--host-active);border-color:var(--host-gold);color:var(--host-text);font-weight:700}
+ .native-jw-auto .jianwang-attach-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+ .native-jw-auto .preview-table{width:100%;min-width:0;table-layout:fixed}.native-jw-auto .preview-table :is(th,td){white-space:normal;overflow-wrap:anywhere;padding:6px 4px}
+ .native-jw-manual .make-log{height:auto;max-height:none;overflow:visible}
+ @container ne-equipment (max-width:760px){.native-jw-auto .jianwang-auto-config-grid,.native-jw-auto .jianwang-attach-controls{grid-template-columns:minmax(0,1fr)}.native-jw-auto .ai-search-actions{display:grid;grid-template-columns:minmax(0,1fr)}.native-jw-auto .jianwang-auto-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.native-jw-auto .jianwang-auto-panel{padding:10px}.native-jw-auto .jianwang-auto-step-head{flex-wrap:wrap}.native-jw-manual :is(select,input),.native-jw-auto :is(select,input){font-size:16px;min-height:42px}}
  `;shadow.append(jwStyle);
  const window={alert:msg=>realWindow.alert(msg),get localStorage(){return realWindow.localStorage},get scrollY(){return realWindow.scrollY},scrollTo:(...args)=>realWindow.scrollTo(...args)};
  window.parent=window;window.top=window;
