@@ -2108,7 +2108,9 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
    assert.equal(m.rowMap.get('711').state,'done');assert.equal(m.rowMap.get('1200').state,'before');
   }
   assert.doesNotMatch(html,/questMode|data-quest-mode/);
-  assert.match(html,/const m=api\.gameCatalogueModel\(save,original\)/);
+  assert.match(html,/const m=getQuestModel\(\)/);
+  assert.match(html,/const model=api\.gameCatalogueModel\(save,original\)/);
+  assert.match(html,/questModelMemo\?\.save===save/);
   assert.match(html,/api\.gameCatalogueModel\(save,original\)/);
   assert.match(html,/도감 미완료/);
  }
