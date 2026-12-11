@@ -2604,7 +2604,7 @@ function ensureWikiOriginalBuffIcons(){
 function wikiFilterRows(src,ko){
  const q=wikiQuery.trim().normalize('NFC').toLowerCase();
  const api=window.NANGMAN_STATUS_EFFECTS_KO;
- const refs=[src,ko,api,wikiSelectedCategory,q];
+ const refs=[src,ko,api,window.NANGMAN_STATUS_RELATIONS_KO,window.NANGMAN_V620_BUFF_KO,wikiSelectedCategory,q];
  if(equalWikiRefs(wikiFilterMemo?.refs,refs))return wikiFilterMemo.rows;
  const rows=src.filter(x=>{
   if(x.cat!==wikiSelectedCategory)return false;
@@ -2657,7 +2657,7 @@ function wikiView(){
  wikiDetail=selected?.key??null;
  const catLabel=wikiCategoryLabel();
  const catbar='<nav class="wiki-category-bar">'+wikiCategories.map(([id,label])=>'<button data-wiki-cat="'+id+'" class="'+(id===wikiSelectedCategory?'active':'')+'">'+label+'</button>').join('')+'</nav>';
- const search='<label class="wiki-search-label"><input id="wikiSearch" type="search" placeholder="이름 · ID · 원문 검색" value="'+escape(wikiQuery)+'"></label>';
+ const search='<label class="wiki-search-label"><input id="wikiSearch" type="search" aria-label="백과 검색" placeholder="이름 · ID · 원문 검색" value="'+escape(wikiQuery)+'"></label>';
  const compact=wikiCompactMedia.matches,detailOnly=compact&&wikiMobileDetailOpen&&!!selected;
  const showList=!detailOnly,showDetail=!compact||detailOnly;
  const list=showList?wikiListMarkup(rows,ko,catLabel,wikiDetail):'';
@@ -6195,7 +6195,7 @@ function updateDungeonVisibility(){
    const next=document.createElement('div');dungeonNativeModule.mountDungeon(next,save);dungeonNativeNode=next;dungeonNativeSave=save;
   }
   if(dungeonNativeNode.parentNode!==host)host.replaceChildren(dungeonNativeNode);
-  window.NangmanResponsive?.observe(host);
+  // The persistent #view observer already covers this temporary host.
  };
  if(dungeonNativeModule){try{attach();}catch(error){target.textContent='관문 계산 화면 오류: '+String(error?.message||error);}return;}
  if(dungeonNativePending)return;
