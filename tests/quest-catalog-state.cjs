@@ -1673,3 +1673,29 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(api.catalogModel({MainRole:{Level:100},Branch:{...b,sfj_heishi:{step:-1}},globalVariable:f},src).rowMap.get('739').opening.status,'partial');
  }
  console.log('PASS: r70 Tian Shan stage guides, original opening gates and sequel proof');
+
+ // r71: obsolete Tian Shan journal hints must not re-create a completed
+ // or pre-acceptance quest as an independent active journal row.
+ {
+  const run=(step,hint,flags={},extra={})=>api.catalogModel({MainRole:{Level:100},Branch:{ts_xuelian:{step,hint}},globalVariable:flags,...extra},src);
+  for(const hint of [true,1,'천산난행',false]){
+   const m=run(99,hint,{ts_xuelian_open:1});
+   assert.equal(m.rowMap.get('1454').state,'before');
+   assert.equal(m.rowMap.get('1454').opening.status,'candidate');
+   assert.ok(!m.rows.some(r=>r.id==='journal:ts_xuelian'));
+   assert.equal(m.rows.filter(r=>r.state==='active').length,0);
+   const later=run(53,hint,{sfj_heshang:1},{Branch:{ts_xuelian:{step:53,hint},sfj_heishi:{step:20,hint:true}}});
+   assert.equal(later.rowMap.get('1454').state,'done');
+   assert.equal(later.rowMap.get('738').state,'active');
+   assert.equal(later.rows.filter(r=>r.state==='active').length,1);
+   assert.ok(!later.rows.some(r=>r.id==='journal:ts_xuelian'));
+   assert.equal(later.rowMap.get('1454').journalListed,false);
+  }
+  const pending=run(53,true,{}, {SoloNpc:{'37306':{m:'ts',x:31,y:3}}});
+  assert.equal(pending.rowMap.get('1454').state,'active');
+  assert.match(pending.rowMap.get('1454').evidence,/NPC 배치/);
+  assert.equal(pending.rows.filter(r=>r.state==='active').length,1);
+  const other=run(99,true,{ts_xuelian_open:0});
+  assert.equal(other.rows.filter(r=>r.state==='active').length,1);
+ }
+ console.log('PASS: r71 source-specific stale journal suppression and retained pending evidence');
