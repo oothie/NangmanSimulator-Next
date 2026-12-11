@@ -35,5 +35,21 @@ take('const combatModelMemo=','// Player-facing labels')+
 "const assert=(c,m)=>{if(!c)throw Error(m)};const first=characterCombatOriginal(role);assert(characterCombatOriginal(role)===first&&calls===1,'memo hit');save={MainRole:{ID:1},Roles:[]};assert(characterCombatOriginal(role)!==first&&calls===2,'new save');window.NANGMAN_YY_EQUIP_DATA={};characterCombatOriginal(role);assert(calls===3,'data change invalidates');"
 )();
 console.log('PASS combat computation cache and dependency invalidation');
+new Function(take('function normalizeSaveRoot(','function queueSaveCache(')+
+`const root={MainRole:{ID:123}},assert=(c,m)=>{if(!c)throw Error(m)};
+for(const input of [root,{data:root},{save:root},[{meta:true},root],{data:[{},root]}])assert(normalizeSaveRoot(input)===root,'valid wrapped save');
+for(const input of [null,{},[],{MainRole:{}},{MainRole:[]}]){let failed=false;try{normalizeSaveRoot(input)}catch{failed=true}assert(failed,'invalid JSON rejected');}`)();
+console.log('PASS shared save normalization and invalid JSON rejection');
+await new Function("return (async()=>{"+
+`let v='home',harRequestEpoch=0,harBusy=false,harDownloadBlob=null,homeNotice='',renders=0,resolveBlob;const render=()=>renders++,loadHarEngine=()=>Promise.resolve(),window={NangmanHarOffline:{convert:()=>new Promise(r=>resolveBlob=r)}};`+
+take('async function convertHomeHar(','function getRoles(')+
+`const task=convertHomeHar({});await Promise.resolve();++harRequestEpoch;harBusy=false;homeNotice='cleared';resolveBlob({size:100});await task;if(harDownloadBlob||homeNotice!=='cleared'||harBusy||renders!==1)throw Error('stale HAR committed');})()`)();
+console.log('PASS cleared HAR conversion cannot restore stale result');
+new Function(
+`let v='daily',dailyTab='ghost',node={textContent:''},created=0,cleared=0;const $=()=>node,document={visibilityState:'visible'},setInterval=()=>++created,clearInterval=()=>cleared++;`+
+take('let marketClockTimer=null;',"document.addEventListener('visibilitychange',updateMarketClock);")+
+`updateMarketClock();if(!node.textContent||created!==1)throw Error('clock init');node={textContent:''};updateMarketClock();if(!node.textContent||created!==1)throw Error('clock repaint');v='home';updateMarketClock();if(marketClockTimer!==null||cleared!==1)throw Error('clock stop');`)();
+console.log('PASS market clock repaint without duplicate timer and hidden-tab cleanup');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
