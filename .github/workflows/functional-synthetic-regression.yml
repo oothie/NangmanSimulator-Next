@@ -8,6 +8,8 @@ on:
       - 'vendor/yysim/**'
       - 'data/**'
       - 'tests/*synthetic.cjs'
+      - 'tests/ui-*-regression.cjs'
+      - 'shared/**'
       - 'tests/quest-catalog-state.cjs'
       - 'index.html'
       - '.github/workflows/functional-synthetic-regression.yml'
@@ -37,3 +39,7 @@ jobs:
         run: node tests/original-icon-assets-synthetic.cjs
       - name: Korean quest catalogue save-state regression
         run: node tests/quest-catalog-state.cjs
+      - name: UI rendering and inventory performance regression
+        run: node tests/ui-performance-regression.cjs
+      - name: UI navigation, deferred feature and cache regression
+        run: node tests/ui-navigation-regression.cjs
