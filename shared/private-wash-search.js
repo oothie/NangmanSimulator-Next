@@ -13,7 +13,10 @@ async function transaction(mode,fn){
  const db=await open();
  try{return await new Promise((resolve,reject)=>{
   const tx=db.transaction(TABLE,mode),req=fn(tx.objectStore(TABLE));
-  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+  let result;req.onsuccess=()=>{result=req.result};
+  tx.oncomplete=()=>resolve(result);
+  tx.onerror=()=>reject(tx.error||Error('저장소 작업 실패'));
+  req.onerror=()=>reject(req.error);
   tx.onabort=()=>reject(tx.error);
  })}finally{db.close()}
 }
