@@ -1,6 +1,7 @@
 /* Native purple forecast. Source: existing v36 gate/field/Eds models; no legacy UI or duplicate equipment catalogue. */
 export function createPurpleForecast(equipmentData){
  const window={EQUIP_DATA:equipmentData};
+ const R=2047483645n,MASK=2147483647n;
  const koEquipName=(id,fallback)=>equipmentData?.equipment?.[String(id)]?.koName||fallback;
  function step(n){if(!Number.isSafeInteger(n)||n<1||n>2147483647)throw Error('Eds 상태가 원본 범위를 벗어났습니다');const z=BigInt.asUintN(64,(BigInt(n)+99999999n)*M+A);const q=(z>>17n)&MASK;const newSeed=Number((q<R?q:q-R)+1n),value=newSeed%99999999+1;return{after:newSeed,value,mj:Math.floor(value/10)+123,cz:Math.floor(value/10)+456}}
  function validateKnown(){
