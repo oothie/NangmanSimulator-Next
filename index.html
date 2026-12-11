@@ -6256,6 +6256,7 @@ function syncMainHash(){
 window.addEventListener('popstate',syncMainHash);
 window.addEventListener('hashchange',syncMainHash);
 function sendEquipmentFocus(force=false){
+ if(!nativeEquipmentDisabled&&nativeEquipmentFailed)return false;
  if(!nativeEquipmentDisabled&&nativeEquipmentView&&equipDetail){
   const tab=equipDetail.mode==='refine'?'xl':equipDetail.mode==='mangjing'?'mj':equipDetail.mode==='strong'?'cl':'route';
   try{const result=nativeEquipmentView.focus(equipDetail.eq,tab,force);if(!result?.ok)throw Error(result?.message||'장비 상세를 찾을 수 없습니다.');equipmentStatus['nangman-v350']=result.message||'장비 상세 계산 준비 완료';return true;}catch(error){showNativeEquipmentError(error);return false;}
@@ -6276,10 +6277,10 @@ window.addEventListener('message',event=>{
 const equipmentStatus=Object.create(null);
 const equipmentFrames=new Map(),equipmentFrameVersions=new WeakMap(),equipmentFrameThemes=new WeakMap(),equipmentFrameReady=new WeakSet();
 let nativeMaxSheet=null;
-let nativeEquipmentView=null,nativeEquipmentPending=null,nativeEquipmentHost=null,nativeEquipmentSave=null,nativeEquipmentDisabled=false,nativeEquipmentVisible=false;
+let nativeEquipmentView=null,nativeEquipmentPending=null,nativeEquipmentHost=null,nativeEquipmentSave=null,nativeEquipmentDisabled=false,nativeEquipmentVisible=false,nativeEquipmentFailed=false;
 let equipSaveVersion=0,equipmentLastOriginalTab=null;
 function releaseNativeEquipment(){
- nativeEquipmentView?.dispose();nativeEquipmentView=null;nativeEquipmentSave=null;nativeEquipmentVisible=false;
+ nativeEquipmentView?.dispose();nativeEquipmentView=null;nativeEquipmentSave=null;nativeEquipmentVisible=false;nativeEquipmentFailed=false;
  nativeEquipmentHost?.remove();nativeEquipmentHost=null;
 }
 function nativeEquipmentOpenDetail(request,initialTab){
@@ -6299,6 +6300,7 @@ function nativeEquipmentCloseDetail(back){
 }
 function showNativeEquipmentError(error){
  if(!nativeEquipmentHost)return;
+ nativeEquipmentFailed=true;
  const msg=String(error?.message||error);equipmentStatus['nangman-v350']='장비 계산 화면 오류: '+msg;
  nativeEquipmentHost.replaceChildren();
  const note=document.createElement('p');note.className='notice';note.textContent=equipmentStatus['nangman-v350'];
@@ -6319,6 +6321,7 @@ function updateNativeEquipment(area){
    equipmentStatus['nangman-v350']='장비 계산 준비 완료';
   }catch(error){showNativeEquipmentError(error);}
  };
+ if(nativeEquipmentFailed)return;
  if(nativeEquipmentView){apply();return;}
  if(nativeEquipmentPending)return;
  nativeEquipmentHost.textContent='장비 계산 화면 준비 중…';
@@ -6341,17 +6344,23 @@ function sendSaveToEquipment(frame,force=false){
  try{frame.contentWindow.postMessage({kind:'nangman-equip-save',version:equipSaveVersion,save},location.origin);equipmentFrameVersions.set(frame,equipSaveVersion)}
  catch(err){equipmentStatus[equipTab]='공통 세이브 전송 실패: '+err.message}
 }
-function clearEquipmentSessions(){
- releaseNativeEquipment();nativeEquipmentDisabled=false;
+function releaseLegacyEquipmentFrames(){
  for(const frame of equipmentFrames.values()){try{frame.parentElement.remove()}catch(e){}}
  equipmentFrames.clear();
  for(const key of Object.keys(equipmentStatus))delete equipmentStatus[key];
- equipSaveVersion++;equipmentLastOriginalTab=null;
+ equipmentLastOriginalTab=null;
+}
+function clearEquipmentSessions(){
+ releaseNativeEquipment();nativeEquipmentDisabled=false;
+ releaseLegacyEquipmentFrames();
+ equipSaveVersion++;
 }
 function broadcastEquipmentSave(){
- if(nativeEquipmentView&&nativeEquipmentSave!==save)releaseNativeEquipment();
+ if((nativeEquipmentView&&nativeEquipmentSave!==save)||nativeEquipmentFailed)releaseNativeEquipment();
+ // Old fallback frames contain save-derived results and their own calculation
+ // contexts. Recreate only the requested frame; never clone a new save to hidden engines.
+ releaseLegacyEquipmentFrames();
  equipSaveVersion++;
- for(const frame of equipmentFrames.values())sendSaveToEquipment(frame);
 }
 function sendThemeToEquipment(frame,preferred){
  if(!frame?.contentWindow||!equipmentFrameReady.has(frame))return;
@@ -6394,6 +6403,7 @@ function updateEquipmentVisibility(){
    './vendor/sanbujin/'+tab[2]+'/index.html?rev=20261211-jianwang-mobile-v2';
   frame.addEventListener('load',()=>{
    // Load is the fallback for engines that do not emit a ready event.
+   if(equipmentFrames.get(frameKey)!==frame)return;
    equipmentFrameReady.add(frame);sendThemeToEquipment(frame);sendSaveToEquipment(frame);
    if(original&&v==='equip'&&!equipDetail)frame.contentWindow?.postMessage({kind:'nangman-equipment-target',view:equipTab},location.origin);
   });
