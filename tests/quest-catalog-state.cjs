@@ -1720,9 +1720,30 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.notEqual(run({sfj_heishi:61,sfj_cuicuiend:5},{}).rowMap.get('738').state,'done');
   for(const marker of [1,2])for(const step of [-1,51,null]){
    const b=step===null?{}:{sfj_cuicuiend:step},m=run(b,{'32200_cuicui':marker}),r=m.rowMap.get('739');
-   assert.equal(r.state,'done');assert.equal(r.followupDialogue.state,marker===1?'available':'done');assert.ok(!m.rows.some(r=>r.id==='journal:sfj_cuicuiend'));
+   assert.equal(r.state,'done');assert.equal(r.followupDialogue.state,marker===2?'done':step===-1?'available':step===51?'blocked':'unknown');assert.ok(!m.rows.some(r=>r.id==='journal:sfj_cuicuiend'));
   }
   for(const v of [0,3,99])assert.notEqual(run({sfj_cuicuiend:51},{'32200_cuicui':v}).rowMap.get('739').state,'done');
   const conflict=run({sfj_cuicuiend:10},{'32200_cuicui':1}).rowMap.get('739');assert.notEqual(conflict.state,'done');assert.equal(conflict.terminalUnconfirmed,true);
  }
  console.log('PASS: r72 original sequel stage guides and independent reward history');
+
+ // r73: missing stages recovered by independent size candidates,
+ // Korean story labels and source transition/event conditions.
+ {
+  const run=(key,step,globalVariable={},extra={})=>api.catalogModel({MainRole:{Level:100},Branch:{[key]:{step,hint:true}},globalVariable,...extra},src);
+  for(const [id,key,steps] of [['738','sfj_heishi',[3,5,9,12,22,30,36,40,42,44,46,49,51,53]],['739','sfj_cuicuiend',[3,4,13,22,29,32,42,48]]]){
+   for(const step of steps){const m=run(key,step),r=m.rowMap.get(id);assert.equal(r.state,'active');assert.ok(r.sourceStage?.next);assert.equal(m.rows.filter(x=>x.state==='active').length,1);}
+  }
+  assert.match(run('sfj_heishi',49).rowMap.get('738').sourceStage.next,/마니석/);
+  assert.match(run('sfj_heishi',51).rowMap.get('738').sourceStage.next,/우물/);
+  for(const n of [0,1,2,3,4])assert.match(run('sfj_heishi',22,{rescue_heishi:n}).rowMap.get('738').sourceStage.next,new RegExp(n+'/4'));
+  for(const f of [0,1])for(const g of [0,1])for(const h of [0,1])assert.match(run('sfj_heishi',55,{sfj_nuliying_fight1:f,sfj_nuliying_fight2:g,sfj_nuliying_fight3:h}).rowMap.get('738').sourceStage.next,new RegExp((f+g+h)+'/3'));
+  assert.notEqual(run('sfj_heishi',55,{sfj_nuliying_fight1:2}).rowMap.get('738').sourceStage.next,'수비대 1/3곳 승리 확인');
+  for(const stage of [-2,-1,0,5]){
+   const m=run('sfj_cuicuiend',-1,{'32200_cuicui':1},{Branch:{sfj_cuicuiend:{step:-1},sfj_loulan:{step:stage}}});
+   assert.equal(m.rowMap.get('739').followupDialogue.state,stage<0?'available':'blocked');
+  }
+  const known=run('sfj_cuicuiend',-1,{'32200_cuicui':2},{Branch:{sfj_cuicuiend:{step:-1},sfj_loulan:{step:0}}});
+  assert.equal(known.rowMap.get('739').followupDialogue.state,'done');
+ }
+ console.log('PASS: r73 additional source stage coverage, rescue/fight counters and exact optional dialogue gate');
