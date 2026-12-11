@@ -183,6 +183,11 @@ window.__purpleDropOptions=Object.freeze({preview,draw,choose,source:'vendor/san
   const notes=[];for(const key of ['gear','enc','score','boost'])if(!Number.isFinite(state[key])||(['gear','enc'].includes(key)&&!Number.isSafeInteger(state[key])))throw Error(name+' 원본 필드 변수 '+key+' 누락 또는 값 이상');
   // The tomb model requires a stored eat_2659 flag. Other outdoor fields default absent medicine to zero.
   if(name==='제릉'&&global.eat_2659==null)throw Error('제릉 eat_2659 필수 변수 누락');
+  const step=key=>readNumber(save?.Branch?.[key]?.step??save?.Branch?.[key]?.Step);
+  const shifang=name==='십방집',substitute=shifang&&step('sfj_byjpre')===20;
+  const mayAdvance=(readNumber(global.get_reward_byj)||0)===0;
+  if(shifang&&readNumber(global.hawk_out)===5&&step('cl_dragonspear')===99)
+   throw Error('십방집 특수 임무 전투가 진행 중입니다. 일반 사냥으로 복귀한 최신 세이브가 필요합니다.');
   const snapshots=trackStates?[{turn:0,enc:state.enc,gear:state.gear,score:state.score}]:null;
   const events=[],audit={name,source:'public wild-core/tomb-core rules, independently reimplemented',hunts:count,spawns:0,gear:0,white:0,green:0,blue:0,purple:0,missingEds:[],lastEncounterSeed:0,lastRewardSeed:0};
   const colors=name==='제릉'?[{color:3,weight:500},{color:2,weight:3000},{color:1,weight:6490},{color:4,weight:10}]:[{color:2,weight:3000},{color:1,weight:6490},{color:4,weight:10},{color:3,weight:500}];
@@ -193,6 +198,11 @@ window.__purpleDropOptions=Object.freeze({preview,draw,choose,source:'vendor/san
    const spawn=hit.value-state.boost*10<=state.score;
    state.score+=spawn?(name==='제릉'?-200:-750):(name==='제릉'?100:250);
    if(!spawn){if(snapshots)snapshots.push({turn,enc:state.enc,gear:state.gear,score:state.score});continue;}
+   if(substitute){
+    if(mayAdvance&&turn<count)throw Error('십방집 임무 몬스터 출현 이후 임무 단계가 달라질 수 있습니다. 해당 사냥까지 예측하고 최신 세이브로 다시 계산하세요.');
+    if(snapshots)snapshots.push({turn,enc:state.enc,gear:state.gear,score:state.score});
+    continue;
+   }
    audit.spawns++;
    let id=null,color=null;
    if(name==='제릉'){
