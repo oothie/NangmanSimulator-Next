@@ -1767,3 +1767,31 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   }
  }
  console.log('PASS: r74 exact path collision corrections and original automatic branch closure boundary');
+
+ // r75 exact source guide coverage: valid entries excluding known
+ // placeholder text. Numeric counters follow the original monitor gates,
+ // not a guessed percentage from the chapter number.
+ {
+  const run=(key,step,globalVariable={},extra={})=>api.catalogModel({MainRole:{Level:100},Branch:{[key]:{step,hint:true}},globalVariable,...extra},src);
+  for(const step of [...Array.from({length:36},(_,i)=>i),37,38,100]){
+   const m=run('dxs_lxhx',step),r=m.rowMap.get('1411');
+   assert.equal(r.state,'active');assert.ok(r.sourceStage?.next);assert.equal(m.rows.filter(x=>x.state==='active').length,1);
+  }
+  for(let step=1;step<=227;step++){
+   if(step===4)continue;
+   const m=run('xy_zx',step),r=m.rowMap.get('1470');
+   assert.equal(r.state,'active','xy '+step);assert.ok(r.sourceStage?.next,'xy guide '+step);assert.equal(m.rows.filter(x=>x.state==='active').length,1);
+  }
+  for(const step of [...Array.from({length:31},(_,i)=>i).filter(i=>i!==15),35,36,37,38,39]){
+   const m=run('cbs_jyzgfb',step),r=m.rowMap.get('1234');
+   assert.equal(r.state,'active');assert.ok(r.sourceStage?.next);assert.equal(m.rows.filter(x=>x.state==='active').length,1);
+  }
+  for(const [step,key,max] of [[17,'xy_yg',4],[74,'xy_nd',3],[128,'xy_nuji',3],[130,'xy_xf_shumu',3],[205,'xy_205',3]]){
+   for(let n=0;n<=max;n++)assert.match(run('xy_zx',step,{[key]:n}).rowMap.get('1470').sourceStage.next,new RegExp(n+'/'+max));
+  }
+  const items=run('xy_zx',183,{}, {Items:[{ID:3023,Num:100},{ID:3022,Num:55},{ID:3024,Num:1}]}).rowMap.get('1470');
+  assert.match(items.sourceStage.next,/흑철 100\/100 · 적동 55\/100 · 설은 1\/50/);
+  assert.match(run('xy_zx',187,{xy_bxd:1,xy_qf:2}).rowMap.get('1470').sourceStage.next,/전달 완료 · 마르 전사 훈련 2\/2/);
+  assert.match(run('xy_zx',187,{xy_bxd:0,xy_qf:1}).rowMap.get('1470').sourceStage.next,/전달 미완료/);
+ }
+ console.log('PASS: r75 exact Baishan, Dazhao and Mar story stage guides and monitor conditions');
