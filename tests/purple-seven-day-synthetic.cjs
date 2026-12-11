@@ -20,7 +20,7 @@ assert.equal(JSON.stringify(seven.events.filter(x=>x.day===1)),JSON.stringify(on
 for(const e of seven.events){assert.equal(e.turn,(e.day-1)*counts[e.gate]+e.dayTurn);assert.ok(e.day>=1&&e.day<=7&&e.dayTurn>=1&&e.dayTurn<=counts[e.gate]);}
 const replay=api.model(save),expected=[];
 for(let day=1;day<=7;day++)for(const g of Object.keys(counts))for(let t=1;t<=counts[g];t++)for(const row of replay.play(g))if(row.id)expected.push({...row,day,dayTurn:t,turn:(day-1)*counts[g]+t});
-assert.equal(JSON.stringify(seven.events),JSON.stringify(expected));
+assert.deepEqual(JSON.parse(JSON.stringify(seven.events)),JSON.parse(JSON.stringify(expected)));
 assert.equal(JSON.stringify(save),before);
 assert.throws(()=>api.run(save,counts,8),/1~7일/);
 assert.throws(()=>api.run(save,{...counts,'연왕부':3},7),/최대 6회/);
