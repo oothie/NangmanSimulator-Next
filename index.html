@@ -1262,6 +1262,44 @@ html[data-theme="ink"] :is(
  .account-workspace .account-resource-card summary small{font-size:11px}
  .account-workspace .account-resource-card .account-loot-status{white-space:normal;display:inline-block;overflow-wrap:anywhere}
 }
+</style><style id="jianghu-responsive-v151">
+.yy-combat-effects h3{font-size:14px;font-weight:700;margin:0 0 10px;color:var(--text)}
+.jianghu-workspace{min-width:0;display:grid;gap:10px}
+.jianghu-workspace .jianghu-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.jianghu-workspace .jianghu-stat{display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0;padding:11px 12px;border:1px solid var(--border);background:var(--panel);border-radius:8px;overflow-wrap:anywhere}
+.jianghu-stat>span{font-size:13px;line-height:1.35;color:var(--sub)}
+.jianghu-stat>b{font-size:20px;line-height:1.25;font-variant-numeric:tabular-nums;color:var(--text)}
+.jianghu-stat>small{font-size:12px;color:var(--sub);line-height:1.4}
+.jianghu-fold{margin-top:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);min-width:0;scroll-margin-top:12px}
+.jianghu-fold>summary{display:flex;align-items:center;gap:8px;min-height:46px;padding:10px 12px;cursor:pointer;list-style:none}
+.jianghu-fold>summary::-webkit-details-marker{display:none}
+.jianghu-fold>summary:before{content:"›";color:var(--gold);font-size:21px;line-height:1}
+.jianghu-fold[open]>summary:before{transform:rotate(90deg)}
+.jianghu-fold>summary strong{font-size:14px;min-width:0;overflow-wrap:anywhere}
+.jianghu-count{margin-left:auto;color:var(--sub);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.jianghu-list-body{padding:0 10px 10px;min-width:0}
+.jianghu-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.jianghu-row{min-width:0;display:grid;gap:7px;padding:10px;border:1px solid var(--border);border-radius:7px;background:var(--paper);overflow-wrap:anywhere}
+.jianghu-row-main{min-width:0;display:grid;gap:3px}
+.jianghu-row-main strong{font-size:14px;line-height:1.4;color:var(--text)}
+.jianghu-row-main small,.jianghu-row-meta time{font-size:12px;color:var(--sub)}
+.jianghu-row-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0}
+.jianghu-status{font-size:12px;line-height:1.35;padding:3px 6px;border:1px solid var(--border);border-radius:5px;color:var(--sub)}
+.jianghu-status.done{color:var(--green);border-color:var(--green)}
+.jianghu-status.active{color:var(--gold);border-color:var(--gold)}
+.jianghu-row-meta time,.jianghu-stage{margin-left:auto;font-variant-numeric:tabular-nums}
+.jianghu-stage{font-size:14px;color:var(--text)}
+.jianghu-row .account-meter{height:6px;margin:0}
+.jianghu-pager{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;margin-top:10px;text-align:center}
+.jianghu-pager[hidden]{display:none}
+.jianghu-pager button{min-height:44px}
+@media(max-width:850px){
+ .jianghu-workspace .jianghu-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .jianghu-workspace .jianghu-stat{padding:9px;gap:4px}
+ .jianghu-workspace .jianghu-stat>b{font-size:19px}
+ .jianghu-list{grid-template-columns:minmax(0,1fr)}
+ .jianghu-row{padding:9px;gap:5px}
+}
 </style><style id="mobile-navigation-compact-v151">
 .mobile-wash-picker,.wiki-mobile-back{display:none}
 @media(max-width:760px){
@@ -3955,7 +3993,7 @@ function characterCombatFinal(role){
  return '<section class="role-section yy-combat-final"><p class="wr-kicker">최종 전투 능력치</p>'+
  ''+
  panel(labels)+
- '<details class="yy-combat-stage"><summary>추가 전투 효과</summary>'+panel(percents.map(x=>[...x,true]))+'</details>'+
+ '<section class="yy-combat-stage yy-combat-effects" aria-label="추가 전투 효과"><h3>추가 전투 효과</h3>'+panel(percents.map(x=>[...x,true]))+'</section>'+
  '<details class="yy-combat-stage"><summary>최종 사대 자질</summary>'+panel(four)+'</details>'+
  '<details class="yy-combat-stage"><summary>세부 계산 내역</summary>'+stages+'</details>'+
  
@@ -4967,6 +5005,29 @@ function yyAccountMappedLootView(root,mapName){
  '</section>';
 }
 
+let accountJianghuLists=null;
+function accountJianghuList(kind,title,count){
+ return '<details class="jianghu-fold" data-jianghu-list="'+kind+'"><summary><strong>'+escape(title)+'</strong><span class="jianghu-count">'+escape(count)+'</span></summary>'+
+ '<div class="jianghu-list-body"><div class="jianghu-list" data-jianghu-rows></div><nav class="jianghu-pager" aria-label="'+escape(title)+' 페이지"><button type="button" class="btn" data-jianghu-prev>이전</button><span data-jianghu-page aria-live="polite"></span><button type="button" class="btn" data-jianghu-next>다음</button></nav></div></details>';
+}
+function bindAccountJianghuLists(){
+ const lists=accountJianghuLists;accountJianghuLists=null;
+ if(!lists)return;
+ document.querySelectorAll('[data-jianghu-list]').forEach(fold=>{
+  const rows=lists[fold.dataset.jianghuList]||[],size=20,total=Math.max(1,Math.ceil(rows.length/size));
+  const body=fold.querySelector('[data-jianghu-rows]'),nav=fold.querySelector('.jianghu-pager'),prev=fold.querySelector('[data-jianghu-prev]'),next=fold.querySelector('[data-jianghu-next]'),label=fold.querySelector('[data-jianghu-page]');
+  let page=1,painted=false;
+  const paint=()=>{
+   const start=(page-1)*size;
+   body.innerHTML=rows.slice(start,start+size).join('')||'<p class="micro">기록 없음</p>';
+   label.textContent=page+' / '+total;prev.disabled=page<=1;next.disabled=page>=total;nav.hidden=total<=1;painted=true;
+  };
+  fold.addEventListener('toggle',()=>{if(fold.open&&!painted)paint()});
+  if(fold.open)paint();
+  prev.onclick=()=>{if(page>1){page--;paint();fold.scrollIntoView({block:'start'})}};
+  next.onclick=()=>{if(page<total){page++;paint();fold.scrollIntoView({block:'start'})}};
+ });
+}
 function yyAccountRecordAndResourceView(section='jianghu'){
  const root=Array.isArray(save)?save[0]:save||{};
  const dict=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
@@ -4996,10 +5057,11 @@ function yyAccountRecordAndResourceView(section='jianghu'){
   return Number.isFinite(n)&&n>=1000000000&&n<=4102444800?
    new Date(n*1000).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'}):'—';
  };
- const branchRows=records.slice().sort((a,b)=>Number(b[1].recv||0)-Number(a[1].recv||0)).map(([id,r])=>
-  '<tr><td>'+escape(translatedBranch(id))+(translatedBranch(id)!==id?'<small> · '+escape(id)+'</small>':'')+'</td>'+
-  '<td>'+(Number(r.step)===-1?'완료 기록':'진행 · '+escape(r.step))+(r.trace===true?' · 추적':'')+'</td>'+
-  '<td>'+escape(branchDate(r.recv))+'</td></tr>').join('');
+ const branchRows=records.slice().sort((a,b)=>Number(b[1].recv||0)-Number(a[1].recv||0)).map(([id,r])=>{
+  const step=Number(r.step),status=step===-1?'완료 기록':step>=0?'진행 · '+step:'판정 불가',state=step===-1?'done':step>=0?'active':'unknown',name=translatedBranch(id);
+  return '<article class="jianghu-row"><div class="jianghu-row-main"><strong>'+escape(name)+'</strong><small>'+escape(id)+'</small></div>'+
+   '<div class="jianghu-row-meta"><span class="jianghu-status '+state+'">'+escape(status)+'</span>'+(r.trace===true?'<span class="jianghu-status active">추적</span>':'')+'<time>'+escape(branchDate(r.recv))+'</time></div></article>';
+ });
  // Korean 60014 task_achieve: all known original achievement names, including unreached ones.
  const parseCatalog=text=>Object.fromEntries(text.split('|').map(s=>{const i=s.indexOf(':');return [s.slice(0,i),s.slice(i+1)];}));
  const achieveNames=parseCatalog("0:강호종횡|1:강호종횡|2:순수일도|3:선천의 몸|4:일대종사|5:행자무강|6:무예 연마|7:천추백타|8:3척 발굴|9:친구 교제|10:사해명성|11:염왕 거부|12:정의구현|13:교전|14:먼지투성|15:사냥 달인|16:비바람|17:노동과 휴식|18:낚싯대 파괴자|19:황룡공격|20:보물찾기|21:호송천하|22:최고재벌|23:살인자|24:취선채 빠른 통과|25:묵문 유적지 빠른 통과|26:혈의루 빠른 통과|27:천일교 빠른 통과|28:추가성 속히 통과|29:구유에 깊이 진입|30:끈기·구유|31:천리단기·구유|32:50급 관문 소탕|33:철인문 빠른 통과|34:고골문 빠른 통과|35:매화장 도전|36:연왕부 빠른 통과|37:얼굴 정의|38:조리 달인|39:술나라 영웅|40:낚시 대사|41:연약 대사|42:연주 대가|43:권각 종사|44:검술 종사|45:도술 종사|46:창곤 종사|47:중원 마차|48:꿈처럼|49:다재다능|50:원대한 포부|51:임무 완료|52:중류지주|53:문파 사랑|54:티끌 모아 태산|55:료적제승·패자투연|56:공무불극·패자투연|57:영웅본색·패자투연|58:도화원기|59:강호 여행|60:건물 대사|61:수기 달인|62:꿈처럼|63:벽유교 빠른 통과|64:동창옥 빠른 통과|65:일격에 무너짐·창옥|66:자승자박·창옥|67:욕금고종·창옥|68:천기초현|69:묵자의 길|70:경지를 돌파한 몸|71:제릉 내전 빠른 통과|72:신병예기|73:유씨 별원 빠른 통과|74:무소불멸·묵문 유적|75:미립의 반딧불·혈의루|76:불장난의 대가·혈의루|77:배수거신·철인문|78:철인 불타·철인문|79:불과진미·천일교|80:노독시·천일교|81:탐낭취물·천일교|82:전복후계·고골문|83:금강불괴·고골문|84:의원 찾기·고골문|85:도절시진·연왕부|86:고립무원·연왕부|87:평온·연왕부|88:안개가 걷히다·벽유교|89:피우분명·벽유교|90:공휴일궤·벽유교|91:수종정침·벽유교|92:패자투연|93:해저로월·여산선자|94:허세 가득·류영|95:여념 없음·진법 훈련|96:농교성졸·유씨 별원|97:흐지부지·유씨 별원|98:주목을 한몸에·유씨 별원|99:헛수고|100:구랑탄호|101:생사를 같이하다·문향교|102:절대 영도|103:추골흡수·문향교|104:업보는 돌아오는 법입니다|105:고집불통|106:보련고좌·문향교|107:신공이 없다|108:문향교 속성 돌파|109:무신전 빠른 통과|110:기약 없는 재회·무신전|111:사심합일·무신전|112:허와 실·무신전|113:발운견일·무신전|114:세상 물정에 밝다|115:가치 있는 죽음·혈마노조|116:천하의 영웅|117:벽유 본부 빠른 통과|118:누군들 한이 없으랴·벽유 본부|119:수화불용·벽유 본부|120:광속 탈락·벽유교 본부|121:무쇄중루·본부추혼|122:당년의 약속·본부추혼|123:이합공합·본부추혼|124:멱라 결전·본부 추혼|130:창언풍정·구유|131:혈진형휴·구유|132:우리 문파의 위세를 떨치다|133:전술 대사|134:성도개도");
@@ -5007,31 +5069,19 @@ function yyAccountRecordAndResourceView(section='jianghu'){
  const achievedById=new Map(achievements.map(row=>[Number(row.ID),row]));
  const achievementRows=Object.entries(achieveNames).sort((a,b)=>Number(a[0])-Number(b[0])).map(([id,name])=>{
   const row=achievedById.get(Number(id)),max=achieveSteps[id];
-  return '<tr><td>'+escape(name)+' <small>#'+id+'</small></td>'+
-   '<td>'+(row?'저장 기록 있음':'기록 없음 · 출시 미확인')+'</td>'+
-   '<td>'+(row?escape(row.Reward??'—'):'—')+(max?' / '+max:'')+
-   (row&&max?accountProgressBar(Math.max(0,Number(row.Reward)||0),max,'teal'):'')+'</td></tr>';
- }).join('');
- const jianghuHtml=yyRoleSection('강호 기록 · 계정 공통',
- '<div class="role-grid stat-grid">'+[
-  ['분기·이벤트 기록',records.length+'건','완료 '+completed.length+' · 진행 '+ongoing.length],
-  ['추적 중',traced.length+'건',''],
-  ['업적 기록',achievements.length+'건',''],
-  ['업적 포인트',achievePoint??'—','']
- ].map(([name,value,note])=>'<div class="stat-cell"><span class="label">'+escape(name)+'</span><span class="value">'+escape(value)+'</span><span class="sub">'+escape(note)+'</span></div>').join('')+'</div>'+
- 
- '<details class="yy-account-history"><summary>임무·이벤트 상세 기록 '+records.length+'건 보기</summary>'+
- '<div class="yy-account-scroll"><table class="module-table"><thead><tr><th>한국판 임무 이름 / 기록 ID</th><th>진행 상태</th><th>수락일</th></tr></thead><tbody>'+
- (branchRows||'<tr><td colspan="3">기록 없음</td></tr>')+'</tbody></table></div></details>'+
- '<details class="yy-account-history"><summary>한국판 원본 업적 '+Object.keys(achieveNames).length+'종 · 세이브 기록 '+achievements.length+'건 보기</summary>'+
- '<div class="yy-account-scroll"><table class="module-table"><thead><tr><th>업적명 / ID</th><th>세이브 상태</th><th>현재 / 목표 단계</th></tr></thead><tbody>'+
- achievementRows+'</tbody></table></div></details>')+
- yyRoleSection('강호 활동 · 세이브 누적 기록',
- 
- '<div class="role-grid stat-grid">'+cumulative.map(row=>
-  '<div class="stat-cell"><span class="label">'+escape(row.name)+'</span>'+
-  '<span class="value">'+(row.value==null?'—':row.value.toLocaleString('ko-KR'))+'</span>'+
-  '</div>').join('')+'</div>');
+  return '<article class="jianghu-row"><div class="jianghu-row-main"><strong>'+escape(name)+'</strong><small>#'+escape(id)+'</small></div>'+
+   '<div class="jianghu-row-meta"><span class="jianghu-status '+(row?'done':'unknown')+'">'+(row?'저장 기록 있음':'기록 없음 · 출시 미확인')+'</span><b class="jianghu-stage">'+(row?escape(row.Reward??'—'):'—')+(max?' / '+max:'')+'</b></div>'+
+   (row&&max?accountProgressBar(Math.max(0,Number(row.Reward)||0),max,'teal'):'')+'</article>';
+ });
+ accountJianghuLists={branch:branchRows,achievement:achievementRows};
+ const statGrid=rows=>'<div class="jianghu-stat-grid">'+rows.map(([name,value,note])=>'<div class="jianghu-stat"><span>'+escape(name)+'</span><b>'+escape(typeof value==='number'?value.toLocaleString('ko-KR'):value)+'</b>'+(note?'<small>'+escape(note)+'</small>':'')+'</div>').join('')+'</div>';
+ const jianghuHtml='<div class="jianghu-workspace">'+yyRoleSection('강호 활동',
+  statGrid(cumulative.map(row=>[row.name,row.value??'—',''])))+
+  yyRoleSection('임무 · 업적 기록',
+  statGrid([['분기·이벤트 기록',records.length.toLocaleString('ko-KR')+'건','완료 '+completed.length+' · 진행 '+ongoing.length],
+   ['추적 중',traced.length+'건',''],['업적 기록',achievements.length+'건',''],['업적 포인트',achievePoint??'—','']])+
+  accountJianghuList('branch','임무 · 이벤트',records.length.toLocaleString('ko-KR')+'건')+
+  accountJianghuList('achievement','업적',achievements.length+' / '+Object.keys(achieveNames).length+'종'))+'</div>';
  return jianghuHtml;
 }
 
@@ -5592,6 +5642,7 @@ if($('retryQuestEngine'))$('retryQuestEngine').onclick=()=>{featureLoads.delete(
 if($('retryMarketEngine'))$('retryMarketEngine').onclick=()=>{featureLoads.delete('market');render()};
 if($('retryCombatEngine'))$('retryCombatEngine').onclick=()=>{featureLoads.delete('combat');render()};
  if($('retryMapLoot'))$('retryMapLoot').onclick=()=>{featureLoads.delete('map');render()};
+ if(v==='account'&&accountTab==='jianghu')bindAccountJianghuLists();
  if(v==='account'&&accountTab==='map')document.querySelectorAll('[data-map-detail]').forEach(el=>el.addEventListener('toggle',()=>{if(!el.isConnected||!el.open||el.querySelector('.account-map-detail')||!save)return;const root=Array.isArray(save)?save[0]:save,original=window.NangmanMapLoot60014;if(!root||!Array.isArray(original))return;const m=accountMapModel(root,original,yyAccountMapName).byMap.get(el.dataset.mapDetail);if(m)el.insertAdjacentHTML('beforeend',accountMapDetail(m));}));
 if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{if(wikiSourceError){wikiOriginalLoad=null;wikiSourceError='';}if(featureLoads.get('wikiStatus')?.status==='error')featureLoads.delete('wikiStatus');ensureWikiData();render()};
 if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
