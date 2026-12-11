@@ -5944,19 +5944,19 @@ function releaseNativeEquipment(){
  nativeEquipmentView?.dispose();nativeEquipmentView=null;nativeEquipmentSave=null;nativeEquipmentVisible=false;
  nativeEquipmentHost?.remove();nativeEquipmentHost=null;
 }
-function nativeEquipmentOpenDetail(request){
+function nativeEquipmentOpenDetail(request,initialTab){
  const id=Number(request?.ID);
  if(!Number.isInteger(id)||!equipCatalog()[String(id)])return;
  if(!equipDetail){equipPrevious=equipTab;equipPreviousView=v;rememberEquipmentReturn();history.pushState({equipmentDetail:true,previousView:v,previousTab:equipTab},'','#equip-detail');}
- equipDetail={eq:request,source:'장비 시뮬레이션 계산 결과',count:20,mode:'route'};
+ equipDetail={eq:request,source:'장비 시뮬레이션 계산 결과',count:20,mode:initialTab==='xl'?'refine':initialTab==='mj'?'mangjing':initialTab==='cl'?'strong':'route'};
  equipmentLastOriginalTab=null;v='equip';render();window.scrollTo(0,0);
 }
 function nativeEquipmentCloseDetail(back){
  if(!equipDetail)return;
  const priorView=equipPreviousView;
  equipDetail=null;equipmentLastOriginalTab=null;
- equipTab=priorView==='drop'?equipPrevious:equipmentTabs.some(t=>t[0]===back)?back:equipPrevious;
- v=priorView==='drop'?'drop':'equip';
+ equipTab=priorView==='equip'&&equipmentTabs.some(t=>t[0]===back)?back:equipPrevious;
+ v=priorView||'equip';
  history.replaceState(null,'','#'+v);render();restoreEquipmentReturn();
 }
 function showNativeEquipmentError(error){
@@ -5977,14 +5977,14 @@ function updateNativeEquipment(area){
   if(nativeEquipmentView.node.parentNode!==nativeEquipmentHost)nativeEquipmentHost.replaceChildren(nativeEquipmentView.node);
   try{
    nativeEquipmentView.apply(save,document.documentElement.dataset.theme);nativeEquipmentSave=save;
-   if(equipDetail)sendEquipmentFocus();else nativeEquipmentView.open(equipTab);
+   if(equipDetail){if(!sendEquipmentFocus())return;}else nativeEquipmentView.open(equipTab);
    equipmentStatus['nangman-v350']='장비 계산 준비 완료';
   }catch(error){showNativeEquipmentError(error);}
  };
  if(nativeEquipmentView){apply();return;}
  if(nativeEquipmentPending)return;
  nativeEquipmentHost.textContent='장비 계산 화면 준비 중…';
- nativeEquipmentPending=import('./engine/equipment-native.js?rev=20261212-native-v1').then(async module=>{
+ nativeEquipmentPending=import('./engine/equipment-native.js?rev=20261212-native-v3').then(async module=>{
   if(nativeEquipmentDisabled||v!=='equip'||!nativeEquipmentVisible)return;
   const instance=await module.createEquipmentView({onOpen:nativeEquipmentOpenDetail,onClose:nativeEquipmentCloseDetail});
   if(nativeEquipmentDisabled||v!=='equip'||!nativeEquipmentVisible||!nativeEquipmentHost){instance.dispose();return;}
