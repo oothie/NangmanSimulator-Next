@@ -1981,3 +1981,50 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(m.rowMap.get('2726').state,'active');
  }
  console.log('PASS: r81 Wushuang source reward history, forced closure, replay and independent stage guidance');
+
+ // r82: exact source clue predicates, count boundaries and timer stages.
+ {
+  const run=(key,step,globalVariable={})=>api.catalogModel({MainRole:{Level:100},Branch:{[key]:{step,hint:true}},globalVariable},src);
+  const stage=(key,step,id,flags={})=>{
+   const m=run(key,step,flags);
+   const r=m.rows.find(x=>x.id===id&&x.state==='active')||m.rows.find(x=>x.id==='journal:'+key);
+   assert.ok(r,'active '+key+' '+step);
+   assert.ok(r.sourceStage?.next,'source stage '+key+' '+step);
+   return r;
+  };
+  for(const [key,id,steps] of [
+   ['gyq_hx','88',[2,3,4,7,8,9,10,11,12,13,14,16,17]],
+   ['qls_tlz','1361',[0,1,2,3,4,94,95,96,97,98,99]],
+   ['gs_ybzs','951',[0,1,2,3,4,5,6,7,9,12,13,14,15,16,17,18,19,20]],
+   ['hj_wxjs','776',[2,3,4,5,6,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25]],
+   ['cd_xmjs','1124',[...Array.from({length:49},(_,i)=>i),50,60,61,62,63,100,140,141,142,143]]
+  ]){
+   for(const step of steps)stage(key,step,id);
+  }
+  for(const n of [0,19,20,21]){
+   assert.match(stage('gyq_hx',10,'88',{gyq_sm:n}).sourceStage.next,new RegExp(n+'/20'));
+  }
+  assert.match(stage('gyq_hx',10,'88',{gyq_sm:-1}).sourceStage.next,/미확인/);
+  for(const key of ['hj_zd','hj_book']){
+   assert.match(stage('hj_wxjs',4,'776',{[key]:1}).sourceStage.next,/1\/2건/);
+  }
+  assert.match(stage('hj_wxjs',4,'776',{hj_zd:1,hj_book:1}).sourceStage.next,/2\/2건/);
+  assert.match(stage('hj_wxjs',4,'776',{hj_zd:2,hj_book:1}).sourceStage.next,/1\/2건 · 일부 기록 미확인/);
+  for(const n of [0,1,2])assert.match(stage('hj_wxjs',12,'776',{hj_cure:n}).sourceStage.next,new RegExp(n+'/2명'));
+  assert.match(stage('hj_wxjs',12,'776',{hj_cure:3}).sourceStage.next,/미확인/);
+  for(const [step,keys] of [
+   [27,['xmjs_sword','xmjs_shelf1','xmjs_shelf2','xmjs_bed']],
+   [36,['xmjs_sj','xmjs_zb','xmjs_jxsz1','xmjs_jxsz2','xmjs_hj']]
+  ]){
+   for(let mask=0;mask<1<<keys.length;mask++){
+    const vals=Object.fromEntries(keys.map((k,i)=>[k,(mask>>i)&1]));
+    const n=Object.values(vals).reduce((a,b)=>a+b,0);
+    assert.match(stage('cd_xmjs',step,'1124',vals).sourceStage.next,new RegExp(n+'/'+keys.length+'건'));
+   }
+   assert.match(stage('cd_xmjs',step,'1124',{[keys[0]]:2}).sourceStage.next,/미확인/);
+  }
+  assert.match(stage('qls_tlz',94,'1361').sourceStage.next,/사망 · 종료 처리 대기/);
+  for(const step of [96,98])assert.match(stage('qls_tlz',step,'1361').sourceStage.next,/후속 단계 이동 대기/);
+  assert.match(stage('cd_xmjs',48,'1124').sourceStage.next,/보상 우편/);
+ }
+ console.log('PASS: r82 exact clue monitors, additional original quest stages and timer boundaries');
