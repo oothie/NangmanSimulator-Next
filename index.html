@@ -2312,7 +2312,7 @@ function loadWikiClassic(path,ready){
 }
 function ensureWikiData(){
  if(!wikiDataViews.has(v))return;
- if(['wiki','character','account'].includes(v))ensureFeatureScripts('referenceNames',()=>{wikiRowsMemo=null;wikiKoMemo=null;scheduleWikiRedraw();});
+ ensureFeatureScripts('referenceNames',()=>{wikiRowsMemo=null;wikiKoMemo=null;scheduleWikiRedraw();});
  if(!wikiLoadPromise)wikiLoadPromise=Promise.allSettled([
   import('./data/korean-wiki-index.js').then(m=>m.loadKoreanWikiNames()).then(rows=>window.dispatchEvent(new CustomEvent('nangman-wiki-loaded',{detail:rows}))),
   import('./data/v620-korean-reference.js').then(m=>m.loadV620KoreanReference()).then(ref=>window.dispatchEvent(new CustomEvent('nangman-v620-wiki-loaded',{detail:ref})))
@@ -2794,7 +2794,7 @@ function wikiView(){
  }
  return '<div class="module-wrap wiki-module">'+
  '<div class="wiki-main-heading"><strong>백과</strong><span>'+escape(catLabel)+' '+rows.length+'건</span></div>'+
- ((wikiSourceError||featureLoads.get('wikiStatus')?.error)?'<p class="notice">'+escape(wikiSourceError||featureLoads.get('wikiStatus').error)+' <button class="btn" id="wikiRetrySource">다시 불러오기</button></p>':(!wikiSource||featureLoads.get('wikiStatus')?.status==='loading')?'<p class="micro" role="status">백과 자료 불러오는 중…</p>':'')+catbar+'<div class="wiki-browser">'+(showList?'<aside class="wiki-list-column">'+search+list+'</aside>':'')+(showDetail?detail:'')+'</div>'+
+ ((wikiSourceError||featureLoads.get('wikiStatus')?.error||featureLoads.get('referenceNames')?.error)?'<p class="notice">'+escape(wikiSourceError||featureLoads.get('wikiStatus')?.error||featureLoads.get('referenceNames')?.error)+' <button class="btn" id="wikiRetrySource">다시 불러오기</button></p>':(!wikiSource||featureLoads.get('wikiStatus')?.status==='loading'||featureLoads.get('referenceNames')?.status==='loading')?'<p class="micro" role="status">백과 자료 불러오는 중…</p>':'')+catbar+'<div class="wiki-browser">'+(showList?'<aside class="wiki-list-column">'+search+list+'</aside>':'')+(showDetail?detail:'')+'</div>'+
  '</div>';
 }
 
@@ -5768,7 +5768,12 @@ function render(){
  // Auto-search progress replaces the view many times. Preserve the actual
  // scroll container (.aside, not .roles) across those DOM replacements.
  const washAsideScroll=v==='wash'?document.querySelector('#view .aside')?.scrollTop:null;
- if(v==='wiki'&&!wikiSkipCapture&&document.querySelector('.wiki-category-bar button.active')?.dataset.wikiCat===wikiSelectedCategory)rememberWikiList();wikiSkipCapture=false;const nav=$('nav');if(nav.children.length!==tabs.length)nav.innerHTML=tabs.map(([id,t])=>'<button data-view="'+id+'">'+t+((id==='sect'||id==='battle')?'<span class="wip">(미구현)</span>':'')+'</button>').join('');for(const button of nav.children){const active=button.dataset.view===v;button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}const status=$('topSaveStatus'),statusText=save?'세이브 연결 · '+roles.length+'명':'세이브 미연결';if(status.textContent!==statusText)status.textContent=statusText;renderMainView(v==='home'?homeView():v==='wash'?wash():v==='save'?saveView():others());updateEquipmentVisibility();updateDropVisibility();updateDungeonVisibility();updatePurpleVisibility();updateTigerVisibility();updateManualWash();hideInternalExplanationNotes();window.NangmanResponsive?.observe($('view'));recordWashAutoPaint();updateMarketClock();
+ if(v==='wiki'&&!wikiSkipCapture&&document.querySelector('.wiki-category-bar button.active')?.dataset.wikiCat===wikiSelectedCategory)rememberWikiList();wikiSkipCapture=false;const nav=$('nav');if(nav.children.length!==tabs.length)nav.innerHTML=tabs.map(([id,t])=>'<button data-view="'+id+'">'+t+((id==='sect'||id==='battle')?'<span class="wip">(미구현)</span>':'')+'</button>').join('');for(const button of nav.children){const active=button.dataset.view===v;button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}const status=$('topSaveStatus'),statusText=save?'세이브 연결 · '+roles.length+'명':'세이브 미연결';if(status.textContent!==statusText)status.textContent=statusText;renderMainView(v==='home'?homeView():v==='wash'?wash():v==='save'?saveView():others());updateEquipmentVisibility();updateDropVisibility();updateDungeonVisibility();updatePurpleVisibility();updateTigerVisibility();updateManualWash();hideInternalExplanationNotes();
+ if(v!=='wiki'&&wikiDataViews.has(v)&&featureLoads.get('referenceNames')?.status==='error'){
+  const note=document.createElement('p');note.className='notice';note.textContent='한국어 자료 일부를 불러오지 못했습니다. ';
+  const retry=document.createElement('button');retry.className='btn';retry.type='button';retry.textContent='다시 불러오기';retry.onclick=()=>{featureLoads.delete('referenceNames');render();};note.append(retry);$('view').prepend(note);
+ }
+ window.NangmanResponsive?.observe($('view'));recordWashAutoPaint();updateMarketClock();
  if(washAsideScroll!=null){
   const washAside=document.querySelector('#view .aside');
   if(washAside)washAside.scrollTop=washAsideScroll;
