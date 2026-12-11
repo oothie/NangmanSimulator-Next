@@ -1,0 +1,45 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const {chromium}=require('playwright-core');
+const root=path.resolve(__dirname,'..');
+const server=http.createServer((req,res)=>{
+ const p=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname==='/'?'/index.html':new URL(req.url,'http://localhost').pathname));
+ if(!p.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
+ fs.readFile(p,(e,b)=>{if(e){res.writeHead(404);res.end();return;}res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.wasm':'application/wasm'}[path.extname(p)]||'application/octet-stream'});res.end(b);});
+});
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const chrome=['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium'].find(fs.existsSync);
+ const browser=await chromium.launch({executablePath:chrome,headless:true,args:['--no-sandbox']});
+ try{
+ const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];
+ page.on('pageerror',e=>errors.push(String(e)));page.on('dialog',d=>d.accept());
+ const url='http://127.0.0.1:'+server.address().port+'/';
+ await page.goto(url,{waitUntil:'domcontentloaded'});
+ const fake=(id)=>({MainRole:{ID:id,Name:'SYNTHETIC_JW_UI',Level:100,ZiZhi:153,Sex:1},Items:[],MakeRnd:{Seeds:{},LuckySeeds:{},IDSeeds:{},MakeLucky:{},RedSeeds:{5707:123456}},Rnds:{Sds:{}},globalVariable:{},Branch:{},RealTime:1700000000});
+ const upload=async(id)=>{await page.locator('#file').setInputFiles({name:'synthetic-jw.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fake(id)))});await page.waitForFunction(id=>document.getElementById('topSaveStatus').textContent.includes('세이브 연결'),id);await page.waitForFunction(async id=>(await window.NangmanPrivateSave.read())?.data?.MainRole?.ID===id,id);};
+ const tab=async(name)=>{await page.locator('[data-view="equip"]').click();await page.locator('[data-module-tab="equip:'+name+'"]').click();};
+ const autoStart=page.locator('.native-jw-auto #autoJianwangStartSword'),manualStart=page.locator('.native-jw-manual #jianwangEquipSelect'),run=page.locator('.native-jw-auto #btnAutoJianwangPredict');
+ await upload(101);
+ await tab('jianwangAuto');await autoStart.waitFor({state:'visible',timeout:30000});
+ assert.equal(await autoStart.inputValue(),'__provider__');assert.equal(await run.isEnabled(),true);
+ await page.locator('.native-jw-auto #autoJianwangMaxSwords').fill('1');await run.click();
+ await page.waitForFunction(()=>{const root=document.querySelector('.native-equipment-view')?.shadowRoot?.querySelector('.native-jw-auto')?.shadowRoot;return root&&root.getElementById('btnAutoJianwangPredict')?.textContent.includes('다시 시작');},null,{timeout:30000});
+ assert.equal(await page.locator('.native-jw-auto .ai-result-error').count(),0);
+ for(const width of [360,390,768,1200]){await page.setViewportSize({width,height:844});assert.ok(await autoStart.isVisible());const size=await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.clientWidth]);assert.ok(size[0]<=size[1]+2,'auto horizontal overflow '+width);}
+ await tab('jianwang');await manualStart.waitFor({state:'visible'});assert.ok(await manualStart.inputValue());
+ await page.locator('.native-jw-manual #btnJianwangPreview').click();
+ await page.locator('[data-view="character"]').click();
+ await tab('jianwangAuto');await autoStart.waitFor({state:'visible'});assert.equal(await autoStart.inputValue(),'__provider__');
+ await page.reload({waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>document.getElementById('topSaveStatus').textContent.includes('세이브 연결'));
+ await tab('jianwangAuto');await autoStart.waitFor({state:'visible',timeout:30000});assert.equal(await autoStart.inputValue(),'__provider__');
+ await page.locator('#homeBrand').click();await upload(102);
+ await tab('jianwangAuto');await autoStart.waitFor({state:'visible'});assert.equal(await autoStart.inputValue(),'__provider__');
+ await page.locator('#homeBrand').click();await page.locator('#homeClearJson').click();
+ await page.waitForFunction(async()=>!(await window.NangmanPrivateSave.read()));
+ await page.reload({waitUntil:'domcontentloaded'});assert.match(await page.locator('#topSaveStatus').innerText(),/미연결/);
+ assert.deepEqual(errors,[]);
+ console.log('PASS native Jianwang visibility, calculation, common save, reload and clear');
+ }finally{await browser.close();server.close();}
+})().catch(e=>{console.error(e);server.close();process.exitCode=1;});

@@ -69,16 +69,16 @@ const server=http.createServer((req,res)=>{
  assert.equal(await page.locator('#autoJianwangStartSword').inputValue(),'__provider__');
  await page.locator('[data-view="drop"]').click();
  await page.locator('[data-drop-mode="tiger"]').click();
- await page.locator('#btnPreview').waitFor();
- await page.locator('#previewCount').fill('8');
- await page.locator('#btnPreview').click();
+ await page.locator('#tigerDropHost #btnPreview').waitFor();
+ await page.locator('#tigerDropHost #previewCount').fill('8');
+ await page.locator('#tigerDropHost #btnPreview').click();
  await page.locator('.tiger-table-section').nth(1).waitFor({timeout:30000});
  assert.equal(await page.locator('.tiger-table-section tbody tr').count(),16);
  assert.equal(await page.locator('#tigerDropHost iframe').count(),0);
- await page.locator('#targetBones').fill('1');
- await page.locator('#btnSearch').click();
- await page.locator('#resultContent').waitFor({timeout:30000});
- assert.ok(await page.locator('#resultList').innerText());
+ await page.locator('#tigerDropHost #targetBones').fill('1');
+ await page.locator('#tigerDropHost #btnSearch').click();
+ await page.locator('#tigerDropHost #resultContent').waitFor({timeout:30000});
+ assert.ok(await page.locator('#tigerDropHost #resultList').innerText());
  for(const width of [360,390,768]){
  await page.setViewportSize({width,height:844});
  await page.waitForTimeout(100);
@@ -90,7 +90,7 @@ const server=http.createServer((req,res)=>{
  assert.equal(questRequests,1,'first quest open loads catalogue only once');
  await page.locator('[data-view="drop"]').click();
  await page.locator('[data-drop-mode="tiger"]').click();
- assert.equal(await page.locator('#previewCount').inputValue(),'8');
+ assert.equal(await page.locator('#tigerDropHost #previewCount').inputValue(),'8');
  assert.equal(await page.locator('.tiger-table-section tbody tr').count(),16);
  await page.locator('[data-view="equip"]').click();
  await page.locator('[data-module-tab="equip:max"]').click();
