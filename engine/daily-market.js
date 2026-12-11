@@ -175,12 +175,9 @@ function currentShelf(saved,catalog){
    buyed:n(x?.Buyed)}).map(x=>({...x,buyed:n(saved?.find(y=>n(y?.ID??y?.id)===x.id)?.Buyed)}));
 }
 function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
- // Normalize historical saves inside the engine too, including direct worker calls.
- // Advance every elapsed free rotation; never merely remove the stale guard.
- if(n(save?.RandShop?.Time)>0&&halfDay(now)>halfDay(n(save.RandShop.Time))){
-  const virtual=assumeAllFreeVisits(save,source,now,options);
-  if(virtual.applied)save=virtual.save;
- }
+ // Only the explicit assumeAllFreeVisits scenario may advance an old save.
+ // A raw imported save with unknown visits must remain stale. The UI already
+ // passes the scenario copy to the planner and discloses this assumption.
  const src=source?.shops?.guishi||[];
  const shop=save?.RandShop||{},clock=n(shop.Time),rawSeed=save?.Rnds?.Sds?.guishishop;
  const numericSeed=Number(rawSeed);
