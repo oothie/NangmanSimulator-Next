@@ -7,6 +7,71 @@ export async function createEquipmentView({onOpen,onClose}={}){
  const wrapper=shadow.querySelector('.ne-document'),realWindow=globalThis.window,realDocument=globalThis.document;
  const document={getElementById:id=>shadow.getElementById(id),querySelector:s=>shadow.querySelector(s),querySelectorAll:s=>shadow.querySelectorAll(s),createElement:t=>realDocument.createElement(t),createTreeWalker:(...args)=>realDocument.createTreeWalker(...args),body:wrapper,documentElement:wrapper,readyState:'complete',addEventListener:(...args)=>wrapper.addEventListener(...args)};
  let generation=0,disposed=false,nativeSearchBusy=false,nativeAutoBusy=false;
+ let jwManualHost=null,jwManualReady=false,jwAutoHost=null,jwAutoView=null,jwAutoPending=null;
+ function mountJwManual(){
+  if(!jwManualHost){
+   jwManualHost=realDocument.createElement('section');jwManualHost.className='native-jw-manual';
+   const panel=document.getElementById('panelJianwang'),preview=document.getElementById('previewBody').closest('.history-panel'),log=document.getElementById('makeLog').closest('.history-panel');
+   panel.querySelector('.jh-toolbar')?.remove();
+   const actions=panel.querySelector('.action-panel .action-buttons'),reset=realDocument.createElement('button');
+   reset.type='button';reset.className='btn';reset.textContent='검왕각 모의 상태 초기화';
+   reset.onclick=()=>{if(!saveLoaded)return;for(const sword of collectJianwangSwords()){const key=runtimeKey(sword);if(equipRuntimeSnapshot[key])equipRuntime[key]=JSON.parse(JSON.stringify(equipRuntimeSnapshot[key]));}jianwangRedSeed=jianwangRedSeedSnapshot;jianwangReforgeCounts={...jianwangReforgeCountsSnapshot};refreshJianwangVirtualFirstSword();fillJianwangEquipSelect(false);clearPreview('초기화 완료');logLines=[];logPage=1;renderLogPage();};
+   actions.append(reset);jwManualHost.append(panel,preview,log);wrapper.append(jwManualHost);
+  }
+  if(saveLoaded&&!jwManualReady){
+   const swords=collectEquipsFromSave(window.__EQUIP_SAVE_ROOT__).filter(isJianwangSword);
+   saveEquips=saveEquips.filter(x=>!isJianwangSword(x)).concat(swords);
+   saveEquipsSnapshot=JSON.parse(JSON.stringify(saveEquips));
+   for(const sword of swords){const key=runtimeKey(sword),full={...sword,...toWasmEquip(sword),xilian_marks:[...(sword.xilian_marks||[])]};equipRuntime[key]=JSON.parse(JSON.stringify(full));equipRuntimeSnapshot[key]=JSON.parse(JSON.stringify(full));}
+   jianwangRuleDetection=detectJianwangRuleFromEquips(swords);refreshJianwangVirtualFirstSword();fillJianwangEquipSelect(false);clearPreview('검왕각 진행 단계를 선택하세요.');jwManualReady=true;
+  }
+  jwManualHost.hidden=false;document.getElementById('panelJianwang').hidden=false;
+  if(!saveLoaded){fillJianwangEquipSelect(false);for(const id of ['btnJianwangPreview','btnJianwangApply','btnJianwangCyclePreview'])document.getElementById(id).disabled=true;}
+ }
+ function mountJwAuto(){
+  if(!jwAutoHost){jwAutoHost=realDocument.createElement('section');jwAutoHost.className='native-jw-auto';wrapper.append(jwAutoHost);}
+  jwAutoHost.hidden=false;
+  if(jwAutoView){jwAutoView.apply(window.__EQUIP_SAVE_ROOT__||null);return;}
+  if(jwAutoPending)return;
+  jwAutoHost.textContent='검왕각 자동 탐색 준비 중…';
+  jwAutoPending=import('./jianwang-auto-native.js?rev=1').then(async mod=>{
+   if(disposed)return;
+   jwAutoView=await mod.createJianwangAutoView(jwAutoHost,EQUIP_DATA);
+   if(disposed){jwAutoView.dispose();return;}
+   jwAutoView.apply(window.__EQUIP_SAVE_ROOT__||null);
+  }).catch(err=>{if(!disposed){jwAutoHost.textContent='검왕각 자동 탐색 초기화 실패: '+String(err?.message||err);const b=realDocument.createElement('button');b.className='btn';b.textContent='다시 시도';b.onclick=()=>mountJwAuto();jwAutoHost.append(b);}}).finally(()=>{jwAutoPending=null;});
+ }
+ function showNativeMode(view){
+  const rk=document.getElementById('rk218');if(rk)rk.hidden=view==='jianwang'||view==='jianwangAuto';
+  if(jwManualHost)jwManualHost.hidden=view!=='jianwang';
+  if(jwAutoHost)jwAutoHost.hidden=view!=='jianwangAuto';
+  if(view==='jianwang')mountJwManual();else if(view==='jianwangAuto')mountJwAuto();
+ }
+ const jwStyle=realDocument.createElement('style');jwStyle.textContent=`
+ .native-jw-manual,.native-jw-auto{width:100%;min-width:0;max-width:100%;color:var(--host-text,var(--text-primary));padding:4px 0}
+ .native-jw-manual .config-panel,.native-jw-manual .action-panel,.native-jw-manual .history-panel,.native-jw-auto .jw-card{background:var(--host-panel,var(--bg-card));border:1px solid var(--host-border,var(--border-color));border-radius:8px;margin:0 0 12px;padding:12px;min-width:0}
+ .native-jw-manual :is(.config-group,.panel-header,.config-row,.action-buttons),.native-jw-auto *{min-width:0;max-width:100%}
+ .native-jw-manual :is(.jianwang-seed,.jianwang-rule-grid){display:none!important}
+ .native-jw-manual .table-wrap{overflow:visible!important;max-height:none!important}
+ .native-jw-manual :is(.config-group label,.cost-hint,.meta-text){color:var(--host-sub,var(--text-secondary))}
+ .native-jw-manual :is(select,input,button),.native-jw-auto :is(select,input,button){min-height:40px;max-width:100%;white-space:normal;overflow-wrap:anywhere;background:var(--host-panel,var(--bg-secondary));color:var(--host-text,var(--text-primary));border:1px solid var(--host-border,var(--border-color));border-radius:6px;padding:7px}
+ .native-jw-auto .jw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .native-jw-auto label{display:grid;gap:5px;font-size:13px}
+ .native-jw-auto :is(select,input){width:100%}
+ .native-jw-auto .jw-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+ .native-jw-auto .jw-card h3{font-size:16px;margin-bottom:8px}
+ .native-jw-auto .jw-card p,.native-jw-auto .jw-card li{line-height:1.6;overflow-wrap:anywhere}
+ .native-jw-auto details{margin-top:8px}.native-jw-auto summary{cursor:pointer;padding:7px 0}
+ .native-jw-auto ol{padding-left:23px}.native-jw-auto .jw-result-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+ @container ne-equipment (max-width:760px){
+ .native-jw-manual .config-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .native-jw-manual .action-buttons{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .native-jw-manual .preview-table{width:100%!important;min-width:0!important;table-layout:fixed}
+ .native-jw-manual .preview-table :is(th,td){white-space:normal!important;min-width:0!important;overflow-wrap:anywhere!important;padding:5px!important}
+ .native-jw-manual .pager-bar{flex-wrap:wrap}
+ }
+ @container ne-equipment (max-width:430px){.native-jw-manual .config-row,.native-jw-auto .jw-grid{grid-template-columns:minmax(0,1fr)}}
+ `;shadow.append(jwStyle);
  const window={alert:msg=>realWindow.alert(msg),get localStorage(){return realWindow.localStorage},get scrollY(){return realWindow.scrollY},scrollTo:(...args)=>realWindow.scrollTo(...args)};
  window.parent=window;window.top=window;
  const alert=msg=>window.alert(msg);
@@ -3329,6 +3394,7 @@ function extractMakeRnd(data) {
 
 function loadSaveData(json) {
     // 공통 save.json 원본을 장비 지연 로딩이 직접 참조하도록 고정 저장.
+    jwManualReady=false;
     window.__EQUIP_SAVE_ROOT__ = json;
     try { DROP_SAVE_ROOT = json; } catch (_) {}
     const makeRnd = extractMakeRnd(json);
@@ -5821,7 +5887,7 @@ window.nangman350FocusEquipment=function(snapshot,initialTab){
  showDetailTop233(matches[0],'owned',initialTab||'route');
  return {ok:true,source:'owned'};
 };
-window.rk218Open=open;window.mountEquipment=mount;window.cancelEquipment=()=>{R.searchToken++;R.region.renderToken++;generation++;if(nativeSearchBusy){const msg=q('#rmsg'),pg=q('#rprog264');if(msg)msg.textContent='탐색 중단 · 미완료 결과는 표시하지 않습니다.';if(pg)pg.hidden=true;}if(nativeAutoBusy){const p=q('#a339prog');if(p)p.textContent='계산 중단 · 미완료 결과는 표시하지 않습니다.';}};
+window.rk218Open=open;window.mountEquipment=mount;window.cancelEquipment=()=>{jwAutoView?.cancel();R.searchToken++;R.region.renderToken++;generation++;if(nativeSearchBusy){const msg=q('#rmsg'),pg=q('#rprog264');if(msg)msg.textContent='탐색 중단 · 미완료 결과는 표시하지 않습니다.';if(pg)pg.hidden=true;}if(nativeAutoBusy){const p=q('#a339prog');if(p)p.textContent='계산 중단 · 미완료 결과는 표시하지 않습니다.';}};
 })();
 
  await initApp();
@@ -5832,11 +5898,12 @@ window.rk218Open=open;window.mountEquipment=mount;window.cancelEquipment=()=>{R.
   wrapper.dataset.nangmanTheme=theme==='ink'?'dark':'light';
   if(save&&save!==lastSave){window.cancelEquipment();window.loadSaveData(save);lastSave=save;active=null;lastFocus=null;}
   else if(!save&&lastSave)throw Error('세이브가 변경되어 장비 화면을 다시 연결해야 합니다.');
- },open(view){if(disposed)return;if(active===view&&!lastFocus)return;window.cancelEquipment();window.__nangman350ActiveDetail=null;window.rk218Open(view);active=view;lastFocus=null;},
+ },open(view){if(disposed)return;if(active===view&&!lastFocus)return;window.cancelEquipment();window.__nangman350ActiveDetail=null;showNativeMode(view);if(view!=='jianwang'&&view!=='jianwangAuto')window.rk218Open(view);active=view;lastFocus=null;},
  focus(item,tab,force=false){if(disposed)return {ok:false,message:'장비 화면이 종료되었습니다.'};if(!force&&lastFocus?.item===item&&lastFocus?.tab===tab)return lastFocus.result;
+  showNativeMode('detail');
   const live=window.__nangman350ActiveDetail;
   if(!force&&live&&Number(item?.__nangman350DetailToken)===live.token&&live.tab===tab&&document.getElementById('dtop233')){const result={ok:true,source:'live-result'};lastFocus={item,tab,result};return result;}
   window.__nangman350SuppressDetailEvent=true;
   try{const result=window.nangman350FocusEquipment(item,tab);lastFocus={item,tab,result};return result;}finally{window.__nangman350SuppressDetailEvent=false;}
- },pause(){window.cancelEquipment();},dispose(){if(disposed)return;disposed=true;window.cancelEquipment();__mo.disconnect();window.__EQUIP_SAVE_ROOT__=null;DROP_SAVE_ROOT=null;lastSave=null;lastFocus=null;host.remove();}};
+ },pause(){window.cancelEquipment();},dispose(){if(disposed)return;disposed=true;window.cancelEquipment();jwAutoView?.dispose();__mo.disconnect();window.__EQUIP_SAVE_ROOT__=null;DROP_SAVE_ROOT=null;lastSave=null;lastFocus=null;host.remove();}};
 }
