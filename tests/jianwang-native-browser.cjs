@@ -21,6 +21,33 @@ const server=http.createServer((req,res)=>{
  const tab=async(name)=>{await page.locator('[data-view="equip"]').click();await page.locator('[data-module-tab="equip:'+name+'"]').click();};
  const autoStart=page.locator('.native-jw-auto #autoJianwangStartSword'),manualStart=page.locator('.native-jw-manual #jianwangEquipSelect'),run=page.locator('.native-jw-auto #btnAutoJianwangPredict');
  await upload(101);
+ // Character/account pages retain real values while reducing mobile width.
+ await page.locator('[data-view="character"]').click();
+ for(const width of [360,390,768,1200]){
+  await page.setViewportSize({width,height:844});
+  if(width<=850)assert.ok(await page.locator('#mobileCharacterSelect').isVisible());
+  else assert.ok(!(await page.locator('#mobileCharacterSelect').isVisible()));
+  for(const name of ['panel','equip','talent','detail','training','consumable','other']){
+   await page.locator('[data-module-tab="character:'+name+'"]').click();
+   const size=await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.clientWidth]);
+   assert.ok(size[0]<=size[1]+2,'character '+name+' overflow '+width+' '+size);
+  }
+ }
+ await page.setViewportSize({width:390,height:844});
+ await page.locator('[data-view="account"]').click();
+ await page.locator('[data-account-tab="growth"]').click();
+ for(const mode of ['consumable','training','cultivation']){
+  await page.locator('[data-account-growth="'+mode+'"]').click();
+  const size=await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.clientWidth]);
+  assert.ok(size[0]<=size[1]+2,'account '+mode+' overflow '+size);
+ }
+ await page.locator('[data-account-tab="jianghu"]').click();
+ assert.ok(!(await page.locator('.account-workspace').innerText()).includes('Branch.trace'));
+ await page.locator('[data-account-tab="map"]').click();
+ const size=await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.clientWidth]);
+ assert.ok(size[0]<=size[1]+2,'account map overflow '+size);
+ console.log('PASS compact character and account mobile layouts');
+
  await tab('jianwangAuto');await autoStart.waitFor({state:'visible',timeout:30000});
  assert.equal(await autoStart.inputValue(),'__provider__');assert.equal(await run.isEnabled(),true);
  await page.locator('.native-jw-auto #autoJianwangMaxSwords').fill('1');await run.click();
