@@ -620,6 +620,8 @@ html[data-theme="ink"] #washModule :is(.small,.muted,.sim-help,small){
 #washModule .card{min-width:0;max-width:100%}
 #washModule .tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible!important}
 #washModule .tabs button{min-width:0;white-space:normal!important;min-height:42px;line-height:1.3}
+#washModule .log-page{justify-content:center;padding:8px 0}
+#washModule .log-page button{min-height:38px}
 #washModule #pityPane{display:none!important}
 #simPane.active,#simPane .sim-workspace{height:auto!important;min-height:0!important;overflow:visible!important}
 #simPane .sim-workspace{display:flex!important;flex-direction:column;gap:12px;min-width:0}
@@ -757,7 +759,7 @@ html[data-theme="ink"] #washModule :is(.small,.muted,.sim-help,small){
 <div class="small" style="margin-bottom:8px">세이브가 0칸이어도 이곳에서 원시 자맥 계산용 칸을 직접 개방할 수 있습니다. 이 설정은 <b>원시 자맥·무한교체 N표·치환맥·모의 세수작의 계산용 열린 칸 수</b>로 공통 적용되며 실제 세이브 데이터 자체는 변경하지 않습니다. 첫 열은 전체 원시맥 흐름 기준 원시 순번입니다. ‘소모 세수단’은 직전 자맥 이후부터 이 자맥까지 든 세수단입니다. <b>첫 천장이 한 번이라도 발생하면 이후 모든 자맥은 신규 무한교체 시작 불가</b>로 표시합니다.</div>
 <div class="scroll"><table><thead><tr>
 <th>원시 순번</th><th>소모 세수단</th><th>자맥</th><th>천장</th><th>가장 가까운 충돌맥</th><th>충돌맥 원시순번</th><th>무한교체 시작 가능</th>
-</tr></thead><tbody id="rawBody"></tbody></table></div>
+</tr></thead><tbody id="rawBody"></tbody></table></div><div class="row log-page"><button id="rawPrev" type="button">이전</button><span id="rawPageLabel" class="small">1 / 1</span><button id="rawNext" type="button">다음</button></div>
 </div>
 
 <div id="simPane" class="pane active">
@@ -765,7 +767,7 @@ html[data-theme="ink"] #washModule :is(.small,.muted,.sim-help,small){
   <section class="sim-left" aria-label="원시 자맥 예측 및 동작 기록">
     <div class="sim-left-top">
       <div class="sim-compact-row" style="margin-bottom:6px">
-        <b>앞으로의 원시 자맥 7개</b>
+        <b>앞으로의 원시 자맥 7개</b><button type="button" id="simCalcRawBtn">예측 계산</button>
         <label class="small" style="margin-left:auto">현재 보유 세수단 <input id="simPillStock" type="number" min="0" step="1" value="0" style="width:90px" title="0이면 소모량 표시, 1 이상이면 각 자맥 도달 후 남은 세수단 표시"></label>
         <span id="simCostInfo" class="small"></span>
       </div>
@@ -827,7 +829,7 @@ html[data-theme="ink"] #washModule :is(.small,.muted,.sim-help,small){
 <th>치환1</th><th>치환2</th><th>치환3</th><th>치환4</th><th>치환5</th>
 <th>치환6</th><th>치환7</th><th>치환8</th><th>치환9</th><th>치환10</th>
 <th>치환11</th><th>치환12</th><th>치환13</th><th>치환14</th><th>치환15</th>
-</tr></thead><tbody id="nBody"></tbody></table></div>
+</tr></thead><tbody id="nBody"></tbody></table></div><div class="row log-page"><button id="nPrev" type="button">이전</button><span id="nPageLabel" class="small">1 / 1</span><button id="nNext" type="button">다음</button></div>
 </div>
 
 
@@ -2563,7 +2565,7 @@ function simRenderRawTable(){
  if(totalHead)totalHead.textContent=stockMode?"남은 세수단":"전체 소모량";
  if(!body)return;
  if(!RAW.length){
-   body.innerHTML='<tr><td colspan="8" class="small">위의 원시맥 보기 버튼에서 원시맥을 계산하면 여기에도 표시됩니다.</td></tr>';
+   body.innerHTML='<tr><td colspan="8" class="small">예측 계산 버튼을 누르면 앞으로의 원시 자맥을 표시합니다.</td></tr>';
    if(info)info.textContent="";
    return;
  }
@@ -3269,7 +3271,7 @@ async function compute(){
    status.innerHTML='<div class="warn">충돌맥 분석 중...</div>';
    await new Promise(res=>setTimeout(res,0));
    CANDS=findExchangeCandidates(st,RAW); // 재스캔 금지
-   renderRaw();renderCandidates(LAST_CAND_KEY);
+   rawPage=1;renderRaw();renderCandidates(LAST_CAND_KEY);
    calcProgress.style.width="100%";
    if(!status.innerHTML.includes("FAIL"))status.innerHTML=`<div class="good">계산 완료 · 자맥 ${RAW.length}개 · ${((performance.now()-t0)/1000).toFixed(2)}초</div>`;
  }catch(e){
@@ -3277,10 +3279,12 @@ async function compute(){
    status.innerHTML=`<div class="bad">계산 오류: ${e.message}</div>`;
  }
 }
+let rawPage=1,nPage=1;
+function pageBounds(page,total,size,prefix){const pages=Math.max(1,Math.ceil(total/size));page=Math.max(1,Math.min(page,pages));document.getElementById(prefix+"PageLabel").textContent=page+" / "+pages;document.getElementById(prefix+"Prev").disabled=page<=1;document.getElementById(prefix+"Next").disabled=page>=pages;return {page,from:(page-1)*size,to:Math.min(total,page*size)};}
 function renderRaw(){
- let h="",prevWash=0;
+ let h="",prevWash=0;const bounds=pageBounds(rawPage,RAW.length,15,"raw");rawPage=bounds.page;
  const baseCost=stSlotsCostBase();
- for(let i=0;i<RAW.length;i++){
+ for(let i=bounds.from;i<bounds.to;i++){
    const x=RAW[i],prev=i?RAW[i-1].wash_times:0,seg=(x.wash_times-prev)*baseCost;
    const conf=x.earlier_conflict_name
      ? `<b>${x.earlier_conflict_name}</b>`
@@ -3322,6 +3326,7 @@ function resolveCandidateForN(){
  return c;
 }
 let LAST_N_ROWS=null;
+function renderNPage(){const rows=LAST_N_ROWS||[],bounds=pageBounds(nPage,rows.length,10,"n");nPage=bounds.page;nBody.innerHTML=rows.slice(bounds.from,bounds.to).map(r=>`<tr><td>${r.n}</td><td>${r.pills}단</td>${r.draws.map(d=>`<td class="q4">${d.name}</td>`).join("")}</tr>`).join("");}
 function calcN(){
  if(!SAVE){nMsg.innerHTML='<span class="warn">먼저 세이브를 불러오세요.</span>';return}
  const c=resolveCandidateForN();
@@ -3336,8 +3341,7 @@ function calcN(){
    if(!opt || String(opt.value)!==candidateKey(c)){renderCandidates(candidateKey(c));candidateSel.value=candidateKey(c);}
 
    const st=stateFromSave(SAVE,roleObj(),+vipSel.value,rawCalcZizhi()),rows=exchangeNRows(st,c,+nMax.value,15);
-   LAST_N_ROWS=rows
-   nBody.innerHTML=rows.map(r=>`<tr><td>${r.n}</td><td>${r.pills}단</td>${r.draws.map(d=>`<td class="q4">${d.name}</td>`).join("")}</tr>`).join("");
+   LAST_N_ROWS=rows;nPage=1;renderNPage();
 
    const cutoff=rows.nextPurpleN;
    nMsg.innerHTML=`선택 원시 #${c.wash_no} · <b>${c.talent_name}</b> /
@@ -3404,7 +3408,8 @@ function setupTabs(){
    // 탭 전환은 상태를 바꾸지 않는다.
    // 모의 세수작으로 돌아오면 메모리에 남아 있는 SIM 상태만 다시 렌더링.
    if(b.dataset.pane==="simPane")simRefresh();
-   if(b.dataset.pane==="nPane" && CANDS.length)renderCandidates(LAST_CAND_KEY);
+   if(b.dataset.pane==="rawPane")renderRaw();
+   if(b.dataset.pane==="nPane"){if(CANDS.length)renderCandidates(LAST_CAND_KEY);renderNPage();}
  });
 };
 loadFileBtn.onclick=loadSelectedSave;
@@ -3413,6 +3418,7 @@ saveFile.onchange=()=>{
  status.innerHTML=f?`<div class="warn">선택됨: ${f.name} · ‘선택한 파일 불러오기’를 누르세요.</div>`:'<div class="warn">세이브가 아직 선택되지 않았습니다.</div>';
 };
 calcBtn.onclick=compute;
+document.getElementById("simCalcRawBtn").onclick=compute;
 roleSel.onchange=()=>{
  roleInfo.textContent=(roleObj()?.Name||'선택된 캐릭터')+' · 세수 계산 대상';
  rawSlots.dataset.userSet="0"; syncRawSlots(true);
@@ -3469,6 +3475,10 @@ document.querySelectorAll(".n-subtabs button").forEach(b=>b.onclick=()=>{
  document.querySelectorAll(".n-subpane").forEach(x=>x.classList.remove("active"));
  b.classList.add("active");document.getElementById(b.dataset.nsub).classList.add("active");
 });
+document.getElementById("rawPrev").onclick=()=>{rawPage--;renderRaw();};
+document.getElementById("rawNext").onclick=()=>{rawPage++;renderRaw();};
+document.getElementById("nPrev").onclick=()=>{nPage--;renderNPage();};
+document.getElementById("nNext").onclick=()=>{nPage++;renderNPage();};
 nCalc.onclick=calcN;(()=>{
  const b1=document.getElementById('daoRawBeforeBtn');
  const b2=document.getElementById('daoExchangeWindowBtn');
@@ -3514,7 +3524,8 @@ rawBody.innerHTML=""; nBody.innerHTML=""; candidateSel.innerHTML="";
   }
  });
  const reportHeight=()=>{
-  const h=Math.ceil(Math.max(document.documentElement.scrollHeight,document.body.scrollHeight))+24;
+  const main=document.querySelector("main");
+  const h=Math.ceil(main?main.getBoundingClientRect().bottom+window.scrollY:document.body.offsetHeight)+12;
   window.parent.postMessage({kind:'nangman-v350-height',height:h},location.origin);
  };
  if(typeof ResizeObserver==='function'){
