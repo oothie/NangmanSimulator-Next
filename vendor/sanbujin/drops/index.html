@@ -120,6 +120,7 @@ html[data-theme=ink] #wildDrop .nm-field-grade-4 .nm-field-quality{color:#dab6ff
   <button type="button" id="dropWildLink" aria-controls="wildDrop">필드 드랍</button>
   <button type="button" id="dropDungeonLink" aria-controls="dungeonDrop">관문 드랍</button>
   <button type="button" id="dropSharedLink" aria-controls="sharedGear">90급 공용 장비 순서</button>
+  <button type="button" id="dropTreasureLink" aria-controls="treasureDrop">보물지도</button>
 </nav>
 <section id="wildDrop" class="wild-panel" aria-label="필드 드랍">
 <section id="tombForecast" aria-label="제릉 과거 순서 비교 (숨김)" class="tomb-forecast" hidden>
@@ -289,6 +290,44 @@ html[data-theme=ink] #wildDrop .nm-field-grade-4 .nm-field-quality{color:#dab6ff
   <tbody id="sharedScenarioRows"></tbody>
  </table></div>
 </section>
+<style>
+#treasureDrop .treasure-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+#treasureDrop .treasure-inputs label{min-width:0;display:grid;gap:5px}
+#treasureDrop .treasure-inputs input{width:100%;box-sizing:border-box}
+#treasureDrop .treasure-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+#treasureDrop .treasure-summary div{padding:9px;border:1px solid var(--border,#9d988e);border-radius:6px;min-width:0}
+#treasureDrop .treasure-summary span{display:block;font-size:12px}
+#treasureDrop .treasure-summary strong{display:block;overflow-wrap:anywhere;margin-top:4px}
+#treasureDrop .treasure-region{border:1px solid var(--border,#9d988e);border-radius:8px;padding:12px;margin:12px 0}
+#treasureDrop .treasure-table{width:100%;border-collapse:collapse;font-size:13px;min-width:360px}
+#treasureDrop .treasure-table th,#treasureDrop .treasure-table td{padding:7px 6px;border-bottom:1px solid var(--border,#9d988e);text-align:left}
+#treasureDrop .treasure-scroll{overflow-x:auto}
+#treasureDrop .treasure-note{font-size:12px;line-height:1.6}
+@media(max-width:540px){#treasureDrop .treasure-summary,#treasureDrop .treasure-inputs{grid-template-columns:1fr}}
+</style>
+<section id="treasureDrop" class="wild-panel" aria-label="보물지도 예측" hidden>
+  <h2>보물지도</h2>
+  <div class="treasure-summary" aria-live="polite">
+    <div><span>보물찾기 상태</span><strong id="treasureState">세이브 불러오기</strong></div>
+    <div><span>보물 종류</span><strong id="treasureType">—</strong></div>
+    <div><span>오늘 생성 판정</span><strong id="treasureChecks">—</strong></div>
+  </div>
+  <p id="treasureStateDetail" class="treasure-note"></p>
+  <p id="treasureTombGate" class="treasure-note"></p>
+  <form id="treasureForm" class="wild-form">
+    <div class="treasure-inputs">
+      <label>당일 추가 사냥 횟수 <input id="treasureToday" type="number" min="0" max="10000" step="1" value="100" required></label>
+      <label>다음날부터 하루 사냥 횟수 <input id="treasureDaily" type="number" min="1" max="10000" step="1" value="100" required></label>
+    </div>
+    <p class="treasure-note">60일 연속 예측 · 지역별 단독 사냥 · 단서 획득 당일 보물찾기 완료 가정. 신규 생성 판정은 하루 10회(05시 초기화), 특수몹 판정은 이후에도 계속됩니다. 곰·호랑이 및 다른 지역 혼합 사냥은 결과에 영향을 줄 수 있습니다.</p>
+    <p id="treasureHint" class="progress-note" hidden></p>
+    <button type="submit" id="treasureRun" disabled>계산</button>
+  </form>
+  <section id="treasureOutput" aria-label="지역별 보물지도 예측" hidden>
+    <p id="treasureResult" role="status"></p>
+    <div id="treasureResults"></div>
+  </section>
+</section>
 </main>
 <script defer src="../shared/equip_data.js"></script>
 <script defer src="./drop-export.js"></script><script defer src="./wild-data.js?rev=1.2.4-hunt"></script><script defer src="./wild-core.js?rev=field-seed-missing-fix-20261125"></script><script defer src="./tomb-core.js?rev=20261122-h109"></script><script defer src="./tomb-compare-core.js"></script><script defer src="./tomb-compare.js"></script><script defer src="./wild.js?rev=field-seed-missing-fix-20261125"></script>
@@ -299,19 +338,20 @@ html[data-theme=ink] #wildDrop .nm-field-grade-4 .nm-field-quality{color:#dab6ff
 <script defer src="./dungeon-rates.js?rev=1.0.1-r2"></script>
 <script defer src="./dungeon-unique-ownership.js?rev=1.0.4"></script>
 <script defer src="./dungeon-dual-core.js?rev=1.0.4"></script>
-<script defer src="./dungeon.js?rev=20261210-remove-treasure"></script>
+<script defer src="./dungeon.js?rev=20261211-treasure-state5"></script>
 <script defer src="./dungeon-v2-audit.js?rev=1.0.5"></script>
 <script defer src="./dungeon-v3-inverse.js?rev=1.0.6"></script>
 <script defer src="./dungeon-v3-cross-audit.js?rev=1.0.7"></script>
 <script defer src="./dungeon-dual.js?rev=1.0.7"></script>
 <script defer src="./shared-gear-core.js"></script><script defer src="./shared-gear.js"></script>
+<script defer src="./treasure-v7-core.js?rev=20261211-state5"></script><script defer src="./treasure.js?rev=20261211-state5"></script>
 <script>
 /* Same-origin save relay; data stays in user's browser. */
 (function(){
 let latest=null;
 window.addEventListener('message',event=>{
  if(event.origin!==location.origin||event.source!==parent||event.data?.kind!=='nangman-drop-mode')return;
- const target={wild:'dropWildLink',dungeon:'dropDungeonLink',shared:'dropSharedLink'}[event.data.mode];
+ const target={wild:'dropWildLink',dungeon:'dropDungeonLink',shared:'dropSharedLink',treasure:'dropTreasureLink'}[event.data.mode];
  if(target)document.getElementById(target)?.click();
 });
 window.addEventListener('message',event=>{

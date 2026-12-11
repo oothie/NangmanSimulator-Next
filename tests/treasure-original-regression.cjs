@@ -43,12 +43,11 @@ assert.throws(()=>engine.predict({...base,status:5,tombSeed:0},
 const html=fs.readFileSync('vendor/sanbujin/drops/index.html','utf8');
 const main=fs.readFileSync('index.html','utf8');
 const dungeonUi=fs.readFileSync('vendor/sanbujin/drops/dungeon.js','utf8');
-for(const id of ['dropTreasureLink','treasureDrop','treasureForm','treasureRun','treasureResults']){
- assert.ok(!html.includes(id),id+' removed from live page');
- assert.ok(!dungeonUi.includes(id),id+' removed from mode switch');
-}
-assert.ok(!main.includes("['treasure',"));
-for(const script of ['treasure-core.js','treasure-v7-core.js','treasure.js'])assert.ok(!html.includes(script),script+' not loaded');
+for(const id of ['dropTreasureLink','treasureDrop','treasureForm','treasureRun','treasureResults','treasureState','treasureTombGate'])assert.ok(html.includes(id),id+' restored');
+for(const id of ['dropTreasureLink','treasureDrop'])assert.ok(dungeonUi.includes(id),id+' restored in mode switch');
+assert.ok(main.includes("['treasure','보물지도']"));
+for(const script of ['treasure-v7-core.js','treasure.js'])assert.ok(html.includes(script),script+' loaded');
+assert.ok(!html.includes('src="./treasure-core.js'), 'legacy state-reset model not loaded');
 for(const id of ['dropWildLink','dropDungeonLink','dropSharedLink'])assert.ok(html.includes(id),id+' preserved');
 vm.runInNewContext(fs.readFileSync('vendor/sanbujin/drops/treasure-v7-core.js','utf8'),context);
 const modern=context.window.SBJTreasureV7;
@@ -65,7 +64,7 @@ synthetic.globalVariable.treasure_hunting_cbt=5;
 r=modern.forecast(synthetic,spec);
 for(const p of Object.values(r.results)){assert.equal(p.day_offset,undefined);assert.match(p.result,/제릉 유지 대기/);}
 assert.throws(()=>modern.forecast(synthetic,{today:[{region:'tomb'}],daily:[],days:1}),/지원하지 않는/);
-console.log('PASS: legacy Sanbujin preserved; retired treasure UI absent; historical timing regression');
+console.log('PASS: legacy Sanbujin preserved; treasure UI restored; historical timing regression');
 
 // Synthetic regression: daily generation cap does not stop special encounters.
 const afterCap={MainRole:{Level:100},globalVariable:{treasure_hunting_cbt:0,day_cbt_out:9,normal_Adventure03:1000,rollenemy_mobei2:-2000,rollenemy_sfj2:0},Rnds:{Sds:{battle_cbt_Adventure:12345,rollenemy_mobei:1,rollenemy_sfj:98765}},RealTime:1765324800};
@@ -104,3 +103,39 @@ const low=modern.forecastSeries(late,{today:100,daily:100,days:0}).results['새�
 assert.equal(low.payout,null);
 assert.throws(()=>modern.forecastSeries(late,{today:-1}),/범위 오류/);
 console.log('PASS: repeated 60-day forecast and payouts beyond 100 daily hunts');
+
+ // Original Korean generation: status 0 -> 2 (ordinary) or 5 (tomb).
+ // Status 4 must never be promoted into state 5 or reset by the model.
+ const stateFixture=status=>({MainRole:{Level:100},globalVariable:{treasure_hunting_cbt:status,advbox_mode:status===5?5:4,normal_Adventure03:1000,rollenemy_mobei2:3000,rollenemy_sfj2:3000,rollenemy_tomb2:3000},Rnds:{Sds:{battle_cbt_Adventure:12345,rollenemy_mobei:54321,rollenemy_sfj:98765,rollenemy_tomb:76543}}});
+ for(let n=0;n<=5;n++){
+  const s=stateFixture(n),info=modern.inspect(s);
+  assert.equal(info.status,n);
+  assert.equal(info.serverGate,'unknown');
+  assert.equal(info.tombGenerated,n===5);
+ }
+ const fourth=modern.forecastSeries(stateFixture(4),{today:100,daily:100,days:2});
+ assert.equal(Object.keys(fourth.results).length,3);
+ for(const p of Object.values(fourth.results)){assert.equal(p.rows.length,0);assert.match(p.note,/상태 4/);}
+ const five=modern.forecastSeries(stateFixture(5),{today:4,daily:4,days:0});
+ assert.equal(five.results['제릉'].rows[0].payout.round,1);
+ assert.equal(five.results['제릉'].rows[0].item,'찢어진 유지');
+ assert.equal(five.results['새북'].rows.length,0);
+ const zero=modern.forecastSeries(stateFixture(0),{today:4,daily:4,days:0});
+ assert.equal(zero.results['제릉'].rows[0].generation.round,1);
+ assert.equal(zero.results['제릉'].rows[0].payout.round,2);
+ assert.equal(zero.results['제릉'].rows[0].conditional,true);
+ assert.equal(zero.results['새북'].rows[0].payout.round,2);
+ const restricted=modern.forecastSeries(stateFixture(0),{today:4,daily:4,days:2,tombEnabled:false});
+ assert.equal(restricted.results['제릉'].rows.length,0);
+ assert.match(restricted.results['제릉'].note,/제릉 유지 신규 생성 불가/);
+ const pending=modern.forecastSeries(stateFixture(5),{today:4,daily:4,days:0,tombEnabled:false});
+ assert.equal(pending.results['제릉'].rows[0].payout.round,1);
+ const ordinary=modern.forecastSeries(stateFixture(2),{today:4,daily:4,days:0});
+ assert.equal(ordinary.results['제릉'].rows.length,0);
+ assert.match(ordinary.results['제릉'].note,/일반 단서 지급 불가/);
+ assert.equal(ordinary.results['새북'].rows[0].item,'너덜너덜한 비단');
+ const missing=stateFixture(0);delete missing.globalVariable.treasure_hunting_cbt;
+ assert.equal(modern.inspect(missing).status,0);
+ missing.globalVariable.treasure_hunting_cbt='unknown';
+ assert.throws(()=>modern.inspect(missing),/상태/);
+ console.log('PASS: original state 5 tomb creation/payout, state 4 unknown, independent region forecasts and server restriction scenario');

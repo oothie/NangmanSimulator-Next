@@ -1,30 +1,54 @@
-/* Korean treasure forecast UI; continuous 60-day scenario. */
+/* Original 60-day treasure forecast; read-only same-origin save relay. */
 (function(){
 'use strict';
 const $=id=>document.getElementById(id),engine=window.SBJTreasureV7,form=$('treasureForm'),out=$('treasureOutput'),body=$('treasureResults'),message=$('treasureResult');
 let save=null;
 function clear(){out.hidden=true;body.replaceChildren();message.textContent='';}
-function refreshSave(){clear();save=null;const hint=$('treasureHint');try{const raw=window.loadShareStore?.()?.data;if(!raw){hint.textContent='세이브를 불러오세요.';return;}const info=engine.loadSave(raw);save=raw;const now=new Date(Date.now()+4*3600000).toISOString().slice(0,10);hint.textContent=info.base&&info.base===now?'':'최신 세이브를 사용하세요. 저장 이후 사냥·갱신은 반영되지 않습니다.';}catch(_){hint.textContent='세이브 파일을 확인하세요.';}finally{hint.hidden=!hint.textContent;$('treasureRun').disabled=!save;}}
+function refreshSave(){
+ clear();save=null;
+ const hint=$('treasureHint');
+ $('treasureState').textContent='세이브 불러오기';$('treasureType').textContent='—';$('treasureChecks').textContent='—';
+ $('treasureStateDetail').textContent='';$('treasureTombGate').textContent='';
+ try{
+  const raw=window.loadShareStore?.()?.data;if(!raw){hint.textContent='세이브를 불러오세요.';return;}
+  const info=engine.inspect(raw);save=raw;
+  $('treasureState').textContent=info.status+' · '+info.label;
+  $('treasureType').textContent=info.mode==null?'미확인':info.mode+' · '+info.modeLabel;
+  $('treasureChecks').textContent=info.checked+' / 10회';
+  $('treasureStateDetail').textContent=info.detail;
+  $('treasureTombGate').textContent=info.tombGate;
+  const now=new Date(Date.now()+4*3600000).toISOString().slice(0,10);
+  hint.textContent=info.base&&info.base===now?'':'최신 세이브를 사용하세요. 저장 이후 사냥·갱신은 반영되지 않습니다.';
+ }catch(e){hint.textContent=e.message||'세이브 파일을 확인하세요.';}
+ finally{hint.hidden=!hint.textContent;$('treasureRun').disabled=!save;}
+}
 function day(p){return p.date||(p.day===0?'당일':p.day+'일 후');}
-function gen(p){return p?day(p)+' · '+p.round+'회차':'이미 생성';}
-function addRow(values,ok){
- const tr=document.createElement('tr');tr.classList.toggle('treasure-hit',ok);
- for(const value of values){const td=document.createElement('td');td.textContent=value;tr.append(td);}
- body.append(tr);
+function point(p){return p?day(p)+' · '+p.round+'회차':'이미 생성';}
+function el(tag,value,cls){const e=document.createElement(tag);if(value!=null)e.textContent=value;if(cls)e.className=cls;return e;}
+function renderRegion(name,p){
+ const section=el('section',null,'treasure-region');section.append(el('h3',name));
+ if(name==='제릉')section.append(el('p','신규 생성은 서버 허용 가정입니다. 현재 서버 개방 여부는 세이브만으로 확인할 수 없습니다. 이미 상태 5이면 기존 유지 지급을 먼저 계산합니다.','treasure-note'));
+ if(p.rows.length){
+  const wrap=el('div',null,'treasure-scroll'),table=el('table',null,'treasure-table'),head=el('thead'),hr=el('tr');
+  for(const label of ['순서','예상 생성','예상 지급','단서'])hr.append(el('th',label));head.append(hr);table.append(head);
+  const rows=el('tbody');p.rows.forEach((x,i)=>{
+   const tr=el('tr');
+   for(const value of [String(i+1),point(x.generation),x.payout?point(x.payout):'기간 내 미지급',x.item||'일반 보물 단서'])tr.append(el('td',value));
+   rows.append(tr);
+  });table.append(rows);wrap.append(table);section.append(wrap);
+ }
+ if(p.note)section.append(el('p',p.note,'treasure-note'));
+ body.append(section);
 }
 form.addEventListener('submit',event=>{
  event.preventDefault();clear();if(!save)return;
  try{
   const r=engine.forecastSeries(save,{today:Number($('treasureToday').value),daily:Number($('treasureDaily').value),days:60});
-  message.textContent='60일 연속 예측 · 당일 추가 '+r.today+'회 · 이후 하루 '+r.daily+'회 · 단서 지급 당일 완료 가정';
-  for(const [name,p] of Object.entries(r.results)){
-   p.rows.forEach((x,i)=>addRow([name,String(i+1),gen(x.generation),x.payout?day(x.payout):'60일 이내 미지급',x.payout?x.payout.round+'회차':'—'],Boolean(x.payout)));
-   if(p.note)addRow([name,'—','—',p.note,'—'],false);
-  }
+  message.textContent='당일 추가 '+r.today+'회 · 이후 하루 '+r.daily+'회 · 60일 예측';
+  for(const [name,p] of Object.entries(r.results))renderRegion(name,p);
   out.hidden=false;
  }catch(e){message.textContent=e.message;out.hidden=false;}
 });
 for(const id of ['treasureToday','treasureDaily'])$(id).addEventListener('input',clear);
-document.addEventListener('yyjh-save',refreshSave);
-refreshSave();
+document.addEventListener('yyjh-save',refreshSave);refreshSave();
 })();
