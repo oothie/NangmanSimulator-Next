@@ -1297,3 +1297,34 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   for(const id of ['711','1200'])assert.equal(uncertain.rowMap.get(id).versionReview,true);
  }
  console.log('PASS: phase-specific original NPC dialogue and exact handover items');
+
+ // Source event hz_jsqjj_cf and branch 23: live activation and final
+ // close are independent. Do not remove the original second predicate.
+ for(const wrap of [false,true]){
+  const run=(Branch,globalVariable)=>{const s={MainRole:{},Branch,globalVariable};return api.catalogModel(wrap?{data:s}:s,src);};
+  assert.equal(run({},{}).rowMap.get('1383').opening.status,'blocked');
+  const ready=run({sb_saimofei:{step:-1}},{}).rowMap.get('1383');
+  assert.equal(ready.opening.status,'partial');
+  assert.ok(ready.opening.checks.some(x=>x.label.includes('40%')&&x.match===null));
+  for(const step of [0,1,3,7,12,16,20,23,24]){
+   const m=run({hz_jsqjj:{step,hint:true}},{yy_jsqjj:1});
+   assert.equal(m.rowMap.get('1383').state,'active');
+   assert.ok(m.rowMap.get('1383').sourceStage?.label);
+  }
+  assert.equal(run({hz_jsqjj:{step:-1}},{yy_jsqjj:1}).rowMap.get('1383').state,'done');
+  assert.notEqual(run({hz_jsqjj:{step:-1}},{yy_jsqjj:0}).rowMap.get('1383').state,'done');
+  // The source first ending 0 cannot coexist with the observed follow-up
+  // when the outcome flag itself is absent. Preserve stage and avoid
+  // selecting a fictional outcome. The separate journal must survive.
+  for(const step of [0,1,5,-1]){
+   const m=run({jlg_dtdzhg:{step:-1},hz_dtdzhg2:{step,hint:step>0}},{});
+   const r=m.rowMap.get('1824');
+   assert.equal(r.state,'done');assert.equal(r.selectedVariant,null);
+   assert.ok(r.evidence.includes('후속 이야기'));
+   if(step>0)assert.ok(m.rows.some(x=>x.id==='journal:hz_dtdzhg2'));
+  }
+  assert.equal(run({jlg_dtdzhg:{step:-1}},{}).rowMap.get('1824').selectedVariant,'1824');
+  assert.equal(run({jlg_dtdzhg:{step:-1},hz_dtdzhg2:{step:-1}},{dtdzhg_save1:3}).rowMap.get('1824').selectedVariant,'1827');
+  assert.equal(run({jlg_dtdzhg:{step:-1},hz_dtdzhg2:{step:1,hint:true}},{dtdzhg_save1:2}).rowMap.get('1824').state,'active');
+ }
+ console.log('PASS: original Hangzhou notice activation and independent saved-person follow-up');
