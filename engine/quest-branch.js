@@ -591,7 +591,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     if(value===100)describe('사담약주 전달 및 제미곤 지급 완료','');
     else if(value===1||value===2){
      r.state='active';r.evidence='원본 기준 최종 약주 전달 기록 미확인';
-     describe(value===1?'고질병 의뢰 대화':'약주 제조법 안내 완료','기흔책에게 사담약주 전달');
+     describe(value===1?'고질병 의뢰 대화':'약주 제조법 안내 완료','기흔책에게 사담약주 전달 · 일반 약주는 최종 보상 조건이 아님');
     }
    }
    if(r.id==='1200'){
@@ -599,7 +599,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     // 33640_8 / give_33640: delivery 1->2, wait 2->3,
     // inquiry 3->4, delivery 4->5, wait 5->6, inquiry 6->7,
     // delivery of Wenhuangjing first volume 7->8 + Shizhenlu.
-    const stages={1:['논화 요청','논화 전달'],2:['논화 전달 완료','2시간 후 다음 의뢰'],3:['다음 의뢰 대기 완료','양문신과 대화'],4:['고악잡편 요청','고악잡편 전달'],5:['고악잡편 전달 완료','2시간 후 다음 의뢰'],6:['다음 의뢰 대기 완료','양문신과 대화'],7:['문황경 초본 요청','문황경 초본 전달 후 식진록 수령'],8:['식진록 지급 완료','']};
+    const stages={1:['논화 요청','논화 전달'],2:['논화 전달 완료','2시간 후 다음 의뢰 · 주인공 35급 이상'],3:['다음 의뢰 대기 완료','35급 이상에서 양문신과 대화'],4:['고악잡편 요청','고악잡편 전달'],5:['고악잡편 전달 완료','2시간 후 다음 의뢰 · 주인공 50급 이상'],6:['다음 의뢰 대기 완료','50급 이상에서 양문신과 대화'],7:['문황경 초본 요청','문황경 초본 전달 후 식진록 수령'],8:['식진록 지급 완료','']};
     if(stages[value]){
      describe(...stages[value]);
      if(value!==8){r.state='active';r.evidence=value===7?'원본 기준 최종 서적 전달 기록 미확인':'원본 임무 진행 단계 확인';}
@@ -1223,6 +1223,9 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      const current=rawTask===null?'기록 없음':rawTask===9999999?'현재 본편 대기':'주요 이야기 기록 확인';
      add('원본 주요 이야기 진행 조건',current,rawTask===null?null:rawTask>=c[1]&&(c[2]==null||rawTask<=c[2]));break;}
     case 'branch':{const v=valueBranch(c[1]);add(c[4],v===null?'기록 없음':v===-1?'완료':v===-2?'미개방':'진행 단계 '+v,compare(v,c[2],c[3]));break;}
+    case 'bagItem':{
+     const v=bagCount(c[1]);
+     add(c[3],v===null?'가방 기록 없음':'가방 '+v+'개',compare(v,'>=',c[2]));break;}
     case 'prop':{
      // GetP(number) -> getItemCountNoColor; original 3001 is Money.
      // Other special resource IDs must be explicitly restored before use.
@@ -1262,6 +1265,24 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   if(trigger)row.opening=trigger;
   const npc=buildSourceTrigger(row,npcRules[row.id],'npcDialogue');
   if(npc&&!trigger)row.opening=npc;
+  // The original 33640_8 dialogue and give_33640 / give_30938 tables
+  // have different gates at each handover. Use current-phase conditions
+  // rather than a permanently displayed initial acceptance predicate.
+  // Do not use these as completion evidence or to override version review.
+  const bookPhase=scalar(flags.yz_shizhen),winePhase=scalar(flags.branch_swz_yaojiu);
+  const followup=row.id==='1200'?({
+   1:['유주 여옥서점 · 논화 전달',[['bagItem',2717,1,'논화 1권']]],
+   2:['유주 여옥서점 · 다음 의뢰',[['level',35],['unknown','원본 2시간 타이머 완료 확인']]],
+   3:['유주 여옥서점 · 고악잡편 의뢰',[['level',35]]],
+   4:['유주 여옥서점 · 고악잡편 전달',[['bagItem',2719,1,'고악잡편 1권']]],
+   5:['유주 여옥서점 · 다음 의뢰',[['level',50],['unknown','원본 2시간 타이머 완료 확인']]],
+   6:['유주 여옥서점 · 문황경 의뢰',[['level',50]]],
+   7:['유주 여옥서점 · 문황경 초본 전달',[['bagItem',2741,1,'문황경 초본 1권']]]
+  })[bookPhase]:row.id==='711'&&[1,2].includes(winePhase)?['쌍왕진 소요무관 · 사담약주 전달',[['bagItem',2414,1,'사담약주 1개']]]:null;
+  if(followup&&!row.versionReview){
+   const next=buildSourceTrigger(row,followup,'npcDialogue');
+   if(next){next.text=next.text.replace('원본 NPC 대화 조건','원본 현재 진행 단계 조건');row.opening=next;}
+  }
   if(row.dungeonOpening)row.opening=row.dungeonOpening;
   const initialIds=['415','420','425'];
   if(row.state==='before'&&initialIds.includes(row.id)&&initialIds.some(id=>id!==row.id&&owned.has(companionQuestIds[id]))){row.opening={text:'초기 동료는 선택 영입 방식입니다.',checks:[{label:'초기 동료 선택',actual:'다른 초기 동료 영입 기록 확인',match:false}],status:'blocked'};row.evidence='다른 초기 동료 영입 확인';}
