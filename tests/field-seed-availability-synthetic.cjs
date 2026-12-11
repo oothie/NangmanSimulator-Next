@@ -93,6 +93,27 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
   const cells=Array.from(row.matchAll(/<td(?: class="[^"]*")?>(.*?)<\/td>/g),x=>x[1]);
   assert.deepEqual(cells,[1,2,3,4].map(g=>g===grade?'1':'—').concat('1'));
  }
+ // 60014 sfj_enemy: pre-Byeokyu quest replaces NPC 32224 with NPC 35206.
+ // The encounter stream advances, but no ordinary gear draw is executed.
+ const sfj=targets.find(t=>t.npcId===32224);
+ const questSave={Rnds:{Sds:{seed_32224:1,rollenemy_sfj:1},Eds:{}},
+  globalVariable:{rollenemy_sfj2:1000,get_reward_byj:0},Branch:{sfj_byjpre:{step:20}}};
+ const questBefore=JSON.stringify(questSave);
+ const questResult=engine.predictWithState(engine.open(questSave,sfj),sfj,{pad:0,count:1},{});
+ assert.equal(questResult.rows[0].questSubstitution,true);
+ assert.equal(questResult.rows[0].itemId,undefined);
+ assert.equal(questResult.final.seed,1);
+ assert.equal(questResult.final.encounterScore,250);
+ native.setSave(questSave);
+ assert.equal(native.forecast({'십방집':1},1).all.length,0);
+ assert.throws(()=>native.forecast({'십방집':2},1),/임무 단계/);
+ assert.throws(()=>engine.predict(engine.open(questSave,sfj),sfj,{pad:0,count:2},{}),/임무 단계/);
+ const hawkSave={...questSave,globalVariable:{...questSave.globalVariable,hawk_out:5},Branch:{cl_dragonspear:{step:99}}};
+ native.setSave(hawkSave);
+ assert.throws(()=>native.forecast({'십방집':1},1),/특수 임무/);
+ assert.throws(()=>engine.predict(engine.open(hawkSave,sfj),sfj,{pad:0,count:1},{}),/특수 임무/);
+ assert.equal(JSON.stringify(questSave),questBefore);
+ console.log('PASS: Shifang quest replacement, encounter-only advance and special bypass');
  console.log('PASS: legacy/native field parity and all four purple count-table grade columns');
  console.log('PASS: 60014 outdoor traversal orders and 6,400 synthetic hunt comparisons');
  console.log('PASS: synthetic field seed coverage; predictable='+valid+', missing='+blocked);
