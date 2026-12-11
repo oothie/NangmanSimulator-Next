@@ -5393,7 +5393,7 @@ function others(){
  if(v==='drop')return '<div class="module-wrap">'+moduleHero('드랍','')+
  '<nav class="simple-tabs" aria-label="드랍 종류">'+[['wild','필드 사냥 · 제릉 포함'],['dungeon','관문 드랍'],['purple','자색 드랍 예측'],['tiger','호골 드랍'],['treasure','보물지도']].map(([key,label])=>
  '<button type="button" data-drop-mode="'+key+'" class="'+(dropSelectedMode===key?'active':'')+'">'+label+'</button>').join('')+'</nav>'+
- (dropSelectedMode==='dungeon'?'<div id="dungeonTestHost" class="module-panel" aria-label="관문 드랍 테스트"></div>':dropSelectedMode==='purple'?'<p class="micro" style="margin:12px 0;line-height:1.7">관문 자색 장비 드랍 예측은 <strong>예측 시작일에 필드 사냥과 관문을 아직 진행하지 않은 세이브 파일</strong>을 불러와서 이용해 주세요.</p>':
+ (dropSelectedMode==='dungeon'?'<div id="dungeonTestHost" class="module-panel" aria-label="관문 드랍 테스트"></div>':dropSelectedMode==='purple'?'<p class="micro" style="margin:12px 0;line-height:1.7">관문 자색 장비 드랍 예측은 <strong>예측 시작일에 필드 사냥과 관문을 아직 진행하지 않은 세이브 파일</strong>을 불러와서 이용해 주세요.<br>7일 범위 예측으로 자색 장비 드랍 범위를 찾고, 당일 사냥 전 세이브로 다시 예측하는 것을 권장합니다.<br>패자투연에서 동일 장비 ID가 드랍될 수 있으며 이는 예측 범위에 포함되지 않으므로, <strong>7일마다 새 세이브로 예측해 주세요.</strong></p>':
  dropSelectedMode==='tiger'?'<div id="tigerDropHost" class="module-panel"><p class="micro">호골 드랍 엔진을 연결하고 있습니다.</p></div>':
  '')+
  '</div>';
