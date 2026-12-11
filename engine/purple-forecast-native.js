@@ -123,21 +123,6 @@ function forecast(days=1){if(!Number.isInteger(days)||days<1||days>7)throw Error
   catch(e){throw Error(`${day}일차 ${g} ${t}회차 원본 관문 RNG 계산 중단: ${e.message}`)}
  }}
  if(days>1)warnings.push('관문 다일 예측: 매일 같은 횟수·승리·고리 열쇠 즉시 사용 가정, 일일 갱신의 모든 원본 분기는 미검증입니다.');
- const ordinal=new Map();rows=[];
- for(const ev of events){
-  const base=(ordinal.get(ev.id)||0)+1;ordinal.set(ev.id,base);
-  if(ev.grade!==4)continue;
-  // Each predicted purple drop has three independent counterfactual Eds lanes.
-  // Lane 1 already incorporates every same-ID non-purple drop forecast before it.
-  // Lane 2 consumes ONE additional same-ID drop, regardless of color;
-  // lane 3 consumes TWO. The save and the gate RNG stream are never mutated.
-  const variants=Array.from({length:3},(_,i)=>({
-    ...ev,ordinal:base+i,baseOrdinal:base,variant:i+1,
-    additionalPriorSameId:i,seed:edsFor(ev.id,base+i),
-    initialOptions:sourceOptionModel(ev.grade)
-  }));
-  rows.push({event:ev,baseOrdinal:base,variants});
- }
  return {events,warnings};}
 
 window.__purpleGateV6={setSaveForTests:s=>{save=root(s)},setCounts:obj=>{for(const g of GATES)counts[g]=Math.max(0,Math.min(3,Number(obj[g]||0)))},forecast};
@@ -299,6 +284,40 @@ function plan(target,k,items){
  ops.push(`${placeRound(target)} · ${target.boss||'특수몹'}의 자색 획득`);
  return {ok:true,before,ops,ordinal:k,forced:prior.length,extra:best.chosen.length,cost:best.cost};
 }
+// One prefix dynamic-programming pass per displayed page. Store backpointers
+// instead of repeatedly cloning every selected item array during transitions.
+function planPage(target,first,last,items){
+ const prior=items.filter(x=>x!==target&&x.place===target.place&&
+  (x.turn<target.turn||(x.turn===target.turn&&x._seq<target._seq))).sort((a,b)=>a.turn-b.turn||a._seq-b._seq);
+ const lanes=order.filter(place=>place!==target.place).map(place=>({place,items:items.filter(e=>e.place===place&&!(target.kind==='gate'&&target.day&&e.kind==='gate'&&e.day>target.day)).sort((a,b)=>a.turn-b.turn||a._seq-b._seq)}));
+ const possible=lanes.reduce((n,l)=>n+l.items.length,0),wantedMax=Math.max(0,Math.min(possible,last-1-prior.length));
+ let states=new Map([[0,{cost:0,prev:null,n:0,lane:null}]]);
+ for(const lane of lanes){
+  const nextStates=new Map();
+  for(const [count,base] of states){
+   const max=Math.min(lane.items.length,wantedMax-count);
+   for(let n=0;n<=max;n++){
+    const cost=base.cost+(n?lane.items[n-1].turn:0),total=count+n,older=nextStates.get(total);
+    if(!older||cost<older.cost)nextStates.set(total,{cost,prev:base,n,lane});
+   }
+  }
+  states=nextStates;
+ }
+ const result=new Map();
+ for(let k=first;k<=last;k++){
+  if(k<=prior.length){result.set(k,{ok:false,why:`목표 장소에서 자색 이전에 같은 ID가 ${prior.length}개 먼저 나옵니다. 최소 ${prior.length+1}번째 획득입니다.`});continue;}
+  const wanted=k-1-prior.length;
+  if(possible<wanted){result.set(k,{ok:false,why:`지정한 범위의 다른 장소에서 획득 가능한 동일 ID가 ${possible}개뿐이므로 ${k}번째로 만들 수 없습니다.`});continue;}
+  const best=states.get(wanted);
+  if(!best){result.set(k,{ok:false,why:`다른 장소의 선행 드랍 순서를 지키면서 ${k}번째 획득이 되는 조합을 찾지 못했습니다.`});continue;}
+  const path=[];for(let p=best;p?.prev;p=p.prev)if(p.n)path.push(p);path.reverse();
+  const chosen=path.flatMap(p=>p.lane.items.slice(0,p.n)),cutoffs=path.map(p=>p.lane.items[p.n-1]),ops=cutoffs.map(e=>placeRound(e)+'까지 먼저 진행');
+  if(target.kind==='gate'&&target.day>1)ops.push('목표 관문 이전 회차는 일차별로 진행');
+  ops.push(`${placeRound(target)} · ${target.boss||'특수몹'}의 자색 획득`);
+  result.set(k,{ok:true,before:[...prior,...chosen],ops,ordinal:k,forced:prior.length,extra:chosen.length,cost:best.cost});
+ }
+ return result;
+}
 function eds(id,ordinal){
  const s=num(localSave?.Rnds?.Eds?.[String(id)]),step=window.__edsLabDiagnostics__?.step;
  if(!Number.isSafeInteger(s)||s<=0||typeof step!=='function'||!Number.isSafeInteger(ordinal)||ordinal<1||ordinal>10000)return null;
@@ -383,5 +402,5 @@ function routeSeedAudit(target,k,occurrences){
 
   return {days:repeatDays,all,purple,groups,allById,warnings:warn};
  }
- return {setSave,forecast,plan,eds,options:(id,roll)=>window.__purpleDropOptions.preview(id,roll),placeRound,itemName,clear(){setSave(null)}};
+ return {setSave,forecast,plan,planPage,eds,options:(id,roll)=>window.__purpleDropOptions.preview(id,roll),placeRound,itemName,clear(){setSave(null)}};
 }
