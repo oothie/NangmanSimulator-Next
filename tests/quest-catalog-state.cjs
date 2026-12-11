@@ -1572,3 +1572,33 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(run({cl_spearreborn:0},closed).rowMap.get('1719').terminalUnconfirmed,true);
  }
  console.log('PASS: original seven-school exit markers and incomplete armor reset');
+
+ // r68: the source's companion overview and its directly linked personal
+ // quest share an identical completion predicate. A single visible journal
+ // must belong to the personal quest, not the recruitment overview.
+ {
+  const run=(key,step,hint=true,Roles=[])=>api.catalogModel({MainRole:{},Branch:{[key]:{step,hint}},Roles,globalVariable:{}},src);
+  for(const [parent,child,key,role] of [
+   ['400','401','nyz_LiuRuYi',10015],['430','431','partner_10031_one',10031],
+   ['435','436','swz_yuerong',10029],['460','461','cd_wler',10042],
+   ['465','466','lqz_hgls',10044],['475','476','dl_xpy',10046],
+   ['485','486','cd_bainina',10028],['490','491','hz_xiaoshimei',10052],
+   ['495','497','hz_taohua',10041],['500','502','partner_10050',10050],
+   ['507','508','dxs_sty',10056],['510','511','qls_sgl',10039],
+   ['512','513','dh_partner',10039],['515','516','partner_10037',10037],
+   ['520','521','hz_10055_join',10055],['525','526','hb_tuobajun',10033],
+   ['550','551','hz_partner_dxf4',10040],['555','556','emei_yxx',10057],
+   ['560','561','cd_am',10059],['565','566','lqz_bjy',10060],
+   ['570','571','taz_sxl',10062],['572','573','partner_10063_step1',10063]
+  ]){
+   const m=run(key,0),p=m.rowMap.get(parent),c=m.rowMap.get(child);
+   assert.equal(p.state,'before',key+' overview');assert.equal(c.state,'active',key+' personal story');
+   assert.equal(p.recruitmentStory,c.id);assert.equal(p.branchReview,true);
+   assert.ok(!m.rows.some(r=>r.id==='journal:'+key));
+   assert.equal(m.rows.filter(r=>r.state==='active').length,1);
+   const owned=run(key,0,true,[{ID:role}]);assert.equal(owned.rowMap.get(parent).state,'done');assert.equal(owned.rowMap.get(child).state,'active');
+   const done=run(key,-1,false);assert.equal(done.rowMap.get(parent).state,'done');assert.equal(done.rowMap.get(child).state,'done');
+   const hidden=run(key,0,false);assert.notEqual(hidden.rowMap.get(parent).state,'active');assert.notEqual(hidden.rowMap.get(child).state,'active');
+  }
+ }
+ console.log('PASS: original companion overview and personal story journal ownership');
