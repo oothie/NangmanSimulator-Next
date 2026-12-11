@@ -3264,10 +3264,20 @@ function characterSkillName(id,type){
  const originalName=String((originals||{})[key]?.name||'').trim();
  return originalName&&!wikiHasChinese(originalName)?originalName:'#'+key;
 }
+let characterSkillNameMemo=null;
+function characterSkillNameIndex(type){
+ const original=window.NANGMAN_54506_MARTIAL_KO,translated=koreanWiki;
+ if(!characterSkillNameMemo||characterSkillNameMemo.original!==original||characterSkillNameMemo.translated!==translated){
+  const groups=new Map(),put=(category,id,name)=>{if(!groups.has(category))groups.set(category,new Map());groups.get(category).set(String(id),name);};
+  for(const [id,value] of Object.entries(original||{}))put(value[2],id,value[0]);
+  for(const item of translated||[])put(item.category,item.id,item.name);
+  characterSkillNameMemo={original,translated,groups};
+ }
+ return characterSkillNameMemo.groups.get(type)||new Map();
+}
 function characterSkillRows(raw,key,type){
  const entries=characterEntries(raw?.[key]).filter(x=>x&&typeof x==='object'&&Number(x.ID)>0);
- const named=new Map(Object.entries(window.NANGMAN_54506_MARTIAL_KO||{}).filter(([,value])=>value[2]===type).map(([id,value])=>[id,value[0]]));
- for(const item of (koreanWiki||[]).filter(x=>x.category===type))named.set(String(item.id),item.name);
+ const named=characterSkillNameIndex(type);
  const active=entries.filter(x=>x.Active===true),ordered=[...active,...entries.filter(x=>x.Active!==true)];
  const levelZero=entries.filter(x=>Number(x.Level)===0).length;
  return '<section class="card"><h3>'+escape({Taolus:'외공',Neis:'내공',Qings:'경공'}[key]||type)+' · 습득 '+entries.length+'개 · 사용 '+active.length+'개'+(levelZero?' · 수련 0 '+levelZero+'개 포함':'')+'</h3>'+
@@ -5011,7 +5021,7 @@ function accountMapModel(root,original,mapName){
  const dict=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
  const gv=dict(root.globalVariable||root.GlobalVariable||root.P);
  const depots=dict(root.EncryptDepots),haveDepot=root.EncryptDepots&&typeof root.EncryptDepots==='object';
- const mapState=dict(root.MapData),hasGV=root.globalVariable&&typeof root.globalVariable==='object';
+ const mapState=dict(root.MapData),globalSource=root.globalVariable||root.GlobalVariable||root.P,hasGV=!!globalSource&&typeof globalSource==='object'&&!Array.isArray(globalSource);
  const obtained=row=>{
   const found=row.depotKey!=null&&Object.prototype.hasOwnProperty.call(depots,row.depotKey);
   const contents=dict(found?depots[row.depotKey]?.Depots:null);
@@ -5058,8 +5068,8 @@ function yyAccountMappedLootView(root,mapName){
  }
  const model=accountMapModel(root,original,mapName),{mapsSorted,stumps,chests}=model;
  const search=String(accountMapSearch||'').trim().normalize('NFC').toLowerCase();
- const matching=mapsSorted.filter(m=>!search||m.search.includes(search));
- const filtered=matching.filter(m=>{
+ const filtered=mapsSorted.filter(m=>{
+  if(search&&!m.search.includes(search))return false;
   const total=m.stump.length+m.chest.length,count=m.stumpDone+m.chestDone;
   return accountLootFilter==='all'||accountLootFilter==='complete'&&count===total||
     accountLootFilter==='active'&&count>0&&count<total||
