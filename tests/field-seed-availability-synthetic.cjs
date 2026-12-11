@@ -151,6 +151,14 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
  assert.equal(JSON.stringify(trainSave),trainingBefore);
  console.log('PASS: '+checks+' source-derived RNG checks and Shifang spear-training continuation');
  console.log('PASS: Shifang quest replacement, encounter-only advance and special bypass');
- console.log('PASS: legacy/native field parity and all four purple count-table grade columns');
+ // Changing a hunt count must invalidate the visible old forecast immediately,
+ // not wait for the input to blur or allow the new form to show old colors.
+ const inputStart=view.indexOf(' function invalidatePlan(){'),inputEnd=view.indexOf(' function clearResult(){',inputStart);
+ assert.ok(inputStart>=0&&inputEnd>inputStart);
+ new Function(`let days=1,saveRef={},clears=0;const gates=['연왕부'],fields=['십방집'],cfg={'연왕부':0,'십방집':1};const gate={dataset:{gate:'연왕부'},value:'0',options:[0,1,2,3].map(value=>({value:String(value)}))},field={dataset:{field:'십방집'},value:'1'},nodes={gateInputs:{},fieldInputs:{},gateTotal:{},days:{},status:{}};const $=id=>nodes[id],shadow={querySelectorAll:key=>key==='[data-gate]'?[gate]:[field]},gateTotal=()=>cfg['연왕부'];function clearResult(){clears++;}`+
+ view.slice(inputStart,inputEnd)+
+ `renderInputs();field.value='2';field.oninput();if(clears!==1||cfg['십방집']!==2||!nodes.status.textContent.includes('다시 실행'))throw Error('stale field result');field.onchange();if(clears!==1)throw Error('duplicate invalidation');gate.value='1';gate.onchange();if(clears!==2)throw Error('stale gate result');nodes.days.onchange({target:{value:'2'}});if(clears!==3)throw Error('stale day result');`)();
+ console.log('PASS: purple forecast clears stale grades on all plan input changes');
+  console.log('PASS: legacy/native field parity and all four purple count-table grade columns');
  console.log('PASS: 60014 outdoor traversal orders and 6,400 synthetic hunt comparisons');
  console.log('PASS: synthetic field seed coverage; predictable='+valid+', missing='+blocked);
