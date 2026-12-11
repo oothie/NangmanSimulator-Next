@@ -1354,3 +1354,37 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(one.rowMap.get('2721').selectedVariant,'2722');
  }
  console.log('PASS: original Wushuang reward-only replay and shared outcome flag');
+
+ // The same saved state can be imported directly, as a one-element array,
+ // as a data envelope, or as both envelopes. All engines must agree.
+ {
+  const s={MainRole:{Level:100,MenPai:7},Branch:{td_blademaster:{step:4,hint:true},taz_SunXie:{step:2,hint:true}},globalVariable:{fmz_Taiqing:99,branch_swz_yaojiu:100,yz_shizhen:8,qjd_deep_yunxing:1},WeiTuoTask:{accept:[101],task:[101,105]},Items:[]};
+  const before=JSON.stringify(s),baseline=api.catalogModel(s,src);
+  const state=m=>JSON.stringify(m.rows.map(r=>[r.id,r.state,r.evidence,r.opening?.status]));
+  for(const input of [s,[s],{data:s},[{data:s}],{data:[s]},{data:[{data:s}]}]){
+   const m=api.catalogModel(input,src);
+   assert.equal(m.hasSave,true);
+   assert.equal(state(m),state(baseline));
+   assert.equal(m.rowMap.get('1565').state,'done');
+   for(const id of ['707','711','1200','1176'])assert.equal(m.rowMap.get(id).state,'done');
+   assert.equal(api.model(input).rows.length,api.model(s).rows.length);
+   assert.equal(JSON.stringify(api.recurringModel(input)),JSON.stringify(api.recurringModel(s)));
+  }
+  assert.equal(JSON.stringify(s),before);
+  assert.equal(api.catalogModel({data:[]},src).hasSave,false);
+ }
+ // Delivery count is bag-only, and malformed amounts cannot prove that
+ // a handover is available. A keyed bag record has the same semantics.
+ {
+  const run=Items=>api.catalogModel({MainRole:{Level:100},Branch:{},globalVariable:{yz_shizhen:7},Items},src).rowMap.get('1200').opening.checks[0].match;
+  assert.equal(run({slot1:{ID:2741,Num:1}}),true);
+  assert.equal(run({slot1:{ID:2741,Num:0},slot2:{ID:2741,Num:1}}),true);
+  assert.equal(run({}),false);
+  assert.equal(run([{ID:2741,Num:1},{ID:2741,Num:-1}]),null);
+  assert.equal(run([{ID:2741,Num:1.5}]),null);
+  assert.equal(run([{ID:2741,Num:'invalid'}]),null);
+  assert.equal(run([{Num:1}]),null);
+  assert.equal(run([{ID:2741,Num:0},{ID:2719,Num:10}]),false);
+  assert.equal(run(undefined),null);
+ }
+ console.log('PASS: nested save envelopes and validated bag-only delivery counts');
