@@ -1597,7 +1597,7 @@ if(sub==='sim'){
  '<label>페이지당 <select id="washHistorySize">'+[50,100,200].map(n=>'<option value="'+n+'" '+(historyPage.size===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+
  
  '</section>';
- body='<section class="wash-section nangman-v350-wrap"><iframe id="washV350Frame" src="./vendor/nangman-v350/wash.html?rev=20261206-companion-special-visibility" title="낭만강호 v3.50 세수 엔진" loading="eager" style="display:block;width:100%;min-height:1250px;border:0;background:var(--panel);border-radius:8px"></iframe></section>';
+ body='<section class="wash-section nangman-v350-wrap"><iframe id="washV350Frame" src="./vendor/nangman-v350/wash.html?rev=20261211-manual-mobile-first" title="모의 세수작" loading="eager" style="display:block;width:100%;min-height:360px;border:0;background:var(--panel);border-radius:8px"></iframe></section>';
 }
 if(sub==='auto'){
  const state=window.__washRuntime||{},api=window.YYWashAutoSearch;
@@ -5642,7 +5642,7 @@ if($('washV350Frame')){
     const target=document.getElementById('washV350Frame');
     if(!target||event.source!==target.contentWindow)return;
     if(event.data?.kind==='nangman-v350-height'){
-     const px=Math.max(950,Math.min(10000,Number(event.data.height)||1250));
+     const px=Math.max(360,Math.min(30000,Number(event.data.height)||750));
      if(Math.abs(target.offsetHeight-px)>10)target.style.height=px+'px';
     }else if(event.data?.kind==='nangman-v350-error'){
      console.error('3.50 세수 엔진 세이브 연결:',event.data.error);
