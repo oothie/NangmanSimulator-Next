@@ -476,7 +476,10 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    // first completion; the core gate requires all three basic trials.
    // Explicit contradictory legacy flags are not overwritten.
    if(['1174','1175','1176','1177'].includes(r.id)){
-    const core=scalar(flags.qjd_core_finish),rank=scalar(flags.qjd_rank_finish);
+    // GetP in these original tables defaults absent numeric keys to zero.
+    // Do not conflate an absent key in a supplied table with malformed data.
+    const questFlag=k=>own(flags,k)?scalar(flags[k]):flagsKnown?0:null;
+    const core=questFlag('qjd_core_finish'),rank=questFlag('qjd_rank_finish');
     const countMatches=(key,label)=>{
      const n=scalar(flags[key]),str=flags[label];
      return Number.isInteger(n)&&n>0&&typeof str==='string'&&Number(/^\s*([1-9][0-9]*)\s*회\s*연구\s*완료\s*$/.exec(str)?.[1])===n;
@@ -489,7 +492,10 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     const first=scalar(flags.qjd_deep_yunxing)===1||!own(flags,'qjd_deep_yunxing')&&(countMatches('qjd_yunxing_num','qjd_deep1_text')||firstReported);
     const second=scalar(flags.qjd_deep_caokong)===1||!own(flags,'qjd_deep_caokong')&&(countMatches('qjd_caokong_num','qjd_deep2_text')||scalar(flags.qjd_pass)===1||secondReported);
     const recovered={
-     '1174':['qjd_rank_finish',core===1||core===2,'천기핵심 개방은 원본 기본 시험 3단계 통과 후 가능'],
+     // qjd_jump enables the core lever only after all three basic trials,
+     // and allows deep study only after core completion. When BOTH legacy
+     // keys are absent, the later study proof establishes the earlier rank.
+     '1174':['qjd_rank_finish',core===1||core===2||!own(flags,'qjd_core_finish')&&(first||second),'천기핵심 또는 심화 연구 기록으로 기본 시험 통과 확인'],
      '1175':['qjd_core_finish',first||second,'원본 심화 연구는 천기핵심 통과 후에만 가능'],
      '1176':['qjd_deep_yunxing',first||second,'원본 운행 연구 완료 기록 또는 조작 연구 완료'],
      '1177':['qjd_deep_caokong',second,'원본 조작 연구 완료 횟수·문구 또는 전체 관문 통과 기록']
@@ -512,7 +518,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      // tier and deep studies, not the initial trial.
      const trial=scalar(flags.qjd_rank),rooms=[0,7,6,5][trial];
      if(r.state!=='done'&&[0,1,2].includes(rank)&&trial===rank+1&&rooms&&scalar(flags.qjd_rank_set)===1&&scalar(flags.qjd_finish)!==1&&!(scalar(flags.qjd_rank_core)>0)&&!(scalar(flags.qjd_rank_deep1)>0)&&!(scalar(flags.qjd_rank_deep2)>0)){
-      const n=scalar(flags.qjd_finish_num);
+      const n=questFlag('qjd_finish_num');
       if(Number.isInteger(n)&&n>=0&&n<rooms){
        r.state='active';r.evidence='원본 '+['','초급','중급','고급'][trial]+' 기관 시험 작동 기록';
        describe(['','초급','중급','고급'][trial]+' 기관술 시험','기관실 '+n+'/'+rooms+'개 해제');
@@ -526,7 +532,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      }
     }
     if(r.id==='1176'||r.id==='1177'){
-     const firstStudy=r.id==='1176',ownStage=scalar(flags[firstStudy?'qjd_rank_deep1':'qjd_rank_deep2']),otherStage=scalar(flags[firstStudy?'qjd_rank_deep2':'qjd_rank_deep1']),n=scalar(flags.qjd_finish_num);
+     const firstStudy=r.id==='1176',ownStage=questFlag(firstStudy?'qjd_rank_deep1':'qjd_rank_deep2'),otherStage=questFlag(firstStudy?'qjd_rank_deep2':'qjd_rank_deep1'),n=questFlag('qjd_finish_num');
      if(r.state==='before'&&core>=1&&ownStage===1&&otherStage===0&&scalar(flags.qjd_rank_set)===1&&scalar(flags.qjd_finish)!==1&&Number.isInteger(n)&&n>=0&&n<=5){
       if(n<5){r.state='active';r.evidence='원본 심화 연구 기관 활성화 기록';}
       else{r.branchReview=true;r.evidence='기관실 5개 해제 · 최종 연구 완료값 확인 필요';}
