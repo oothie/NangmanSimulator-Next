@@ -100,5 +100,14 @@ take('function releaseLegacyEquipmentFrames(){','function sendThemeToEquipment('
 `broadcastEquipmentSave();if(removed!==2||released!==1||equipmentFrames.size||Object.keys(equipmentStatus).length||equipSaveVersion!==3||equipmentLastOriginalTab!==null||!nativeEquipmentDisabled)throw Error('old save session retained');clearEquipmentSessions();if(nativeEquipmentDisabled||equipSaveVersion!==4)throw Error('clear reset');`)();
 console.log('PASS equipment session cleanup and save-version isolation');
 
+const eqSource=fs.readFileSync(path.join(__dirname,'../engine/equipment-native.js'),'utf8');
+const eqTake=(a,b)=>{const i=eqSource.indexOf(a),j=eqSource.indexOf(b,i);if(i<0||j<0)throw Error('Missing equipment source: '+a);return eqSource.slice(i,j);};
+new Function(
+`const EQUIP_DATA={equipment:{1:{}}},toEquipInstance=(raw,src)=>({id:raw.ID,only_id:raw.OnlyID,_source:src}),a={MainRole:{Equips:[{ID:1,OnlyID:9,Color:4}]},Roles:[null,{},false],Leavers:{a:null}},b={MainRole:{Equips:[]}},window={__EQUIP_SAVE_ROOT__:a},R={},sourceHasJjsz=()=>false,refreshSel=()=>{};`+
+eqTake('function collectEquipsFromSave(','function runtimeKey(')+
+eqTake('let ownedSaveMemo=null;','function refreshSel()')+
+`if(collectEquipsFromSave(null).length)throw Error('null root');syncOwned();const first=R.owned;if(first.length!==1)throw Error('sparse roles');syncOwned();if(R.owned!==first)throw Error('not cached');window.__EQUIP_SAVE_ROOT__=b;syncOwned();if(R.owned===first||R.owned.length)throw Error('old save');`)();
+console.log('PASS equipment inventory memoization, sparse role records and save isolation');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
