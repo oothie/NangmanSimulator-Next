@@ -2065,3 +2065,50 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.match(g.sourceStage.next,/진천무관 0\/1/);assert.match(g.sourceStage.next,/천괴무관 1\/1/);
  }
  console.log('PASS: r83 Canglang real branch key, final unlock and statue trial monitors');
+
+ // r84: independently verify the in-game review predicate, not the
+ // enhanced analysis engine's recovered history. Catalogue completion
+ // and live journal visibility must remain independent.
+ {
+  const run=(Branch={},globalVariable={},Task={id:1101000},Items=[],extra={})=>api.gameCatalogueModel({MainRole:{Level:100},Branch,globalVariable,Task,Items,...extra},src);
+  assert.equal(run().rowMap.get('1').finished,false);
+  assert.equal(run({}, {},{id:1101010}).rowMap.get('1').finished,true);
+  assert.equal(run({}, {},{id:9999999}).rowMap.get('1').finished,true);
+  const unresolved=run({}, {fmz_Taiqing:1,branch_swz_yaojiu:2,yz_shizhen:7,qjd_deep_finished:1},{id:9999999},[],{EncryptDepots:{fmz_taiqingdan:{Depots:{}}}});
+  for(const id of ['707','711','1200','1176'])assert.equal(unresolved.rowMap.get(id).finished,false);
+  const done=run({td_blademaster:{step:-1}}, {fmz_Taiqing:99,branch_swz_yaojiu:100,yz_shizhen:8,qjd_deep_yunxing:1},{id:9999999});
+  for(const id of ['707','711','1200','1176','1565'])assert.equal(done.rowMap.get(id).finished,true);
+  assert.equal(run({}, {yz_shizhen:'8'}).rowMap.get('1200').finished,false);
+  assert.equal(run({}, {dxs_maze_enter:5,dxs_qjmaze_reward1:2}).rowMap.get('1435').finished,true);
+  assert.equal(run({}, {dxs_maze_enter:5,dxs_qjmaze_reward1:1}).rowMap.get('1435').finished,false);
+  assert.equal(run({cl_drop:{step:-1}}, {'6712_max':2}).rowMap.get('1715').finished,false);
+  assert.equal(run({cl_drop_13:{step:-1}}).rowMap.get('1715').finished,true);
+  const live=run({td_blademaster:{step:4,hint:true},cl_drop:{step:2,hint:false},taz_SunXie:{step:-1,hint:true}});
+  assert.equal(live.rowMap.get('1565').state,'before');
+  assert.equal(live.rowMap.get('6').state,'done');
+  assert.equal(live.rowMap.get('game:branch:td_blademaster').state,'active');
+  assert.equal(live.rowMap.has('game:branch:cl_drop'),false);
+  assert.equal(live.rowMap.has('game:branch:taz_SunXie'),false);
+  const itemModel=(Items,other={})=>api.gameCatalogueModel({MainRole:{},Branch:{},globalVariable:{},Task:{id:1},Items,...other},{
+   '1':{id:1,type:4,name:'가방 테스트',finish_req:[4,99,'>=',3],num_branch:1},
+   '2':{id:2,type:4,name:'기본값 테스트',finish_req:[3,'missing','==',0],num_branch:1},
+   '3':{id:3,type:99,name:'분기 기본값 테스트',finish_req:[2,'missing','==',-2],num_branch:1},
+   '4':{id:4,type:4,name:'복합 조건',finish_req:[[4,99,'>=',3],[3,'ready','==',1]],num_branch:1},
+   '5':{id:5,type:4,name:'독립 조건 없음',num_branch:0}
+  });
+  assert.equal(itemModel([{ID:99,Num:1},{ID:99,Num:2}]).rowMap.get('1').state,'done');
+  assert.equal(itemModel([], {EncryptDepots:{a:{Depots:{b:{ID:99,Num:3}}}}}).rowMap.get('1').state,'before');
+  assert.equal(itemModel(undefined).rowMap.get('1').conditions[0].match,null);
+  assert.equal(itemModel([]).rowMap.get('2').state,'done');
+  assert.equal(itemModel([]).rowMap.get('3').state,'done');
+  assert.equal(itemModel([{ID:99,Num:3}],{globalVariable:{ready:1}}).rowMap.get('4').state,'done');
+  assert.ok(!itemModel([]).rows.some(x=>x.id==='5'));
+  for(const DBVersion of [undefined,60014,60066,60068,99999]){
+   const m=run({}, {branch_swz_yaojiu:100,yz_shizhen:7},{id:9999999},[],{DBVersion});
+   assert.equal(m.rowMap.get('711').state,'done');assert.equal(m.rowMap.get('1200').state,'before');
+  }
+  assert.match(html,/questMode='game'/);
+  assert.match(html,/api\.gameCatalogueModel\(save,original\)/);
+  assert.match(html,/도감 미완료/);
+ }
+ console.log('PASS: r84 original game catalogue predicates, journal separation, bag-only counts and default catalogue view');
