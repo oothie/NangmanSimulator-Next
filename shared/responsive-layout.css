@@ -1,0 +1,29 @@
+/* Responsive layout: wrap controls and stack simple wide tables, rather than clipping data. */
+@media(max-width:760px){
+ html,body{width:100%;max-width:100%;min-width:0}
+ :is(.shell,.page,.layout,.work,.aside,.module-wrap,.module-panel,.equipment-workspace,.equipment-host,.drop-workspace,.card,.panel,.app-container,.container,.workspace,main,#view){min-width:0!important;max-width:100%!important;box-sizing:border-box}
+ :is(.nav,.tabs,.simple-tabs,.equip-primary-tabs,.role-subtabs,.tabbar,.account-nav,.quest-branch-filters,.wiki-category-bar,.subtabs,.sub-tabs,.toolbar,.actions,.controls,.fields,.config-row,.wash-buttons){flex-wrap:wrap!important;white-space:normal!important;overflow-x:visible!important;min-width:0!important;max-width:100%!important}
+ :is(.nav,.tabs,.simple-tabs,.equip-primary-tabs,.role-subtabs,.tabbar,.account-nav,.quest-branch-filters,.wiki-category-bar) button{flex:1 1 auto!important;min-width:0!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;min-height:38px}
+ :is(.fields,.module-columns,.market-goal-controls,.account-kpis,.wash-dual-results,.role-grid,.hero,.section-header,.panel-head,.toolbar,.actions,.controls,.config-row)>*{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere}
+ :is(button,input,select,textarea){min-width:0;max-width:100%!important;box-sizing:border-box}
+ button,option,label{white-space:normal!important;overflow-wrap:anywhere}
+ :is(.table-scroll,.detail-scroll,.equip-detail-table-wrap,.market-table-wrap,.table-viewport,.yy-account-scroll,.account-growth-scroll,.market-compare-scroll,[class*="table-scroll"],[class*="table-wrap"],[class*="table-viewport"]){min-width:0!important;width:100%;max-width:100%!important;overflow-x:visible!important;overflow-y:visible!important;max-height:none!important;height:auto!important}
+ table{min-width:0!important;max-width:100%!important;width:100%!important;table-layout:fixed!important;white-space:normal!important}
+ :is(table th,table td){min-width:0!important;max-width:none!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;height:auto!important}
+ table :is(th,td)[style*="width"]{max-width:100%!important}
+ table .account-sticky-name,table td.item{position:static!important}
+ table.responsive-rows,table.responsive-rows tbody{display:block!important;width:100%!important}
+ table.responsive-rows colgroup{display:none}
+ table.responsive-rows thead,table.responsive-rows tr[data-mobile-header]{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;padding:0!important}
+ table.responsive-rows tr:not([data-mobile-header]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px;padding:8px!important;border:1px solid var(--border,#ccc);border-radius:6px;margin:5px 0;width:100%;box-sizing:border-box}
+ table.responsive-rows :is(td,th){display:block!important;width:auto!important;min-width:0!important;max-width:100%!important;border:0!important;position:static!important;text-align:left!important;padding:4px!important}
+ table.responsive-rows td[data-mobile-label]::before{content:attr(data-mobile-label);display:block;font-size:11px;font-weight:500;color:var(--sub,var(--muted,#777));margin-bottom:2px}
+ table.responsive-rows tr>:first-child{grid-column:1/-1;font-weight:650}
+ table.responsive-rows tr>td[data-mobile-span]{grid-column:1/-1}
+ pre,code{white-space:pre-wrap!important;overflow-wrap:anywhere!important;max-width:100%!important}
+ img,svg,canvas{max-width:100%}
+}
+@media(max-width:430px){
+ :is(.nav,.simple-tabs,.equip-primary-tabs,.role-subtabs,.account-nav) button{flex:1 1 28%!important}
+ :is(.module-columns,.market-plan-grid,.wash-dual-results){grid-template-columns:minmax(0,1fr)!important}
+}
