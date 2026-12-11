@@ -2389,7 +2389,7 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   const state=finished?'done':'before';
   return {id:String(x.id),type:x.type==null?null:Number(x.type),type2:x.type2??null,type2name:x.type2name??null,
    name:titleText(x.name)||'이름 미확인 임무',detail:String(x.description??x.desc??''),
-   conditions,state,finished,unknown,point:numeric(x.num_branch)??0,
+   conditions,state,finished,unknown,point:numeric(x.num_branch)??1,
    evidence:finished?'인게임 도감 원본 완료 조건 충족':!conditions.length?'독립 완료 조건 없는 도감 자료':unknown?'저장 기록 확인 필요':'인게임 도감 원본 완료 조건 미충족',
    parents:parents.get(String(x.id))||[],children:(Array.isArray(x.subtask)?x.subtask:x.subtask==null?[]:[x.subtask]).map(String),
    reward:rewardList(x.special_reward),guide:!conditions.length};
