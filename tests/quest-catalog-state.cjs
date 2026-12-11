@@ -1639,3 +1639,37 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(run('cbs_jyzgf',-1).rowMap.get('1234').selectedVariant,'1234');
  }
  console.log('PASS: r69 Baishan choice boundaries and independent faction unlock proof');
+
+ // r70: original Tian Shan NPC prerequisites, pre-acceptance stage and
+ // independently proven sequel gate. The absence of an NPC is not proof.
+ {
+  const run=(step,flags={},extra={},hint=true)=>api.catalogModel({MainRole:{Level:100},Branch:{ts_xuelian:{step,hint}},globalVariable:flags,...extra},src);
+  for(const step of [6,7,10,16,19,24,30,34,39,43,47,50,52]){
+   const r=run(step).rowMap.get('1454');assert.equal(r.state,'active');assert.ok(r.sourceStage.next);assert.notEqual(r.sourceStage.next,'');
+  }
+  const start=(Level,flags={},Branch={})=>api.catalogModel({MainRole:{Level},globalVariable:flags,Branch},src).rowMap.get('1454');
+  assert.equal(start(79).opening.status,'blocked');
+  assert.equal(start(80).opening.status,'candidate');
+  assert.equal(start(80,{ts_xuelian_open:1}).opening.status,'blocked');
+  const wait=run(99,{ts_xuelian_open:1},{},false).rowMap.get('1454');
+  assert.equal(wait.state,'before');assert.equal(wait.opening.status,'candidate');assert.match(wait.sourceStage.next,/미복귀/);
+  const pos={'37306':{m:'ts',x:31,y:3}};
+  const pending=run(53,{}, {SoloNpc:pos}).rowMap.get('1454');
+  assert.equal(pending.state,'active');assert.equal(pending.terminalUnconfirmed,true);assert.match(pending.sourceStage.next,/31,3/);
+  for(const SoloNpc of [undefined,{}, {'37306':{}},{'37306':{m:'ts',x:30,y:2}},{'37306':{m:'other',x:31,y:3}}]){
+   const r=run(53,{}, {SoloNpc},false).rowMap.get('1454');assert.equal(r.state,'before');assert.equal(r.terminalUnconfirmed,true);
+  }
+  const sequel=(later,flag,SoloNpc)=>run(53,{sfj_heshang:flag},{Branch:{ts_xuelian:{step:53,hint:true},sfj_heishi:{step:later,hint:true}},SoloNpc});
+  for(const later of [-1,0,20,61]){
+   const m=sequel(later,1,{});assert.equal(m.rowMap.get('1454').state,'done');assert.equal(m.rowMap.get('1454').terminalUnconfirmed,false);
+  }
+  for(const later of [-2,62,9999])assert.notEqual(sequel(later,1,{}).rowMap.get('1454').state,'done');
+  assert.notEqual(sequel(20,0,{}).rowMap.get('1454').state,'done');
+  assert.notEqual(sequel(20,1,pos).rowMap.get('1454').state,'done');
+  const f={lxz_heishi:2,sfj_heshang:0,ylg_book:1,sfj_cuicuiback:0},b={sfj_help:{step:-1},ts_xuelian:{step:-1},sfj_heishi:{step:-2},sfj_loulan:{step:-1}};
+  const m=api.catalogModel({MainRole:{Level:100},Branch:b,globalVariable:f},src);
+  assert.equal(m.rowMap.get('738').opening.status,'partial');
+  assert.equal(api.catalogModel({MainRole:{Level:100},Branch:{...b,ts_xuelian:{step:53}},globalVariable:f},src).rowMap.get('738').opening.status,'blocked');
+  assert.equal(api.catalogModel({MainRole:{Level:100},Branch:{...b,sfj_heishi:{step:-1}},globalVariable:f},src).rowMap.get('739').opening.status,'partial');
+ }
+ console.log('PASS: r70 Tian Shan stage guides, original opening gates and sequel proof');
