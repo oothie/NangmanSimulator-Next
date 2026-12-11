@@ -2949,7 +2949,7 @@ function refreshXilianPlan() {
         return;
     }
     const accepts = xilianAcceptFlags.slice();
-    const plan = rkXilianPlanNative233(toWasmEquip(eq), accepts);
+    const plan = window.rkXilianPlanNative233(toWasmEquip(eq), accepts);
     if (plan.error && !plan.items?.length) {
         box.classList.remove('empty');
         box.textContent = plan.error;
@@ -3035,7 +3035,7 @@ function renderXilianPreview(n) {
     }
     xilianPlanEquipKey = key;
     xilianAcceptFlags = Array(n).fill(false);
-    const plan = rkXilianPlanNative233(toWasmEquip(eq), xilianAcceptFlags);
+    const plan = window.rkXilianPlanNative233(toWasmEquip(eq), xilianAcceptFlags);
     if (plan.error && !plan.items?.length) {
         body.innerHTML = `<tr><td colspan="6" class="empty-row">${escapeHtml(plan.error)}</td></tr>`;
         meta.textContent = '';
@@ -3440,7 +3440,7 @@ function doMakePreview() {
     const req = requireCurrentMakeRequest();
     if (!req) return;
     const n = Math.max(1, Math.min(PREVIEW_MAX, Number(document.getElementById('previewCount').value) || 20));
-    renderMakePreview(rkMakePreviewNative233(req, n));
+    renderMakePreview(window.rkMakePreviewNative233(req, n));
     updateMakeHints();
 }
 
@@ -3469,7 +3469,7 @@ function doMakeOnce() {
     if (!saveLoaded) { alert('먼저 save.json을 불러오세요'); return; }
     const req = requireCurrentMakeRequest();
     if (!req) return;
-    const r = (rkMakePreviewNative233(req,1).items||[])[0]||{error:"제작 RNG 없음"};
+    const r = (window.rkMakePreviewNative233(req,1).items||[])[0]||{error:"제작 RNG 없음"};
     if (r.error) { alert(r.error); return; }
     r.index = 1;
     const mark = getDefaultMakeMark();
@@ -3496,7 +3496,7 @@ function doMakeAdvanceTo(targetIndex, mark) {
     }
     let last = null;
     for (let i = 1; i <= n; i++) {
-        const r = (rkMakePreviewNative233(req,1).items||[])[0]||{error:"제작 RNG 없음"};
+        const r = (window.rkMakePreviewNative233(req,1).items||[])[0]||{error:"제작 RNG 없음"};
         if (r.error) {
             alert(`제 ${i}회 진행 실패：${r.error}`);
             updateMakeHints();
@@ -3561,7 +3561,7 @@ function doStrongPreview() {
     if (!eq) { alert('장비를 선택하세요.'); return; }
     fillStrongTargetLevels(eq);
     const n = Math.max(5, Math.min(PREVIEW_MAX, Number(document.getElementById('strongCount').value) || 60));
-    renderStrongPreview(rkStrongPreviewNative233(toWasmEquip(eq), n), eq);
+    renderStrongPreview(window.rkStrongPreviewNative233(toWasmEquip(eq), n), eq);
     updateStrongHint();
 }
 
