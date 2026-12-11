@@ -1471,11 +1471,12 @@ function invalidateWashLink(nextRoleId){
  const state=window.__washRuntime;
  if(!state)return;
  if(nextRoleId!=null&&state.origin==='save'&&state.linkedRoleId===nextRoleId)return;
- window.dispatchEvent(new Event('nangman-wash-cancel-extended'));
- window.dispatchEvent(new Event('nangman-wash-cancel-inspection'));
- if(nextRoleId==null)window.dispatchEvent(new Event('nangman-wash-release'));
  state.generation=(state.generation||0)+1;
- state.active=false;state.origin=null;state.linkedRoleId=null;state.nativeState=null;state.autoLinkRequested=null;state.lastConflict=null;state.bagPills=null;state.preview=null;state.autoResult=null;state.autoProgress=null;state.autoExpandedResult=null;state.autoExpandedStatus='idle';state.yyLinkedResult=null;state.yySelectedWashNos=[];state.previewNameIds=null;state.pathReports=null;state.constraints=null;state.constraintsDisplay='';state.constraints=null;state.constraintsDisplay='';state.liveTalents=[];
+ window.dispatchEvent(new Event('nangman-wash-release'));
+ window.dispatchEvent(new Event('nangman-wash-cancel-inspection'));
+ window.dispatchEvent(new Event('nangman-wash-cancel-extended'));
+ if(nextRoleId==null)state.autoOwnedPills=null;
+ state.active=false;state.origin=null;state.linkedRoleId=null;state.nativeState=null;state.autoLinkRequested=null;state.lastConflict=null;state.bagPills=null;state.preview=null;state.autoResult=null;state.autoProgress=null;state.autoExpandedResult=null;state.autoExpandedStatus='idle';state.yyLinkedResult=null;state.yySelectedWashNos=[];state.previewNameIds=null;state.pathReports=null;state.constraints=null;state.constraintsDisplay='';state.liveTalents=[];state.autoExpandedProgress=null;state.autoExpandedError='';state.autoExpandedAWashNotice='';state.autoQuickReady=false;state.error='';state.seed=null;state.roleId=null;
  state.undoStates=[];state.log=[];state.historyHiddenBefore=0;state.historyPage=1;state.output='선택 캐릭터 또는 세이브가 변경되었습니다. WASM을 다시 연결하세요.';
 }
 function yyWashStateFromSave(root,role,original){
@@ -6491,16 +6492,22 @@ function afterWashPaint(){
 }
 // A third, isolated native WASM instance reads the EXACT four slots after
 // each replayed route action. Search algorithms and their budgets are unchanged.
-let inspectEpoch=0,inspectQueue=Promise.resolve();
+let inspectEpoch=0,inspectQueue=Promise.resolve(),inspectIdleTimer=null;
+function cancelInspectIdle(){clearTimeout(inspectIdleTimer);inspectIdleTimer=null;}
+function releaseInspectionWhenIdle(){
+ cancelInspectIdle();const queue=inspectQueue,epoch=inspectEpoch;
+ queue.then(()=>{if(queue!==inspectQueue||epoch!==inspectEpoch)return;inspectIdleTimer=setTimeout(()=>{inspectIdleTimer=null;if(queue===inspectQueue&&epoch===inspectEpoch)washRouteInspectEngine.cancel();},1000);});
+}
 function cancelAutoStepInspection(){
- inspectEpoch++;
- washRouteInspectEngine.cancel();
+ inspectEpoch++;cancelInspectIdle();
+ washRouteInspectEngine.cancel();inspectQueue=Promise.resolve();
  state.autoStepStates={};
  state.autoStartState=null;
 }
 window.addEventListener('nangman-wash-cancel-inspection',cancelAutoStepInspection);
 function inspectAutoStepRoutes(sourceKey,report){
  if(!report?.result?.routes||!state.autoStartState)return;
+ cancelInspectIdle();
  const generation=state.generation,epoch=inspectEpoch,initial=state.autoStartState;
  const valid=()=>epoch===inspectEpoch&&generation===state.generation&&state.autoStartState===initial;
  let parsed;
@@ -6514,17 +6521,18 @@ function inspectAutoStepRoutes(sourceKey,report){
   if(existing?.fingerprint===fingerprint&&(existing.status==='done'||existing.status==='partial'||existing.status==='pending'||existing.status==='error'))continue;
   state.autoStepStates[key]={fingerprint,status:'pending'};
   inspectQueue=inspectQueue.catch(()=>{}).then(async()=>{
-   if(!valid())return;
+   const routeValid=()=>valid()&&state.autoStepStates?.[key]?.fingerprint===fingerprint;
+   if(!routeValid())return;
    try{
     await washRouteInspectEngine.call('init');
-    if(!valid())return;
+    if(!routeValid())return;
     // Grant consumables only to this disposable inspection WASM copy.
     // The player's original bag and the route's recorded pill cost are untouched.
     const replayStart={...initial,has_bag_pills:true,
      bag_pills:Math.max(100000,Number(initial.bag_pills)||0,
       (Number(route.estimatedPills)||0)+10000)};
     const applied=await washRouteInspectEngine.call('set-state',replayStart);
-    if(!valid())return;
+    if(!routeValid())return;
     if(!applied||Number(applied.role_id)!==Number(initial.role_id)||
        Number(applied.total_wash)!==Number(initial.total_wash)||
        Number(applied.seed)!==Number(initial.seed))
@@ -6533,7 +6541,7 @@ function inspectAutoStepRoutes(sourceKey,report){
      actions:route.actions,finalSlots:route.finalSlots,
      washes:route.estimatedWashes,pills:route.estimatedPills
     });
-    if(!valid())return;
+    if(!routeValid())return;
     if(!output||!Array.isArray(output.stepSlots))throw Error('WASM에서 단계별 상태를 받지 못했습니다');
     const complete=output.verified===true&&output.stepSlots.length===route.actions.length;
     state.autoStepStates[key]={
@@ -6547,12 +6555,13 @@ function inspectAutoStepRoutes(sourceKey,report){
      message:complete?'':String(output.error||'최종 상태 검증 불일치')
     };
    }catch(error){
-    if(!valid())return;
+    if(!routeValid())return;
     state.autoStepStates[key]={fingerprint,status:'error',message:String(error?.message||error)};
    }
-   if(valid())window.dispatchEvent(new Event('nangman-wash-snapshots-updated'));
+   if(routeValid())window.dispatchEvent(new Event('nangman-wash-snapshots-updated'));
   });
  }
+ releaseInspectionWhenIdle();
 }
 let expandedRunId=0;
 function stopExpanded(reason='stopped'){
@@ -6705,7 +6714,7 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
   if(retained)state.autoExpandedAWashNotice='추가 후보 탐색 제한 · 기존에 검증된 경로 유지';
   state.autoExpandedProgress=null;
   announce();
- }finally{clearInterval(ticker)}
+ }finally{clearInterval(ticker);if(token===expandedRunId)washSearchEngine.cancel();}
 }
 function fields(evt){for(const key of ['seed','roleId','zizhi','count'])if(evt[key]!==undefined&&evt[key]!==null)state[key]=evt[key];}
 function connectActiveWashView(){
@@ -7240,6 +7249,7 @@ window.addEventListener('nangman-wash-command',async e=>{
    '원본 WASM에서 모의 세수를 실행하지 않았습니다. 단약 부족 또는 세수 제한 여부를 확인하세요.';
  }
  }catch(err){
+  if(state.generation!==generation)return;
   state.error=automaticSearch?window.YYWashAutoSearch.koreanError(err):String(err.message||err);
   if(automaticSearch){
    state.autoProgress=null;
@@ -7248,7 +7258,8 @@ window.addEventListener('nangman-wash-command',async e=>{
   }
  }
  finally{
-  if(state.active&&state.generation===generation){
+  if(state.generation!==generation)return;
+  if(state.active){
    try{
     const current=await washEngine.call('state');
     if(state.generation===generation&&current&&Array.isArray(current.talents)){
@@ -7256,11 +7267,12 @@ window.addEventListener('nangman-wash-command',async e=>{
      if(state.origin==='save'){
       try{const constraints=await washEngine.call('talent-constraints');
        if(state.generation===generation)state.constraints=constraints;
-      }catch(error){state.constraints=null}
+      }catch(error){if(state.generation===generation)state.constraints=null}
      }
     }
-   }catch(error){if(!state.error)state.error='실행 후 WASM 상태 조회 실패: '+(automaticSearch?window.YYWashAutoSearch.koreanError(error):String(error.message||error))}
+   }catch(error){if(state.generation===generation&&!state.error)state.error='실행 후 WASM 상태 조회 실패: '+(automaticSearch?window.YYWashAutoSearch.koreanError(error):String(error.message||error))}
   }
+  if(state.generation!==generation)return;
   if(state.log.length<(state.historyHiddenBefore||0))state.historyHiddenBefore=state.log.length;
   if(state.log.length>logBefore)state.historyPage=1;
   state.loading=false;
@@ -7269,9 +7281,9 @@ window.addEventListener('nangman-wash-command',async e=>{
    // Do not queue a microtask here: it executes before paint. Let the
    // completed quick panel appear for at least one actual frame, then start
    // the independently isolated expanded search.
-   const plan=expansionPlan;
+   const plan=expansionPlan,queuedRun=expandedRunId;
    afterWashPaint().then(()=>{
-    if(state.generation!==plan.generation||
+    if(queuedRun!==expandedRunId||state.generation!==plan.generation||
        window.__nangmanWashSaveSource?.()?.save!==plan.source.save||
        window.__nangmanWashSaveSource?.()?.role?.id!==plan.source.role.id)return;
     startExpanded(plan);
