@@ -2028,3 +2028,40 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.match(stage('cd_xmjs',48,'1124').sourceStage.next,/보상 우편/);
  }
  console.log('PASS: r82 exact clue monitors, additional original quest stages and timer boundaries');
+
+ // r83: the source catalogue names a terminal file, not a save key.
+ // Multiple statue trials can close/reopen cl_drop before final unlock.
+ {
+  const run=(Branch,globalVariable={})=>api.catalogModel({MainRole:{Level:100,MenPai:5},Branch,globalVariable},src);
+  for(let step=0;step<=13;step++){
+   const m=run({cl_drop:{step,hint:true}}),r=m.rowMap.get('1715');
+   assert.equal(r.state,'active','cl_drop '+step);
+   assert.equal(r.conditions[0].key,'cl_drop');
+   assert.equal(r.conditions[0].sourceKey,'cl_drop_13');
+   assert.equal(r.conditions[0].actual,step);
+   assert.ok(r.sourceStage?.next);
+   assert.ok(!m.rows.some(x=>x.id==='journal:cl_drop'));
+  }
+  for(const flags of [{},{'6710_max':2,'6711_max':2},{'6712_max':1},{'6712_max':99},{rec_6_cl:1}]){
+   const r=run({cl_drop:{step:-1}},flags).rowMap.get('1715');
+   assert.equal(r.state,'before');assert.equal(r.terminalUnconfirmed,true);
+  }
+  for(const flags of [{'6712_max':2},{rec_6_cl:2}]){
+   const r=run({cl_drop:{step:-1}},flags).rowMap.get('1715');
+   assert.equal(r.state,'done');assert.equal(r.conditions[0].match,true);
+   assert.ok(!r.terminalUnconfirmed);
+   const absent=run({},flags).rowMap.get('1715');
+   assert.equal(absent.state,'before');assert.equal(absent.branchReview,true);
+   const pending=run({cl_drop:{step:13,hint:true}},flags).rowMap.get('1715');
+   assert.equal(pending.state,'active');
+  }
+  const aliases=run({cl_drop_13:{step:-1}},{}).rowMap.get('1715');
+  assert.equal(aliases.state,'before');
+  const districts=['gs','taz','nl','nyz','dxs','qc','qz','hua','swz','fmz'];
+  const d=run({cl_drop:{step:4,hint:true}},Object.fromEntries(districts.map((x,i)=>[x+'_clcount',i===0?49:50]))).rowMap.get('1715');
+  assert.match(d.sourceStage.next,/고소 49\/50/);assert.match(d.sourceStage.next,/봉명집 50\/50/);
+  const schools=['nyz','ly','swz','gs','fmz','yz'];
+  const g=run({cl_drop:{step:7,hint:true}},Object.fromEntries(schools.map((x,i)=>['challenge_'+x,i===0?0:1]))).rowMap.get('1715');
+  assert.match(g.sourceStage.next,/진천무관 0\/1/);assert.match(g.sourceStage.next,/천괴무관 1\/1/);
+ }
+ console.log('PASS: r83 Canglang real branch key, final unlock and statue trial monitors');
