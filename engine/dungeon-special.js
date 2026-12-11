@@ -67,7 +67,30 @@ const known = value => {
  if(typeof value==='object')return known(value.Value??value.value??value.Val??value.val??value.N??value.n);
  const x=Number(value);return Number.isFinite(x)?x:0;
 };
-const copySave = input => JSON.parse(JSON.stringify(input));
+/* Normalize only known save representations, without inventing RNG state.
+ * Keep the caller's object and nested collections unchanged. */
+function normalizeDropSave(input){
+ const candidates=[input?.data,input?.save,input].flatMap(v=>Array.isArray(v)?v:[v]);
+ const isRecord=v=>v&&typeof v==='object'&&!Array.isArray(v);
+ const findRnds=v=>v?.Rnds??v?.rnds??v?.m_tRands??v?.RandData??v?.randData;
+ const source=candidates.find(v=>isRecord(v)&&isRecord(findRnds(v)));
+ if(!source)return null;
+ const unwrap=v=>isRecord(v)?v.Value??v.value??v.V??v.v??v.Num??v.num??v.S??v.s??v.seed:v;
+ const scalar=v=>{const x=unwrap(v);return x==null||x===''?undefined:x;};
+ const normalizeMap=v=>{
+  if(!v||typeof v!=='object')return {};
+  const entries=Array.isArray(v)?v.filter(isRecord).map(x=>[x.Key??x.key??x.Name??x.name,x]):Object.entries(v);
+  return Object.fromEntries(entries.filter(([k])=>k!=null).map(([k,x])=>[String(k),scalar(x)]));
+ };
+ const rng=findRnds(source),sds=rng.Sds??rng.sds??rng.Seeds??rng.seeds,eds=rng.Eds??rng.eds;
+ const global=source.globalVariable??source.GlobalVariable??source.GlobalVariables??source.GlobalVars;
+ const items=source.Items;
+ const branch=source.Branch;
+ return {...source,Rnds:{...rng,Sds:normalizeMap(sds),Eds:normalizeMap(eds)},globalVariable:normalizeMap(global),
+  ...(isRecord(items)?{Items:Object.values(items)}:{}),
+  ...(isRecord(branch)?{Branch:Object.fromEntries(Object.entries(branch).map(([key,v])=>[key,isRecord(v)?{...v,step:scalar(v.step??v.Step)}:v]))}:{})};
+}
+const copySave = input => {const normalized=normalizeDropSave(input);if(!normalized)throw Error('관문 세이브 데이터를 찾을 수 없습니다.');return JSON.parse(JSON.stringify(normalized));};
 const rewardLabel = id => SPECIAL_KOREAN_NAMES[id] || '아이템 '+id;
 /* Optional inference for numeric GetP(itemId): the 60014 save's Items
  * inventory may be used as a *hypothesis*. The source consumer proves the
@@ -287,7 +310,7 @@ export function forecastInterleavedSpecials(save,gate,producer,clears,{
  let state=specialScenario(save,mode);
  const ownershipMode=keyMode??(mode==='current'?'auto':'absent');
  let temp=tempState==null?null:{...tempState};
- const numeric=inferredNumeric(save,mode,numericState);
+ const numeric=inferredNumeric(state,mode,numericState);
  const numericGuardOrigin=numericState!=null?'명시적 숫자형 상태':
   numeric==null?'원본 상태 미확정':
   mode==='never_claimed'||mode==='fresh'?'미획득 가상 보유량':
