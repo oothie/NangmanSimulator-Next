@@ -12493,7 +12493,7 @@ function model(save){let sds={...(save.Rnds?.Sds||{})},gv={...(save.globalVariab
  return out}
  return {play:g=>({연왕부:playYan,창옥:playDcy,벽유교:playByj,유씨별원:playLiu}[g])()};}
 function edsFor(id,index){const val=raw(save?.Rnds?.Eds?.[String(id)]);if(!Number.isSafeInteger(val)||val<=0)return null;let current=val,r=null;const step=window.__edsLabDiagnostics__?.step;if(typeof step!=='function')return null;for(let k=0;k<index;k++){r=step(current);current=r.after}return r}
-function forecast(days=1){if(!Number.isInteger(days)||days<1||days>7)throw Error('관문 예측은 1~7일만 가능합니다.');if(GATES.some(g=>!Number.isInteger(counts[g])||counts[g]<0||counts[g]>3)||GATES.reduce((n,g)=>n+counts[g],0)>6)throw Error('관문: 하루 한 곳 최대 3회·합계 최대 6회만 가능합니다.');if(!save?.Rnds?.Sds||!save?.Rnds?.Eds)throw Error('세이브 Rnds.Sds/Eds를 찾을 수 없습니다.');
+function forecast(days=1){if(!Number.isInteger(days)||days<1||days>7)throw Error('관문 예측은 1~7일만 가능합니다.');if(GATES.some(g=>!Number.isInteger(counts[g])||counts[g]<0||counts[g]>3)||GATES.reduce((n,g)=>n+counts[g],0)>6)throw Error('관문: 하루 한 곳 최대 3회·합계 최대 6회만 가능합니다.');if(!save?.Rnds?.Sds)throw Error('세이브 Rnds.Sds를 찾을 수 없습니다.');
  if(!window.__edsLabDiagnostics__?.validateKnown?.())throw Error('Eds 계산 검증 실패');
  const engine=model(save),events=[],warnings=[];
  // Keep one replay state across all days: boss streams, win counts,
@@ -12755,7 +12755,30 @@ const P=2147483647n,L=2047483645n,M=245109059551232n,A=48083817484545n;
 function num(v){if(v&&typeof v==='object')v=v.S??v.s??v.Value??v.value??v.Num??v.num;const n=Number(v);return Number.isFinite(n)?n:NaN}
 function next(seed,bound){if(!Number.isSafeInteger(seed)||seed<1||!Number.isSafeInteger(bound)||bound<1)throw Error('드랍 난수 시드/범위 없음');const raw=BigInt.asUintN(64,(BigInt(seed)+BigInt(bound))*M+A),q=(raw>>17n)&P,st=Number(q<L?q+1n:q-L+1n);return {seed:st,value:st%bound+1}}
 function choose(state,key,entries){const roll=next(state[key],entries.reduce((a,e)=>a+e[1],0));state[key]=roll.seed;let v=roll.value;for(const [item,w] of entries){v-=w;if(v<=0)return item}throw Error('드랍 가중치 이상')}
-function readSave(obj){const s=obj?.data?.MainRole?obj.data:obj?.save?.MainRole?obj.save:obj;return Array.isArray(s)?s[0]:s}
+/* Normalize only known save representations, without inventing RNG state.
+ * Keep the caller's object and nested collections unchanged. */
+function normalizeDropSave(input){
+ const candidates=[input?.data,input?.save,input].flatMap(v=>Array.isArray(v)?v:[v]);
+ const isRecord=v=>v&&typeof v==='object'&&!Array.isArray(v);
+ const findRnds=v=>v?.Rnds??v?.rnds??v?.m_tRands??v?.RandData??v?.randData;
+ const source=candidates.find(v=>isRecord(v)&&isRecord(findRnds(v)));
+ if(!source)return null;
+ const unwrap=v=>isRecord(v)?v.Value??v.value??v.V??v.v??v.Num??v.num??v.S??v.s??v.seed:v;
+ const scalar=v=>{const x=unwrap(v);return x==null||x===''?undefined:x;};
+ const normalizeMap=v=>{
+  if(!v||typeof v!=='object')return {};
+  const entries=Array.isArray(v)?v.filter(isRecord).map(x=>[x.Key??x.key??x.Name??x.name,x]):Object.entries(v);
+  return Object.fromEntries(entries.filter(([k])=>k!=null).map(([k,x])=>[String(k),scalar(x)]));
+ };
+ const rng=findRnds(source),sds=rng.Sds??rng.sds??rng.Seeds??rng.seeds,eds=rng.Eds??rng.eds;
+ const global=source.globalVariable??source.GlobalVariable??source.GlobalVariables??source.GlobalVars;
+ const items=source.Items;
+ const branch=source.Branch;
+ return {...source,Rnds:{...rng,Sds:normalizeMap(sds),Eds:normalizeMap(eds)},globalVariable:normalizeMap(global),
+  ...(isRecord(items)?{Items:Object.values(items)}:{}),
+  ...(isRecord(branch)?{Branch:Object.fromEntries(Object.entries(branch).map(([key,v])=>[key,isRecord(v)?{...v,step:scalar(v.step??v.Step)}:v]))}:{})};
+}
+function readSave(obj){return normalizeDropSave(obj)}
 function itemName(id){return shortNames[id]||window.EQUIP_DATA?.equipment?.[String(id)]?.name||('장비 '+id)}
 function setSave(save){localSave=readSave(save);resetEdsChain();window.__purpleGateV6?.setSaveForTests(localSave);recalc();}
 function gateTotal(){return gates.reduce((sum,g)=>sum+cfg[g],0)}
@@ -13015,7 +13038,7 @@ body{position:static!important;margin:0!important;padding:0 0 48px!important;}
   '십방집':{npc:32224,enc:'rollenemy_sfj',score:'rollenemy_sfj2',gear:'seed_32224',label:'사비 두목',branches:[{weight:60,ids:[]},{weight:8,ids:[4009,4209,4409,4609]},{weight:32,ids:[4809,5009,5209,5409,5609]}]},
   '제릉':{npc:35256,enc:'rollenemy_tomb',score:'rollenemy_tomb2',gear:'seed_35256',label:'거령 병용'}
  };
- function readNumber(value){if(value&&typeof value==='object')value=value.Value??value.value??value.V??value.v??value.Num??value.num;const n=Number(value);return Number.isFinite(n)?n:NaN}
+ function readNumber(value){if(value&&typeof value==='object')value=value.Value??value.value??value.V??value.v??value.Num??value.num;const n=value==null||value===''?NaN:Number(value);return Number.isFinite(n)?n:NaN}
  function flags(save){const input=save.globalVariable??save.GlobalVariable??save.GlobalVars??{};return Array.isArray(input)?Object.fromEntries(input.map(x=>[String(x.Key??x.key),readNumber(x)])):input}
  function draw(seed,bound){if(!Number.isSafeInteger(seed)||seed<=0||!Number.isSafeInteger(bound)||bound<=0)throw Error('드랍 시드 또는 추첨 범위가 유효하지 않습니다');const u=BigInt.asUintN(64,(BigInt(seed)+BigInt(bound))*M+A);const n=Number((u>>17n)&MASK)%Number(MOD)+1;return {seed:n,value:n%bound+1}}
  function choose(state,entries){const total=entries.reduce((s,x)=>s+x.weight,0),r=draw(state.gear,total);state.gear=r.seed;let v=r.value;return entries.find(x=>(v-=x.weight)<=0)}
