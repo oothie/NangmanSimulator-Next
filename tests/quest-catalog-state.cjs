@@ -494,7 +494,7 @@ assert.equal(emptyFlags.permanentRewards.find(x=>x.id===2633).status,'unknown');
 assert.ok(!html.includes('questPermanentPanel'));
 assert.ok(!html.includes("['permanent','영구·수련 보상']"));
 assert.ok(!html.includes('x.permanentRewards?.length'));
-assert.ok(html.includes("const tabs=[['active','진행 중'],['done','완료'],['before','시작 전']];"));
+assert.ok(html.includes("[['active','진행 중'],['done','완료'],['before','시작 전']]"));assert.ok(html.includes("[['active','진행 중'],['done','완료'],['before','도감 미완료']]"));
 console.log('PASS: source permanent reward usage, learned vs manual, unknown data, no account-specific completion');
 
 // Save-shape parity: textual faction flags must survive array / wrapper normalization.
