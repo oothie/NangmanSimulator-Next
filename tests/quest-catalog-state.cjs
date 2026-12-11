@@ -136,11 +136,11 @@ assert.equal(noArts.rowMap.get('1020').opening.checks.find(x=>x.label.includes('
 console.log('PASS: actual Chong, all current roles, bag/equipped/depot evidence, item prerequisite');
 
 const progress=api.catalogModel({MainRole:{},Task:{id:9999999},globalVariable:{gt_task_num:8607090,fmz_Taiqing:1,branch_swz_yaojiu:2,yz_shizhen:7,cl_spearreborn:0},Branch:{cbs_jyzgfb:{step:-1},cl_branch_armor:{step:-1}}},src);
-assert.equal(progress.rowMap.get('1200').state,'active');
+assert.equal(progress.rowMap.get('1200').state,'before');assert.equal(progress.rowMap.get('1200').branchReview,true);
 assert.equal(progress.rowMap.get('1719').state,'before');
 assert.equal(progress.rowMap.get('1719').terminalUnconfirmed,true);
 assert.equal(progress.rowMap.get('707').state,'before');
-assert.equal(progress.rowMap.get('711').state,'active');
+assert.equal(progress.rowMap.get('711').state,'before');assert.equal(progress.rowMap.get('711').branchReview,true);
 assert.equal(progress.rowMap.get('1234').state,'done');
 assert.equal(progress.rowMap.get('1234').selectedVariant,null);
 assert.equal(progress.rowMap.get('707').stageEvidence,undefined);
@@ -231,7 +231,7 @@ assert.equal(missingDepot.rowMap.get('707').state,'before');
 const fullDepot=api.catalogModel({MainRole:{},EncryptDepots:{fmz_taiqingdan:{Depots:{a:{ID:2699,Num:1}}}},globalVariable:{fmz_Taiqing:1}},src);
 assert.equal(fullDepot.rowMap.get('707').state,'active');
 const learnedRecipe=api.catalogModel({MainRole:{},globalVariable:{branch_swz_yaojiu:2,search_swz_JiuGuan:1}},src);
-assert.equal(learnedRecipe.rowMap.get('711').state,'active');
+assert.equal(learnedRecipe.rowMap.get('711').state,'before');assert.equal(learnedRecipe.rowMap.get('711').branchReview,true);
 assert.equal(learnedRecipe.rowMap.get('711').completionOverride,undefined);
 assert.ok(learnedRecipe.rowMap.get('711').sourceStage.next.includes('사담약주 전달'));
 const originalThreshold=api.catalogModel({MainRole:{},globalVariable:{fmz_Taiqing:99,branch_swz_yaojiu:100}},src);
@@ -242,7 +242,7 @@ console.log('PASS: alternate completed quest records and page-level scrolling');
 
 for(let stage=1;stage<=8;stage++){
  const quest=api.catalogModel({MainRole:{},globalVariable:{yz_shizhen:stage}},src).rowMap.get('1200');
- assert.equal(quest.state,stage===8?'done':'active');
+ assert.equal(quest.state,stage===8?'done':stage===7?'before':'active');
  assert.ok(quest.sourceStage.label);
 }
 const bookSeven=api.catalogModel({MainRole:{},globalVariable:{yz_shizhen:7}},src).rowMap.get('1200');
@@ -258,15 +258,22 @@ assert.ok(downstreamBlade.completionOverride[0].includes('무명도'));
 assert.ok(html.includes('원본 진행 상태'));
 console.log('PASS: decoded source stage transitions, depot exhaustion, persistent watcher, final handover conditions');
 
-const laterReview=api.catalogModel({MainRole:{},DBVersion:60015,globalVariable:{yz_shizhen:7,branch_swz_yaojiu:2}},src);
-for(const id of ['711','1200']){
- const r=laterReview.rowMap.get(id);assert.equal(r.state,'before');assert.equal(r.versionReview,true);assert.equal(r.unknownStart,false);
+// The same original completion/hand-over evidence must produce the
+// same result with no DBVersion, an old DBVersion or a newer DBVersion.
+for(const DBVersion of [undefined,60014,60015,60042,60066,60068,99999]){
+ const run=(globalVariable,Items)=>api.catalogModel({MainRole:{},DBVersion,globalVariable,...(Items===undefined?{}:{Items})},src);
+ for(const Items of [undefined,[],[{ID:2415,Num:1}]]){
+  const m=run({yz_shizhen:7,branch_swz_yaojiu:2},Items);
+  for(const id of ['711','1200']){
+   const r=m.rowMap.get(id);assert.equal(r.state,'before');assert.equal(r.branchReview,true);assert.equal(r.unknownStart,false);assert.ok(!r.versionReview);
+  }
+ }
+ const actionable=run({yz_shizhen:7,branch_swz_yaojiu:2},[{ID:2414,Num:1},{ID:2741,Num:1}]);
+ for(const id of ['711','1200'])assert.equal(actionable.rowMap.get(id).state,'active');
+ const done=run({yz_shizhen:8,branch_swz_yaojiu:100},[]);
+ for(const id of ['711','1200'])assert.equal(done.rowMap.get(id).state,'done');
+ assert.equal(done.versionReview,0);
 }
-assert.equal(laterReview.versionReview,2);
-const laterDone=api.catalogModel({MainRole:{},DBVersion:60015,globalVariable:{yz_shizhen:8,branch_swz_yaojiu:100}},src);
-assert.equal(laterDone.rowMap.get('711').state,'done');
-assert.equal(laterDone.rowMap.get('1200').state,'done');
-assert.equal(laterDone.versionReview,0);
 const bookPending=api.catalogModel({MainRole:{},Items:[{ID:9156,Num:1}],globalVariable:{sea_dredge_203:1}},src);
 assert.equal(bookPending.rowMap.get('1045').state,'active');
 assert.equal(bookPending.rowMap.get('1045').conditions.find(c=>c.type===4).actual,1);
@@ -1013,8 +1020,18 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(run(null,newRecord).rowMap.get('1176').state,'done');
   assert.equal(run(null,newRecord).rowMap.get('1177').state,'before');
   assert.equal(run(null,{...newRecord,qjd_deep_yunxing:0}).rowMap.get('1176').state,'before');
-  assert.equal(run(null,{...newRecord,qjd_deep_text1:'2회 연구완료'}).rowMap.get('1176').state,'before');
-  assert.equal(run(null,{qjd_deep_finished:1}).rowMap.get('1176').state,'before');
+  assert.equal(run(null,{...newRecord,qjd_deep_text1:'2회 연구완료'}).rowMap.get('1176').state,'done'); // Original report writer is independent of supporting text.
+  for(const qjd_deep_finished of [1,2]){
+   const m=run(null,{qjd_deep_finished});
+   for(const id of ['1174','1175','1176'])assert.equal(m.rowMap.get(id).state,'done');
+   assert.equal(m.rowMap.get('1177').state,'before');
+   assert.match(m.rowMap.get('1176').sourceStage.label,/보고 후/);
+   assert.equal(run(null,{qjd_deep_finished,qjd_deep_yunxing:0}).rowMap.get('1176').state,'before');
+   assert.equal(run(null,{qjd_deep_finished,qjd_reward_yunxing:0}).rowMap.get('1176').state,'before');
+  }
+  for(const qjd_deep_finished of [-1,0,3,99])assert.equal(run(null,{qjd_deep_finished}).rowMap.get('1176').state,'before');
+  const countOnly=run(null,{qjd_deep1_num:3,qjd_deep_text1:'3회 연구완료'}).rowMap.get('1176');
+  assert.equal(countOnly.state,'before');assert.equal(countOnly.branchReview,true);
   assert.equal(run(null,{qjd_deep_yunxing:1}).rowMap.get('1176').state,'done');
   assert.equal(run(null,{qjd_deep_caokong:1}).rowMap.get('1177').state,'done');
  }
@@ -1294,9 +1311,9 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   const correct=run({branch_swz_yaojiu:2},100,[{ID:2414,Num:1}]).rowMap.get('711');
   const wrong=run({branch_swz_yaojiu:2},100,[{ID:2415,Num:1}]).rowMap.get('711');
   assert.equal(correct.opening.checks[0].match,true);assert.equal(wrong.opening.checks[0].match,false);
-  assert.equal(correct.state,'active');assert.equal(wrong.state,'active');
+  assert.equal(correct.state,'active');assert.equal(wrong.state,'before');assert.equal(wrong.branchReview,true);
   const uncertain=run({yz_shizhen:7,branch_swz_yaojiu:2},100,[{ID:2414,Num:1},{ID:2741,Num:1}],60068);
-  for(const id of ['711','1200'])assert.equal(uncertain.rowMap.get(id).versionReview,true);
+  for(const id of ['711','1200']){assert.equal(uncertain.rowMap.get(id).state,'active');assert.ok(!uncertain.rowMap.get(id).versionReview);}
  }
  console.log('PASS: phase-specific original NPC dialogue and exact handover items');
 
