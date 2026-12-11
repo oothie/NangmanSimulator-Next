@@ -338,18 +338,29 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
 
   }
  }
- // Explicit past-school rank flags referenced by the original 60014 shop /
- // craft tables, plus a completed school-exclusive source quest. Do not
- // infer former membership from ordinary map rewards or general quests.
+ // Original NPC disaffiliation writes the time_out_* key only in the
+ // confirmed exit block (fun 1137/353/1754/1664/2317/367/267).
+ // It proves previous membership, not graduation or reward acquisition.
  const schoolHistory=[
-  ['1550','Class_Tiandao','1559'],['1600','beifen_LinYue','1616'],
-  ['1650','Class_TaiYi','1664'],['1700','Class_Canglang','1714'],
-  ['1750','class_jianwang','1763']
+  ['1500','beifen_ShaoLin','time_out_shaolin',null],
+  ['1550','Class_Tiandao','time_out_tiandao','1559'],
+  ['1600','beifen_LinYue','time_out_lingyue','1616'],
+  ['1650','Class_TaiYi','time_out_TaiYi','1664'],
+  ['1700','Class_Canglang','time_out_canglang','1714'],
+  ['1750','class_jianwang','time_out_jianwang','1763'],
+  ['1800','class_jilegu','time_out_jilegu',null]
  ];
- for(const [id,flag,proof] of schoolHistory){
-  const r=rowMap.get(id),p=rowMap.get(proof);
-  if(r&&p?.state==='done'&&scalar(flags[flag])===-1&&r.state!=='done'){
-   r.state='done';r.evidence='과거 문파 활동 완료 기록';r.formerSect={proof:p.name,id:proof};
+ const hasExitRecord=key=>{
+  const raw=flags[key];if(typeof raw!=='string'&&typeof raw!=='number')return false;
+  const t=scalar(raw);return Number.isSafeInteger(t)&&t>=1000000000&&t<4102444800;
+ };
+ for(const [id,flag,exitKey,proof] of schoolHistory){
+  const r=rowMap.get(id),p=proof?rowMap.get(proof):null;
+  if(!hasSave||!r||r.state==='done')continue;
+  if(hasExitRecord(exitKey)){
+   r.state='done';r.evidence='원본 문파 탈퇴 기록으로 과거 입문 확인';r.formerSect={source:'exit',proof:'문파 탈퇴 기록'};
+  }else if(p?.state==='done'&&scalar(flags[flag])===-1){
+   r.state='done';r.evidence='과거 문파 활동 완료 기록';r.formerSect={source:'quest',proof:p.name,id:proof};
   }
  }
  // Acquisition is separate from completion: the player may have learned
@@ -1114,8 +1125,16 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      describe(v===1?'보물 무기 수색 의뢰 수락':v===2?'월아천 쇠창 회수':'쇠창 반환 · 창랑보갑 임무 진행',v===1?'돈황 월아천 아래 비밀 동굴 조사':v===2?'창랑으로 돌아가 쇠창 전달':'창랑보갑 후속 임무 진행');
     }else if(r.state==='done')describe('신목보갑 최종 지급 이벤트 완료','');
     else if(step===-1&&v===0){
-     r.terminalUnconfirmed=true;r.evidence='분기 종료 · 문파 탈퇴 시 지급 완료값 초기화 가능';
-     describe('창랑보갑 종료 기록','보상 수령 이력 별도 확인');
+     // fun2317 exit block keeps >=99 and resets only unfinished values.
+     // A cancelled branch is not a successful reward grant.
+     if(hasExitRecord('time_out_canglang')){
+      r.state='before';r.terminalUnconfirmed=false;r.cancelledQuest=true;
+      r.evidence='창랑 탈퇴 기록 · 미완료 신목보갑 진행값 초기화';
+      describe('신목보갑 미완료 종료','창랑 재입문 후 원본 개방 조건을 충족하여 의뢰 확인');
+     }else{
+      r.terminalUnconfirmed=true;r.evidence='분기 종료 · 지급 완료값 없음';
+      describe('창랑보갑 종료 기록','탈퇴로 인한 미완료 초기화 여부 별도 확인');
+     }
     }
    }
    // The original delivery writes yitian_start=1 even for non-Lingyue
@@ -1606,6 +1625,12 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    const next=buildSourceTrigger(row,followup,'npcDialogue');
    if(next){next.text=next.text.replace('원본 NPC 대화 조건','원본 현재 진행 단계 조건');row.opening=next;}
   }
+  if(row.cancelledQuest&&row.id==='1719'&&row.opening){
+   const membership=sect===null?null:sect===5;
+   row.opening.checks.push({label:'창랑 재입문',actual:membership===true?'창랑 소속':membership===false?'창랑 소속 아님':'소속 기록 없음',match:membership});
+   const checks=row.opening.checks;
+   row.opening.status=checks.some(c=>c.match===false)?'blocked':checks.every(c=>c.match===true)?'candidate':checks.some(c=>c.match===true)?'partial':'unknown';
+  }
   if(row.pausedQuest){
    row.opening=buildSourceTrigger(row,['천도문 초유광 · 시험 재시작',[['flag','step1_wuming_td','==',1,'포기 후 재시작 기록'],['sect',3,'천도문'],['flag','Class_Tiandao','>=',6,'천도문 승급 단계 6 이상']]],'npcDialogue');
   }
@@ -1661,7 +1686,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   row.releaseReview=row.state==='before'&&(knownReview||waitingStory);
   if(row.releaseReview)row.evidence=waitingStory?'후속 이야기 대기 · 서버 개방 확인 필요':'한국 서버 개방 여부 확인 필요';
   const branchConditions=row.conditions.filter(c=>c.type===2);
-  if(row.state==='before'&&!row.missed&&!row.pausedQuest&&!row.dungeon&&branchConditions.length&&branchConditions.every(c=>c.branchDone)&&!(['547','549'].includes(row.id)&&scalar(flags.avenge_lxz)!==null&&scalar(flags.avenge_lxz)<99)){
+  if(row.state==='before'&&!row.missed&&!row.pausedQuest&&!row.cancelledQuest&&!row.dungeon&&branchConditions.length&&branchConditions.every(c=>c.branchDone)&&!(['547','549'].includes(row.id)&&scalar(flags.avenge_lxz)!==null&&scalar(flags.avenge_lxz)<99)){
    row.terminalUnconfirmed=true;
    if(!row.releaseReview&&!row.acquiredUnconfirmed)row.evidence='임무 종료 기록 확인 · 추가 조건 미확인';
   }
