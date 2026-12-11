@@ -1212,7 +1212,7 @@ html[data-theme="ink"] :is(
 </style>
 <style id="equipment-adaptive-engine-height-v2">
 .equipment-host iframe,.equipment-host[data-equipment-tab="nangman-v350"] iframe{min-height:360px!important;height:750px}
-</style></head>
+</style><style>.native-equipment-host{width:100%;min-width:0;max-width:100%;padding:0 0 12px}.native-equipment-host[hidden]{display:none!important}.native-equipment-host>.btn{margin:8px 8px 0 0;min-height:40px}</style></head>
 <body><div class="app-shell-bg" aria-hidden="true"></div><div class="shell"><header class="top"><button class="brand" id="homeBrand" type="button" aria-label="홈 화면으로 이동">낭만강호 통합 시뮬레이터 v1.5.1</button><nav class="nav" id="nav"></nav><div class="tools"><span id="topSaveStatus" class="micro">세이브 미연결</span><input id="file" type="file" accept=".json,application/json" hidden><div class="theme"><button id="paper" class="on" aria-label="밝은 테마">밝은 테마</button><button id="ink" aria-label="어두운 테마">어두운 테마</button></div></div></header>
 <main class="page"><div id="view"></div><section id="equipmentWorkspace" class="equipment-workspace" hidden aria-label="장비 계산 영역"></section><section id="dropWorkspace" class="drop-workspace" hidden aria-label="드랍 계산 영역"></section><section id="purpleDropWorkspace" class="drop-workspace" hidden aria-label="자색 드랍 예측 계산 영역"></section></main><footer class="site-footer" aria-label="사이트 정보"><span>© 2026 낭만강호 통합 시뮬레이터 · 비공식 팬 제작 도구</span><span class="site-footer-separator" aria-hidden="true">·</span><a href="https://github.com/oothie/NangmanSimulator-Next" target="_blank" rel="noopener noreferrer">GitHub 공개 저장소</a></footer></div>
 <script src="./vendor/sanbujin/shared/pako.min.js"></script><script src="./shared/private-save-cache.js?rev=v083"></script><script src="./vendor/sanbujin/shared/equip_data.js"></script>
@@ -5918,6 +5918,10 @@ if($('loadHere'))$('loadHere').onclick=()=>$('file').click();if($('clear'))$('cl
 
 window.addEventListener('popstate',()=>{if(equipDetail&&location.hash!=='#equip-detail'){equipDetail=null;equipTab=equipPrevious;v=equipPreviousView;equipmentLastOriginalTab=null;render();restoreEquipmentReturn()}});
 function sendEquipmentFocus(force=false){
+ if(!nativeEquipmentDisabled&&nativeEquipmentView&&equipDetail){
+  const tab=equipDetail.mode==='refine'?'xl':equipDetail.mode==='mangjing'?'mj':equipDetail.mode==='strong'?'cl':'route';
+  try{const result=nativeEquipmentView.focus(equipDetail.eq,tab,force);if(!result?.ok)throw Error(result?.message||'장비 상세를 찾을 수 없습니다.');equipmentStatus['nangman-v350']=result.message||'장비 상세 계산 준비 완료';return true;}catch(error){showNativeEquipmentError(error);return false;}
+ }
  const frame=equipmentFrames.get('nangman-v350');
  if(!equipDetail||!frame?.contentWindow)return false;
  frame.contentWindow.postMessage({kind:'nangman-equipment-focus',
@@ -5934,7 +5938,64 @@ window.addEventListener('message',event=>{
 const equipmentStatus=Object.create(null);
 const equipmentFrames=new Map(),equipmentFrameVersions=new WeakMap(),equipmentFrameThemes=new WeakMap(),equipmentFrameReady=new WeakSet();
 let nativeMaxSheet=null;
+let nativeEquipmentView=null,nativeEquipmentPending=null,nativeEquipmentHost=null,nativeEquipmentSave=null,nativeEquipmentDisabled=false,nativeEquipmentVisible=false;
 let equipSaveVersion=0,equipmentLastOriginalTab=null;
+function releaseNativeEquipment(){
+ nativeEquipmentView?.dispose();nativeEquipmentView=null;nativeEquipmentSave=null;nativeEquipmentVisible=false;
+ nativeEquipmentHost?.remove();nativeEquipmentHost=null;
+}
+function nativeEquipmentOpenDetail(request){
+ const id=Number(request?.ID);
+ if(!Number.isInteger(id)||!equipCatalog()[String(id)])return;
+ if(!equipDetail){equipPrevious=equipTab;equipPreviousView=v;rememberEquipmentReturn();history.pushState({equipmentDetail:true,previousView:v,previousTab:equipTab},'','#equip-detail');}
+ equipDetail={eq:request,source:'장비 시뮬레이션 계산 결과',count:20,mode:'route'};
+ equipmentLastOriginalTab=null;v='equip';render();window.scrollTo(0,0);
+}
+function nativeEquipmentCloseDetail(back){
+ if(!equipDetail)return;
+ const priorView=equipPreviousView;
+ equipDetail=null;equipmentLastOriginalTab=null;
+ equipTab=priorView==='drop'?equipPrevious:equipmentTabs.some(t=>t[0]===back)?back:equipPrevious;
+ v=priorView==='drop'?'drop':'equip';
+ history.replaceState(null,'','#'+v);render();restoreEquipmentReturn();
+}
+function showNativeEquipmentError(error){
+ if(!nativeEquipmentHost)return;
+ const msg=String(error?.message||error);equipmentStatus['nangman-v350']='장비 계산 화면 오류: '+msg;
+ nativeEquipmentHost.replaceChildren();
+ const note=document.createElement('p');note.className='notice';note.textContent=equipmentStatus['nangman-v350'];
+ const retry=document.createElement('button');retry.type='button';retry.className='btn';retry.textContent='다시 불러오기';retry.onclick=()=>{releaseNativeEquipment();updateEquipmentVisibility();};
+ const legacy=document.createElement('button');legacy.type='button';legacy.className='btn';legacy.textContent='기존 장비 화면으로 열기';legacy.onclick=()=>{releaseNativeEquipment();nativeEquipmentDisabled=true;updateEquipmentVisibility();};
+ nativeEquipmentHost.append(note,retry,legacy);
+}
+function updateNativeEquipment(area){
+ if(!nativeEquipmentHost){nativeEquipmentHost=document.createElement('section');nativeEquipmentHost.className='native-equipment-host';area.append(nativeEquipmentHost);}
+ nativeEquipmentHost.hidden=false;nativeEquipmentVisible=true;
+ for(const frame of equipmentFrames.values()){frame.parentElement.classList.remove('active');frame.parentElement.hidden=true;}
+ const apply=()=>{
+  if(v!=='equip'||!nativeEquipmentVisible||!nativeEquipmentView||!nativeEquipmentHost)return;
+  if(nativeEquipmentView.node.parentNode!==nativeEquipmentHost)nativeEquipmentHost.replaceChildren(nativeEquipmentView.node);
+  try{
+   nativeEquipmentView.apply(save,document.documentElement.dataset.theme);nativeEquipmentSave=save;
+   if(equipDetail)sendEquipmentFocus();else nativeEquipmentView.open(equipTab);
+   equipmentStatus['nangman-v350']='장비 계산 준비 완료';
+  }catch(error){showNativeEquipmentError(error);}
+ };
+ if(nativeEquipmentView){apply();return;}
+ if(nativeEquipmentPending)return;
+ nativeEquipmentHost.textContent='장비 계산 화면 준비 중…';
+ nativeEquipmentPending=import('./engine/equipment-native.js?rev=20261212-native-v1').then(async module=>{
+  if(nativeEquipmentDisabled||v!=='equip'||!nativeEquipmentVisible)return;
+  const instance=await module.createEquipmentView({onOpen:nativeEquipmentOpenDetail,onClose:nativeEquipmentCloseDetail});
+  if(nativeEquipmentDisabled||v!=='equip'||!nativeEquipmentVisible||!nativeEquipmentHost){instance.dispose();return;}
+  nativeEquipmentView=instance;apply();
+ }).catch(showNativeEquipmentError).finally(()=>{nativeEquipmentPending=null;});
+}
+function hideNativeEquipment(){
+ if(nativeEquipmentVisible)nativeEquipmentView?.pause();
+ nativeEquipmentVisible=false;
+ if(nativeEquipmentHost)nativeEquipmentHost.hidden=true;
+}
 function sendSaveToEquipment(frame,force=false){
  if(frame?.parentElement?.dataset?.equipmentTab==='max')return;
  if(!save||!frame?.contentWindow||!equipmentFrameReady.has(frame))return;
@@ -5943,12 +6004,14 @@ function sendSaveToEquipment(frame,force=false){
  catch(err){equipmentStatus[equipTab]='공통 세이브 전송 실패: '+err.message}
 }
 function clearEquipmentSessions(){
+ releaseNativeEquipment();nativeEquipmentDisabled=false;
  for(const frame of equipmentFrames.values()){try{frame.parentElement.remove()}catch(e){}}
  equipmentFrames.clear();
  for(const key of Object.keys(equipmentStatus))delete equipmentStatus[key];
  equipSaveVersion++;equipmentLastOriginalTab=null;
 }
 function broadcastEquipmentSave(){
+ if(nativeEquipmentView&&nativeEquipmentSave!==save)releaseNativeEquipment();
  equipSaveVersion++;
  for(const frame of equipmentFrames.values())sendSaveToEquipment(frame);
 }
@@ -5964,8 +6027,9 @@ function updateEquipmentVisibility(){
  if(!area)return;
  area.hidden=v!=='equip';
  if(nativeMaxSheet)nativeMaxSheet.node.hidden=true;
- if(v!=='equip')return;
+ if(v!=='equip'){hideNativeEquipment();return;}
  if(equipTab==='max'&&!equipDetail){
+  hideNativeEquipment();
   for(const frame of equipmentFrames.values()){frame.parentElement.classList.remove('active');frame.parentElement.hidden=true;}
   if(!nativeMaxSheet&&window.NangmanNativeMaxSheet)nativeMaxSheet=window.NangmanNativeMaxSheet.create();
   if(nativeMaxSheet){nativeMaxSheet.node.hidden=false;if(nativeMaxSheet.node.parentNode!==area)area.append(nativeMaxSheet.node);}
@@ -5973,10 +6037,13 @@ function updateEquipmentVisibility(){
  }
  const tab=equipDetail?['detail','장비 상세','nangman350:detail']:(equipmentTabs.find(x=>x[0]===equipTab)||equipmentTabs[0]);
  if(!tab[2]){
+  hideNativeEquipment();
   for(const frame of equipmentFrames.values()){frame.parentElement.classList.remove('active');frame.parentElement.hidden=true}
   return;
  }
  const original=String(tab[2]).startsWith('nangman350:');
+ if(original&&!nativeEquipmentDisabled){updateNativeEquipment(area);return;}
+ hideNativeEquipment();
  const frameKey=original?'nangman-v350':tab[0];
  if(!equipmentFrames.has(frameKey)){
   const host=document.createElement('section');host.className='equipment-host';
@@ -6182,7 +6249,7 @@ window.addEventListener('nangman-wash-updated',()=>{
  washAutoWasRunning=running;
  lastPaintedQuick=runtime.autoResult;
  lastPaintedExtended=runtime.autoExpandedResult;
-});window.__nangmanForwardSave=frame=>{if(save)frame.contentWindow.postMessage({kind:'nangman-save',save},location.origin)};$('homeBrand').onclick=()=>{v='home';location.hash='home';render()};$('file').onchange=async e=>{let f=e.target.files?.[0];if(!f)return;try{if(f.size>50e6)throw Error('파일 용량 50MB 초과');let obj=JSON.parse(await f.text());let root=obj?.data?.MainRole?obj.data:obj?.save?.MainRole?obj.save:obj;if(Array.isArray(root))root=root.find(x=>x&&typeof x==='object'&&!Array.isArray(x))||null;if(!root||typeof root!=='object'||Array.isArray(root))throw Error('한국판 세이브 객체를 찾지 못했습니다');save=root;questModelMemo=null;filename=f.name;roles=getRoles(root);marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;sendSaveToDrop();try{await window.NangmanPrivateSave.store(root,f.name);sessionStorage.removeItem('nangman_shared_save_v1')}catch(err){console.warn('브라우저 로컬 세이브 저장 실패',err)}const embedded=$('nativeEngineFrame');if(embedded?.contentWindow)embedded.contentWindow.postMessage({kind:'nangman-save',save:root},location.origin);window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:root}));selected=0;render()}catch(err){alert('불러오기 실패: '+err.message)}};function theme(t){document.documentElement.dataset.theme=t;$('paper').classList.toggle('on',t==='paper');$('ink').classList.toggle('on',t==='ink');for(const frame of equipmentFrames.values())sendThemeToEquipment(frame,t);sendThemeToDrop(t);tigerNative?.apply(save,dropSaveVersion,t);if(manualWashVisible)updateManualWash();try{localStorage.setItem('nangman-theme',t)}catch{}}$('paper').onclick=()=>theme('paper');$('ink').onclick=()=>theme('ink');try{theme(localStorage.getItem('nangman-theme')==='ink'?'ink':'paper')}catch{theme('paper')}render();
+});window.__nangmanForwardSave=frame=>{if(save)frame.contentWindow.postMessage({kind:'nangman-save',save},location.origin)};$('homeBrand').onclick=()=>{v='home';location.hash='home';render()};$('file').onchange=async e=>{let f=e.target.files?.[0];if(!f)return;try{if(f.size>50e6)throw Error('파일 용량 50MB 초과');let obj=JSON.parse(await f.text());let root=obj?.data?.MainRole?obj.data:obj?.save?.MainRole?obj.save:obj;if(Array.isArray(root))root=root.find(x=>x&&typeof x==='object'&&!Array.isArray(x))||null;if(!root||typeof root!=='object'||Array.isArray(root))throw Error('한국판 세이브 객체를 찾지 못했습니다');save=root;questModelMemo=null;filename=f.name;roles=getRoles(root);marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;sendSaveToDrop();try{await window.NangmanPrivateSave.store(root,f.name);sessionStorage.removeItem('nangman_shared_save_v1')}catch(err){console.warn('브라우저 로컬 세이브 저장 실패',err)}const embedded=$('nativeEngineFrame');if(embedded?.contentWindow)embedded.contentWindow.postMessage({kind:'nangman-save',save:root},location.origin);window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:root}));selected=0;render()}catch(err){alert('불러오기 실패: '+err.message)}};function theme(t){document.documentElement.dataset.theme=t;$('paper').classList.toggle('on',t==='paper');$('ink').classList.toggle('on',t==='ink');for(const frame of equipmentFrames.values())sendThemeToEquipment(frame,t);sendThemeToDrop(t);tigerNative?.apply(save,dropSaveVersion,t);if(nativeEquipmentView&&nativeEquipmentVisible)try{nativeEquipmentView.apply(save,t)}catch(error){showNativeEquipmentError(error)}if(manualWashVisible)updateManualWash();try{localStorage.setItem('nangman-theme',t)}catch{}}$('paper').onclick=()=>theme('paper');$('ink').onclick=()=>theme('ink');try{theme(localStorage.getItem('nangman-theme')==='ink'?'ink':'paper')}catch{theme('paper')}render();
 // Personal browser saves remain private per visitor; the v1.3.1 bundle
 // contains no preloaded example saves and must not delete visitor data.
 window.NangmanPrivateSave?.read().then(record=>{if(record?.data&&!save){save=record.data;questModelMemo=null;roles=getRoles(save);filename=record.filename||'최근 세이브';selected=0;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;sendSaveToDrop();window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:save}));render()}}).catch(err=>console.warn('로컬 세이브 복구 실패',err))
