@@ -2288,7 +2288,7 @@ function equipView(){
  '</div>';
 }
 let koreanWiki=[],v620Wiki=null,wikiFallbackSource=null,wikiQuery='',wikiSelectedCategory='misc',wikiDetail=null,wikiOffset=0,wikiSource=null,wikiSourceError='';
-let wikiListScrollByCategory=Object.create(null),wikiOffsetByCategory=Object.create(null),wikiSkipCapture=false,equipmentReturnScroll=null,wikiSearchComposing=false;
+let wikiListScrollByCategory=Object.create(null),wikiOffsetByCategory=Object.create(null),wikiSkipCapture=false,equipmentReturnScroll=null,wikiSearchComposing=false,wikiRenderDeferred=false;
 let wikiMobileDetailOpen=false,wikiMobileListY=0,wikiFilterMemo=null;
 function rememberWikiList(){const el=document.querySelector('.wiki-list-scroll');if(el)wikiListScrollByCategory[wikiSelectedCategory]=el.scrollTop}
 function restoreWikiList(){const el=document.querySelector('.wiki-list-scroll');if(el)el.scrollTop=wikiListScrollByCategory[wikiSelectedCategory]||0}
@@ -2301,6 +2301,10 @@ let wikiLoadPromise=null,wikiOriginalLoad=null,wikiRedrawQueued=false,wikiRowsMe
 function scheduleWikiRedraw(){
  if(wikiRedrawQueued)return;wikiRedrawQueued=true;
  requestAnimationFrame(()=>{wikiRedrawQueued=false;if(wikiDataViews.has(v))render();});
+}
+function finishWikiComposition(){
+ wikiSearchComposing=false;
+ if(wikiRenderDeferred){wikiRenderDeferred=false;scheduleWikiRedraw();}
 }
 function loadWikiClassic(path,ready){
  if(ready())return Promise.resolve();
@@ -5726,8 +5730,11 @@ function renderMainView(html){
 function render(){
  ensureWikiData();
  // Do not detach the active Korean IME composition input during an asynchronous redraw.
- if(v==='wiki'&&wikiSearchComposing&&$('wikiSearch')?.isConnected)return;
- if(v!=='wiki'){wikiSearchComposing=false;wikiMobileDetailOpen=false;}
+ if(v==='wiki'&&wikiSearchComposing&&$('wikiSearch')?.isConnected){wikiRenderDeferred=true;return;}
+ if(v!=='wiki'){wikiSearchComposing=false;wikiRenderDeferred=false;wikiMobileDetailOpen=false;}
+ else wikiRenderDeferred=false;
+ const focusedWikiSearch=v==='wiki'&&document.activeElement===$('wikiSearch')?$('wikiSearch'):null;
+ const wikiCaret=focusedWikiSearch?[focusedWikiSearch.selectionStart,focusedWikiSearch.selectionEnd]:null;
  if(v==='quest'&&questIme&&$('questSearch')?.isConnected)return;
  if(v!=='quest')questIme=false;
  // Auto-search progress replaces the view many times. Preserve the actual
@@ -5738,7 +5745,7 @@ function render(){
   const washAside=document.querySelector('#view .aside');
   if(washAside)washAside.scrollTop=washAsideScroll;
  }
-if(v==='wiki'){restoreWikiList();const back=$('wikiMobileBack');if(back)back.onclick=()=>{wikiMobileDetailOpen=false;render();requestAnimationFrame(()=>{if(v==='wiki'&&!wikiMobileDetailOpen)window.scrollTo(0,wikiMobileListY);});};}document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigateMainView(b.dataset.view));
+if(v==='wiki'){restoreWikiList();if(wikiCaret&&$('wikiSearch')){const field=$('wikiSearch');field.focus({preventScroll:true});if(wikiCaret[0]!=null&&wikiCaret[1]!=null)try{field.setSelectionRange(...wikiCaret)}catch(_){}}const back=$('wikiMobileBack');if(back)back.onclick=()=>{wikiMobileDetailOpen=false;render();requestAnimationFrame(()=>{if(v==='wiki'&&!wikiMobileDetailOpen)window.scrollTo(0,wikiMobileListY);});};}document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigateMainView(b.dataset.view));
 if($('questRetryLoad'))$('questRetryLoad').onclick=()=>{if(featureLoads.get('quest')?.status==='error')featureLoads.delete('quest');loadQuestCatalogue(true);render()};
 if($('retryQuestEngine'))$('retryQuestEngine').onclick=()=>{featureLoads.delete('quest');render()};
 if($('retryMarketEngine'))$('retryMarketEngine').onclick=()=>{featureLoads.delete('market');render()};
@@ -5862,10 +5869,10 @@ document.querySelectorAll('[data-module-tab]').forEach(el=>el.onclick=()=>{const
   refreshWikiList();
  };
  field.oncompositionstart=()=>{wikiSearchComposing=true};
- field.oncompositionend=()=>{wikiSearchComposing=false;apply()};
+ field.oncompositionend=()=>{finishWikiComposition();apply()};
  field.oninput=e=>{if(!e.isComposing&&!wikiSearchComposing)apply()};
  field.onsearch=()=>{if(!wikiSearchComposing)apply()};
- field.onblur=()=>{wikiSearchComposing=false;apply()};
+ field.onblur=()=>{finishWikiComposition();apply()};
  field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&!wikiSearchComposing)apply()};
 }
 document.querySelectorAll('[data-wiki-cat]').forEach(el=>el.onclick=()=>{
