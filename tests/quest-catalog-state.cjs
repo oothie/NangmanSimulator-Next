@@ -1388,3 +1388,45 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(run(undefined),null);
  }
  console.log('PASS: nested save envelopes and validated bag-only delivery counts');
+
+ // r63: restored Korean NPC and event tables. Synthetic save states only.
+ {
+  const run=(globalVariable={},Branch={},extra={})=>api.catalogModel({MainRole:{Level:100},Branch,globalVariable,...extra},src);
+  for(const [id,key,active,done] of [
+   ['644','favour_30530',[1,9,10],11],
+   ['1335','sfj_play',[1,2,3,4,5],6],
+   ['1230','famulei_cbs',[1,2,3],99],
+   ['1514','step_YJJ',[1,2,10,11,20,21,30,31,32,33,34,40,41],50],
+   ['1816','jlg_gxyfddycxiulian',[1],2],
+   ['1821','jlg_qgtz_cishu',[1,9],10]
+  ]){
+   assert.equal(run({[key]:0}).rowMap.get(id).state,'before');
+   for(const v of active){const r=run({[key]:v}).rowMap.get(id);assert.equal(r.state,'active',id+' '+v);assert.ok(r.sourceStage?.next);}
+   assert.equal(run({[key]:done}).rowMap.get(id).state,'done');
+  }
+  assert.equal(run({sfj_play:0}).rowMap.get('1335').state,'before');
+  assert.match(run({step_YJJ:34}).rowMap.get('1514').sourceStage.next,/유시/);
+  assert.equal(run({step_YJJ:35}).rowMap.get('1514').state,'before');
+  for(const n of [1,2,3])assert.equal(run({xfdy_tdm:n},{td_caveadv:{step:0,hint:true}}).rowMap.get('1563').state,'active');
+  const cave=run({xfdy_tdm:99},{td_caveadv:{step:2,hint:true}});
+  assert.equal(cave.rowMap.get('1563').state,'done');assert.ok(!cave.rows.some(r=>r.id==='journal:td_caveadv'));
+  for(const n of [0,1,2,3])assert.equal(run({hlt_shibei_1:n&1,hlt_shibei_2:(n>>1)&1,hlt_shibei_3:1}).rowMap.get('1667').state,n===3?'done':'active');
+  const inscriptions={hlt_shibei_1:1,hlt_shibei_2:1,hlt_shibei_3:1};
+  assert.equal(run(inscriptions,{}, {EncryptDepots:{treasure_hlt:{Depots:[{ID:5859,Num:1}]}}}).rowMap.get('1667').state,'active');
+  assert.equal(run(inscriptions,{}, {EncryptDepots:{treasure_hlt:{Depots:[]}}}).rowMap.get('1667').state,'done');
+  assert.equal(run({wenhuang2_qu:1},{nl_wenhuang2:{step:6,hint:true}}).rowMap.get('1171').state,'done');
+  assert.ok(!run({wenhuang2_qu:1},{nl_wenhuang2:{step:6,hint:true}}).rows.some(r=>r.id==='journal:nl_wenhuang2'));
+  assert.equal(run({nl_xsw:4},{nl_wenhuang2:{step:6,hint:true}}).rowMap.get('1171').state,'active');
+  assert.equal(run({}, {jlg_zsjd:{step:5,hint:true}}).rowMap.get('1819').state,'active');
+  assert.equal(run({jlg_zsjd5:1},{jlg_zsjd:{step:5,hint:true}}).rowMap.get('1819').state,'done');
+  for(const [id,key,item,value] of [['630','30447_shedu',2623,100],['710','caizhu',6412,1],['801','branch_jade',2411,1]]){
+   assert.equal(run({[key]:0},{},{Items:[{ID:item,Num:1}]}).rowMap.get(id).opening.status,'candidate');
+   assert.equal(run({[key]:0},{},{Items:[]}).rowMap.get(id).opening.status,'blocked');
+   assert.equal(run({[key]:value}).rowMap.get(id).state,'done');
+  }
+  assert.equal(run({xuewen_30474:0}).rowMap.get('632').opening.status,'candidate');
+  assert.equal(run({xuewen_30474:1}).rowMap.get('632').state,'done');
+  assert.equal(run({jlgtz_tiaozhan_dengji1:1,first_6337:0,gx_jilegu:7999}).rowMap.get('1820').opening.status,'blocked');
+  assert.equal(run({jlgtz_tiaozhan_dengji1:1,first_6337:0,gx_jilegu:8000}).rowMap.get('1820').opening.status,'candidate');
+ }
+ console.log('PASS: original r63 dialogue, resource exchange, sequential study, treasure and reward boundaries');
