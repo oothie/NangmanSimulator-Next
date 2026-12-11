@@ -1217,8 +1217,8 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(run({qjd_reward_caokong:1}).rowMap.get('1176').state,'done');
   const basic={qjd_rank_finish:0,qjd_rank:1,qjd_rank_set:1,qjd_finish_num:2};
   assert.equal(run(basic).rowMap.get('1175').state,'active');
-  assert.match(run(basic).rowMap.get('1175').sourceStage.next,/2\/5/);
-  for(const changed of [{qjd_rank_set:0},{qjd_finish:1},{qjd_rank:2},{qjd_finish_num:5},{qjd_rank_deep1:1}])
+  assert.match(run(basic).rowMap.get('1175').sourceStage.next,/2\/7/);
+  for(const changed of [{qjd_rank_set:0},{qjd_finish:1},{qjd_rank:2},{qjd_finish_num:7},{qjd_rank_deep1:1}])
    assert.notEqual(run({...basic,...changed}).rowMap.get('1175').state,'active');
   assert.match(run({qjd_rank_finish:3,qjd_rank_core:1,qjd_rank_set:1}).rowMap.get('1175').sourceStage.label,/천기핵심 시험 진행/);
   const study={qjd_core_finish:1,qjd_rank_deep1:1,qjd_rank_deep2:0,qjd_rank_set:1,qjd_finish_num:2};
@@ -1227,3 +1227,19 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.notEqual(run({...study,qjd_rank_set:0}).rowMap.get('1176').state,'active');
  }
  console.log('PASS: original first trial activation, study report reward access and reset guards');
+
+ // The basic tiers have different room counts; do not apply the five-room
+ // deep-study threshold to the first or second tier.
+ for(const wrap of [false,true]){
+  const run=flags=>{const s={MainRole:{},Branch:{},globalVariable:flags};return api.catalogModel(wrap?{data:s}:s,src);};
+  for(const [tier,rooms] of [[1,7],[2,6],[3,5]]){
+   const flags={qjd_rank_finish:tier-1,qjd_rank:tier,qjd_rank_set:1,qjd_finish_num:rooms-1};
+   const r=run(flags).rowMap.get('1175');
+   assert.equal(r.state,'active');assert.equal(r.sourceStage.next,'기관실 '+(rooms-1)+'/'+rooms+'개 해제');
+   const boundary=run({...flags,qjd_finish_num:rooms}).rowMap.get('1175');
+   assert.notEqual(boundary.state,'done');assert.equal(boundary.branchReview,true);
+   const closed=run({...flags,qjd_finish:1}).rowMap.get('1175');
+   assert.notEqual(closed.sourceStage?.next,'기관실 '+(rooms-1)+'/'+rooms+'개 해제');
+  }
+ }
+ console.log('PASS: exact 7/6/5 basic trial room boundaries');
