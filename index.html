@@ -977,7 +977,6 @@ body .top .brand{white-space:nowrap;letter-spacing:0;font-size:16px;line-height:
 @media(max-width:380px){.equip-detail-full .equip-detail-buttons{grid-template-columns:minmax(0,1fr)!important}}
 </style><style id="purple131-responsive">
 #purpleDropWorkspace{width:100%;min-width:0;max-width:100%;padding:0;overflow:hidden}
-.purple-drop-iframe{display:block;width:100%;height:750px;min-height:360px;border:0;background:transparent}
 .dungeon-131 .simple-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
 .dungeon-131 [hidden]{display:none!important}
 .dungeon-131 .dun-daily-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
@@ -986,7 +985,7 @@ body .top .brand{white-space:nowrap;letter-spacing:0;font-size:16px;line-height:
 .dungeon-131 .dun-table{width:100%;min-width:550px;border-collapse:collapse;table-layout:fixed}
 .dungeon-131 .dun-table th,.dungeon-131 .dun-table td{overflow-wrap:anywhere;padding:8px}
 @media(max-width:780px){.dungeon-131 .dun-daily-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:450px){#purpleDropWorkspace{margin:0;padding:0}.purple-drop-iframe{min-height:360px}
+@media(max-width:450px){#purpleDropWorkspace{margin:0;padding:0}
 .dungeon-131 .dun-daily-place{padding:8px;font-size:13px}.dungeon-131 .dun-daily-place select{max-width:68px}}
 </style><style id="v131-ink-native-controls">
 /* Native select popups and new drop/equipment UI must follow the active theme. */
@@ -1290,7 +1289,7 @@ async function clearHomeSave(){
  let storageCleared=true;try{await Promise.all([window.NangmanPrivateSave?.clear(),window.NangmanSearchCache?.clear()])}catch{storageCleared=false;}
  save=null;questModelMemo=null;harDownloadBlob=null;filename='';roles=[];selected=0;invalidateWashLink();releaseManualWash();clearEquipmentSessions();equipDetail=null;stopMarketStrategy();marketStrategyResults=null;marketSimActions=[];marketSimStep=0;marketAutoStep=0;dropSaveVersion++;
  clearNativeDropViews();
- if(purpleFrame){purpleFrame.remove();purpleFrame=null;purpleReady=false;purpleSentVersion=-1;}
+ releasePurpleView();
  tigerNative?.apply(null,dropSaveVersion,document.documentElement.dataset.theme);
  try{sessionStorage.removeItem('nangman_shared_save_v1')}catch(e){}
  homeNotice=storageCleared?'세이브 연결 및 로컬 기록을 해제했습니다.':'세이브 연결은 해제했지만 브라우저 저장소 삭제를 확인하지 못했습니다. 사이트 데이터 삭제가 필요합니다.';render();
@@ -5349,6 +5348,7 @@ function updateManualWash(){
  const host=$('manualWashHost');
  if(manualWashView&&manualWashSave!==save)releaseManualWash();
  if(!host||!save){
+  if(host&&!save)host.innerHTML='<p class="micro">세이브를 불러온 후 인물을 선택하세요.</p>';
   if(manualWashVisible){manualWashView?.pause();manualWashVisible=false;}
   return;
  }
@@ -5946,7 +5946,7 @@ function updateEquipmentVisibility(){
   host.dataset.equipmentTab=frameKey;
   const frame=document.createElement('iframe');
   frame.title=tab[1]+' 엔진';frame.loading='eager';frame.referrerPolicy='same-origin';
-  frame.src=original?'./vendor/nangman-v350/equipment.html?rev=20261211-mobile-equipment-ui-v2':
+  frame.src=original?'./vendor/nangman-v350/equipment.html?rev=20261211-purple-shared-detail':
    './vendor/sanbujin/'+tab[2]+'/index.html?rev=20261211-jianwang-mobile-v2';
   frame.addEventListener('load',()=>{
    // Load is the fallback for engines that do not emit a ready event.
@@ -5995,26 +5995,14 @@ function updateDropVisibility(){
  }
  nativeDropViews.get(dropSelectedMode).node.hidden=false;
 }
-// The standalone purple-drop calculator receives the site's in-memory save only.
-// No saved game data, player seed, or test fixture is bundled in the iframe asset.
-let purpleFrame=null,purpleReady=false,purpleSentVersion=-1,purpleSentTheme=null;
-function sendSaveToPurple(force=false){
- if(!purpleReady||!purpleFrame?.contentWindow)return false;
- if(!force&&purpleSentVersion===dropSaveVersion)return true;
- try{
-  purpleFrame.contentWindow.postMessage({kind:'nangman-purple-save',save:save||null},location.origin);
-  purpleSentVersion=dropSaveVersion;
-  return true;
- }catch(error){console.warn('자색 드랍 계산기 세이브 전달 오류',error);return false}
+// Native purple forecast: direct save reference; no duplicate equipment data or iframe.
+let purpleNativeView=null,purpleNativePending=null,purpleNativeSave=null;
+function releasePurpleView(){purpleNativeView?.dispose();purpleNativeView=null;purpleNativeSave=null;}
+function openPurpleEquipmentDetail(item,place){
+ if(!equipDetail){equipPrevious=equipTab;equipPreviousView=v;rememberEquipmentReturn();history.pushState({equipmentDetail:true,previousView:v,previousTab:equipTab},'','#equip-detail');}
+ equipDetail={eq:item,source:'자색 드랍 예측 · '+place,count:100,mode:'refine'};
+ equipmentLastOriginalTab=null;v='equip';render();sendEquipmentFocus();window.scrollTo(0,0);
 }
-function sendThemeToPurple(preferred){
- if(!purpleFrame?.contentWindow||!purpleReady)return;
- const t=preferred||document.documentElement.dataset.theme;
- if(purpleSentTheme===t)return;
- try{purpleFrame.contentWindow.postMessage({kind:'nangman-theme',theme:t==='ink'?'dark':'light'},location.origin);purpleSentTheme=t}
- catch(error){console.warn('자색 드랍 테마 전달 오류',error)}
-}
-
 // Native view retains form/results across tab changes without a browsing context.
 let tigerNative=null;
 function updateTigerVisibility(){
@@ -6031,30 +6019,21 @@ function updateTigerVisibility(){
 function updatePurpleVisibility(){
  const host=$('purpleDropWorkspace');if(!host)return;
  const active=v==='drop'&&dropSelectedMode==='purple';host.hidden=!active;
- if(active&&!purpleFrame){
-  purpleFrame=document.createElement('iframe');purpleFrame.title='자색 드랍 예측';
-  purpleFrame.className='purple-drop-iframe';purpleFrame.loading='eager';
-  purpleFrame.referrerPolicy='same-origin';
-  purpleFrame.src='./engine/purple-drop-v36.html?rev=purple-7day-mobile-20261211';
-  purpleSentTheme=null;
-  purpleFrame.addEventListener('load',()=>{sendThemeToPurple();sendSaveToPurple()});
-  window.NangmanResponsive?.attachFrame(purpleFrame);
-  host.appendChild(purpleFrame);
+ if(purpleNativeView&&purpleNativeSave!==save){
+  purpleNativeView.apply(null);purpleNativeSave=null;
+  if(active&&save){purpleNativeView.apply(save);purpleNativeSave=save;}
  }
- sendSaveToPurple();if(active)sendThemeToPurple();
+ if(!active)return;
+ if(purpleNativeView){if(purpleNativeView.node.parentNode!==host)host.replaceChildren(purpleNativeView.node);return;}
+ if(purpleNativePending)return;
+ host.textContent='자색 드랍 계산 화면 준비 중…';
+ purpleNativePending=import('./engine/purple-view-native.js?rev=20261211-v1').then(module=>{
+  if(v!=='drop'||dropSelectedMode!=='purple')return;
+  const data=window.EQUIP_DATA;if(!data?.equipment)throw Error('장비 데이터 로드 실패');
+  purpleNativeView=module.createPurpleView(data,openPurpleEquipmentDetail);
+  purpleNativeView.apply(save);purpleNativeSave=save;host.replaceChildren(purpleNativeView.node);
+ }).catch(error=>{if(v==='drop'&&dropSelectedMode==='purple'){host.replaceChildren();const p=document.createElement('p');p.className='notice';p.textContent='자색 드랍 화면 로드 실패: '+String(error?.message||error);const retry=document.createElement('button');retry.type='button';retry.className='btn';retry.textContent='다시 불러오기';retry.onclick=()=>updatePurpleVisibility();host.append(p,retry);}}).finally(()=>{purpleNativePending=null;});
 }
-window.addEventListener('message',event=>{
- if(event.origin!==location.origin||event.source!==purpleFrame?.contentWindow)return;
- if(event.data?.kind==='nangman-purple-height'){
-  const height=Number(event.data.height);
-  if(Number.isFinite(height)&&height>100&&height<60000)
-   purpleFrame.style.height=Math.ceil(height+14)+'px';
-  return;
- }
- if(event.data?.kind==='nangman-purple-status'&&event.data.status==='ready'){
-  if(!purpleReady){purpleReady=true;purpleSentVersion=-1;purpleSentTheme=null;}sendThemeToPurple();sendSaveToPurple();
- }
-});
 window.addEventListener('message',event=>{
  if(event.origin!==location.origin||event.data?.kind!=='nangman-max-sheet-height')return;
  const frame=equipmentFrames.get('max');
@@ -6125,6 +6104,7 @@ window.addEventListener('message',event=>{
  if(![...equipmentFrames.values()].some(frame=>frame.contentWindow===event.source))return;
  if(!equipDetail)return;
  const back=String(event.data.target||equipPrevious||'find');
+ if(equipPreviousView==='drop'&&equipDetail.eq?._edsConditional){equipDetail=null;equipmentLastOriginalTab=null;equipTab=equipPrevious;v='drop';history.replaceState(null,'','#drop');render();restoreEquipmentReturn();return;}
  equipDetail=null;
  equipmentLastOriginalTab=null;
  equipTab=equipmentTabs.some(t=>t[0]===back)?back:equipPrevious;
@@ -6165,7 +6145,7 @@ window.addEventListener('nangman-wash-updated',()=>{
  washAutoWasRunning=running;
  lastPaintedQuick=runtime.autoResult;
  lastPaintedExtended=runtime.autoExpandedResult;
-});window.__nangmanForwardSave=frame=>{if(save)frame.contentWindow.postMessage({kind:'nangman-save',save},location.origin)};$('homeBrand').onclick=()=>{v='home';location.hash='home';render()};$('file').onchange=async e=>{let f=e.target.files?.[0];if(!f)return;try{if(f.size>50e6)throw Error('파일 용량 50MB 초과');let obj=JSON.parse(await f.text());let root=obj?.data?.MainRole?obj.data:obj?.save?.MainRole?obj.save:obj;if(Array.isArray(root))root=root.find(x=>x&&typeof x==='object'&&!Array.isArray(x))||null;if(!root||typeof root!=='object'||Array.isArray(root))throw Error('한국판 세이브 객체를 찾지 못했습니다');save=root;questModelMemo=null;filename=f.name;roles=getRoles(root);marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;sendSaveToDrop();try{await window.NangmanPrivateSave.store(root,f.name);sessionStorage.removeItem('nangman_shared_save_v1')}catch(err){console.warn('브라우저 로컬 세이브 저장 실패',err)}const embedded=$('nativeEngineFrame');if(embedded?.contentWindow)embedded.contentWindow.postMessage({kind:'nangman-save',save:root},location.origin);window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:root}));selected=0;render()}catch(err){alert('불러오기 실패: '+err.message)}};function theme(t){document.documentElement.dataset.theme=t;$('paper').classList.toggle('on',t==='paper');$('ink').classList.toggle('on',t==='ink');for(const frame of equipmentFrames.values())sendThemeToEquipment(frame,t);sendThemeToDrop(t);sendThemeToPurple(t);tigerNative?.apply(save,dropSaveVersion,t);const washFrame=document.getElementById('washV350Frame');if(washFrame?.contentWindow)try{washFrame.contentWindow.postMessage({kind:'nangman-v350-theme',theme:t},location.origin)}catch(error){console.warn('세수 테마 전달 오류',error)}try{localStorage.setItem('nangman-theme',t)}catch{}}$('paper').onclick=()=>theme('paper');$('ink').onclick=()=>theme('ink');try{theme(localStorage.getItem('nangman-theme')==='ink'?'ink':'paper')}catch{theme('paper')}render();
+});window.__nangmanForwardSave=frame=>{if(save)frame.contentWindow.postMessage({kind:'nangman-save',save},location.origin)};$('homeBrand').onclick=()=>{v='home';location.hash='home';render()};$('file').onchange=async e=>{let f=e.target.files?.[0];if(!f)return;try{if(f.size>50e6)throw Error('파일 용량 50MB 초과');let obj=JSON.parse(await f.text());let root=obj?.data?.MainRole?obj.data:obj?.save?.MainRole?obj.save:obj;if(Array.isArray(root))root=root.find(x=>x&&typeof x==='object'&&!Array.isArray(x))||null;if(!root||typeof root!=='object'||Array.isArray(root))throw Error('한국판 세이브 객체를 찾지 못했습니다');save=root;questModelMemo=null;filename=f.name;roles=getRoles(root);marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;sendSaveToDrop();try{await window.NangmanPrivateSave.store(root,f.name);sessionStorage.removeItem('nangman_shared_save_v1')}catch(err){console.warn('브라우저 로컬 세이브 저장 실패',err)}const embedded=$('nativeEngineFrame');if(embedded?.contentWindow)embedded.contentWindow.postMessage({kind:'nangman-save',save:root},location.origin);window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:root}));selected=0;render()}catch(err){alert('불러오기 실패: '+err.message)}};function theme(t){document.documentElement.dataset.theme=t;$('paper').classList.toggle('on',t==='paper');$('ink').classList.toggle('on',t==='ink');for(const frame of equipmentFrames.values())sendThemeToEquipment(frame,t);sendThemeToDrop(t);tigerNative?.apply(save,dropSaveVersion,t);if(manualWashVisible)updateManualWash();try{localStorage.setItem('nangman-theme',t)}catch{}}$('paper').onclick=()=>theme('paper');$('ink').onclick=()=>theme('ink');try{theme(localStorage.getItem('nangman-theme')==='ink'?'ink':'paper')}catch{theme('paper')}render();
 // Personal browser saves remain private per visitor; the v1.3.1 bundle
 // contains no preloaded example saves and must not delete visitor data.
 window.NangmanPrivateSave?.read().then(record=>{if(record?.data&&!save){save=record.data;questModelMemo=null;roles=getRoles(save);filename=record.filename||'최근 세이브';selected=0;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;sendSaveToDrop();window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:save}));render()}}).catch(err=>console.warn('로컬 세이브 복구 실패',err))
