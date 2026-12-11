@@ -864,8 +864,6 @@ button[data-export-csv],a[download$=".csv"]{display:none!important}
 .wash-guide-alternative>summary{font-size:16px;padding:12px 0;cursor:pointer;font-weight:700}
 @media(max-width:640px){.wash-guide-route{padding:14px}.wash-guide-heading h4{font-size:29px}.wash-guide-step{padding:12px;grid-template-columns:36px minmax(0,1fr);gap:8px}.wash-guide-number{width:30px;height:30px}.wash-guide-step-body strong{font-size:16px}.wash-guide-step-detail{font-size:15px}}
 /* v1.3.1: embed regular wash using active site theme, never a fixed light iframe. */
-[data-theme=ink] #washV350Frame{background:#252830!important;color-scheme:dark!important}
-[data-theme=paper] #washV350Frame{background:#fffdf7!important;color-scheme:light!important}
 /* v1.3.1: hide all experimental appearance previews until original sprite mapping is verified. */
 .appearance-section,[data-appearance-role],.appearance-stage{display:none!important}
 
@@ -1290,7 +1288,7 @@ function homeView(){
 async function clearHomeSave(){
  if(!confirm('이 브라우저의 세이브를 해제하고 삭제할까요?'))return;
  let storageCleared=true;try{await Promise.all([window.NangmanPrivateSave?.clear(),window.NangmanSearchCache?.clear()])}catch{storageCleared=false;}
- save=null;questModelMemo=null;harDownloadBlob=null;filename='';roles=[];selected=0;invalidateWashLink();clearEquipmentSessions();equipDetail=null;stopMarketStrategy();marketStrategyResults=null;marketSimActions=[];marketSimStep=0;marketAutoStep=0;dropSaveVersion++;
+ save=null;questModelMemo=null;harDownloadBlob=null;filename='';roles=[];selected=0;invalidateWashLink();releaseManualWash();clearEquipmentSessions();equipDetail=null;stopMarketStrategy();marketStrategyResults=null;marketSimActions=[];marketSimStep=0;marketAutoStep=0;dropSaveVersion++;
  clearNativeDropViews();
  if(purpleFrame){purpleFrame.remove();purpleFrame=null;purpleReady=false;purpleSentVersion=-1;}
  tigerNative?.apply(null,dropSaveVersion,document.documentElement.dataset.theme);
@@ -1502,7 +1500,7 @@ let body='';
 const grade=id=>(window.YYWashTargetCatalog||[]).find(group=>
  group.items.some(item=>Number(item.id)===Number(id)))?.quality||1;
 if(sub==='sim'){
- body='<section class="wash-section nangman-v350-wrap"><iframe id="washV350Frame" src="./vendor/nangman-v350/wash.html?rev=20261211-manual-runtime-v2" title="모의 세수작" loading="eager" style="display:block;width:100%;min-height:360px;border:0;background:var(--panel);border-radius:8px"></iframe></section>';
+ body='<section class="wash-section nangman-v350-wrap"><div id="manualWashHost" aria-label="모의 세수작"><p class="micro" role="status">세수 계산 화면 준비 중…</p></div></section>';
 }
 if(sub==='auto'){
  const state=window.__washRuntime||{},api=window.YYWashAutoSearch;
@@ -5342,19 +5340,39 @@ function hideInternalExplanationNotes(){
   if(provenance.test(node.textContent||''))node.remove();
  });
 }
-// Keep the manual engine's browsing context alive on ordinary UI redraws.
-const manualFrameSync=new WeakMap();
-function syncManualWashFrame(frame){
- const state=manualFrameSync.get(frame);if(!state?.ready)return;
- const roleId=roles[selected]?.id??null,theme=document.documentElement.dataset.theme||'paper';
- if(state.theme!==theme){frame.contentWindow?.postMessage({kind:'nangman-v350-theme',theme},location.origin);state.theme=theme;}
- if(save&&roleId!=null&&(state.save!==save||state.roleId!==roleId)){
-  frame.contentWindow?.postMessage({kind:'nangman-v350-load',save,roleId},location.origin);
-  state.save=save;state.roleId=roleId;
+// Native manual wash: lazy-load once, share the in-memory save by reference.
+let manualWashView=null,manualWashPending=null,manualWashSave=null,manualWashVisible=false;
+function releaseManualWash(){
+ manualWashView?.dispose();manualWashView=null;manualWashSave=null;manualWashVisible=false;
+}
+function updateManualWash(){
+ const host=$('manualWashHost');
+ if(manualWashView&&manualWashSave!==save)releaseManualWash();
+ if(!host||!save){
+  if(manualWashVisible){manualWashView?.pause();manualWashVisible=false;}
+  return;
  }
+ const attach=()=>{
+  if(!$('manualWashHost')||v!=='wash'||sub!=='sim'||!save||!manualWashView)return;
+  const target=$('manualWashHost');
+  if(manualWashView.node.parentNode!==target)target.replaceChildren(manualWashView.node);
+  manualWashVisible=true;manualWashSave=save;
+  try{manualWashView.apply(save,roles[selected]?.id,document.documentElement.dataset.theme);}
+  catch(error){target.replaceChildren();const p=document.createElement('p');p.className='notice';p.textContent='세수 화면 연결 오류: '+String(error?.message||error);target.append(p);}
+ };
+ if(manualWashView){attach();return;}
+ if(manualWashPending)return;
+ manualWashPending=import('./engine/manual-wash-native.js?rev=20261211-native-v1').then(module=>{
+  if(!$('manualWashHost')||v!=='wash'||sub!=='sim'||!save)return;
+  manualWashView=module.createManualWash();attach();
+ }).catch(error=>{
+  const target=$('manualWashHost');if(!target)return;
+  target.replaceChildren();const p=document.createElement('p');p.className='notice';p.textContent='세수 계산 화면 로드 실패: '+String(error?.message||error);
+  const retry=document.createElement('button');retry.type='button';retry.className='btn';retry.textContent='다시 불러오기';retry.onclick=()=>updateManualWash();target.append(p,retry);
+ }).finally(()=>{manualWashPending=null;});
 }
 function renderMainView(html){
- const host=$('view'),frame=$('washV350Frame');
+ const host=$('view'),frame=$('manualWashHost');
  if(v==='wash'&&sub==='sim'&&save&&frame&&frame.isConnected){
   const tpl=document.createElement('template');tpl.innerHTML=html;
   const next=tpl.content.querySelector('.layout'),old=host.querySelector('.layout');
@@ -5377,7 +5395,7 @@ function render(){
  // Auto-search progress replaces the view many times. Preserve the actual
  // scroll container (.aside, not .roles) across those DOM replacements.
  const washAsideScroll=v==='wash'?document.querySelector('#view .aside')?.scrollTop:null;
- if(v==='wiki'&&!wikiSkipCapture&&document.querySelector('.wiki-category-bar button.active')?.dataset.wikiCat===wikiSelectedCategory)rememberWikiList();wikiSkipCapture=false;$('nav').innerHTML=tabs.map(([id,t])=>'<button data-view="'+id+'" class="'+(v===id?'active':'')+'">'+t+((id==='sect'||id==='battle')?'<span class="wip">(미구현)</span>':'')+'</button>').join('');$('topSaveStatus').textContent=save?'세이브 연결 · '+roles.length+'명':'세이브 미연결';renderMainView(v==='home'?homeView():v==='wash'?wash():v==='save'?saveView():others());updateEquipmentVisibility();updateDropVisibility();updatePurpleVisibility();updateTigerVisibility();hideInternalExplanationNotes();window.NangmanResponsive?.observe($('view'));
+ if(v==='wiki'&&!wikiSkipCapture&&document.querySelector('.wiki-category-bar button.active')?.dataset.wikiCat===wikiSelectedCategory)rememberWikiList();wikiSkipCapture=false;$('nav').innerHTML=tabs.map(([id,t])=>'<button data-view="'+id+'" class="'+(v===id?'active':'')+'">'+t+((id==='sect'||id==='battle')?'<span class="wip">(미구현)</span>':'')+'</button>').join('');$('topSaveStatus').textContent=save?'세이브 연결 · '+roles.length+'명':'세이브 미연결';renderMainView(v==='home'?homeView():v==='wash'?wash():v==='save'?saveView():others());updateEquipmentVisibility();updateDropVisibility();updatePurpleVisibility();updateTigerVisibility();updateManualWash();hideInternalExplanationNotes();window.NangmanResponsive?.observe($('view'));
  if(washAsideScroll!=null){
   const washAside=document.querySelector('#view .aside');
   if(washAside)washAside.scrollTop=washAsideScroll;
@@ -5559,31 +5577,6 @@ if($('washChainAuto'))$('washChainAuto').onclick=()=>window.dispatchEvent(
  steps:Number($('washChainSteps')?.value||2),count:Number($('washChainLimit')?.value||500)}}));
 if($('washMainAutoConflict'))$('washMainAutoConflict').onclick=()=>window.dispatchEvent(
  new CustomEvent('nangman-wash-command',{detail:{op:'washEngineUntilExchangeAuto',count:500}}));
-if($('washV350Frame')){
-  const frame=$('washV350Frame');window.NangmanResponsive?.attachFrame(frame);
-  if(!manualFrameSync.has(frame)){
-   manualFrameSync.set(frame,{ready:false,save:null,roleId:null,theme:null});
-   frame.addEventListener('load',()=>{
-    const state=manualFrameSync.get(frame);if(!state)return;
-    state.ready=true;state.save=null;state.roleId=null;state.theme=null;syncManualWashFrame(frame);
-   });
-  }
-  syncManualWashFrame(frame);
-  if(!window.__nangmanV350BridgeBound){
-   window.__nangmanV350BridgeBound=true;
-   window.addEventListener('message',event=>{
-    if(event.origin!==location.origin)return;
-    const target=document.getElementById('washV350Frame');
-    if(!target||event.source!==target.contentWindow)return;
-    if(event.data?.kind==='nangman-v350-height'){
-     const px=Math.max(360,Math.min(30000,Number(event.data.height)||750));
-     if(Math.abs(target.offsetHeight-px)>10)target.style.height=px+'px';
-    }else if(event.data?.kind==='nangman-v350-error'){
-     console.error('3.50 세수 엔진 세이브 연결:',event.data.error);
-    }
-   });
-  }
- }
  if($('yyAutoFilter')){
  $('yyAutoFilter').oninput=()=>{
   const query=String($('yyAutoFilter')?.value||'').trim().toLocaleLowerCase();
