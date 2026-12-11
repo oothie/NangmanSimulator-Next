@@ -160,8 +160,8 @@ assert.equal(recurring.delegated.find(x=>x.id===106).conditions[0].match,true);
 assert.equal(api.recurringModel({MainRole:{MenPai:1},WeiTuoTask:{accept:[118]}}).delegated[0].known,false);
 assert.ok(!html.includes('일일·반복 임무'));
 assert.equal(Object.hasOwn(recurring,'rows'),false);
-assert.ok(html.includes('특수 보상 확인 필요'));
-assert.ok(html.includes('완료 기록·추가 확인'));
+assert.ok(html.includes('원본 추가 보상'));
+assert.ok(html.includes('원본 실행 기록 참고'));
 assert.equal(artState.rowMap.get('833').unknownStart,false);
 assert.ok(artState.rows.filter(x=>x.rewardReview).every(x=>x.state==='before'&&!x.releaseReview&&x.rewardReviewCount>0));
 assert.equal(artState.rewardReview,artState.rows.filter(x=>x.rewardReview).length);
@@ -365,7 +365,7 @@ assert.equal(swordUnlearned.rowMap.get('1766').opening.status,'candidate');
 const swordLearned=api.catalogModel({MainRole:{MenPai:6,LifeSkills:[],LifeProps:[{ID:507,Level:1}]},Branch:{},globalVariable:{in_MenPai:6,class_jianwang:4}},src);
 assert.equal(swordLearned.rowMap.get('1766').opening.status,'blocked');
 assert.equal(api.catalogModel({MainRole:{MenPai:6},Branch:{},globalVariable:{in_MenPai:6,class_jianwang:4}},src).rowMap.get('1766').opening.status,'partial');
-assert.ok(html.includes("['branchReview','내부 진행 기록"));
+assert.ok(!html.includes("['branchReview','내부 진행 기록"));
 console.log('PASS: source hidden stages, explicit journal visibility, independent save boundary tests and NPC requirements');
 
 const numericProps=api.catalogModel({MainRole:{},Money:200000,Items:[],Branch:{},globalVariable:{num_Biao:16}},src);
@@ -427,7 +427,7 @@ const remainingJournal=api.catalogModel({MainRole:{},Branch:{test_shared_branch:
 assert.equal(remainingJournal.rowMap.get('99041').state,'done');
 assert.equal(remainingJournal.rowMap.get('journal:test_shared_branch').state,'active');
 assert.equal(remainingJournal.counts.active,1);
-assert.ok(html.includes("['missed','기회 상실"));
+assert.ok(!html.includes("['missed','기회 상실"));
 console.log('PASS: original missed event vs success, shared branch journal uniqueness and completed milestone preservation');
 
 const multiBranchQuest={99101:{id:99101,name:'연계 임무',type:6,finish_req:[[2,'test_quest_a','==',-1],[2,'test_quest_b','==',-1]]}};
