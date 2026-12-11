@@ -1820,3 +1820,23 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.match(run('xy_zx',187,{xy_bxd:30,xy_qf:1}).rowMap.get('1470').sourceStage.next,/30\/30 완료/);
  }
  console.log('PASS: r76 verified NPC counters, 30-item handover and real placeholder-hint stages');
+
+ // r77: exact-path Korean hints, not guessed dialogue or search steps.
+ {
+  const run=(key,step)=>api.catalogModel({MainRole:{Level:100},Branch:{[key]:{step,hint:true}},globalVariable:{}},src);
+  for(const [id,key,step,re] of [
+   ['738','sfj_heishi',8,/지하 도박장으로 이동/],
+   ['738','sfj_heishi',10,/기회 노리기/],
+   ['738','sfj_heishi',43,/양가죽 겉옷/],
+   ['738','sfj_heishi',47,/길을 막은 장로/],
+   ['738','sfj_heishi',58,/맨손 또는 삽/],
+   ['739','sfj_cuicuiend',17,/암시장을 떠나 석굴/],
+   ['739','sfj_cuicuiend',43,/왔던 길로 돌아가/]
+  ]){
+   const m=run(key,step),r=m.rowMap.get(id);
+   assert.equal(r.state,'active',key+' '+step);
+   assert.match(r.sourceStage.next,re);
+   assert.equal(m.rows.filter(x=>x.state==='active').length,1);
+  }
+ }
+ console.log('PASS: r77 exact original sequel directions');
