@@ -53,4 +53,35 @@ assert.equal(whatif.Rnds.Sds.seed_dcy_40374,history.Rnds.Sds.seed_dcy_40374);
 assert.equal(history.globalVariable.get_8295_40374,1);
 assert(!read('engine/dungeon-special.js').includes('applyOriginalBattleLoss'),
  'the deployed success-only engine must not run battle loss/exit restoration');
+// Korean 60014 original 35227_1 (record 2123): all three bosses use
+// SeedRandom('seed_byj',1,4). Successful 3970 roll subtracts 70.
+// Cross-check the separate purple forecast against the regular producer.
+const purple=new Function(transform(read('engine/purple-forecast-native.js'))+
+ ';return createPurpleForecast({equipment:{}});')();
+const gateProducer={'연왕부':replay.replayYanwangfu,'창옥':replay.replayChangok,
+ '벽유교':replay.replayByeokyu,'유씨별원':replay.replayLiuManor};
+const keySample={...sample,globalVariable:{...sample.globalVariable,roll_3970_35221:1000}};
+const keyResult=replay.replayByeokyu(keySample,1);
+assert.equal(keyResult.output[0].keyHit,true);
+assert.equal(keyResult.nextState.globalVariable.roll_3970_35221,930);
+let comparisons=0;
+for(const gate of Object.keys(gateProducer))
+ for(let k=1;k<=40;k++)for(const win of [0,10,30])for(const days of [1,7]){
+  const sv={...sample,Rnds:{Sds:Object.fromEntries(Object.keys(sample.Rnds.Sds).map((key,j)=>[key,k*12345+j*37+1])),Eds:{}},
+   globalVariable:{...sample.globalVariable,win_lsby:win,win_byj:win,win_dcy:win,win_ywf:win}};
+  const before=JSON.stringify(sv);
+  purple.setSave(sv);
+  const actual=purple.forecast({[gate]:3},days).all.map(e=>[e.turn,e.boss,e.id,e.grade]);
+  let state=sv,expected=[];
+  for(let d=0;d<days;d++){
+   const result=special.forecastInterleavedSpecials(state,gate,gateProducer[gate],3,{mode:'current',keyMode:'auto',tempLifetime:'unknown',numericAfterGrant:'unknown'});
+   state=result.nextState;
+   expected.push(...result.rows.flatMap(x=>x.producer.results.filter(y=>y.itemId!=null).map(y=>[d*3+x.clear,y.boss,y.itemId,y.gradeCode])));
+  }
+  assert.deepEqual(actual,expected,gate+' cross-engine grade and ID parity');
+  assert.equal(JSON.stringify(sv),before);
+  comparisons++;
+ }
+assert.equal(comparisons,960);
+console.log('PASS: 960 synthetic gate plans; purple and regular equipment IDs/grades agree');
 console.log('PASS: four released gates, 2 ownership scenarios, no personal data or save mutation');
