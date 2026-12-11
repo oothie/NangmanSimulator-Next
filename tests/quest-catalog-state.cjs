@@ -1532,7 +1532,7 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
    assert.equal(m.rowMap.get('1454').state,step===-1?'done':step>=0?'active':'before');
    assert.equal(m.rows.filter(r=>r.state==='active'&&['737','1454','journal:ts_xuelian'].includes(r.id)).length,step>=0?1:0);
   }
-  assert.match(run(53,true).rowMap.get('1454').sourceStage.next,/단계 53 유지/);
+  assert.match(run(53,true).rowMap.get('1454').sourceStage.next,/완료값 -1/);
   const final=run(53,false).rowMap.get('1454');assert.equal(final.state,'before');assert.equal(final.terminalUnconfirmed,true);
   const unknown=api.catalogModel({MainRole:{},Branch:{td_branch_wuming:{step:-1}}},src);
   assert.equal(unknown.rowMap.get('1567').state,'before');assert.equal(unknown.rowMap.get('1567').terminalUnconfirmed,true);
@@ -1737,8 +1737,8 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.match(run('sfj_heishi',49).rowMap.get('738').sourceStage.next,/마니석/);
   assert.match(run('sfj_heishi',51).rowMap.get('738').sourceStage.next,/우물/);
   for(const n of [0,1,2,3,4])assert.match(run('sfj_heishi',22,{rescue_heishi:n}).rowMap.get('738').sourceStage.next,new RegExp(n+'/4'));
-  for(const f of [0,1])for(const g of [0,1])for(const h of [0,1])assert.match(run('sfj_heishi',55,{sfj_nuliying_fight1:f,sfj_nuliying_fight2:g,sfj_nuliying_fight3:h}).rowMap.get('738').sourceStage.next,new RegExp((f+g+h)+'/3'));
-  assert.notEqual(run('sfj_heishi',55,{sfj_nuliying_fight1:2}).rowMap.get('738').sourceStage.next,'수비대 1/3곳 승리 확인');
+  for(const f of [0,1])for(const g of [0,1])for(const h of [0,1])assert.match(run('sfj_cuicui',15,{sfj_nuliying_fight1:f,sfj_nuliying_fight2:g,sfj_nuliying_fight3:h}).rowMap.get('journal:sfj_cuicui').sourceStage.next,new RegExp((f+g+h)+'/3'));
+  assert.notEqual(run('sfj_cuicui',15,{sfj_nuliying_fight1:2}).rowMap.get('journal:sfj_cuicui').sourceStage.next,'수비대 1/3곳 승리 확인');
   for(const stage of [-2,-1,0,5]){
    const m=run('sfj_cuicuiend',-1,{'32200_cuicui':1},{Branch:{sfj_cuicuiend:{step:-1},sfj_loulan:{step:stage}}});
    assert.equal(m.rowMap.get('739').followupDialogue.state,stage<0?'available':'blocked');
@@ -1747,3 +1747,23 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(known.rowMap.get('739').followupDialogue.state,'done');
  }
  console.log('PASS: r73 additional source stage coverage, rescue/fight counters and exact optional dialogue gate');
+
+ // r74 exact path matching and generic source branch end: same-size
+ // records are no longer interchangeable. The simulator never executes
+ // a story block, so remaining terminal step does not prove completion.
+ {
+  const run=(key,step,globalVariable={},hint=true)=>api.catalogModel({MainRole:{Level:100},Branch:{[key]:{step,hint}},globalVariable},src);
+  for(const [step,re] of [[39,/묘실 기관/],[101,/십방집 서쪽/]]){
+   const m=run('sfj_cuicuiend',step),r=m.rowMap.get('739');assert.equal(r.state,'active');assert.match(r.sourceStage.next,re);assert.equal(m.rows.filter(x=>x.state==='active').length,1);
+  }
+  for(const step of [9,20,23,28,36,37,38]){const r=run('ts_xuelian',step).rowMap.get('1454');assert.equal(r.state,'active');assert.ok(r.sourceStage?.next);}
+  const flags={sfj_nuliying_fight1:1,sfj_nuliying_fight2:1,sfj_nuliying_fight3:1};
+  assert.match(run('sfj_heishi',55,flags).rowMap.get('738').sourceStage.next,/석회동굴/);
+  assert.match(run('sfj_cuicui',15,flags).rowMap.get('journal:sfj_cuicui').sourceStage.next,/3\/3/);
+  for(const [key,step,id] of [['ts_xuelian',53,'1454'],['sfj_heishi',61,'738']]){
+   const pending=run(key,step).rowMap.get(id);assert.equal(pending.state,'active');assert.equal(pending.terminalUnconfirmed,true);assert.match(pending.evidence,/자동 종료/);
+   const hidden=run(key,step,{},false).rowMap.get(id);assert.equal(hidden.state,'before');
+   assert.equal(run(key,-1).rowMap.get(id).state,'done');
+  }
+ }
+ console.log('PASS: r74 exact path collision corrections and original automatic branch closure boundary');
