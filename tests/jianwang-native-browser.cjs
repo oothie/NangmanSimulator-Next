@@ -28,7 +28,7 @@ const server=http.createServer((req,res)=>{
   if(width<=850)assert.ok(await page.locator('#mobileCharacterSelect').isVisible());
   else assert.ok(!(await page.locator('#mobileCharacterSelect').isVisible()));
   for(const name of ['panel','equip','talent','detail','training','consumable','other']){
-   await page.locator('[data-module-tab="character:'+name+'"]').click();
+   await page.locator('.role-subtabs [data-module-tab="character:'+name+'"]').click();
    const size=await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.clientWidth]);
    assert.ok(size[0]<=size[1]+2,'character '+name+' overflow '+width+' '+size);
   }
@@ -46,7 +46,15 @@ const server=http.createServer((req,res)=>{
  await page.locator('[data-account-tab="map"]').click();
  const size=await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.clientWidth]);
  assert.ok(size[0]<=size[1]+2,'account map overflow '+size);
- console.log('PASS compact character and account mobile layouts');
+ await page.locator('[data-view="wash"]').click();
+ await page.locator('#mobileWashRoleSelect').waitFor({state:'visible'});
+ await page.locator('[data-view="wiki"]').click();
+ await page.locator('.wiki-result-row').first().waitFor({timeout:30000});
+ assert.ok(await page.locator('.wiki-result-row').count()<=24);
+ await page.locator('.wiki-result-row').first().click();
+ await page.locator('#wikiMobileBack').waitFor({state:'visible'});
+ await page.locator('#wikiMobileBack').click();
+ console.log('PASS compact character, account, wash and wiki mobile layouts');
 
  await tab('jianwangAuto');await autoStart.waitFor({state:'visible',timeout:30000});
  assert.equal(await autoStart.inputValue(),'__provider__');assert.equal(await run.isEnabled(),true);

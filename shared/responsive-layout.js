@@ -41,7 +41,7 @@ function decorate(scope){for(const t of candidates(scope))decorateTable(t);}
 function observe(scope){
  if(!scope||observed.has(scope))return;
  const win=scope.ownerDocument?.defaultView||root;
- const media=win.matchMedia?.('(max-width:760px)');
+ const media=win.matchMedia?.('(max-width:850px)');
  const mobile=()=>!media||media.matches;
  if(mobile())decorate(scope);
  if(typeof win.MutationObserver!=='function')return;
@@ -73,7 +73,7 @@ function attachFrame(frame){
   try{
    const doc=frame.contentDocument;if(!doc?.head||!doc.body||doc.URL==='about:blank')return;
    if(!doc.getElementById('nangman-responsive-legacy')){
-    const link=doc.createElement('link');link.id='nangman-responsive-legacy';link.rel='stylesheet';link.href=new URL('./shared/responsive-layout.css?rev=2',document.baseURI).href;doc.head.append(link);
+    const link=doc.createElement('link');link.id='nangman-responsive-legacy';link.rel='stylesheet';link.href=new URL('./shared/responsive-layout.css?rev=3',document.baseURI).href;doc.head.append(link);
    }
    observe(doc.body);
   }catch{/* Same-origin engines only. */}

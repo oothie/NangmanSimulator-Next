@@ -1,5 +1,5 @@
 /* Responsive layout: wrap controls and stack simple wide tables, rather than clipping data. */
-@media(max-width:760px){
+@media(max-width:850px){
  html,body{width:100%;max-width:100%;min-width:0}
  :is(.shell,.page,.layout,.work,.aside,.module-wrap,.module-panel,.equipment-workspace,.equipment-host,.drop-workspace,.card,.panel,.app-container,.container,.workspace,main,#view){min-width:0!important;max-width:100%!important;box-sizing:border-box}
  :is(.nav,.tabs,.simple-tabs,.equip-primary-tabs,.role-subtabs,.tabbar,.account-nav,.quest-branch-filters,.wiki-category-bar,.subtabs,.sub-tabs,.toolbar,.actions,.controls,.fields,.config-row,.wash-buttons){flex-wrap:wrap!important;white-space:normal!important;overflow-x:visible!important;min-width:0!important;max-width:100%!important}
