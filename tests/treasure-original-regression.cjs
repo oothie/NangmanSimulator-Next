@@ -110,7 +110,9 @@ console.log('PASS: repeated 60-day forecast and payouts beyond 100 daily hunts')
  for(let n=0;n<=5;n++){
   const s=stateFixture(n),info=modern.inspect(s);
   assert.equal(info.status,n);
-  assert.equal(info.serverGate,'unknown');
+  assert.equal(info.serverGate,'restricted');
+  assert.equal(info.serverGateVerifiedOn,'2026-11-29');
+  assert.match(info.tombGate,/서버 제한으로 미개방 상태/);
   assert.equal(info.tombGenerated,n===5);
  }
  const fourth=modern.forecastSeries(stateFixture(4),{today:100,daily:100,days:2});
@@ -120,7 +122,7 @@ console.log('PASS: repeated 60-day forecast and payouts beyond 100 daily hunts')
  assert.equal(five.results['제릉'].rows[0].payout.round,1);
  assert.equal(five.results['제릉'].rows[0].item,'찢어진 유지');
  assert.equal(five.results['새북'].rows.length,0);
- const zero=modern.forecastSeries(stateFixture(0),{today:4,daily:4,days:0});
+ const zero=modern.forecastSeries(stateFixture(0),{today:4,daily:4,days:0,tombEnabled:null});
  assert.equal(zero.results['제릉'].rows[0].generation.round,1);
  assert.equal(zero.results['제릉'].rows[0].payout.round,2);
  assert.equal(zero.results['제릉'].rows[0].conditional,true);
@@ -139,3 +141,20 @@ console.log('PASS: repeated 60-day forecast and payouts beyond 100 daily hunts')
  missing.globalVariable.treasure_hunting_cbt='unknown';
  assert.throws(()=>modern.inspect(missing),/상태/);
  console.log('PASS: original state 5 tomb creation/payout, state 4 unknown, independent region forecasts and server restriction scenario');
+
+ // Korean server configuration observed 2026-11-29: disable new tomb
+ // clues by default without affecting ordinary region forecasts.
+ const defaultRestricted=modern.forecastSeries(stateFixture(0),{today:4,daily:4,days:2});
+ assert.equal(defaultRestricted.results['제릉'].rows.length,0);
+ assert.equal(defaultRestricted.results['제릉'].scenario,'restricted');
+ assert.match(defaultRestricted.results['제릉'].note,/서버 제한으로 미개방 상태/);
+ assert.equal(defaultRestricted.results['새북'].rows[0].payout.round,2);
+ assert.equal(defaultRestricted.results['십방집'].rows[0].payout.round,2);
+ const existingRestricted=modern.forecastSeries(stateFixture(5),{today:4,daily:4,days:60});
+ assert.equal(existingRestricted.results['제릉'].rows.length,1);
+ assert.equal(existingRestricted.results['제릉'].rows[0].item,'찢어진 유지');
+ assert.match(existingRestricted.results['제릉'].note,/신규 생성 불가/);
+ const treasureUi=fs.readFileSync('vendor/sanbujin/drops/treasure.js','utf8');
+ assert.ok(treasureUi.includes('서버 제한으로 미개방 상태'));
+ assert.ok(treasureUi.includes('tombEnabled:false'));
+ console.log('PASS: Korean observed server restriction, no new Tomb forecasts, existing state 5 payout preserved');

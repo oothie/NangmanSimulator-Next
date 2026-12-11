@@ -27,7 +27,10 @@ function point(p){return p?day(p)+' · '+p.round+'회차':'이미 생성';}
 function el(tag,value,cls){const e=document.createElement(tag);if(value!=null)e.textContent=value;if(cls)e.className=cls;return e;}
 function renderRegion(name,p){
  const section=el('section',null,'treasure-region');section.append(el('h3',name));
- if(name==='제릉')section.append(el('p','신규 생성은 서버 허용 가정입니다. 현재 서버 개방 여부는 세이브만으로 확인할 수 없습니다. 이미 상태 5이면 기존 유지 지급을 먼저 계산합니다.','treasure-note'));
+ if(name==='제릉'){
+  section.append(el('strong','서버 제한으로 미개방 상태'));
+  section.append(el('p','2026-11-29 한국 서버 설정 확인 기준 · 신규 유지 생성 예측은 비활성화했습니다. 기존 상태 5의 유지 지급만 별도 계산합니다.','treasure-note'));
+ }
  if(p.rows.length){
   const wrap=el('div',null,'treasure-scroll'),table=el('table',null,'treasure-table'),head=el('thead'),hr=el('tr');
   for(const label of ['순서','예상 생성','예상 지급','단서'])hr.append(el('th',label));head.append(hr);table.append(head);
@@ -43,7 +46,7 @@ function renderRegion(name,p){
 form.addEventListener('submit',event=>{
  event.preventDefault();clear();if(!save)return;
  try{
-  const r=engine.forecastSeries(save,{today:Number($('treasureToday').value),daily:Number($('treasureDaily').value),days:60});
+  const r=engine.forecastSeries(save,{today:Number($('treasureToday').value),daily:Number($('treasureDaily').value),days:60,tombEnabled:false});
   message.textContent='당일 추가 '+r.today+'회 · 이후 하루 '+r.daily+'회 · 60일 예측';
   for(const [name,p] of Object.entries(r.results))renderRegion(name,p);
   out.hidden=false;

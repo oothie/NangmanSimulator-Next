@@ -23,8 +23,8 @@ function loadSave(raw){const outer=Array.isArray(raw)?raw[0]:raw;const a=outer?.
   const {state:s,base}=loadSave(raw);
   const [label,detail]=STATES[s.status];
   return {status:s.status,label,detail,mode:s.mode,modeLabel:NAMES[s.mode]??'미확인',checked:s.checked,level:s.level,base,
-   tombGenerated:s.status===5,serverGate:'unknown',
-   tombGate:s.status===5?'제릉 유지 생성 기록 확인 · 신규 생성 서버 조건은 미확인':'제릉 신규 생성 서버 제한값 미확인 · 상태 4 또는 난수 보유만으로 활성화 판정 불가'};
+   tombGenerated:s.status===5,serverGate:'restricted',serverGateVerifiedOn:'2026-11-29',
+   tombGate:'제릉 유지 보물: 서버 제한으로 미개방 상태 (2026-11-29 한국 서버 설정 확인 기준).'+(s.status===5?' 기존 상태 5의 유지 지급은 별도 계산 가능.':'')};
  }
  function dateAt(base,d){return base?new Date(Date.parse(base+'T00:00:00Z')+d*86400000).toISOString().slice(0,10):null;}
 function draw(s,key,b){const seed=s.seeds[key];if(!Number.isSafeInteger(seed)||seed<=0)throw Error('필요한 난수 정보가 없습니다. 해당 지역 사냥 후 새 세이브를 사용하세요.');const z=BigInt.asUintN(64,(BigInt(seed)+BigInt(b))*245109059551232n+48083817484545n);const n=Number((z>>17n)&2147483647n)%2047483645+1;s.seeds[key]=n;return n%b+1;}
@@ -133,7 +133,7 @@ function forecastRange(raw){
 // Continue across all refreshes, assuming each awarded clue is completed that day.
 // State 1 blocks generation until the next daily refresh. Regional encounters
 // still advance for every planned hunt, including after award and after check 10.
-function forecastSeries(raw,{today=100,daily=100,days=60,tombEnabled=null}={}){
+function forecastSeries(raw,{today=100,daily=100,days=60,tombEnabled=false}={}){
  if(tombEnabled!==null&&typeof tombEnabled!=='boolean')throw Error('제릉 가정값 오류');
  const {state,base}=loadSave(raw),results={};
  for(const [n,min,max] of [[today,0,10000],[daily,1,10000],[days,0,60]])if(!Number.isSafeInteger(n)||n<min||n>max)throw Error('사냥 횟수 또는 예측 기간 범위 오류');
@@ -147,7 +147,7 @@ function forecastSeries(raw,{today=100,daily=100,days=60,tombEnabled=null}={}){
   if(s.status===2&&isTomb)note='일반 보물 생성 상태 — 제릉에서 일반 단서 지급 불가';
   if(s.status===2&&!isTomb&&!pending.item)note='기존 단서 유형 확인 필요';
   if(s.level<30&&[0,1].includes(s.status))note='신규 생성 불가';
-  if(isTomb&&tombEnabled===false&&[0,1].includes(s.status))note='서버 제한값 1 가정 — 일반 보물만 생성, 제릉 유지 신규 생성 불가';
+  if(isTomb&&tombEnabled===false&&[0,1].includes(s.status))note='서버 제한으로 미개방 상태 — 제릉 유지 신규 생성 불가';
   let total=0;
   const h={region:target,eligible:true,training:null,ambush:null};
   if(!note)outer:for(let day=0;day<=days;day++){
@@ -167,12 +167,13 @@ function forecastSeries(raw,{today=100,daily=100,days=60,tombEnabled=null}={}){
      // Assumed completion, not merely acquisition: the next generation may
      // start after 05:00, while the regional RNG keeps moving today.
      s.status=1;s.mode=null;s.generated=false;
+     if(isTomb&&tombEnabled===false){note='기존 유지 지급 예측 완료 · 서버 제한으로 신규 생성 불가';break outer;}
     }
     if(a.warning){note='임무 분기 이후 미확정';break outer;}
    }
   }
   if(pending&&!note)rows.push({...pending,payout:null});
-  results[name]={rows,note:note||(!rows.length?'60일 이내 신규 보물 미예측':''),...(isTomb?{serverGate:'unknown',conditional:tombEnabled===null,scenario:tombEnabled===false?'restricted':'allowed'}:{})};
+  results[name]={rows,note:note||(!rows.length?'60일 이내 신규 보물 미예측':''),...(isTomb?{serverGate:'restricted',serverGateVerifiedOn:'2026-11-29',conditional:tombEnabled!==false,scenario:tombEnabled===false?'restricted':'allowed'}:{})};
  }
  return {base_date:base,days,today,daily,results};
 }
