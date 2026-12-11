@@ -21,7 +21,7 @@ const accountSeedMarkers=[
 ];
 const nameBlock=/(?:^|[\/_.-])(?:latest[_-]?save|actual[_-]?save|real[_-]?save|personal[_-]?save|private[_-]?save|account[_-]?dump|account[_-]?export|session[_-]?export|secret[_-]?backup)(?:[\/_.-]|$)|(?:^|\/)\d+\s*(?:섭|서버).*\.(?:json|zip|har|csv)$/i;
 const extBlock=/\.(?:har|pcap|pcapng|sqlite|sqlite3|db|pem|p12|pfx|key|bak|backup|apk|aab|zip|7z)$/i;
-const findings=[],counts={repository:0,deployment:0};
+const findings=[],counts={repository:0,deployment:0},textBytes={repository:0,deployment:0},largeTextFiles={repository:0,deployment:0};
 const label=(src,pos)=>src.slice(0,pos).split('\n').length;
 function add(scope,file,why,line){findings.push({scope,path:file,reason:why,line:line||null})}
 function scan(scope,base){
@@ -42,7 +42,8 @@ function scan(scope,base){
    if(extBlock.test(rel))add(scope,rel,'unsafe artifact extension');
    if(!textExt.test(rel))continue;
    const stat=fs.statSync(full);
-   if(stat.size>5*1024*1024)continue;
+   // All text assets, including large game data tables, must be scanned.
+   textBytes[scope]+=stat.size;if(stat.size>5*1024*1024)largeTextFiles[scope]++;
    const src=fs.readFileSync(full,'utf8');
    // In a JSON/HTML/JS file, the following set of serialized root properties
    // is strong evidence of a pasted account snapshot, not an engine schema.
@@ -55,6 +56,19 @@ function scan(scope,base){
     add(scope,rel,'embedded-HAR-capture');
    if(/\b(?:HAR_CAPTURE_B64|SAVE_JSON_B64|PERSONAL_SAVE_JSON|PRIVATE_SESSION_JSON)\s*=\s*['"][A-Za-z0-9+/=]{200,}['"]/i.test(src))
     add(scope,rel,'inline-private-base64');
+   // The deployed calculators need RNG algorithms and key names, not
+   // literal per-account stream values or dated save-derived validation text.
+   // Repository tests may use explicit synthetic state; do not publish them.
+   if(scope==='deployment'){
+    const deployedMarkers=[
+     ['literal-account-rng',/\bseed_[a-z0-9_]+["']?\s*[:=]\s*["']?\d{6,}\b/gi],
+     ['dated-save-reference',/\b(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?:\(\d+\))?\.json\b/g],
+     ['dated-observation',/(?:20\d\d[-./]\d{1,2}[-./]\d{1,2})[^\r\n]{0,50}(?:save|세이브|실측|verified hunt|account|hunt receipt)|(?:save|세이브|실측|verified hunt|account|hunt receipt)[^\r\n]{0,50}(?:20\d\d[-./]\d{1,2}[-./]\d{1,2})/gi],
+     ['encoded-saved-state',/\b(?:cached|example|sample|demo|fixture|initial|default|embedded|backup|test)[_\w]*(?:save|session|account)[_\w]*\s*[:=]\s*['"][A-Za-z0-9+/=]{200,}['"]/gi],
+     ['jwt-shaped-secret',/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\b/g]
+    ];
+    for(const [type,re] of deployedMarkers){let m,n=0;while((m=re.exec(src))!==null&&n++<10)add(scope,rel,type,label(src,m.index));}
+   }
    for(const [type,re] of credentialMarkers){
     re.lastIndex=0;let m,n=0;
     while((m=re.exec(src))!==null&&n++<10)add(scope,rel,type,label(src,m.index));
@@ -69,7 +83,7 @@ function scan(scope,base){
 }
 for(const x of scanRoots)scan(x.scope,x.dir);
 const unique=[...new Map(findings.map(f=>[JSON.stringify(f),f])).values()];
-const summary={files:counts,findings:unique.length,issues:unique.slice(0,100)};
+const summary={files:counts,textBytes,largeTextFiles,findings:unique.length,issues:unique.slice(0,100)};
 console.log('PUBLIC_PRIVACY_AUDIT '+JSON.stringify(summary));
 if(unique.length){console.error('BLOCKED: potential private artifact(s) found. Review source paths only; never print secret values.');process.exitCode=1}
 else console.log('PASS: repository and deployment checked for save dumps, captures, credentials and saved account RNG fingerprints');
