@@ -915,7 +915,7 @@ button[data-export-csv],a[download$=".csv"]{display:none!important}
 .quest-unified-page{min-width:0;max-height:none;overflow:visible}.quest-unified-page .quest-unified-content,.quest-unified-page .quest-unified-extra,.quest-unified-page .quest-record-data{max-height:none;overflow:visible}.quest-unified-toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}.quest-unified-toolbar input{flex:1 1 220px;min-width:0}.quest-unified-title{display:flex;flex-direction:column;gap:5px;min-width:0;overflow-wrap:anywhere}.quest-unified-title small{opacity:.78;line-height:1.5}.quest-unified-item>summary{cursor:pointer;padding:12px;line-height:1.5}.quest-unified-content{padding:8px 12px 16px;overflow-wrap:anywhere}.quest-unified-section{margin:14px 0}.quest-unified-section h4{font-size:1rem;margin:0 0 8px;font-weight:700}.quest-reward-list{display:flex;flex-wrap:wrap;gap:6px}.quest-reward-chip{font-size:.8rem;padding:3px 8px;border:1px solid var(--line,#a29b90);border-radius:5px;line-height:1.5}.quest-unified-extra{margin-top:12px;padding:10px;border:1px solid var(--line,#a29b90);border-radius:6px}.quest-unified-extra summary{cursor:pointer}.quest-unified-page .quest-branch-filters{flex-wrap:wrap}.quest-unified-page .quest-record-data{grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))}@media(max-width:540px){.quest-unified-item>summary{padding:10px}.quest-unified-content{padding:4px 9px 12px}.quest-unified-toolbar{display:grid;grid-template-columns:1fr}.quest-unified-toolbar input,.quest-unified-toolbar select{width:100%}}
 
 .quest-pagination{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;padding:16px 0}.quest-pagination button{min-width:36px;padding:7px 10px;border:1px solid var(--line,#a29b90);border-radius:6px;background:transparent;color:inherit;cursor:pointer}.quest-pagination button.active{font-weight:700;outline:2px solid currentColor;outline-offset:-2px}.quest-pagination button:disabled{opacity:.4;cursor:default}
-</style><script defer src="./vendor/sanbujin/shared/app/nangman-no-csv.js?rev=v082"></script><style>
+</style><script defer src="./vendor/sanbujin/shared/app/nangman-no-csv.js?rev=20261212-incremental"></script><style>
 /* v0.10.52: compact wash view. Calculation controls are not changed. */
 .layout:has(.wash-section){gap:12px;align-items:start}
 .layout .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 16px;margin-bottom:9px}
@@ -938,7 +938,7 @@ button[data-export-csv],a[download$=".csv"]{display:none!important}
 #topSaveStatus{white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}
 #clearTopSave[hidden]{display:none!important}
 @media(max-width:800px){.top{flex-wrap:wrap;gap:10px}.tools{gap:5px}#topSaveStatus{font-size:11px}.save-link{padding:7px 9px}}
-</style><script defer src="./shared/korean-terms.js?rev=v083"></script><script defer src="./shared/private-wash-search.js?rev=1.3.1-all-grade-cost"></script><link rel="stylesheet" href="./shared/readability-v084.css?v=084"><link rel="stylesheet" href="./vendor/sanbujin/shared/app/equipment-detail-v084.css?v=084"><script defer src="./vendor/sanbujin/shared/app/equipment-detail-v084.js?v=084"></script><style id="wiki-image-correction-v085">
+</style><script defer src="./shared/korean-terms.js?rev=20261212-batch"></script><script defer src="./shared/private-wash-search.js?rev=1.3.1-all-grade-cost"></script><link rel="stylesheet" href="./shared/readability-v084.css?v=084"><link rel="stylesheet" href="./vendor/sanbujin/shared/app/equipment-detail-v084.css?v=084"><script defer src="./vendor/sanbujin/shared/app/equipment-detail-v084.js?v=084"></script><style id="wiki-image-correction-v085">
 .wiki-art-placeholder{display:inline-grid;place-items:center;flex:none;width:38px;height:38px;border:1px solid var(--border);border-radius:7px;background:var(--panel);font-weight:800;font-size:14px;color:var(--sub)}
 .wiki-art-placeholder.large{width:72px;height:72px;font-size:23px}
 </style><style>
@@ -1671,6 +1671,24 @@ function washExpandedProgressMarkup(state){
     (state.autoExpandedProgress?.bestPills==null?'':' · 현재 후보 '+escape(state.autoExpandedProgress.bestPills)+'개')+
     ' · 경과 '+escape(state.autoExpandedProgress?.elapsedSeconds??0)+'초</p>';
 }
+let washGradeRef=null,washGradeMap=new Map();
+function washTalentGrade(id){
+ const catalog=window.YYWashTargetCatalog;
+ if(catalog!==washGradeRef){washGradeRef=catalog;washGradeMap=new Map();for(const group of catalog||[])for(const item of group.items||[])if(!washGradeMap.has(Number(item.id)))washGradeMap.set(Number(item.id),group.quality);}
+ return washGradeMap.get(Number(id))||1;
+}
+const washRouteAnalysisMemo=new WeakMap(),washPillMemo=new WeakMap();
+function washRouteAnalysis(api,report){
+ const raw=report?.result;if(!raw||typeof raw!=='object')return api.routeOutcome(raw,report?.desiredIds);
+ const ids=(report.desiredIds||[]).join(','),cached=washRouteAnalysisMemo.get(raw);
+ if(cached?.api===api&&cached.ids===ids)return cached.value;
+ const value=api.routeOutcome(raw,report.desiredIds);washRouteAnalysisMemo.set(raw,{api,ids,value});return value;
+}
+function washSavedPills(root){
+ if(!root||typeof root!=='object')return null;
+ if(!washPillMemo.has(root))washPillMemo.set(root,characterEntries(root.Items).filter(x=>Number(x?.ID)===2601).reduce((n,x)=>n+(Number(x?.Num)||0),0));
+ return washPillMemo.get(root);
+}
 function wash(){
 if(sub!=='sim'&&sub!=='auto')sub='sim';
 const r=roles[selected];
@@ -1688,8 +1706,7 @@ const tabbar='<nav class="tabs">'+[['sim','세수'],['auto','자동 탐색']].ma
 let body='';
 // Shared by manual wash and quick/expanded route cards: the grade lookup
 // must NOT live inside the manual-only branch, or auto-result rendering fails.
-const grade=id=>(window.YYWashTargetCatalog||[]).find(group=>
- group.items.some(item=>Number(item.id)===Number(id)))?.quality||1;
+const grade=washTalentGrade;
 if(sub==='sim'){
  body='<section class="wash-section nangman-v350-wrap"><div id="manualWashHost" aria-label="모의 세수작"><p class="micro" role="status">세수 계산 화면 준비 중…</p></div></section>';
 }
@@ -1697,16 +1714,16 @@ if(sub==='auto'){
  const state=window.__washRuntime||{},api=window.YYWashAutoSearch;
  const catalog=window.YYWashTargetsForRole?.(r?.type,r?.raw?.Sex)||[];
  const supported=catalog.flatMap(g=>g.items.map(t=>t.id));
- const savedPills=save?characterEntries(save.Items).filter(x=>Number(x?.ID)===2601).reduce((n,x)=>n+(Number(x?.Num)||0),0):null;
+ const savedPills=washSavedPills(save);
  if(state.autoOwnedPills==null&&savedPills!=null)state.autoOwnedPills=Math.max(0,Math.floor(savedPills));
- const ownedPills=Number.isSafeInteger(Number(state.autoOwnedPills))&&Number(state.autoOwnedPills)>=0?Number(state.autoOwnedPills):null;
+ const ownedPills=state.autoOwnedPills!=null&&Number.isSafeInteger(Number(state.autoOwnedPills))&&Number(state.autoOwnedPills)>=0?Number(state.autoOwnedPills):null;
  const usesColors=state.autoResult?.colorSearch===true;
  const selectedTargets=Array.isArray(state.autoDesiredIds)?state.autoDesiredIds.filter(id=>supported.includes(id)):[];
   if(Array.isArray(state.autoDesiredIds)&&selectedTargets.length!==state.autoDesiredIds.length){state.autoDesiredIds=selectedTargets;state.autoResult=null;}
  const checked=id=>selectedTargets.includes(id)?'checked':'';
  const result=state.autoResult,searchData=result?.result;
  let analyzed=null;
- if(searchData&&api){try{analyzed=api.routeOutcome(searchData,result.desiredIds)}catch(error){analyzed={routes:[],stats:{scanned:0,total:0,complete:0,error:api.koreanError(error)}}}}
+ if(searchData&&api){try{analyzed=washRouteAnalysis(api,result)}catch(error){analyzed={routes:[],stats:{scanned:0,total:0,complete:0,error:api.koreanError(error)}}}}
  const mapNames=result?.nameIds||{};
  const talentName=id=>characterTalentName(id);
  const talent=id=>talentName(id)+' (#'+id+')';
@@ -1868,7 +1885,7 @@ if(sub==='auto'){
  const expandedReport=state.autoExpandedResult;
  let expandedAnalyzed=null;
  if(expandedReport?.result&&api){
-  try{expandedAnalyzed=api.routeOutcome(expandedReport.result,expandedReport.desiredIds)}
+  try{expandedAnalyzed=washRouteAnalysis(api,expandedReport)}
   catch(_){expandedAnalyzed=null}
  }
  const expandedCard=renderCards(expandedReport,expandedAnalyzed,'extended');
@@ -5791,7 +5808,7 @@ if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{if(featureLoads.get('r
 if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
 if($('homeClearJson'))$('homeClearJson').onclick=clearHomeSave;
 if($('harFile'))$('harFile').onchange=e=>{const file=e.target.files?.[0];if(file)convertHomeHar(file)};
-if($('homeHarDownload'))$('homeHarDownload').onclick=downloadHomeJson;document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{sub=b.dataset.sub;render()});if($('mobileWashRoleSelect'))$('mobileWashRoleSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.role);invalidateWashLink(roles[selected]?.id);render()});document.querySelectorAll('[data-character-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.characterRole);characterTab='panel';invalidateWashLink(roles[selected]?.id);render()});const accountAll=document.querySelector('[data-account-all]');if(accountAll)accountAll.onclick=()=>{accountTab='growth';if(v==='account'&&!equipDetail)render();else navigateMainView('account');};if($('downloadAccountCultivation'))$('downloadAccountCultivation').onclick=yyDownloadAccountCultivation;document.querySelectorAll('[data-account-tab]').forEach(b=>b.onclick=()=>{accountTab=b.dataset.accountTab;render()});document.querySelectorAll('[data-account-growth]').forEach(b=>b.onclick=()=>{accountGrowthMode=b.dataset.accountGrowth;accountGrowthPage=1;render()});document.querySelectorAll('[data-loot-filter]').forEach(b=>b.onclick=()=>{accountLootFilter=b.dataset.lootFilter;accountMapPage=1;render()});document.querySelectorAll('[data-account-page]').forEach(b=>b.onclick=()=>{if(b.disabled)return;const [kind,n]=b.dataset.accountPage.split(':');if(kind==='growth')accountGrowthPage=Number(n);else if(kind==='map')accountMapPage=Number(n);render();document.querySelector('.account-growth-switch,.account-loot-filters')?.scrollIntoView({block:'start'});});if($('accountMapSearch')){const field=$('accountMapSearch');const apply=()=>{const value=field.value.normalize('NFC');if(value===accountMapSearch)return;accountMapSearch=value;accountMapPage=1;const pos=field.selectionStart;render();const next=$('accountMapSearch');if(next){next.focus();if(pos!=null)next.setSelectionRange(pos,pos);}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}document.querySelectorAll('[data-character-jump]').forEach(el=>el.onclick=()=>{selected=Number(el.dataset.characterJump);invalidateWashLink(roles[selected]?.id);characterTab='training';if(v==='character'&&!equipDetail)render();else navigateMainView('character')});if($('mobileCharacterSelect'))$('mobileCharacterSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};if($('characterSearch')){const field=$('characterSearch');const apply=()=>{const value=field.value.normalize('NFC');if(characterFilter!==value){characterFilter=value;filterCharacterPicker($('view'),value);}};const finish=()=>{characterSearchComposing=false;apply();if(characterRenderDeferred){characterRenderDeferred=false;requestAnimationFrame(()=>{if(v==='character')render();});}};field.oncompositionstart=()=>{characterSearchComposing=true};field.oncompositionend=finish;field.onblur=finish;field.oninput=e=>{if(!e.isComposing&&!characterSearchComposing)apply()};}if($('search'))$('search').oninput=e=>{filter=e.target.value;const i=e.target.selectionStart;render();const s=$('search');s.focus();s.setSelectionRange(i,i)};if($('marketQuery')){const field=$('marketQuery');const apply=()=>{const nextValue=field.value.normalize('NFC');if(nextValue===marketQuery)return;marketPanel='search';marketQuery=nextValue;const caret=field.selectionStart;render();const next=$('marketQuery');if(next){next.focus();if(caret!=null)next.setSelectionRange(caret,caret)}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}
+if($('homeHarDownload'))$('homeHarDownload').onclick=downloadHomeJson;document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{if(sub===b.dataset.sub)return;sub=b.dataset.sub;render()});if($('mobileWashRoleSelect'))$('mobileWashRoleSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.role);invalidateWashLink(roles[selected]?.id);render()});document.querySelectorAll('[data-character-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.characterRole);characterTab='panel';invalidateWashLink(roles[selected]?.id);render()});const accountAll=document.querySelector('[data-account-all]');if(accountAll)accountAll.onclick=()=>{accountTab='growth';if(v==='account'&&!equipDetail)render();else navigateMainView('account');};if($('downloadAccountCultivation'))$('downloadAccountCultivation').onclick=yyDownloadAccountCultivation;document.querySelectorAll('[data-account-tab]').forEach(b=>b.onclick=()=>{accountTab=b.dataset.accountTab;render()});document.querySelectorAll('[data-account-growth]').forEach(b=>b.onclick=()=>{accountGrowthMode=b.dataset.accountGrowth;accountGrowthPage=1;render()});document.querySelectorAll('[data-loot-filter]').forEach(b=>b.onclick=()=>{accountLootFilter=b.dataset.lootFilter;accountMapPage=1;render()});document.querySelectorAll('[data-account-page]').forEach(b=>b.onclick=()=>{if(b.disabled)return;const [kind,n]=b.dataset.accountPage.split(':');if(kind==='growth')accountGrowthPage=Number(n);else if(kind==='map')accountMapPage=Number(n);render();document.querySelector('.account-growth-switch,.account-loot-filters')?.scrollIntoView({block:'start'});});if($('accountMapSearch')){const field=$('accountMapSearch');const apply=()=>{const value=field.value.normalize('NFC');if(value===accountMapSearch)return;accountMapSearch=value;accountMapPage=1;const pos=field.selectionStart;render();const next=$('accountMapSearch');if(next){next.focus();if(pos!=null)next.setSelectionRange(pos,pos);}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}document.querySelectorAll('[data-character-jump]').forEach(el=>el.onclick=()=>{selected=Number(el.dataset.characterJump);invalidateWashLink(roles[selected]?.id);characterTab='training';if(v==='character'&&!equipDetail)render();else navigateMainView('character')});if($('mobileCharacterSelect'))$('mobileCharacterSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};if($('characterSearch')){const field=$('characterSearch');const apply=()=>{const value=field.value.normalize('NFC');if(characterFilter!==value){characterFilter=value;filterCharacterPicker($('view'),value);}};const finish=()=>{characterSearchComposing=false;apply();if(characterRenderDeferred){characterRenderDeferred=false;requestAnimationFrame(()=>{if(v==='character')render();});}};field.oncompositionstart=()=>{characterSearchComposing=true};field.oncompositionend=finish;field.onblur=finish;field.oninput=e=>{if(!e.isComposing&&!characterSearchComposing)apply()};}if($('search'))$('search').oninput=e=>{filter=e.target.value;const i=e.target.selectionStart;render();const s=$('search');s.focus();s.setSelectionRange(i,i)};if($('marketQuery')){const field=$('marketQuery');const apply=()=>{const nextValue=field.value.normalize('NFC');if(nextValue===marketQuery)return;marketPanel='search';marketQuery=nextValue;const caret=field.selectionStart;render();const next=$('marketQuery');if(next){next.focus();if(caret!=null)next.setSelectionRange(caret,caret)}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}
 if($('marketPeriods'))$('marketPeriods').onchange=e=>{marketPeriods=Number(e.target.value);render()};
 if($('marketVipSelect'))$('marketVipSelect').onchange=e=>{stopMarketStrategy();marketStrategyResults=null;marketVipOverride=Number(e.target.value);marketSimStep=0;marketAutoStep=0;marketSimActions=[];render()};
 if($('marketSlotsSelect'))$('marketSlotsSelect').onchange=e=>{stopMarketStrategy();marketStrategyResults=null;marketSlotsOverride=Number(e.target.value);marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;render()};
