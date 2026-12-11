@@ -116,10 +116,12 @@ const server=http.createServer((req,res)=>{
    const [p1,p2]=await Promise.all([native.call('preview',{count:40}),legacy.call('preview',{count:40})]);
    const [w1,w2]=await Promise.all([native.call('wash',{count:3}),legacy.call('wash',{count:3})]);
    const [c1,c2]=await Promise.all([native.call('talent-constraints'),legacy.call('talent-constraints')]);
-   return {state:same(left,right),preview:same(p1,p2),wash:same(w1,w2),constraints:same(c1,c2),worker:!!native.worker};
+   const diffs=[];function compare(a,b,p=''){if(same(a,b))return;if(a&&b&&typeof a==='object'&&typeof b==='object'){for(const k of new Set([...Object.keys(a),...Object.keys(b)]))compare(a[k],b[k],p+'.'+k);}else diffs.push(p);}
+   compare(w1,w2);
+   return {state:same(left,right),preview:same(p1,p2),wash:same(w1,w2),constraints:same(c1,c2),worker:!!native.worker,diffs:diffs.slice(0,40)};
   }finally{native.close();legacy.close();}
  });
- assert.deepEqual(wasmParity,{state:true,preview:true,wash:true,constraints:true,worker:true});
+ assert.deepEqual(wasmParity,{state:true,preview:true,wash:true,constraints:true,worker:true,diffs:[]});
  console.log('PASS original yy-sim worker state, preview, wash and constraints parity');
  assert.deepEqual(leaks,[]);
  assert.deepEqual(errors.filter(e=>/SyntaxError|ReferenceError|TypeError/.test(e)),[]);
