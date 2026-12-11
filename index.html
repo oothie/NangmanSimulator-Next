@@ -1218,8 +1218,13 @@ html[data-theme="ink"] :is(
 <script src="./data/item-icon-manifest.js?rev=1.3.0"></script>
 <script src="./engine/daily-market.js?rev=market-historical-20261130"></script>
 <script src="./engine/quest-branch.js?rev=20261211-quest-source-r86"></script>
-<script src="./engine/tiger-native.js?rev=1"></script>
-<script src="./engine/equipment-max-native.js?rev=1"></script>
+<script src="./engine/tiger-native.js?rev=2"></script>
+<script src="./vendor/sanbujin/drops/wild-data.js?rev=1.2.4-hunt"></script>
+<script src="./vendor/sanbujin/drops/wild-core.js?rev=field-seed-missing-fix-20261125"></script>
+<script src="./vendor/sanbujin/drops/tomb-core.js?rev=privacy-20261211"></script>
+<script src="./vendor/sanbujin/drops/treasure-v7-core.js?rev=20261211-server-restricted"></script>
+<script src="./engine/drop-native.js?rev=1"></script>
+<script src="./engine/equipment-max-native.js?rev=2"></script>
 <script src="./shared/responsive-layout.js?rev=1"></script>
 <script src="./engine/wash-path-model.js"></script>
 <script src="./engine/wash-preview-model.js"></script>
@@ -1275,7 +1280,7 @@ async function clearHomeSave(){
  if(!confirm('이 브라우저의 세이브를 해제하고 삭제할까요?'))return;
  let storageCleared=true;try{await Promise.all([window.NangmanPrivateSave?.clear(),window.NangmanSearchCache?.clear()])}catch{storageCleared=false;}
  save=null;questModelMemo=null;harDownloadBlob=null;filename='';roles=[];selected=0;invalidateWashLink();clearEquipmentSessions();equipDetail=null;stopMarketStrategy();marketStrategyResults=null;marketSimActions=[];marketSimStep=0;marketAutoStep=0;dropSaveVersion++;
- if(dropFrame){dropFrame.remove();dropFrame=null;dropReady=false;dropSentVersion=-1;dropModeSent=null;}
+ clearNativeDropViews();
  if(purpleFrame){purpleFrame.remove();purpleFrame=null;purpleReady=false;purpleSentVersion=-1;}
  tigerNative?.apply(null,dropSaveVersion,document.documentElement.dataset.theme);
  try{sessionStorage.removeItem('nangman_shared_save_v1')}catch(e){}
@@ -6022,50 +6027,28 @@ function updateEquipmentVisibility(){
  if(indicator)indicator.textContent=equipmentStatus[frameKey]||'계산 엔진 준비 중';
 }
 // Persistent drop engine: the old per-render iframe discarded results and sent saves before load.
-let dropFrame=null,dropReady=false,dropSaveVersion=0,dropSentVersion=-1,dropSelectedMode='wild',dropModeSent=null;
-let dropStatus='드랍 엔진 준비 중';
-function updateDropRuntimeStatus(){const el=$('dropRuntimeStatus');if(el)el.textContent=dropStatus}
-function sendSaveToDrop(force=false){
- if(!dropReady||!dropFrame?.contentWindow)return false;
- if(!force&&dropSentVersion===dropSaveVersion)return true;
- try{
-  dropFrame.contentWindow.postMessage({kind:'nangman-save',version:dropSaveVersion,save:save||null},location.origin);
-  dropSentVersion=dropSaveVersion;
-  dropStatus=save?'한국판 세이브를 드랍 계산 엔진에 전달했습니다 · 적용 확인 중':'세이브 미연결 · 저장된 임시 계산값은 사용하지 않습니다';
-  updateDropRuntimeStatus();return true;
- }catch(err){dropStatus='드랍 세이브 전송 오류: '+err.message;updateDropRuntimeStatus();return false}
+let dropSaveVersion=0,dropSelectedMode='wild';
+const nativeDropViews=new Map();
+function clearNativeDropViews(){for(const view of nativeDropViews.values())view.dispose();nativeDropViews.clear();}
+function sendSaveToDrop(){
+ for(const view of nativeDropViews.values())view.apply(save,dropSaveVersion,document.documentElement.dataset.theme);
+ return true;
 }
-function sendThemeToDrop(preferred){
- if(!dropFrame?.contentWindow)return;
- const t=preferred||document.documentElement.dataset.theme;
- try{dropFrame.contentWindow.postMessage({kind:'nangman-theme',theme:t==='ink'?'dark':'light'},location.origin)}
- catch(e){console.warn('드랍 테마 동기화 오류',e)}
-}
-function sendDropMode(force=false){
- if(!dropReady||!dropFrame?.contentWindow)return false;
- if(!force&&dropModeSent===dropSelectedMode)return true;
- try{dropFrame.contentWindow.postMessage({kind:'nangman-drop-mode',mode:dropSelectedMode},location.origin);
-  dropModeSent=dropSelectedMode;return true}
- catch(err){dropStatus='드랍 화면 전환 오류: '+err.message;updateDropRuntimeStatus();return false}
-}
+function sendThemeToDrop(t){for(const view of nativeDropViews.values())view.apply(save,dropSaveVersion,t||document.documentElement.dataset.theme);}
+function sendDropMode(){return true;}
+function updateDropRuntimeStatus(){}
 function updateDropVisibility(){
  const host=$('dropWorkspace');if(!host)return;
- host.hidden=v!=='drop'||dropSelectedMode==='dungeon'||dropSelectedMode==='purple'||dropSelectedMode==='tiger';
- if(v!=='drop'||dropSelectedMode==='dungeon'||dropSelectedMode==='purple'||dropSelectedMode==='tiger'){
-  // Keep the existing wild iframe synchronized when the other drop mode
-  // is active; hidden calculators must not retain a prior user's save.
-  sendSaveToDrop();return;
+ const active=v==='drop'&&['wild','treasure'].includes(dropSelectedMode);host.hidden=!active;
+ sendSaveToDrop();
+ for(const [mode,view] of nativeDropViews)view.node.hidden=!active||mode!==dropSelectedMode;
+ if(!active)return;
+ if(!nativeDropViews.has(dropSelectedMode)){
+  const api=window.NangmanNativeDrop;if(!api){host.textContent='드랍 화면을 불러오지 못했습니다.';return;}
+  const view=dropSelectedMode==='wild'?api.createWild():api.createTreasure();
+  nativeDropViews.set(dropSelectedMode,view);view.apply(save,dropSaveVersion,document.documentElement.dataset.theme);host.append(view.node);
  }
- if(!dropFrame){
-  dropFrame=document.createElement('iframe');
-  dropFrame.id='dropEngineFrame';dropFrame.title='낭만강호 드랍 계산 엔진';
-  dropFrame.loading='eager';dropFrame.referrerPolicy='same-origin';
-  dropFrame.src='./vendor/sanbujin/drops/index.html?rev=20261211-treasure-server-restricted';
-  dropFrame.addEventListener('load',()=>{dropSentVersion=-1;sendThemeToDrop();dropStatus='드랍 엔진 초기화 확인 중';updateDropRuntimeStatus()});
-  window.NangmanResponsive?.attachFrame(dropFrame);
-  host.appendChild(dropFrame);
- }
- sendSaveToDrop();sendDropMode();updateDropRuntimeStatus();
+ nativeDropViews.get(dropSelectedMode).node.hidden=false;
 }
 // The standalone purple-drop calculator receives the site's in-memory save only.
 // No saved game data, player seed, or test fixture is bundled in the iframe asset.
@@ -6123,16 +6106,6 @@ window.addEventListener('message',event=>{
  }
  if(event.data?.kind==='nangman-purple-status'&&event.data.status==='ready'){
   purpleReady=true;purpleSentVersion=-1;sendThemeToPurple();sendSaveToPurple(true);
- }
-});
-window.addEventListener('message',event=>{
- if(event.origin!==location.origin||event.source!==dropFrame?.contentWindow||event.data?.kind!=='nangman-embedded-status'||event.data.module!=='drops')return;
- if(event.data.status==='ready'){dropReady=true;dropModeSent=null;sendThemeToDrop();sendSaveToDrop(true);sendDropMode(true)}
- else if(event.data.status==='save-loaded'&&event.data.version===dropSaveVersion){
-  dropStatus=save?'한국판 세이브 적용 확인됨 · 드랍 계산 가능':'세이브 미연결 · 계산용 저장값 초기화됨';
-  updateDropRuntimeStatus();
- }else if(event.data.status==='error'&&event.data.version===dropSaveVersion){
-  dropStatus='드랍 세이브 적용 오류: '+String(event.data.message||'알 수 없음');updateDropRuntimeStatus();
  }
 });
 window.addEventListener('message',event=>{
