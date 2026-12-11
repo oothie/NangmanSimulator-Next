@@ -1309,10 +1309,7 @@ html[data-theme="ink"] :is(
 <script src="./data/battle-talent-names-ko.js?rev=v082"></script>
 <script src="./vendor/yysim/life_hedao_data.js"></script>
 <script src="./vendor/yysim/daily_data.js"></script>
-<script src="./data/market-item-ko.js?rev=20261121a"></script>
 <script src="./data/item-icon-manifest.js?rev=1.3.0"></script>
-<script src="./engine/daily-market.js?rev=market-explicit-history-20261212"></script>
-<script src="./engine/quest-branch.js?rev=20261211-quest-source-r86"></script>
 <script src="./shared/responsive-layout.js?rev=4"></script>
 <script src="./engine/wash-path-model.js"></script>
 <script src="./engine/wash-preview-model.js"></script>
@@ -1368,7 +1365,7 @@ function homeView(){
 async function clearHomeSave(){
  if(!confirm('이 브라우저의 세이브를 해제하고 삭제할까요?'))return;
  const request=++saveRequestEpoch;
- save=null;questModelMemo=null;accountMapPage=1;accountGrowthPage=1;harDownloadBlob=null;filename='';roles=[];selected=0;invalidateWashLink();releaseManualWash();clearEquipmentSessions();equipDetail=null;stopMarketStrategy();marketStrategyResults=null;marketSimActions=[];marketSimStep=0;marketAutoStep=0;dropSaveVersion++;
+ save=null;questModelMemo=null;questIndexMemo=null;accountMapPage=1;accountGrowthPage=1;harDownloadBlob=null;filename='';roles=[];selected=0;invalidateWashLink();releaseManualWash();clearEquipmentSessions();equipDetail=null;stopMarketStrategy();marketStrategyResults=null;marketSimActions=[];marketSimStep=0;marketAutoStep=0;dropSaveVersion++;
  clearNativeDropViews();
  releasePurpleView();
  tigerNative?.apply(null,dropSaveVersion,document.documentElement.dataset.theme);
@@ -2240,7 +2237,7 @@ function ensureWikiData(){
  ]);
 }
 // Feature-only classic scripts are loaded once, in dependency order.
-const featureScripts={"tiger":[["./engine/tiger-native.js?rev=2","NangmanTigerNative"]],"drop":[["./vendor/sanbujin/drops/wild-data.js?rev=1.2.4-hunt","SBJWildCatalog"],["./vendor/sanbujin/drops/wild-core.js?rev=field-seed-missing-fix-20261125","SBJWildDrop"],["./vendor/sanbujin/drops/tomb-core.js?rev=privacy-20261211","SBJTombDrop"],["./vendor/sanbujin/drops/treasure-v7-core.js?rev=20261211-server-restricted","SBJTreasureV7"],["./engine/drop-native.js?rev=1","NangmanNativeDrop"]],"max":[["./engine/equipment-max-native.js?rev=20261211-row-pages","NangmanNativeMaxSheet"]],"map":[["./data/map-loot-60014.js?rev=60014a",null]]};
+const featureScripts={"quest":[["./engine/quest-branch.js?rev=20261211-quest-source-r86","NangmanQuest"]],"market":[["./data/market-item-ko.js?rev=20261121a","NANGMAN_MARKET_ITEM_KO"],["./engine/daily-market.js?rev=market-explicit-history-20261212","NangmanMarket"]],"tiger":[["./engine/tiger-native.js?rev=2","NangmanTigerNative"]],"drop":[["./vendor/sanbujin/drops/wild-data.js?rev=1.2.4-hunt","SBJWildCatalog"],["./vendor/sanbujin/drops/wild-core.js?rev=field-seed-missing-fix-20261125","SBJWildDrop"],["./vendor/sanbujin/drops/tomb-core.js?rev=privacy-20261211","SBJTombDrop"],["./vendor/sanbujin/drops/treasure-v7-core.js?rev=20261211-server-restricted","SBJTreasureV7"],["./engine/drop-native.js?rev=1","NangmanNativeDrop"]],"max":[["./engine/equipment-max-native.js?rev=20261211-row-pages","NangmanNativeMaxSheet"]],"map":[["./data/map-loot-60014.js?rev=60014a",null]]};
 const featureLoads=new Map(),featureScriptPromises=new Map();
 function loadFeatureScript(path,globalName){
  if(globalName&&window[globalName])return Promise.resolve();
@@ -3028,8 +3025,8 @@ function marketSimulatedTimeline(context,vipChoice,periods){
 }
 function dailyMarketView(){
  if(!save)return '<p class="role-status-note">암시장은 불러온 계정의 서버·시드·구매 이력을 사용해 계산합니다. 계산하려면 해당 계정의 세이브 파일을 불러와 주세요.</p>';
- if(!window.NangmanMarket||!window.DAILY_DATA?.shops?.guishi)
-  return '<p class="role-status-note">암시장 예측 데이터를 불러오지 못했습니다.</p>';
+ if(!window.NangmanMarket||!window.NANGMAN_MARKET_ITEM_KO){const state=ensureFeatureScripts('market',()=>{if(v==='daily'&&dailyTab==='ghost')render();});return '<p class="role-status-note">'+(state.error?escape(state.error):'암시장 계산 자료 불러오는 중…')+'</p>'+(state.status==='error'?'<button id="retryMarketEngine" class="btn">다시 불러오기</button>':'');}
+ if(!window.DAILY_DATA?.shops?.guishi)return '<p class="role-status-note">암시장 예측 데이터를 불러오지 못했습니다.</p>';
  const context=marketForecastContext();
  const ko=wikiKoMap(),state=context.state,
   vipChoice=marketVipOverride,
@@ -4981,6 +4978,7 @@ function yyAccountRecordAndResourceView(section='jianghu'){
  const root=Array.isArray(save)?save[0]:save||{};
  const dict=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
  if(section==='map')return yyAccountMappedLootView(root,yyAccountMapName);
+ if(!window.NangmanQuest){const state=ensureFeatureScripts('quest',()=>{if(v==='quest'||v==='account'&&accountTab==='jianghu')render();});return '<p class="micro">'+(state.error?escape(state.error):'강호 기록 자료 불러오는 중…')+'</p>'+(state.status==='error'?'<button id="retryQuestEngine" class="btn">다시 불러오기</button>':'');}
  const branch=dict(root.Branch),quests=window.NangmanQuest?.verified||{};
  const records=Object.entries(branch).filter(([,r])=>r&&typeof r==='object'&&Number.isInteger(Number(r.step)));
  const completed=records.filter(([,r])=>Number(r.step)===-1);
@@ -5474,7 +5472,12 @@ function questSearchText(entry,m){
 }
 function questView(){
  const api=window.NangmanQuest,original=window.NANGMAN_QUEST_60014?.quests;
- if(!api||!original){loadQuestCatalogue();return '<div class="module-wrap">'+moduleHero('임무','')+'<p class="micro">'+escape(questSourceError||'임무 자료를 불러오는 중입니다.')+'</p>'+(questSourceError?'<button id="questRetryLoad" class="btn" type="button">다시 불러오기</button>':'')+'</div>';}
+ if(!api||!original){
+  const state=api?null:ensureFeatureScripts('quest',()=>{if(v==='quest'||v==='account'&&accountTab==='jianghu')render();});
+  if(!original)loadQuestCatalogue();
+  const error=state?.error||questSourceError;
+  return '<div class="module-wrap">'+moduleHero('임무','')+'<p class="micro">'+escape(error||'임무 자료를 불러오는 중입니다.')+'</p>'+(error?'<button id="questRetryLoad" class="btn" type="button">다시 불러오기</button>':'')+'</div>';
+ }
  const m=getQuestModel();
  if(!['active','done','before'].includes(questTab))questTab='active';
  const focus=questFocusedId!=null?m.rowMap.get(String(questFocusedId)):null;
@@ -5591,7 +5594,9 @@ function render(){
   if(washAside)washAside.scrollTop=washAsideScroll;
  }
 if(v==='wiki'){restoreWikiList();const back=$('wikiMobileBack');if(back)back.onclick=()=>{wikiMobileDetailOpen=false;render();requestAnimationFrame(()=>{if(v==='wiki'&&!wikiMobileDetailOpen)window.scrollTo(0,wikiMobileListY);});};}document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{v=b.dataset.view;location.hash=v;render()});
-if($('questRetryLoad'))$('questRetryLoad').onclick=()=>{loadQuestCatalogue(true);render()};
+if($('questRetryLoad'))$('questRetryLoad').onclick=()=>{if(featureLoads.get('quest')?.status==='error')featureLoads.delete('quest');loadQuestCatalogue(true);render()};
+if($('retryQuestEngine'))$('retryQuestEngine').onclick=()=>{featureLoads.delete('quest');render()};
+if($('retryMarketEngine'))$('retryMarketEngine').onclick=()=>{featureLoads.delete('market');render()};
  if($('retryMapLoot'))$('retryMapLoot').onclick=()=>{featureLoads.delete('map');render()};
 if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{wikiLoadPromise=null;wikiSourceError='';ensureWikiData();render()};
 if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
@@ -6445,7 +6450,7 @@ window.addEventListener('nangman-wash-updated',()=>{
   if(!equalWikiRefs(washPaintedStructure,washAutoStructure(current))||!updateWashProgressOnly(current))render();
  },180);
 });window.__nangmanForwardSave=frame=>{if(save)frame.contentWindow.postMessage({kind:'nangman-save',save},location.origin)};$('homeBrand').onclick=()=>{v='home';location.hash='home';render()};$('file').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;const request=++saveRequestEpoch;e.target.value='';try{if(f.size>50e6)throw Error('파일 용량 50MB 초과');const obj=JSON.parse(await f.text());let root=obj?.data?.MainRole?obj.data:obj?.save?.MainRole?obj.save:obj;if(Array.isArray(root))root=root.find(x=>x&&typeof x==='object'&&!Array.isArray(x))||null;if(!root||typeof root!=='object'||Array.isArray(root))throw Error('한국판 세이브 객체를 찾지 못했습니다');if(request!==saveRequestEpoch)return;
- const nextRoles=getRoles(root);save=root;questModelMemo=null;accountMapPage=1;accountGrowthPage=1;filename=f.name;roles=nextRoles;selected=0;equipDetail=null;stopMarketStrategy();marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;
+ const nextRoles=getRoles(root);save=root;questModelMemo=null;questIndexMemo=null;accountMapPage=1;accountGrowthPage=1;filename=f.name;roles=nextRoles;selected=0;equipDetail=null;stopMarketStrategy();marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;
  const write=queueSaveCache(async()=>{await window.NangmanPrivateSave.store(root,f.name);try{sessionStorage.removeItem('nangman_shared_save_v1')}catch(_){}});
  try{sendSaveToDrop()}catch(err){console.warn('드랍 세이브 연결 오류',err);}
  const embedded=$('nativeEngineFrame');if(embedded?.contentWindow)embedded.contentWindow.postMessage({kind:'nangman-save',save:root},location.origin);
@@ -6454,7 +6459,7 @@ window.addEventListener('nangman-wash-updated',()=>{
  }catch(err){if(request===saveRequestEpoch)alert('불러오기 실패: '+err.message)}};function theme(t){document.documentElement.dataset.theme=t;$('paper').classList.toggle('on',t==='paper');$('ink').classList.toggle('on',t==='ink');for(const frame of equipmentFrames.values())sendThemeToEquipment(frame,t);sendThemeToDrop(t);tigerNative?.apply(save,dropSaveVersion,t);if(nativeEquipmentView&&nativeEquipmentVisible)try{nativeEquipmentView.apply(save,t)}catch(error){showNativeEquipmentError(error)}if(manualWashVisible)updateManualWash();try{localStorage.setItem('nangman-theme',t)}catch{}}$('paper').onclick=()=>theme('paper');$('ink').onclick=()=>theme('ink');try{theme(localStorage.getItem('nangman-theme')==='ink'?'ink':'paper')}catch{theme('paper')}render();
 // Personal browser saves remain private per visitor; the v1.3.1 bundle
 // contains no preloaded example saves and must not delete visitor data.
-window.NangmanPrivateSave?.read().then(record=>{if(record?.data&&!save&&saveRequestEpoch===0){save=record.data;questModelMemo=null;roles=getRoles(save);filename=record.filename||'최근 세이브';selected=0;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;sendSaveToDrop();window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:save}));render()}}).catch(err=>console.warn('로컬 세이브 복구 실패',err))
+window.NangmanPrivateSave?.read().then(record=>{if(record?.data&&!save&&saveRequestEpoch===0){save=record.data;questModelMemo=null;questIndexMemo=null;roles=getRoles(save);filename=record.filename||'최근 세이브';selected=0;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;sendSaveToDrop();window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:save}));render()}}).catch(err=>console.warn('로컬 세이브 복구 실패',err))
 })();
 </script>
 <script src="./data/wiki-status-dictionary-ko.js"></script>
