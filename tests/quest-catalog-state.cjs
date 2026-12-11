@@ -1518,3 +1518,29 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   const complete=api.catalogModel({MainRole:{},Branch:{hz_jhpz:{step:-1},hz_jhpzle:{step:-1}},globalVariable:{jhpzyc:1}},src);assert.equal(complete.rowMap.get('909').state,'done');
  }
  console.log('PASS: r65 source chapter ownership and Wuming abandonment/restart');
+
+ // r66: duplicate catalogue entry, unchanged final step, and incomplete
+ // global table cannot be used as proof of a successful Wuming trial.
+ {
+  const run=(step,hint)=>api.catalogModel({MainRole:{},Branch:{ts_xuelian:{step,hint}},globalVariable:{}},src);
+  for(const step of [-2,-1,26,50,51,52,53]){
+   const m=run(step,true);
+   assert.equal(m.rowMap.get('737'),m.rowMap.get('1454'));
+   assert.equal(m.rows.filter(r=>['737','1454'].includes(r.id)).length,1);
+   assert.equal(m.rowMap.get('1454').type,11);
+   assert.ok(m.rowMap.get('1454').parents.includes('736'));
+   assert.equal(m.rowMap.get('1454').state,step===-1?'done':step>=0?'active':'before');
+   assert.equal(m.rows.filter(r=>r.state==='active'&&['737','1454','journal:ts_xuelian'].includes(r.id)).length,step>=0?1:0);
+  }
+  assert.match(run(53,true).rowMap.get('1454').sourceStage.next,/단계 53 유지/);
+  const final=run(53,false).rowMap.get('1454');assert.equal(final.state,'before');assert.equal(final.terminalUnconfirmed,true);
+  const unknown=api.catalogModel({MainRole:{},Branch:{td_branch_wuming:{step:-1}}},src);
+  assert.equal(unknown.rowMap.get('1567').state,'before');assert.equal(unknown.rowMap.get('1567').terminalUnconfirmed,true);
+  const explicit=api.catalogModel({MainRole:{},Branch:{td_branch_wuming:{step:-1}},globalVariable:{td_history:4}},src);
+  assert.equal(explicit.rowMap.get('1567').state,'done');
+  for(const hint of [true,1,'재회']){
+   const m=api.catalogModel({MainRole:{},Branch:{hz_jhpz:{step:-1},hz_jhpzle:{step:0,hint}},globalVariable:{jhpzyc:1}},src);
+   assert.equal(m.rowMap.get('909').state,'active');assert.ok(!m.rows.some(r=>r.id==='journal:hz_jhpzle'));
+  }
+ }
+ console.log('PASS: r66 duplicate Tian Shan catalogue alias and unchanged terminal step');
