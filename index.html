@@ -2583,13 +2583,15 @@ function wikiEquipmentInfo(x,ko,src){
  return html;
 }
 
+const wikiIconGroupsStarted=new Set();
 function ensureWikiOriginalBuffIcons(){
- if(window.__nangmanBuffIconsStarted)return;
- window.__nangmanBuffIconsStarted=true;
- const sources=[
-  ...Array.from({length:19},(_,i)=>'./data/wiki-buff-icons-'+String(i).padStart(2,'0')+'.js?rev=v110'),
-  ...Array.from({length:6},(_,i)=>'./data/wiki-skill-icons-'+String(i).padStart(2,'0')+'.js?rev=v110')
- ];
+ const category=wikiSelectedCategory;
+ const group=category==='buff'?'buff':category==='craft'||category==='arts'?'skill':null;
+ if(!group||wikiIconGroupsStarted.has(group))return;
+ wikiIconGroupsStarted.add(group);
+ if(group==='buff')window.__nangmanBuffIconsStarted=true;
+ const count=group==='buff'?19:6;
+ const sources=Array.from({length:count},(_,i)=>'./data/wiki-'+group+'-icons-'+String(i).padStart(2,'0')+'.js?rev=v110');
  const tasks=sources.map(src=>new Promise(resolve=>{
   const script=document.createElement('script');
   script.src=src;
@@ -2597,8 +2599,10 @@ function ensureWikiOriginalBuffIcons(){
   document.head.appendChild(script);
  }));
  Promise.all(tasks).then(result=>{
-  window.__nangmanBuffIconsLoaded=result.filter(Boolean).length;
-  if(v==='wiki')render();
+  const loaded=result.filter(Boolean).length;
+  if(group==='buff')window.__nangmanBuffIconsLoaded=loaded;
+  else window.__nangmanSkillIconsLoaded=loaded;
+  if(v==='wiki'&&(group==='buff'?wikiSelectedCategory==='buff':wikiSelectedCategory==='craft'||wikiSelectedCategory==='arts'))scheduleWikiRedraw();
  });
 }
 function wikiFilterRows(src,ko){
