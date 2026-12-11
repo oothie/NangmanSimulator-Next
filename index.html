@@ -2127,6 +2127,30 @@ function restoreWikiList(){const el=document.querySelector('.wiki-list-scroll');
 function rememberEquipmentReturn(){if(!equipDetail)equipmentReturnScroll=window.scrollY}
 function restoreEquipmentReturn(){if(equipmentReturnScroll!=null){const position=equipmentReturnScroll;requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,position)))}}
 
+// Load the large reference assets only for views that consume catalogue names.
+const wikiDataViews=new Set(['wiki','quest','daily','character','account']);
+let wikiLoadPromise=null,wikiRedrawQueued=false,wikiRowsMemo=null,wikiKoMemo=null;
+function scheduleWikiRedraw(){
+ if(wikiRedrawQueued)return;wikiRedrawQueued=true;
+ requestAnimationFrame(()=>{wikiRedrawQueued=false;if(wikiDataViews.has(v))render();});
+}
+function loadWikiClassic(path,ready){
+ if(ready())return Promise.resolve();
+ return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=path;script.onload=resolve;script.onerror=()=>{script.remove();reject(Error('백과 자료 로드 실패'));};document.head.append(script);});
+}
+function ensureWikiData(){
+ if(!wikiDataViews.has(v)||wikiLoadPromise)return;
+ wikiLoadPromise=Promise.allSettled([
+  import('./data/korean-wiki-index.js').then(m=>m.loadKoreanWikiNames()).then(rows=>window.dispatchEvent(new CustomEvent('nangman-wiki-loaded',{detail:rows}))),
+  import('./data/v620-korean-reference.js').then(m=>m.loadV620KoreanReference()).then(ref=>window.dispatchEvent(new CustomEvent('nangman-v620-wiki-loaded',{detail:ref}))),
+  Promise.all([loadWikiClassic('./vendor/yysim/wiki_data.js',()=>!!window.WIKI_DATA),loadWikiClassic('./vendor/yysim/wiki_buff.js',()=>!!window.WIKI_BUFF)]).then(()=>{
+   if(!Array.isArray(window.WIKI_DATA?.items))throw Error('백과 데이터 형식 오류');
+   window.WIKI_DATA.buff=Array.isArray(window.WIKI_BUFF)?window.WIKI_BUFF:[];
+   window.dispatchEvent(new CustomEvent('nangman-wiki-source-ready',{detail:window.WIKI_DATA}));
+  }).catch(()=>window.dispatchEvent(new Event('nangman-wiki-source-error')))
+ ]);
+}
+function equalWikiRefs(a,b){return !!a&&a.length===b.length&&a.every((x,i)=>x===b[i]);}
 const wikiCategories=[
  ['misc','잡항'],['equip','장비'],['medicine','단약'],['food','음식·술'],
  ['material','재료'],['martial','무학'],['craft','기예'],
@@ -2135,7 +2159,7 @@ const wikiCategories=[
 window.addEventListener('nangman-wiki-loaded',e=>{
  koreanWiki=e.detail;
  if(wikiFallbackSource)wikiFallbackSource.martial=koreanWiki.filter(entry=>['외공','내공','경공'].includes(entry.category)).map(entry=>({id:entry.id,n:entry.name,kind:entry.category,desc:''}));
- if(v==='wiki'||v==='character')render();
+ wikiRowsMemo=null;wikiKoMemo=null;scheduleWikiRedraw();
 });
 window.addEventListener('nangman-v620-wiki-loaded',e=>{
  v620Wiki=e.detail;
@@ -2144,22 +2168,24 @@ window.addEventListener('nangman-v620-wiki-loaded',e=>{
   equips:Object.entries(v620Wiki.equips||{}).map(([id,info])=>({id:Number(id),n:info[0],desc:info[1]||'',type:info[2]||0,icon:info[3]||Number(id)})),
   martial:koreanWiki.filter(entry=>['외공','내공','경공'].includes(entry.category)).map(entry=>({id:entry.id,n:entry.name,kind:entry.category,desc:''})),crafts:[],arts:[],buff:Object.entries(window.NANGMAN_V620_BUFF_KO||{}).map(([id,entry])=>({id:Number(id),n:entry[0],desc:entry[1]||'',icon:entry[2]||''}))
  };
- if(v==='wiki'||v==='character'||v==='daily')render();
+ wikiRowsMemo=null;wikiKoMemo=null;scheduleWikiRedraw();
 });
-window.addEventListener('nangman-wiki-source-ready',e=>{wikiSource=e.detail;wikiSourceError='';if(v==='wiki')render()});
-window.addEventListener('nangman-wiki-source-error',()=>{wikiSourceError=' 백과 데이터를 불러오지 못했습니다.';if(v==='wiki')render()});
+window.addEventListener('nangman-wiki-source-ready',e=>{wikiSource=e.detail;wikiSourceError='';wikiRowsMemo=null;wikiKoMemo=null;scheduleWikiRedraw()});
+window.addEventListener('nangman-wiki-source-error',()=>{wikiSourceError='백과 원본 자료를 불러오지 못했습니다.';scheduleWikiRedraw()});
 function wikiRows(){
- const sourceData=wikiSource||wikiFallbackSource||{};
- const rows=[],seen=new Set();
+ const sourceData=wikiSource||wikiFallbackSource;
+ const refs=[sourceData,sourceData?.martial,sourceData?.buff,window.NANGMAN_ARTS_ID_KO,window.NANGMAN_CRAFT_ID_KO,window.NANGMAN_V620_BUFF_KO];
+ if(equalWikiRefs(wikiRowsMemo?.refs,refs))return wikiRowsMemo.rows;
+ const source=sourceData||{},rows=[],seen=new Set();
  const localArts=(window.NANGMAN_ARTS_ID_KO||{}),localCrafts=(window.NANGMAN_CRAFT_ID_KO||{});
  const localRows=(data,kind)=>Object.entries(data).filter(([id])=>/^\d+$/.test(id)).map(([id,entry])=>({
   id:Number(id),n:String(entry.name||''),desc:String(entry.desc||''),icon:entry.icon??entry.pic??entry.img??null,kind
  }));
  const sources=[
-  ['items',sourceData.items],['equips',sourceData.equips],['martial',sourceData.martial],
-  ['crafts',(Array.isArray(sourceData.crafts)&&sourceData.crafts.length)?sourceData.crafts:localRows(localCrafts,'craft')],
-  ['arts',(Array.isArray(sourceData.arts)&&sourceData.arts.length)?sourceData.arts:localRows(localArts,'arts')],
-  ['buff',(Array.isArray(sourceData.buff)&&sourceData.buff.length)?sourceData.buff:Object.entries(window.NANGMAN_V620_BUFF_KO||{}).map(([id,entry])=>({
+  ['items',source.items],['equips',source.equips],['martial',source.martial],
+  ['crafts',(Array.isArray(source.crafts)&&source.crafts.length)?source.crafts:localRows(localCrafts,'craft')],
+  ['arts',(Array.isArray(source.arts)&&source.arts.length)?source.arts:localRows(localArts,'arts')],
+  ['buff',(Array.isArray(source.buff)&&source.buff.length)?source.buff:Object.entries(window.NANGMAN_V620_BUFF_KO||{}).map(([id,entry])=>({
    id:Number(id),n:entry[0],desc:entry[1]||'',icon:entry[2]||''
   }))]
  ];
@@ -2173,9 +2199,11 @@ function wikiRows(){
    rows.push({obj,id:String(obj.id??''),cat,source,key});
   }
  }
- return rows;
+ wikiRowsMemo={refs,rows};return rows;
 }
 function wikiKoMap(){
+ const rows=wikiRows(),refs=[rows,koreanWiki,v620Wiki,window.NANGMAN_54506_MARTIAL_KO,window.NANGMAN_STATUS_DICTIONARY_KO,window.NANGMAN_STATUS_KO,window.NANGMAN_STATUS_KO_BATCH_2,window.NANGMAN_STATUS_KO_BATCH_3,window.NANGMAN_54506_SKILLS_KO,window.NANGMAN_54506_BUFF_KO,window.NANGMAN_V620_BUFF_KO,window.NANGMAN_CRAFT_ID_KO,window.NANGMAN_ARTS_ID_KO,window.NANGMAN_WIKI_ARTS_KO,window.NANGMAN_WIKI_CRAFT_KO];
+ if(equalWikiRefs(wikiKoMemo?.refs,refs))return wikiKoMemo.map;
  const m=new Map();
  // IMPORTANT: IDs collide across different game tables. Apply only to matching skill class.
  for(const e of koreanWiki){
@@ -2228,13 +2256,13 @@ function wikiKoMap(){
   const key='arts:'+id;
   if(!m.has(key))m.set(key,entry);
  }
- for(const row of wikiRows()){
+ for(const row of rows){
   if(row.source!=='crafts'&&row.source!=='arts')continue;
   const key=String(row.obj.n||'').trim();
   const translated=(row.source==='arts'?(window.NANGMAN_WIKI_ARTS_KO||{})[key]:(window.NANGMAN_WIKI_CRAFT_KO||{})[key]);
   if(translated&&!m.has(row.key))m.set(row.key,translated);
  }
- return m;
+ wikiKoMemo={refs,map:m};return m;
 }
 function wikiHasChinese(value){return /[\u3400-\u9fff]/.test(String(value||''))}
 function wikiName(x,ko){
@@ -2545,7 +2573,7 @@ function wikiView(){
  }
  return '<div class="module-wrap wiki-module">'+
  '<div class="wiki-main-heading"><strong>백과</strong><span>'+escape(catLabel)+' '+rows.length+'건</span></div>'+
- catbar+'<div class="wiki-browser"><aside class="wiki-list-column">'+search+list+'</aside>'+detail+'</div>'+
+ (wikiSourceError?'<p class="notice">'+escape(wikiSourceError)+' <button class="btn" id="wikiRetrySource">다시 불러오기</button></p>':'')+catbar+'<div class="wiki-browser"><aside class="wiki-list-column">'+search+list+'</aside>'+detail+'</div>'+
  '</div>';
 }
 
@@ -5396,6 +5424,7 @@ function renderMainView(html){
  host.innerHTML=html;
 }
 function render(){
+ ensureWikiData();
  // Do not detach the active Korean IME composition input during an asynchronous redraw.
  if(v==='wiki'&&wikiSearchComposing&&$('wikiSearch')?.isConnected)return;
  if(v!=='wiki')wikiSearchComposing=false;
@@ -5416,6 +5445,7 @@ if(v==='drop'&&dropSelectedMode==='dungeon'&&$('dungeonTestHost')){
  });
 }if(v==='wiki')restoreWikiList();document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{v=b.dataset.view;location.hash=v;render()});
 if($('questRetryLoad'))$('questRetryLoad').onclick=()=>{loadQuestCatalogue(true);render()};
+if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{wikiLoadPromise=null;wikiSourceError='';ensureWikiData();render()};
 if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
 if($('homeClearJson'))$('homeClearJson').onclick=clearHomeSave;
 if($('harFile'))$('harFile').onchange=e=>{const file=e.target.files?.[0];if(file)convertHomeHar(file)};
@@ -6172,21 +6202,6 @@ window.NangmanPrivateSave?.read().then(record=>{if(record?.data&&!save){save=rec
 <script src="./data/wiki-arts-ko.js"></script>
 <script src="./data/wiki-craft-id-ko.js"></script>
 <script src="./data/wiki-arts-id-ko.js"></script>
-<script type="module">
-import {loadKoreanWikiNames} from './data/korean-wiki-index.js';
-import {loadV620KoreanReference} from './data/v620-korean-reference.js';
-loadV620KoreanReference().then(ref=>window.dispatchEvent(new CustomEvent('nangman-v620-wiki-loaded',{detail:ref}))).catch(error=>console.error('한국판 V6.20 백과 자료 로드 오류',error));
-loadKoreanWikiNames().then(rows=>window.dispatchEvent(new CustomEvent('nangman-wiki-loaded',{detail:rows}))).catch(e=>console.error('한국판 백과 번역 대조표 오류',e));
-const js=document.createElement('script');
-js.src='./vendor/yysim/wiki_data.js';
-const buffScript=document.createElement('script');
-buffScript.src='./vendor/yysim/wiki_buff.js';
-buffScript.onload=()=>{if(window.WIKI_DATA){window.WIKI_DATA.buff=window.WIKI_BUFF||[];window.dispatchEvent(new CustomEvent('nangman-wiki-source-ready',{detail:window.WIKI_DATA}));}};
-document.head.append(buffScript);
-js.onload=()=>{if(window.WIKI_DATA&&Array.isArray(window.WIKI_DATA.items)){window.WIKI_DATA.buff=Array.isArray(window.WIKI_BUFF)?window.WIKI_BUFF:[];window.dispatchEvent(new CustomEvent('nangman-wiki-source-ready',{detail:window.WIKI_DATA}));}else window.dispatchEvent(new Event('nangman-wiki-source-error'));};
-js.onerror=()=>window.dispatchEvent(new Event('nangman-wiki-source-error'));
-document.head.append(js);
-</script>
 <script type="module">
 import {washEngine,washSearchEngine,washRouteInspectEngine} from './engine/local-engine-bridge.js?rev=20261211-native-wasm-deterministic-v2';
 const state=window.__washRuntime={ready:false,active:false,error:'',output:'',loading:false,log:[],undoStates:[],generation:0};
