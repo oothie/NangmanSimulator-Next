@@ -1,0 +1,39 @@
+'use strict';
+// Source-level tests of deferred loaders, navigation, and account resource models.
+// All values are synthetic; no uploaded saves or network access are required.
+const fs=require('node:fs'),path=require('node:path');
+const index=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+function take(a,b){const i=index.indexOf(a),j=index.indexOf(b,i);if(i<0||j<0)throw Error('Missing source: '+a);return index.slice(i,j);}
+async function main(){
+const feature=take('const featureScripts=','function equalWikiRefs');
+await new Function('return (async()=>{'+
+"const window={},requests=[],pending=[],document={createElement:()=>({remove(){}}),head:{append(script){requests.push(script.src);pending.push(script)}}};"+feature+
+"const assert=(x,m)=>{if(!x)throw Error(m)};const tick=()=>new Promise(r=>setTimeout(r,0));let redraw=0;const refresh=()=>redraw++;"+
+"assert(requests.length===0,'no eager requests');const state=ensureFeatureScripts('drop',refresh);assert(state===ensureFeatureScripts('drop',refresh),'deduplicated in-flight group');"+
+"for(const [path,name] of featureScripts.drop){const script=pending.shift();assert(script?.src===path,'dependency order');window[name]={};script.onload();await tick();}"+
+"assert(state.status==='ready'&&redraw===1&&requests.length===5,'drop dependencies');ensureFeatureScripts('drop',refresh);await tick();assert(requests.length===5,'no repeated loads');"+
+"const quest=ensureFeatureScripts('quest',refresh);pending.shift().onerror();await tick();assert(quest.status==='error','failed load');featureLoads.delete('quest');const retry=ensureFeatureScripts('quest',refresh);window.NangmanQuest={};pending.shift().onload();await tick();assert(retry.status==='ready','retry');"+
+"})()")();
+console.log('PASS deferred dependency order, deduplication, failure and retry');
+new Function(
+"let v='wash',equipDetail=null,equipTab='find',equipPrevious='auto',equipPreviousView='drop',equipmentLastOriginalTab='auto',equipmentReturnScroll=250,renders=0;"+
+"const tabs=[['wash'],['equip'],['drop'],['account']],window={scrollY:150,scrollTo(_,y){this.scrollY=y},addEventListener(){}},location={hash:'#wash'},history={pushState(_,__,hash){location.hash=hash},replaceState(_,__,hash){location.hash=hash}},render=()=>renders++,requestAnimationFrame=f=>f();"+
+take('const viewScrollPositions=','function sendEquipmentFocus')+
+"const assert=(c,m)=>{if(!c)throw Error(m)};navigateMainView('wash');assert(renders===0,'same tab');navigateMainView('account');assert(v==='account'&&renders===1&&window.scrollY===0,'navigate');syncMainHash();assert(renders===1,'no duplicate');location.hash='#wash';syncMainHash();assert(v==='wash'&&renders===2&&window.scrollY===150,'history scroll');v='equip';equipDetail={};location.hash='#equip-detail';navigateMainView('drop');assert(!equipDetail&&v==='drop'&&window.scrollY===250,'detail exit');"
+)();
+console.log('PASS navigation, history, scroll restoration and detail exit');
+new Function(
+"let accountMapPage=1,accountMapSearch='',accountLootFilter='all';const escape=String,accountPager=()=>'',accountProgressBar=()=>'',name=id=>'지역'+id,rows=[{mapId:'1',kind:'stump',treeFlag:'s',objectId:'3',depotKey:'d',x:4,y:5},{mapId:'1',kind:'chest',depotKey:'c',objectId:'4',x:6,y:7}],window={NangmanMapLoot60014:rows};"+
+take('const accountMapMemo=','function accountPager(')+
+"const root={globalVariable:{s:1},EncryptDepots:{c:{Depots:{x:1}}}};const model=accountMapModel(root,rows,name);"+
+"const assert=(c,m)=>{if(!c)throw Error(m)};assert(model.stumpDone===1&&model.chestDone===0&&model.partial===1,'state');assert(accountMapModel(root,rows,name)===model,'cache');const html=yyAccountMappedLootView(root,name);assert(html.includes('data-map-detail=\\\"1\\\"')&&!html.includes('<table'),'lazy summary');const detail=accountMapDetail(model.byMap.get('1'));assert(detail.includes('(4, 5)')&&detail.includes('일부 수령'),'details');assert(accountMapModel({globalVariable:{}},rows,name).stumpDone===0,'new save');"
+)();
+console.log('PASS map resource state, lazy details and save isolation');
+new Function(
+"let calls=0,save={MainRole:{ID:1},Roles:[]};const characterEntries=x=>x,role={raw:save.MainRole},engine={hasSourceData:()=>true,formationBonus:()=>0,compute:()=>{calls++;return {atk:1,hp:2,def:3,hit:4,dodge:5,parry:6,speed:7}}},window={NangmanYYCombat:engine};"+
+take('const combatModelMemo=','// Player-facing labels')+
+"const assert=(c,m)=>{if(!c)throw Error(m)};const first=characterCombatOriginal(role);assert(characterCombatOriginal(role)===first&&calls===1,'memo hit');save={MainRole:{ID:1},Roles:[]};assert(characterCombatOriginal(role)!==first&&calls===2,'new save');window.NANGMAN_YY_EQUIP_DATA={};characterCombatOriginal(role);assert(calls===3,'data change invalidates');"
+)();
+console.log('PASS combat computation cache and dependency invalidation');
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});
