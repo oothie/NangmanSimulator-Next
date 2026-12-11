@@ -109,5 +109,12 @@ eqTake('let ownedSaveMemo=null;','function refreshSel()')+
 `if(collectEquipsFromSave(null).length)throw Error('null root');syncOwned();const first=R.owned;if(first.length!==1)throw Error('sparse roles');syncOwned();if(R.owned!==first)throw Error('not cached');window.__EQUIP_SAVE_ROOT__=b;syncOwned();if(R.owned===first||R.owned.length)throw Error('old save');`)();
 console.log('PASS equipment inventory memoization, sparse role records and save isolation');
 
+new Function(
+`const koreanCharacterSect=()=> '육선문',equalWikiRefs=(a,b)=>!!a&&a.length===b.length&&a.every((v,i)=>v===b[i]);let calls=0;const questSearchText=e=>{calls++;return e.search};`+
+take('function characterSearchKey(','function characterView()')+
+take('function questFilteredRows(','function questView()')+
+`const a={dataset:{characterSearchKey:characterSearchKey({name:'테스트',id:1,raw:{}})}},b={dataset:{characterSearchKey:'다른 인물'}},container={querySelectorAll:()=>[a,b]};filterCharacterPicker(container,'육선문');if(a.hidden||!b.hidden)throw Error('character sect search');filterCharacterPicker(container,'');if(a.hidden||b.hidden)throw Error('clear search');const index={rows:[{x:{state:'active'},group:['main'],region:['a'],search:'테스트'}]};const first=questFilteredRows(index,{},'active','all','all','테스트');if(first.length!==1||questFilteredRows(index,{},'active','all','all','테스트')!==first||calls!==1)throw Error('quest filter memo');if(questFilteredRows(index,{},'done','all','all','테스트').length)throw Error('state filter');if(questFilteredRows(index,{},'active','all','b','').length)throw Error('region filter');`)();
+console.log('PASS in-place character search and memoized quest filtering');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
