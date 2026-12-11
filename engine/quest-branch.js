@@ -124,7 +124,7 @@ const sourceJournalStages={
 };
 function journalStage(id,step){const value=sourceStageGuides[id]?.[step]??sourceJournalStages[id]?.[step];if(!value)return null;const [name,detail]=value.split('|');return {name,detail,source:'original-stage'};}
 function model(save){
- const branch=save?.Branch;
+ const branch=readRoot(save)?.Branch;
  const values=branch&&typeof branch==='object'&&!Array.isArray(branch)?Object.entries(branch):[];
  const rows=values.filter(([,x])=>x&&typeof x==='object').map(([id,entry])=>{
   const number=branchStep(entry.step);
@@ -177,7 +177,19 @@ function scalar(v){v=unwrapValue(v);if(v==null||typeof v==='string'&&!v.trim())r
 function branchStep(v){v=unwrapValue(v);if(typeof v==='boolean'||typeof v==='string'&&!v.trim())return null;const n=scalar(v);return Number.isInteger(n)?n:null;}
 function terms(req){return Array.isArray(req)?(Array.isArray(req[0])?req:[req]).filter(Array.isArray):[];}
 function compare(a,op,b){if(a===null||b===null)return null;switch(op){case'==':return a===b;case'!=':case'~=':return a!==b;case'>=':return a>=b;case'<=':return a<=b;case'>':return a>b;case'<':return a<b;default:return null;}}
-function readRoot(s){return Array.isArray(s)?s[0]:s?.data?.MainRole?s.data:s;}
+function readRoot(s){
+ // Save imports may combine the array envelope with the data envelope.
+ // Resolve both before any state/ledger/recurring checks, without modifying input.
+ const seen=new Set();
+ while(s&&typeof s==='object'&&!seen.has(s)){
+  seen.add(s);
+  if(Array.isArray(s)){s=s[0];continue;}
+  if(s.MainRole&&typeof s.MainRole==='object'&&!Array.isArray(s.MainRole))return s;
+  if(s.data&&typeof s.data==='object'){s=s.data;continue;}
+  break;
+ }
+ return s;
+}
 function flagsOf(s){const x=s?.globalVariable??s?.GlobalVariable??{};if(Array.isArray(x)){const m=new Map();for(const row of x){if(!row||typeof row!=='object'||(row.Key??row.key)==null)continue;const k=String(row.Key??row.key),v=unwrapValue(row);m.set(k,m.has(k)&&!Object.is(m.get(k),v)?null:v);}return Object.fromEntries(m);}return x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,unwrapValue(v)])):{};}
 function titleText(v){if(String(v??'').trim()==='劫镖劫匪')return '표차 습격 도적';return String(v??'').replace(/#[0-9a-fA-F]{6}#/g,'').replace(/^(?:\[(?:서브|차선|차선임무|지선임무)\]|「(?:차선|지선)」|차선임무[·・])\s*/,'').replace(/\[소형 세력\]|【작은 세력】/g,' · 소형 세력').replace(/^\[([^\]]+)\]$/,'$1').trim();}
 function rewardList(raw){return terms(raw).filter(a=>[1,2,3].includes(Number(a[0]))).map(a=>({kind:Number(a[0]),id:String(a[1]),count:scalar(a[2]),name:rewardNames[a[0]+':'+a[1]]??null}));}
@@ -213,12 +225,17 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // which sums matching item IDs in getItems (bag), not all storage.
  const dbVersion=scalar(s?.DBVersion);
  const bagCount=id=>{
-  if(!Array.isArray(s?.Items))return null;
+  const items=s?.Items;
+  if(!items||typeof items!=='object')return null;
+  const target=scalar(id);
+  if(!Number.isSafeInteger(target)||target<=0)return null;
   let n=0;
-  for(const item of s.Items){
-   if(scalar(item?.ID??item?.id)!==scalar(id))continue;
+  for(const item of Object.values(items)){
+   const itemId=scalar(item?.ID??item?.id);
+   if(!Number.isSafeInteger(itemId)||itemId<=0)return null;
+   if(itemId!==target)continue;
    const amount=scalar(item?.Num??item?.num);
-   if(amount===null)return null;
+   if(!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(n+amount))return null;
    n+=amount;
   }
   return n;
@@ -1431,7 +1448,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   if(recorded.length)row.journalListed=recorded.some(c=>c.progress&&journalShown(c.record.hint));
   const current=recorded.find(c=>c.progress&&journalShown(c.record.hint));
   const hint=current&&journalStage(current.key,current.actual);
-  if(hint&&row.state==='active')row.sourceStage={label:hint.name,next:hint.detail};
+  if(hint&&row.state==='active'&&!row.sourceStage)row.sourceStage={label:hint.name,next:hint.detail};
  }
  // Source item scripts and quest reward calls. Account-wide usage is not
  // proof of acquisition from any particular quest.
