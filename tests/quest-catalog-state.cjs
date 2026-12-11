@@ -1878,3 +1878,43 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   }
  }
  console.log('PASS: r78 exact companion story stages, real depot and monitor counters');
+
+ // r79: exact story stage guidance and >= monitor thresholds.
+ {
+  const run=(key,step,globalVariable={},extra={})=>api.catalogModel({MainRole:{Level:100},Branch:{[key]:{step,hint:true}},globalVariable,...extra},src);
+  for(const step of [0,1,2,3,6,7,9,10,11,12,13,16,17,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,41,42,43,44,45,46,47,48,49,50,52,53,54,55,56,57,58,59,60,61]){
+   const r=run('gyd_zx',step).rowMap.get('1035');assert.equal(r.state,'active','gyd first '+step);assert.ok(r.sourceStage?.next);
+  }
+  for(const step of Array.from({length:45},(_,i)=>i+63)){
+   const r=run('gyd_zx',step).rowMap.get('1041');assert.equal(r.state,'active','gyd second '+step);assert.ok(r.sourceStage?.next);
+  }
+  for(const step of Array.from({length:43},(_,i)=>i+118)){
+   const r=run('gyd_zx',step).rowMap.get('1044');assert.equal(r.state,'active','gyd third '+step);assert.ok(r.sourceStage?.next);
+  }
+  for(const step of [1,2,3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,26,27,28,29,30,31,32,33,34,35]){
+   const r=run('cd_dmqj',step).rowMap.get('1120');assert.equal(r.state,'active','cd first '+step);assert.ok(r.sourceStage?.next);
+  }
+  for(let step=44;step<=121;step++){
+   const r=run('cd_dmqj',step).rowMap.get('1122');assert.equal(r.state,'active','cd second '+step);assert.ok(r.sourceStage?.next);
+  }
+  for(const [key,step,id,flag,target] of [
+   ['gyd_zx',9,'1035','rsl_shumu',16],
+   ['gyd_zx',31,'1035','fld_shumu',20],
+   ['gyd_zx',101,'1041','lyd_shumu',25],
+   ['cd_dmqj',65,'1122','dmhx_xs',3],
+   ['cd_dmqj',95,'1122','dmhx_ls',5],
+   ['cd_dmqj',97,'1122','dmhx_xs2',3],
+   ['cd_dmqj',111,'1122','dmhx_sm',120]
+  ]){
+   for(const n of [0,target-1,target,target+1]){
+    const r=run(key,step,{[flag]:n}).rowMap.get(id);
+    assert.equal(r.state,'active');
+    assert.match(r.sourceStage.next,new RegExp(n+'/'+target));
+   }
+   assert.match(run(key,step,{[flag]:-1}).rowMap.get(id).sourceStage.next,/미확인/);
+  }
+  assert.match(run('gyd_zx',97,{gyd_gn:2,gyd_shuilei:5}).rowMap.get('1041').sourceStage.next,/활 검사 2\/3곳 · 수뢰 설치 5\/5개/);
+  assert.match(run('cd_dmqj',61,{}, {Items:[{ID:3068,Num:10},{ID:3047,Num:19},{ID:6613,Num:4},{ID:2266,Num:20}]}).rowMap.get('1122').sourceStage.next,/사담 10\/10 · 황정 19\/20 · 홍경천 4\/5 · 용규 20\/20/);
+  assert.match(run('cd_dmqj',61).rowMap.get('1122').sourceStage.next,/사담 미확인/);
+ }
+ console.log('PASS: r79 exact Guiyun/Tangma story stages and original monitor counters');
