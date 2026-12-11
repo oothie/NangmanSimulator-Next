@@ -979,7 +979,7 @@ body .top .brand{white-space:nowrap;letter-spacing:0;font-size:16px;line-height:
 @media(max-width:380px){.equip-detail-full .equip-detail-buttons{grid-template-columns:minmax(0,1fr)!important}}
 </style><style id="purple131-responsive">
 #purpleDropWorkspace{width:100%;min-width:0;max-width:100%;padding:0;overflow:hidden}
-.purple-drop-iframe{display:block;width:100%;height:max(950px,85vh);min-height:950px;border:0;background:transparent}
+.purple-drop-iframe{display:block;width:100%;height:750px;min-height:360px;border:0;background:transparent}
 .dungeon-131 .simple-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
 .dungeon-131 [hidden]{display:none!important}
 .dungeon-131 .dun-daily-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
@@ -988,7 +988,7 @@ body .top .brand{white-space:nowrap;letter-spacing:0;font-size:16px;line-height:
 .dungeon-131 .dun-table{width:100%;min-width:550px;border-collapse:collapse;table-layout:fixed}
 .dungeon-131 .dun-table th,.dungeon-131 .dun-table td{overflow-wrap:anywhere;padding:8px}
 @media(max-width:780px){.dungeon-131 .dun-daily-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:450px){#purpleDropWorkspace{margin:0;padding:0}.purple-drop-iframe{height:100vh;min-height:760px}
+@media(max-width:450px){#purpleDropWorkspace{margin:0;padding:0}.purple-drop-iframe{min-height:360px}
 .dungeon-131 .dun-daily-place{padding:8px;font-size:13px}.dungeon-131 .dun-daily-place select{max-width:68px}}
 </style><style id="v131-ink-native-controls">
 /* Native select popups and new drop/equipment UI must follow the active theme. */
@@ -1491,113 +1491,7 @@ let body='';
 const grade=id=>(window.YYWashTargetCatalog||[]).find(group=>
  group.items.some(item=>Number(item.id)===Number(id)))?.quality||1;
 if(sub==='sim'){
- const attrs=[['Str','완력'],['Con','근골'],['Dex','신법'],['Int','내식']];
- const config='<section class="wash-config"><div class="config-item"><span>성별</span><b>'+escape(r?.raw?.Sex===1?'남성':r?.raw?.Sex===2?'여성':'미확인')+'</b></div>'+
- '<div class="config-item"><span>개방 칸 수</span><b>'+escape(washOpenedSlots(r?.raw?.ZiZhi))+'</b></div>'+
- '<div class="zizhi">'+attrs.map(([key,label])=>'<span>'+label+' <b>'+escape(r?.raw?.[key]??'—')+'</b></span>').join('')+'</div></section>';
- const runtime=window.__washRuntime||{};
- const linked=runtime.active&&runtime.origin==='save'&&runtime.linkedRoleId===r?.id;
- const dashboard=linked?window.YYWashDashboard?.model(runtime.nativeState):null;
- const talentSlots=linked?dashboard?.talents?.map((t,slot)=>({id:Number(t.id),locked:t.locked,rc:null,time:null,slot:slot+1}))||[]:r?characterWashTalents(r):[];
- const currentSex=Number(linked?runtime.nativeState?.sex:r?.raw?.Sex)||1;
- const currentVip=Number(linked?runtime.nativeState?.vip:1)||0;
- const settings='<section class="wash-section"><div class="section-header"><h3>세수 모의 설정</h3></div>'+
- '<div class="fields"><label>성별 <select id="washMainSex" '+(!save||!r||runtime.loading?'disabled':'')+'>'+
- '<option value="1" '+(currentSex===1?'selected':'')+'>남성</option>'+
- '<option value="2" '+(currentSex===2?'selected':'')+'>여성</option></select></label>'+
- '<label>VIP <select id="washMainVip" '+(!save||!r||runtime.loading?'disabled':'')+'>'+
- '<option value="0" '+(currentVip===0?'selected':'')+'>VIP 없음</option>'+
- '<option value="1" '+(currentVip===1?'selected':'')+'>VIP 1 이상</option></select></label></div>'+
- '<p class="micro">성별·VIP 변경은 계산에만 적용되며 실제 세이브에 반영되지 않습니다.</p></section>';
-
- const slotCapacity=dashboard?.slots??Math.max(0,Math.min(4,Number(r?.raw?.ZiZhi||150)-150));
-
- const skills='<section class="wash-section"><div class="section-header"><h3>현재 세수 재능</h3><span class="micro">재능 '+talentSlots.length+' / '+slotCapacity+'칸 · 태생 재능과 별도</span></div><div class="talents">'+
- Array.from({length:slotCapacity},(_,i)=>{
-  const t=talentSlots[i],quality=t?grade(t.id):null;
-  const mayExchange=linked&&!runtime.loading&&!t?.locked&&
-   Array.isArray(runtime.constraints?.conflicts)&&
-   runtime.constraints.conflicts.some(x=>Number(x?.index)===i&&x.can_exchange===true);
-  return '<div class="talent"><span class="talent-slot">'+(i+1)+'</span><div class="talent-text"><b>'+
-  (t?'<span class="wash-grade wash-grade-'+quality+'">'+['','백','녹','파','자'][quality]+'</span> '+escape(characterTalentName(t.id))+' #'+escape(t.id):'빈 슬롯')+'</b><small>'+
-   (t?'원본 RC '+escape(t.rc??'—')+(t.time?' · '+escape(characterTalentTimeDisplay(t.time)):''):'저장된 재능 없음')+'</small></div>'+
-   '<button type="button" class="btn lock" data-wash-main-lock="'+i+'" '+(!linked||!t||runtime.loading?'disabled':'')+'>'+(t?(t.locked?'잠금 해제':'잠금'):'—')+'</button>'+
-  (mayExchange?'<button type="button" class="btn primary" data-wash-main-exchange="'+i+'">! 치환</button>':'')+'</div>';
- }).join('')+'</div><p class="micro">태생 재능: '+(r?.raw?.BornTalent?.ID?escape(characterTalentName(r.raw.BornTalent.ID))+' (#'+escape(r.raw.BornTalent.ID)+')':'기록 없음')+' · 잠금과 치환은 WASM 복사본에서만 실행합니다. 원본 세이브에는 적용되지 않습니다.</p></section>';
- const canRun=!!save&&r?.raw?.BornTalent?.S!=null&&!runtime.loading;
- const canUndo=linked&&!runtime.loading&&Array.isArray(runtime.undoStates)&&runtime.undoStates.length>0;
- const pity=dashboard?.pity??Number(r?.raw?.TalLucky||0);
- const pityMax=dashboard?.pityThreshold??(window.YYWashDashboard?.config?.[r?.raw?.ZiZhi]?.pity||0);
- const pityPct=pityMax?Math.min(100,pity/pityMax*100):0;
- const statValues=dashboard?[
-  ['모의 세수 횟수',dashboard.total],['세수단 소모',dashboard.pills],
-  ['자맥 출현',dashboard.gold],['천장 발동',dashboard.pityTriggered]
- ]:[['모의 세수 횟수','—'],['세수단 소모','—'],['자맥 출현','—'],['천장 발동','—']];
- const statPanel='<div class="figures">'+statValues.map(([name,n])=>
-  '<div class="fig"><b>'+escape(n)+'</b><span>'+escape(name)+'</span></div>').join('')+'</div>'+
-  '<p class="micro">가방 세수단 '+escape(dashboard?.bag??'—')+'개 · 현재 1회 소모 '+escape(dashboard?.cost??'연결 후 확인')+
-  '개 · 잠금 '+escape(dashboard?.locked??'—')+'칸 · 개방 칸 수 '+escape(washOpenedSlots(dashboard?.zizhi??r?.raw?.ZiZhi))+'</p>';
- const buttons='<section class="wash-section"><div class="wash-ops"><div class="pity-area"><div class="micro">세수 천장 진행도</div><div class="pity-track"><div class="pity-fill" style="width:'+pityPct+'%"></div></div><div class="micro">TalLucky '+escape(pity)+' / '+escape(pityMax||'대상 없음')+' · 원본 WASM 개방 칸 수별 천장</div></div>'+statPanel+
- '<div class="fields"><label>자동 충돌·치환 단계<select id="washChainSteps"><option value="1">1단계</option><option value="2" selected>2단계</option><option value="3">3단계</option><option value="4">4단계</option></select></label><label>단계별 탐색 한도<select id="washChainLimit"><option value="100">100회</option><option value="500" selected>500회</option><option value="1000">1000회</option></select></label></div>'+
- '<div class="wash-buttons"><button class="btn primary" id="washChainAuto" '+(!canRun?'disabled':'')+'>모의 연속 치환 (자동 경로 탐색과 별도)</button>'+
- '<button class="btn" id="washMainAutoConflict" '+(!canRun?'disabled':'')+'>다음 충돌까지 세수 + 치환 (한 번에)</button>'+
- '<button class="btn" id="washMainNextConflict" '+(!canRun?'disabled':'')+'>다음 치환·충돌맥까지 모의 세수</button>'+
- '<button class="btn" id="washMainGold" '+(!canRun?'disabled':'')+' title="원본 WASM의 자맥 도달 실행, 1000회 상한">다음 자맥까지 (최대 1000회)</button>'+
- '<button class="btn" id="washMainFive" '+(!canRun?'disabled':'')+'>5회 세수</button>'+
- '<button class="btn" id="washMainTen" '+(!canRun?'disabled':'')+'>10회 세수</button>'+
- '<button class="btn" id="washMainHundred" '+(!canRun?'disabled':'')+'>100회 세수</button>'+
- '<label>지정 횟수 <input id="washMainCount" type="number" min="1" max="1000" value="'+escape(runtime.mainCount||10)+'" style="width:92px"></label>'+
- '<button class="btn" id="washMainMulti" '+(!canRun?'disabled':'')+'>횟수 지정 세수</button>'+
- '<button class="btn" id="washMainUndo" '+(!canUndo?'disabled':'')+'>직전 실행 되돌리기</button>'+
- '<button class="btn primary" id="washMainOnce" '+(!canRun?'disabled':'')+'>세수 1회</button>'+
- '<button class="btn" id="washMainUpgrade" '+(!canRun||(dashboard?.zizhi??Number(r?.raw?.ZiZhi||154))>=154?'disabled':'')+'>다음 재능 칸 개방</button>'+
- '<button class="btn" id="washMainResetRole" '+(!save||!r||runtime.loading?'disabled':'')+'>선택 캐릭터 초기화</button>'+
- '<button class="btn" id="washMainScan" '+(!canRun?'disabled':'')+'>다음 자맥·충돌 미리보기</button></div></div>'+
- '</section>';
- const washRuns=Array.isArray(runtime.log)?runtime.log:[];
-  const qualityPanel=dashboard?'<div class="wash-section"><div class="section-header"><h3>재능 등급별 출현</h3></div>'+
-   [1,2,3,4].map(q=>{
-    const total=[1,2,3,4].reduce((sum,n)=>sum+(dashboard.counts[n]||0),0);
-    const value=dashboard.counts[q]||0,percentage=total?value/total*100:0;
-    const name={1:'백맥',2:'녹맥',3:'파맥',4:'자맥'}[q];
-    return '<div class="micro">'+name+' · '+value+'개 ('+percentage.toFixed(1)+'%)'+
-     '<div class="pity-track"><div class="pity-fill" style="width:'+percentage+'%"></div></div></div>';
-   }).join('')+'</div>':'';
-  const purpleRows=Array.isArray(runtime.preview?.purples)?runtime.preview.purples.slice(0,8):[];
-  const nextPurple=purpleRows.length?'<section class="wash-section"><div class="section-header"><h3>원본 자맥·선행 충돌 미리보기</h3></div>'+
-   
-   '<div class="history">'+purpleRows.map(t=>{
-    const label=characterTalentName(t.talent_id);
-    const conflict=t.earlier_conflict_name?
-     window.YYWashAutoSearch?.readableStep(t.earlier_conflict_name,runtime.previewNameIds||{},characterTalentName):'선행 충돌 미확인';
-    return '자맥 #'+escape(t.wash_no??'—')+' · '+escape(label)+' · '+escape(t.wash_times??'—')+'회 세수 · 충돌 '+escape(conflict);
-   }).join('<hr>')+'</div></section>':'';
- const visibleRuns=washRuns.slice(Math.max(0,Math.min(washRuns.length,Number(runtime.historyHiddenBefore)||0)));
- const nativeEvents=window.YYWashHistory?.flatten(visibleRuns)||[];
- const historyPage=window.YYWashHistory?.paging(nativeEvents,runtime.historyPage||1,runtime.historyPageSize||50)||
-  {rows:[],total:0,page:1,pages:1,size:50};
- const history='<section class="wash-section"><div class="section-header"><h3>세수 기록</h3>'+
- '<div class="actions"><button class="text-action" id="washHistoryExport" '+(!nativeEvents.length?'disabled':'')+'>기록 TSV 내보내기</button>'+
- '<button class="text-action" id="washDownloadLog" '+(!visibleRuns.length?'disabled':'')+'>원본 JSON</button>'+
- '<button class="text-action" id="washHistoryClear" '+(!visibleRuns.length?'disabled':'')+'>기록 지우기</button></div></div>'+
- (historyPage.total?'<p class="micro">실제 원본 WASM 세수 결과 '+historyPage.total+'회 · 최근 기록부터 표시</p>'+
- '<div class="history">'+historyPage.rows.map(item=>{
-  const label=item.exchanged?'치환':item.pity?'천장':item.gold?'자맥':'세수';
-  const names=item.ids.map(t=>(t.locked?'🔒 ':'')+escape(characterTalentName(t.id))).join(' / ');
-  return '<div class="micro" style="padding:7px 0;border-bottom:1px solid var(--border)">'+
-   '<b>'+(item.washNo==null?'—':'#'+escape(item.washNo))+' · '+label+'</b> · '+
-   (names||'원본 슬롯 자료 미제공')+
-   ' · 소모 '+escape(item.pillsUsed??'—')+'개 · 누적 '+escape(item.totalPills??'—')+'개'+
-   (item.lucky!=null?' · 천장 '+escape(item.lucky):'')+'</div>';
- }).join('')+'</div>':
- '<div class="history">아직 WASM 모의 세수 기록이 없습니다.</div>')+
- '<div class="actions"><button class="btn" id="washHistoryPrev" '+(historyPage.page===1?'disabled':'')+'>이전 페이지</button>'+
- '<span class="micro">'+historyPage.page+' / '+historyPage.pages+' 페이지</span>'+
- '<button class="btn" id="washHistoryNext" '+(historyPage.page>=historyPage.pages?'disabled':'')+'>다음 페이지</button>'+
- '<label>페이지당 <select id="washHistorySize">'+[50,100,200].map(n=>'<option value="'+n+'" '+(historyPage.size===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+
- 
- '</section>';
- body='<section class="wash-section nangman-v350-wrap"><iframe id="washV350Frame" src="./vendor/nangman-v350/wash.html?rev=20261211-manual-mobile-first" title="모의 세수작" loading="eager" style="display:block;width:100%;min-height:360px;border:0;background:var(--panel);border-radius:8px"></iframe></section>';
+ body='<section class="wash-section nangman-v350-wrap"><iframe id="washV350Frame" src="./vendor/nangman-v350/wash.html?rev=20261211-manual-runtime-v2" title="모의 세수작" loading="eager" style="display:block;width:100%;min-height:360px;border:0;background:var(--panel);border-radius:8px"></iframe></section>';
 }
 if(sub==='auto'){
  const state=window.__washRuntime||{},api=window.YYWashAutoSearch;
@@ -6048,7 +5942,7 @@ function updateEquipmentVisibility(){
   host.dataset.equipmentTab=frameKey;
   const frame=document.createElement('iframe');
   frame.title=tab[1]+' 엔진';frame.loading='eager';frame.referrerPolicy='same-origin';
-  frame.src=original?'./vendor/nangman-v350/equipment.html?rev=dark-text-mobile-20261127':
+  frame.src=original?'./vendor/nangman-v350/equipment.html?rev=20261211-mobile-render':
    './vendor/sanbujin/'+tab[2]+'/index.html?rev=v097';
   frame.addEventListener('load',()=>{
    // Load is the fallback for engines that do not emit a ready event.
@@ -6137,7 +6031,7 @@ function updatePurpleVisibility(){
   purpleFrame=document.createElement('iframe');purpleFrame.title='자색 드랍 예측';
   purpleFrame.className='purple-drop-iframe';purpleFrame.loading='eager';
   purpleFrame.referrerPolicy='same-origin';
-  purpleFrame.src='./engine/purple-drop-v36.html?rev=purple-7day-20261211';
+  purpleFrame.src='./engine/purple-drop-v36.html?rev=purple-7day-mobile-20261211';
   purpleSentTheme=null;
   purpleFrame.addEventListener('load',()=>{sendThemeToPurple();sendSaveToPurple()});
   window.NangmanResponsive?.attachFrame(purpleFrame);
