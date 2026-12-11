@@ -17,7 +17,7 @@ const rules=[
  [/창\s*곤법/g,'창곤'],
  [/창·곤법/g,'창곤']
 ];
-function convert(v){let x=String(v||'');for(const [a,b] of rules)x=x.replace(a,b);return x}
+function convert(v){let x=String(v||'');if(!/(?:江|劫|초식|회피|범위|기|창)/.test(x))return x;for(const [a,b] of rules)x=x.replace(a,b);return x}
 const SKIP=new Set(['SCRIPT','STYLE','NOSCRIPT','TEXTAREA','CODE','PRE']);
 function convertText(node){
  if(node.nodeType!==Node.TEXT_NODE||SKIP.has(node.parentElement?.tagName))return;
@@ -32,7 +32,7 @@ function convertAttrs(el){
 }
 function scan(root){
  if(root.nodeType===Node.TEXT_NODE){convertText(root);return}
- if(root.nodeType!==Node.ELEMENT_NODE)return;
+ if(root.nodeType!==Node.ELEMENT_NODE||SKIP.has(root.tagName))return;
  convertAttrs(root);
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
  for(let node=walker.nextNode();node;node=walker.nextNode()){
@@ -42,11 +42,16 @@ function scan(root){
 function init(){
  scan(document.body);
  const observer=new MutationObserver(entries=>{
+  const added=new Set(),changed=new Set(),attrs=new Set();
   for(const rec of entries){
-   if(rec.type==='characterData'){convertText(rec.target);continue}
-   if(rec.type==='attributes'){convertAttrs(rec.target);continue}
-   for(const n of rec.addedNodes)scan(n);
+   if(rec.type==='characterData'){changed.add(rec.target);continue}
+   if(rec.type==='attributes'){attrs.add(rec.target);continue}
+   for(const n of rec.addedNodes)if(n.isConnected)added.add(n);
   }
+  const covered=node=>{for(let p=node.parentElement;p;p=p.parentElement)if(added.has(p))return true;return false;};
+  for(const n of added)if(n.isConnected&&!covered(n))scan(n);
+  for(const n of changed)if(n.isConnected&&!added.has(n)&&!covered(n))convertText(n);
+  for(const el of attrs)if(el.isConnected&&!added.has(el)&&!covered(el))convertAttrs(el);
  });
  observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']});
 }
