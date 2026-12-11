@@ -788,6 +788,102 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      describe('왕씨에게 철사장 단서 확인','남양도 진천무관 서진천에게 철장 문의');
     }
    }
+   // Korean 60014 original NPC/event tables, r63 targeted write audit.
+   // Catalogue completion may describe discovery or exchange rather than
+   // consumption, training, or the subsequent reward container.
+   if(r.id==='630'&&r.state==='done')describe('농부에게 해독제 전달 완료','');
+   if(r.id==='632'&&r.state==='done')describe('장수재의 세 문제 정답 및 보상 완료','');
+   if(r.id==='644'){
+    const n=scalar(flags.favour_30530);
+    if(Number.isInteger(n)&&n>=1&&n<=10&&r.state!=='done'){
+     r.state='active';r.evidence='원본 만두집 선물 누적 기록';
+     describe('진만두에게 선물 '+n+'회',n===10?'재료를 한 번 더 전달하여 보상 또는 조리법 선택':'돼지고기 또는 밀가루 전달');
+    }else if(r.state==='done')describe('진만두 최종 보상 선택 완료','음식 보상 또는 조리법 중 선택 결과는 별도 확인');
+   }
+   if(r.id==='1335'){
+    const n=scalar(flags.sfj_play);
+    if(Number.isInteger(n)&&n>=1&&n<=5&&r.state!=='done'){
+     r.state='active';r.evidence='원본 교미금 연주 단계 기록';
+     describe('교미금 '+n+'/6곡 연주 완료','다음 곡 연주 · 포기하면 진행 단계 초기화');
+    }else if(n===6&&r.state==='done')describe('매화삼롱 악보 지급 완료','');
+   }
+   if(r.id==='1230'){
+    const v=scalar(flags.famulei_cbs),n=scalar(flags.develope_cbs);
+    if([1,2,3].includes(v)&&r.state!=='done'){
+     r.state='active';r.evidence='원본 산림 농장 건설 진행 기록';
+     describe(v===1?'숲지기의 벌목 제안':v===2?'산림 농장 인력 모집':'산림 농장 목재 거래처 확보',
+      v===1?'숲지기와 임업장 대화':(n!==null&&n>=0?'현재 누적 '+n+' / 100 · ':'')+(v===2?'인력 모집 후 숲지기에게 보고':'목재 거래처 확보 후 숲지기에게 보고'));
+    }else if(v===99&&r.state==='done')describe('산림 농장 건설 완료','');
+   }
+   if(r.id==='1563'){
+    const v=scalar(flags.xfdy_tdm),record=branch.td_caveadv,step=branchStep(record?.step),dream=scalar(flags.tdm_times_xfdy),clue=scalar(flags.mbxg_lxz);
+    if(record&&step!==null&&[-1,0,1,2].includes(step))r.journalConditions=[{type:2,key:'td_caveadv',record,actual:step,progress:step>=0,branchDone:step===-1}];
+    if(v===99&&r.state==='done')describe('소풍도의 습득 완료','별도 비기 수련은 이후 진행');
+    else if(r.state!=='done'&&([1,2,3].includes(v)||[0,1,2].includes(step))){
+     r.state='active';r.evidence='원본 동굴 풍취 및 도의 진행 기록';
+     if(dream===99)describe('동굴 바람의 단서 완료','바람벽을 상대로 도의 수련');
+     else if(step===2)describe('천도문 장로의 설명','현허 장로와 대화');
+     else if(step===1)describe('동굴 풍취 조사','수문제자에게 보고');
+     else if(clue===2&&Number.isInteger(dream)&&dream>=0&&dream<=4)describe('청풍 단서 탐색 '+dream+'/5회','동굴의 바람과 단서 조사');
+     else describe('동굴 안의 바람 소리','낙하진 광구의 동굴 조사');
+    }
+   }
+   if(r.id==='1514'){
+    const v=scalar(flags.step_YJJ),stage={
+     1:['역근경 수련 수락','공덕 8,000으로 역혈편 교환'],2:['역혈편 교환 완료','역혈편 수련'],
+     10:['역혈편 수련 완료','공덕 6,000으로 역수편 교환'],11:['역수편 교환 완료','역수편 수련'],
+     20:['역수편 수련 완료','공덕 6,000으로 역맥편 교환'],21:['역맥편 교환 완료','역맥편 수련'],
+     30:['역맥편 수련 완료','공덕 6,000으로 역골편 교환'],31:['역골편 교환 완료','자시 수련'],
+     32:['역골편 1/4 수련 완료','묘시 수련'],33:['역골편 2/4 수련 완료','오시 수련'],34:['역골편 3/4 수련 완료','유시 수련'],
+     40:['역골편 수련 완료','공덕 5,000으로 역체편 교환'],41:['역체편 교환 완료','역체편 수련'],50:['역근경 10중 개방 완료','']
+    }[v];
+    if(stage){describe(...stage);if(v!==50&&r.state!=='done'){r.state='active';r.evidence='원본 역근경 교환·수련 단계 확인';}}
+   }
+   if(r.id==='1816'){
+    const v=scalar(flags.jlg_gxyfddycxiulian);
+    if(v===1&&r.state!=='done'){r.state='active';r.evidence='원본 귀소음풍도 첫 수련 완료';describe('귀소음풍도 첫 수련 완료','혈단과 도법 수련 조건을 갖추고 다음 수련');}
+    else if(v===2&&r.state==='done')describe('귀소음풍도 10중 및 부지화 개방 완료','');
+   }
+   if(r.id==='1818'&&r.state==='done')describe('한화주신 최초 습득 완료','이후 수련은 별도 진행');
+   if(r.id==='1819'){
+    const record=branch.jlg_zsjd,step=branchStep(record?.step);
+    if(record&&step===5)r.journalConditions=[{type:2,key:'jlg_zsjd',record,actual:step,progress:true,branchDone:false}];
+    if(r.state==='done')describe('육비통천 비기 습득 완료','');
+    else if(step===5){r.state='active';r.evidence='원본 전승 마지막 조사 단계';describe('육비통천 전승 조사','신비한 협곡 (19,9) 조사');}
+   }
+   if(r.id==='1820'&&r.state==='done')describe('파사만법 교환 보상 지급 완료','비기의 실제 습득·수련 여부는 별도 확인');
+   if(r.id==='1821'){
+    const n=scalar(flags.jlg_qgtz_cishu);
+    if(Number.isInteger(n)&&n>0&&n<10&&r.state!=='done'){r.state='active';r.evidence='원본 경공 시련 완주 누적 기록';describe('경공 시련 '+n+'/10회 완주','옥배 3개를 모두 회수하는 경공 시련 반복');}
+    else if(r.state==='done')describe('경공 시련 10회 이상 완주','원본 기예 지급 조건 충족');
+   }
+   if(r.id==='1170'&&r.state==='done')describe('문황경 석벽 발견 완료','실물 서책 보유·습득 기록은 별도 확인');
+   if(r.id==='1171'){
+    const record=branch.nl_wenhuang2,step=branchStep(record?.step);
+    if(record&&step!==null&&step>=1&&step<=6)r.journalConditions=[{type:2,key:'nl_wenhuang2',record,actual:step,progress:true,branchDone:false}];
+    if(r.state==='done')describe('문황경 잔본 획득 완료','');
+    else if(step===6&&scalar(flags.nl_xsw)===4){r.state='active';r.evidence='원본 잔본 발견 선행 조건 충족';describe('이함의 흔적 조사 완료','형산 동굴 (13,8) 잿더미 조사');}
+   }
+   if(r.id==='1667'){
+    // event 5035 opens the chest only after all three inscriptions;
+    // the original catalogue's third-inscription predicate alone is
+    // not sufficient. event 1060 creates the actual reward depot.
+    const ns=[1,2,3].map(i=>own(flags,'hlt_shibei_'+i)?scalar(flags['hlt_shibei_'+i]):flagsKnown?0:null);
+    const solved=ns.filter(n=>n===1).length,missing=ns.some(n=>n===0);
+    if(solved>0&&missing){
+     r.state='active';r.evidence='원본 백용갑 비석 조건 일부 충족';
+     describe('비석 '+solved+'/3개 복원','남은 비석의 글귀 복원');
+     const cond=r.conditions.find(c=>c.key==='hlt_shibei_3');if(cond?.match===true){cond.originalMatch=true;cond.match=false;cond.effectiveReason='보물상자 개방에는 비석 세 개 모두 필요';}
+    }else if(solved===3){
+     const box=s?.EncryptDepots?.treasure_hlt?.Depots,known=box!==null&&typeof box==='object';
+     if(known&&Object.keys(box).length>0){r.state='active';r.evidence='백용갑 보물상자 미수령 보상 확인';describe('비석 3개 복원 완료','보물상자의 남은 보상 수령');}
+     else if(r.state==='done')describe('비석 3개 복원 완료',known?'보물상자 수령 완료':'보물상자 수령 기록은 별도 확인');
+    }else if(r.state==='done'){r.state='before';r.branchReview=true;r.terminalUnconfirmed=true;r.evidence='세 번째 비석 복원 · 나머지 비석 기록 미확인';}
+   }
+   if(r.id==='710'&&r.state==='done')describe('채주인에게 관련 서신 전달 및 이야기 완료','선택 결말은 별도 확인');
+   if(r.id==='801'&&r.state==='done')describe('가전 옥패 전달 및 보상 완료','');
+   if(r.id==='1153'&&r.state==='done')describe('취몽신권 최초 습득 완료','후속 상한 개방은 별도 수련');
+   if(r.id==='1716'&&r.state==='done')describe('구룡반천창 상부 습득 완료','후속 수련은 별도 진행');
    const flagStages={
     '1712':['dragon_cl',{1:['운룡 창술 선행 족자 획득','운룡 창술 습득 및 돌파'],2:['운룡 창술 습득','운룡 창술 수련 상한 도달 후 공헌 5000으로 돌파'],3:['등룡 창술 의뢰 개방 전','창랑 승급 3 이상에서 추빈에게 까다로운 일 문의'],4:['병갑방 보물 도난 의뢰 수락','창랑 각지에서 단서 조사'],5:['병갑방 조사 진행','한임에게 방우헌 문의'],6:['방우헌 조사 중','하루 경과 후 후속 사건 확인'],7:['조사 대기 완료','창랑의 이상한 움직임 조사'],8:['방우헌 압송 완료','감옥에서 용조 조각상 조사'],9:['족자 단서 확인','추빈에게 보고하고 족자 읽기 · 창곤 경지 160 이상'],10:['등룡 창술 습득 완료',''],11:['등룡 창술 10중 개방 완료',''],13:['등룡 창술 습득 후 별도 이야기 진행',''],99:['등룡 창술 습득 및 후속 선행 조건 완료','']}],
     '1822':['jlg_msly',{1:['첫 종이학 수수께끼 확인','망자와 관련된 단서 찾기'],2:['두 번째 종이학 확인','바람이 센 절벽 단서 찾기'],3:['세 번째 종이학 확인','높고 물이 있는 장소 단서 찾기'],4:['네 번째 종이학 확인','자시 남옥루에서 허연수 만나기'],5:['경화연 보상 수령 완료','']}],
@@ -1157,6 +1253,22 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // Direct NPC dialogue entry commands and their enclosing conditions.
  // All rules use typed comparisons; unobservable map/time/server checks remain unknown.
  const npcRules={
+ '630':['낙양 농부 · 뱀독 치료',[['flag','30447_shedu','!=',100,'치료 완료 전'],['any','원본 해독제 전달 조건',[['bagItem',2623,1,'해독제 1개'],['bagItem',2632,1,'대체 해독제 1개']]]]],
+ '632':['낙양 장수재 · 학문 교류',[['flag','xuewen_30474','==',0,'학문 교류 완료 전']]],
+ '644':['낙양 진만두 · 재료 선물',[['flag','favour_30530','<=',10,'최종 보상 수령 전'],['any','선물 가능한 재료',[['bagItem',3913,1,'재료 1종'],['bagItem',3910,1,'재료 1종']]]]],
+ '1335':['십방집 교미금 · 연주',[['flag','sfj_play','!=',6,'악보 획득 전'],['skillCompare',301,'>',0,'음률']]],
+ '1230':['백산 숲지기 · 나무',[['flag','famulei_cbs','<=',1,'임업장 초기 문의 단계']]],
+ '1563':['낙하진 광구 · 수문제자',[['flag','zp_tiandao','>=',99,'천도문 진파 선행 완료'],['flag','entercave_tdm','==',0,'동굴 의뢰 수락 전'],['unknown','낙하진 광구 원본 지역 진입 조건']]],
+ '1170':['남령 동굴 (10,8) · 석벽 조사',[['flag','find_WenChangJing','==',0,'문황경 발견 전'],['unknown','원본 동굴 진입 및 조명 조건']]],
+ '1171':['형산 동굴 (13,8) · 잿더미 조사',[['flag','nl_xsw','==',4,'선행 흔적 조사 완료'],['flag','wenhuang2_qu','==',0,'잔본 획득 전']]],
+ '710':['봉명집 채주인 · 서신 전달',[['flag','caizhu','==',0,'임무 완료 전'],['bagItem',6412,1,'관련 서신 1개']]],
+ '801':['태안진 객잔 · 옥패 전달',[['flag','branch_jade','==',0,'옥패 전달 전'],['bagItem',2411,1,'가전 옥패 1개']]],
+ '1818':['극락곡 영수동 · 한화주신',[['sect',7,'극락곡'],['flag','jlg_hhzsxx','!=',1,'비기 최초 습득 전'],['flag','jlg_hhzstime','!=',1,'수련 가능 시간'],['bagItem',6334,1,'한옥주 1개']]],
+ '1819':['극락곡 신비한 협곡 (19,9) · 전승 조사',[['branch','jlg_zsjd','==',5,'전승 마지막 조사 단계'],['flag','jlg_zsjd5','!=',1,'비기 습득 전']]],
+ '1820':['극락곡 이고행 · 파사만법',[['flag','jlgtz_tiaozhan_dengji1','==',1,'등천로 병 등급 달성'],['flag','first_6337','==',0,'비기 교환 전'],['flag','gx_jilegu','>=',8000,'극락곡 공헌 8,000 이상']]],
+ '1716':['창랑 구룡반천창 상부 · 서책 열람',[['flag','learnt_6714','<',2,'상부 습득 전'],['bagItem',6714,1,'구룡반천창 상부'],['artField',21670,'MaxChong','<',6,'구룡반천창'],['unknown','창곤 경지 330 이상']]],
+ '1153':['아미 동굴 · 몰래 마시기',[['flag','hsn_niangjiu','==',1,'후아주 준비 완료'],['flag','hsn_zuiquanlianxi','!=',1,'최초 습득 전'],['branch','emei_hzdh','==',-1,'선행 이야기 완료'],['skill',316,80,'주예'],['unknown','권법 경지 300 초과']]],
+
  '1435':['대설산 옹포성 · 다와다길',[['flag','dxs_maze_lyk','<',2,'유연강 선행 문의 가능 단계'],['server','대설산 기관성 서버 개방 조건']]],
  '1176':['천기탑 · 운행 연구',[['questDone','1175','천기핵심 통과'],['skill',308,250,'묵학'],['unknown','원본 연구 개방 주기 및 천기탑 현재 개방 상태']]],
  '1177':['천기탑 · 조작 연구',[['questDone','1175','천기핵심 통과'],['questDone','1176','운행 연구 완료'],['skill',308,300,'묵학'],['unknown','원본 연구 개방 주기 및 천기탑 현재 개방 상태']]],
