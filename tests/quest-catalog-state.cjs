@@ -1264,3 +1264,36 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.notEqual(run(undefined).rowMap.get('1175').state,'active');
  }
  console.log('PASS: original numeric default and transitive basic rank evidence');
+
+ // Phase-specific source dialogue and handover gates. A book in the
+ // bag is actionable evidence only, never proof of final handover.
+ for(const wrap of [false,true]){
+  const run=(flags,level,Items,version=60014)=>{
+   const s={MainRole:{Level:level},Branch:{},globalVariable:flags,DBVersion:version,...(Items===undefined?{}:{Items})};
+   return api.catalogModel(wrap?{data:s}:s,src);
+  };
+  for(const [phase,level] of [[3,35],[6,50]]){
+   const low=run({yz_shizhen:phase},level-1,[]).rowMap.get('1200');
+   const ready=run({yz_shizhen:phase},level,[]).rowMap.get('1200');
+   assert.equal(low.state,'active');
+   assert.equal(low.opening.checks[0].match,false);
+   assert.equal(ready.opening.checks[0].match,true);
+  }
+  for(const [phase,id] of [[1,2717],[4,2719],[7,2741]]){
+   const held=run({yz_shizhen:phase},100,[{ID:id,Num:1}]).rowMap.get('1200');
+   assert.equal(held.state,'active');assert.equal(held.opening.checks[0].match,true);
+   assert.equal(run({yz_shizhen:phase},100,[]).rowMap.get('1200').opening.checks[0].match,false);
+   assert.equal(run({yz_shizhen:phase},100,undefined).rowMap.get('1200').opening.checks[0].match,null);
+  }
+  for(const phase of [2,5]){
+   const pending=run({yz_shizhen:phase},100,[]).rowMap.get('1200');
+   assert.ok(pending.opening.checks.some(x=>x.match===null&&x.label.includes('타이머')));
+  }
+  const correct=run({branch_swz_yaojiu:2},100,[{ID:2414,Num:1}]).rowMap.get('711');
+  const wrong=run({branch_swz_yaojiu:2},100,[{ID:2415,Num:1}]).rowMap.get('711');
+  assert.equal(correct.opening.checks[0].match,true);assert.equal(wrong.opening.checks[0].match,false);
+  assert.equal(correct.state,'active');assert.equal(wrong.state,'active');
+  const uncertain=run({yz_shizhen:7,branch_swz_yaojiu:2},100,[{ID:2414,Num:1},{ID:2741,Num:1}],60068);
+  for(const id of ['711','1200'])assert.equal(uncertain.rowMap.get(id).versionReview,true);
+ }
+ console.log('PASS: phase-specific original NPC dialogue and exact handover items');
