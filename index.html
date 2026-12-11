@@ -1313,25 +1313,29 @@ html[data-theme="ink"] :is(
 .growth-role-card h3{font-size:17px;line-height:1.35;margin:0;color:var(--text);overflow-wrap:anywhere}
 .growth-role-summary{font-size:12px;color:var(--sub);white-space:normal}
 .growth-role-summary b{color:var(--green);font-variant-numeric:tabular-nums}
-.growth-record-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;min-width:0}
-.growth-record-tile{min-width:0;display:flex;flex-direction:column;gap:3px;padding:7px 8px;background:var(--paper);border:1px solid var(--border);border-radius:5px;overflow-wrap:anywhere}
-.growth-record-name{font-size:12px;font-weight:600;line-height:1.35;color:var(--text)}
-.growth-record-tile small{font-size:11px;color:var(--sub);line-height:1.3}
-.growth-record-tile b{font-size:14px;line-height:1.3;font-variant-numeric:tabular-nums;color:var(--text);margin-top:auto}
-.growth-record-tile.complete b{color:var(--green)}
-.growth-record-tile.progress b{color:var(--gold)}
-.growth-record-tile.zero b,.growth-record-tile.unknown b{color:var(--sub)}
-.growth-record-group{grid-column:1/-1;min-width:0;padding:7px;border:1px solid var(--border);border-radius:6px}
-.growth-record-group h4{margin:0 0 5px;font-size:13px;color:var(--text)}
+.growth-record-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
+.growth-record-grid>.account-track{min-width:0;overflow-wrap:anywhere;padding:9px;background:var(--paper);border-radius:7px}
+.growth-record-grid .account-track-top{align-items:flex-start;flex-wrap:wrap;gap:4px 7px}
+.growth-record-name{min-width:0;line-height:1.4;font-weight:650}
+.growth-record-grid .account-track-top .account-count{margin-left:auto;white-space:normal;text-align:right;font-variant-numeric:tabular-nums}
+.growth-record-grid .account-count.is-complete{color:var(--green)}
+.growth-record-grid .account-count.is-progress{color:var(--gold)}
+.growth-record-grid .account-meter{margin:7px 0 5px;height:8px}
+.growth-record-grid .account-track small{display:block;line-height:1.4}
+.growth-record-grid .growth-record-group{grid-column:1/-1}
+.growth-record-grid .yy-progress-list{display:grid;gap:5px;margin-top:8px}
+.growth-record-grid .yy-progress-row{display:grid;grid-template-columns:minmax(58px,auto) minmax(0,1fr) minmax(58px,auto);align-items:center;gap:7px;font-size:12px}
+.growth-record-grid .yy-progress-row .account-meter{margin:0}
+.growth-record-grid .yy-progress-row .account-count{grid-column:3;text-align:right;font-variant-numeric:tabular-nums;font-size:12px}
 @media(max-width:850px){
  .growth-role-grid{grid-template-columns:minmax(0,1fr);gap:8px}
  .growth-role-card{padding:8px}
- .growth-record-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
- .growth-record-tile{padding:6px 5px}
+ .growth-record-grid{gap:5px}
+ .growth-record-grid>.account-track{padding:7px}
  .growth-record-toolbar{gap:6px}
  .growth-record-switch button{min-height:42px;padding:6px 10px}
 }
-@media(max-width:380px){.growth-record-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:340px){.growth-record-grid{grid-template-columns:minmax(0,1fr)}}
 </style><style id="mobile-navigation-compact-v151">
 .mobile-wash-picker,.wiki-mobile-back{display:none}
 @media(max-width:760px){
@@ -4676,33 +4680,37 @@ function yyPillEffect(name){
  '칠보현단':'인내·기혈·회피·속도','자청금단':'최대 기혈','벽린내단':'진기·내식'};
  return known[name]||'';
 }
+function yyGrowthRecordCard(group,kind,options={}){
+ const values=options.values||group.values;
+ if(!values.length)return '';
+ const color=kind==='training'?'teal':'violet';
+ const counter=v=>v.current==null?'미확인':Number(v.current).toLocaleString('ko-KR')+(v.max==null?'':' / '+Number(v.max).toLocaleString('ko-KR')+(v.soft?'+':''));
+ const complete=v=>v.current!=null&&v.max!=null&&v.current>=v.max;
+ const state=v=>v.current==null?'is-zero':complete(v)?'is-complete':v.current===0?'is-zero':'is-progress';
+ const effect=kind==='consumable'?yyPillEffect(group.title):'';
+ const note=label=>'<small>'+escape(label)+(effect?' · 효과: '+escape(effect):'')+'</small>';
+ const meter=v=>v.current!=null&&v.max!=null&&v.max>0?accountProgressBar(v.current,v.max,color):'';
+ const count=v=>'<b class="account-count '+state(v)+'">'+escape(counter(v))+'</b>';
+ const title='<span class="growth-record-name">'+escape(group.title)+'</span>';
+ if(group.values.length===1){
+  const v=values[0];
+  return '<div class="account-track growth-record-tile"><div class="account-track-top">'+title+count(v)+'</div>'+meter(v)+note(v.label)+'</div>';
+ }
+ return '<div class="account-track growth-record-group"><div class="account-track-top">'+title+'</div>'+
+  (effect?'<small>효과: '+escape(effect)+'</small>':'')+'<div class="yy-progress-list">'+values.map(v=>'<div class="yy-progress-row"><span>'+escape(v.label)+'</span>'+meter(v)+count(v)+'</div>').join('')+'</div></div>';
+}
 function yyRoleGrowthOverview(role,kind){
  const model=yyProgressEntries(save,role,kind),title=kind==='training'?'수련':'단약';
  if(!model.available)return yyRoleSection(title,'<p class="micro">세이브의 진행 기록이 없습니다.</p>');
  const groups=model.items,values=groups.flatMap(g=>g.values);
  const completed=values.filter(v=>v.max!=null&&v.current!=null&&v.current>=v.max).length;
- const counter=v=>v.max==null?String(v.current??'—'):(v.current??'—')+' / '+v.max+(v.soft?'+':'');
- const pillEffect=kind==='consumable'?yyPillEffect:null;
- const card=g=>{
-  if(g.values.length===1){
-   const v=g.values[0];
-   return '<div class="account-track"><div class="account-track-top"><span>'+escape(g.title)+'</span>'+
-    '<b class="account-count '+(v.max!=null&&v.current>=v.max?'is-complete':'')+'">'+escape(counter(v))+'</b></div>'+
-    (v.max!=null?accountProgressBar(v.current,v.max,kind==='training'?'teal':'violet'):'')+
-    '<small>'+escape(v.label)+(pillEffect&&pillEffect(g.title)?' · 효과: '+escape(pillEffect(g.title)):'')+'</small></div>';
-  }
-  return '<div class="account-track"><div class="account-track-top"><strong>'+escape(g.title)+'</strong><small> · '+g.values.length+'개 세부 수치</small></div>'+
-   (pillEffect&&pillEffect(g.title)?'<small>효과: '+escape(pillEffect(g.title))+'</small>':'')+'<div class="yy-progress-list">'+g.values.map(v=>'<div class="yy-progress-row"><span>'+escape(v.label)+'</span>'+
-    accountProgressBar(v.current,v.max,kind==='training'?'teal':'violet')+'<b>'+escape(counter(v))+'</b></div>').join('')+
-   '</div></div>';
- };
  return yyRoleSection(title+' · 진행 기록',
  '<div class="account-kpis">'+[
   ['전체 항목',values.length+'개',''],
   ['상한 도달',completed+'개',''],
   ['기록 있음',values.filter(v=>v.current!=null&&v.current>0).length+'개','']
  ].map(([n,v,note])=>'<div class="account-kpi"><small>'+escape(n)+'</small><strong>'+escape(v)+'</strong><small>'+escape(note)+'</small></div>').join('')+'</div>'+
- '<div class="account-track-grid">'+groups.map(card).join('')+'</div>');
+ '<div class="account-track-grid">'+groups.map(g=>yyGrowthRecordCard(g,kind)).join('')+'</div>');
 }
 
 
@@ -5174,19 +5182,14 @@ function accountGrowthSelection(entries,mode){
 function accountCharacterGrowthCards(entries,mode){
  const state=accountGrowthSelection(entries,mode),main=entries.filter(({r})=>r.type==='주인공'),companions=entries.filter(({r})=>r.type==='동료');
  const selected=state.scope==='main'?main:companions;
- const counter=v=>v.current==null?'미확인':Number(v.current).toLocaleString('ko-KR')+(v.max==null?'':' / '+Number(v.max).toLocaleString('ko-KR')+(v.soft?'+':''));
  const complete=v=>v.current!=null&&v.max!=null&&v.current>=v.max;
  const remaining=v=>v.current!=null&&v.max!=null&&v.current<v.max;
- const valueClass=v=>v.current==null?'unknown':complete(v)?'complete':v.current===0?'zero':'progress';
- const tile=(name,v,sub='')=>'<div class="growth-record-tile '+valueClass(v)+'"><span class="growth-record-name">'+escape(name)+'</span>'+(sub?'<small>'+escape(sub)+'</small>':'')+'<b>'+escape(counter(v))+'</b></div>';
  const cards=selected.map(({r})=>{
   const model=yyProgressEntries(save,r,mode),groups=model.items||[],values=groups.flatMap(g=>g.values);
   const bounded=values.filter(v=>v.max!=null&&v.current!=null),done=bounded.filter(complete).length;
   const content=groups.map(g=>{
    const visible=state.filter==='remaining'?g.values.filter(remaining):g.values;
-   if(!visible.length)return '';
-   if(g.values.length===1)return tile(g.title,visible[0],mode==='training'&&!['수련','습득'].includes(visible[0].label)?visible[0].label:'');
-   return '<section class="growth-record-group"><h4>'+escape(g.title)+'</h4><div class="growth-record-grid">'+visible.map(v=>tile(v.label,v)).join('')+'</div></section>';
+   return yyGrowthRecordCard(g,mode,{values:visible});
   }).join('');
   const summary=model.available&&bounded.length?'<span class="growth-role-summary">상한 도달 <b>'+done+' / '+bounded.length+'</b></span>':'';
   return '<article class="growth-role-card"><header><h3>'+escape(r.name)+'</h3>'+summary+'</header>'+
