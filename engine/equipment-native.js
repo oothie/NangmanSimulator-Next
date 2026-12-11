@@ -5480,7 +5480,7 @@ function searchRoutePanel270(h,o){
 function showDetailTop233(obj,backView,initialTab){R.sel=obj;R.detailBack233=backView||R.view;R.detailTab=initialTab||'xl';const m=q('#rmain');m.innerHTML=`<button type="button" class="back218" id="dback233">← 이전 목록</button><div id="dtop233"></div>`;q('#dback233').onclick=()=>{const back=R.detailBack233||'find';window.__nangman350ActiveDetail=null;open(back);if(!window.__nangman350SuppressDetailEvent)onClose?.(back);if(back==='find'&&R.results.length){requestAnimationFrame(()=>requestAnimationFrame(()=>{const rr=q('#rresults');if(!rr)return;const localY=rr.getBoundingClientRect().top+window.scrollY;try{if(window.parent&&window.parent!==window&&window.frameElement){const frameY=window.frameElement.getBoundingClientRect().top+window.parent.scrollY;window.parent.scrollTo(0,Math.max(0,frameY+localY-12))}else{window.scrollTo(0,Math.max(0,localY-12))}}catch(_){rr.scrollIntoView({block:'start'})}}))}};paintDetail(q('#dtop233'),obj);window.scrollTo(0,0);
  if(!window.__nangman350SuppressDetailEvent){
   const eq=obj.equip||obj,token=(window.__nangman350TokenSeq=(window.__nangman350TokenSeq||0)+1);
-  window.__nangman350ActiveDetail={token,obj,backView:R.detailBack233};
+  window.__nangman350ActiveDetail={token,obj,backView:R.detailBack233,tab:R.detailTab};
   const id=Number(eq?.id??eq?.ID);
   if(Number.isInteger(id)&&id>0)onOpen?.({ID:id,Color:Number(eq.color??eq.Color??0),OnlyID:eq.only_id??eq.OnlyID??0,__nangman350DetailToken:token},R.detailTab);
  }
@@ -5832,8 +5832,10 @@ window.rk218Open=open;window.mountEquipment=mount;window.cancelEquipment=()=>{R.
   wrapper.dataset.nangmanTheme=theme==='ink'?'dark':'light';
   if(save&&save!==lastSave){window.cancelEquipment();window.loadSaveData(save);lastSave=save;active=null;lastFocus=null;}
   else if(!save&&lastSave)throw Error('세이브가 변경되어 장비 화면을 다시 연결해야 합니다.');
- },open(view){if(disposed)return;if(active===view&&!lastFocus)return;window.cancelEquipment();window.rk218Open(view);active=view;lastFocus=null;},
+ },open(view){if(disposed)return;if(active===view&&!lastFocus)return;window.cancelEquipment();window.__nangman350ActiveDetail=null;window.rk218Open(view);active=view;lastFocus=null;},
  focus(item,tab,force=false){if(disposed)return {ok:false,message:'장비 화면이 종료되었습니다.'};if(!force&&lastFocus?.item===item&&lastFocus?.tab===tab)return lastFocus.result;
+  const live=window.__nangman350ActiveDetail;
+  if(!force&&live&&Number(item?.__nangman350DetailToken)===live.token&&live.tab===tab&&document.getElementById('dtop233')){const result={ok:true,source:'live-result'};lastFocus={item,tab,result};return result;}
   window.__nangman350SuppressDetailEvent=true;
   try{const result=window.nangman350FocusEquipment(item,tab);lastFocus={item,tab,result};return result;}finally{window.__nangman350SuppressDetailEvent=false;}
  },pause(){window.cancelEquipment();},dispose(){if(disposed)return;disposed=true;window.cancelEquipment();__mo.disconnect();window.__EQUIP_SAVE_ROOT__=null;DROP_SAVE_ROOT=null;lastSave=null;lastFocus=null;host.remove();}};
