@@ -3027,7 +3027,7 @@ function marketSimulatedTimeline(context,vipChoice,periods){
    items:itemRows(replay.events[x.eventIndex]?.items)}))};
 }
 function dailyMarketView(){
- if(!save)return '<p class="role-status-note">암시장은 불러온 계정의 서버·시드·구매 이력을 사용해 계산합니다. 계산하려면 해당 계정의 세이브 파일을 불러와 주세요.</p>';
+ if(!save)return '<p class="role-status-note">세이브를 불러오면 암시장을 예측할 수 있습니다.</p>';
  if(!window.NangmanMarket||!window.NANGMAN_MARKET_ITEM_KO){const state=ensureFeatureScripts('market',()=>{if(v==='daily'&&dailyTab==='ghost')render();});return '<p class="role-status-note">'+(state.error?escape(state.error):'암시장 계산 자료 불러오는 중…')+'</p>'+(state.status==='error'?'<button id="retryMarketEngine" class="btn">다시 불러오기</button>':'');}
  if(!window.DAILY_DATA?.shops?.guishi)return '<p class="role-status-note">암시장 예측 데이터를 불러오지 못했습니다.</p>';
  const context=marketForecastContext();
@@ -3868,7 +3868,16 @@ function characterMeridianFlatSubtotal(raw){
  * Gear has LvProp enhancement, deduplicated saved affixes, weapon-type HIT gating;
  * never add a reported subtotal back into the save or label it final combat.
  */
+const combatModelMemo=new WeakMap();
 function characterCombatOriginal(role){
+ if(!role||!save||typeof role!=='object')return null;
+ const deps=[save,window.NangmanYYCombat,window.NANGMAN_YY_KONGFU_DATA,window.NANGMAN_YY_EQUIP_DATA,window.EXTRA_ATTR_DATA,window.LIFE_HEDAO_DATA,window.TALENT_DATA];
+ const cached=combatModelMemo.get(role);
+ if(cached&&deps.every((x,i)=>x===cached.deps[i]))return cached.result;
+ const result=buildCharacterCombatOriginal(role);
+ if(result)combatModelMemo.set(role,{deps,result});return result;
+}
+function buildCharacterCombatOriginal(role){
  const engine=window.NangmanYYCombat;
  if(!engine?.hasSourceData?.())return null;
  const raw=role?.raw;
@@ -4983,7 +4992,7 @@ function yyAccountMappedLootView(root,mapName){
   ['active','진행 중'],['untouched','획득 기록 없음'],['complete','기록상 전부 획득'],['all','전체 지역']
  ].map(([id,title])=>'<button type="button" data-loot-filter="'+id+'" class="btn '+(accountLootFilter===id?'primary':'')+'">'+title+'</button>').join('')+'</nav>'+
  '<p class="micro">필터 결과 '+filtered.length+'곳 / 원본 전체 '+mapsSorted.length+'곳 · '+(visible.length?first+1:0)+'–'+(first+visible.length)+'곳</p>'+
- (cards?'<div class="account-resource-list">'+cards+'</div>':'<p class="micro">현재 조건에 해당하는 지도가 없습니다. 전체 지역 필터에서 모든 지도 오브젝트를 확인할 수 있습니다.</p>')+
+ (cards?'<div class="account-resource-list">'+cards+'</div>':'<p class="micro">조건에 맞는 지역이 없습니다.</p>')+
  accountPager('map',accountMapPage,pages)+
  '</section>';
 }
@@ -5066,8 +5075,7 @@ function accountPager(kind,page,pages){
 function accountView(){
  const pages=[['growth','단약 · 수련 전체'],['jianghu','강호 기록'],['map','지도자원']];
  if(!pages.some(([id])=>id===accountTab))accountTab='growth';
- const ordered=roles.filter(r=>r.type==='주인공').concat(roles.filter(r=>r.type==='동료'),roles.filter(r=>r.type==='이탈'));
- const entries=accountTab==='growth'?ordered.map(r=>({r})):[];
+ const entries=accountTab==='growth'?['주인공','동료','이탈'].flatMap(type=>roles.filter(r=>r.type===type).map(r=>({r}))):[];
  const body=!save?'<section class="card"><p>세이브를 불러오면 계정 기록을 조회할 수 있습니다.</p></section>':
   accountTab==='growth'?yyAccountGrowthDashboard(entries,accountGrowthMode):
   yyAccountRecordAndResourceView(accountTab);
@@ -6100,7 +6108,7 @@ function navigateMainView(target,writeHash=true){
  if(!wasDetail)viewScrollPositions.set(previous,window.scrollY);
  if(wasDetail){equipDetail=null;equipTab=equipPrevious;equipmentLastOriginalTab=null;}
  v=target;
- if(writeHash&&location.hash!=='#'+target)history.pushState(null,'','#'+target);
+ if(writeHash&&location.hash!=='#'+target){if(wasDetail)history.replaceState(null,'','#'+target);else history.pushState(null,'','#'+target);}
  render();
  const y=wasDetail&&target===equipPreviousView?equipmentReturnScroll||0:viewScrollPositions.get(target)||0;
  requestAnimationFrame(()=>{if(v===target&&!equipDetail)window.scrollTo(0,y);});
