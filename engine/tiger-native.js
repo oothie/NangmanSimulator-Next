@@ -156,7 +156,8 @@ function create(){
   try{
    if(!worker)worker=new Worker(new URL('./engine/tiger-native-worker.js?rev=1',document.baseURI));
    worker.onmessage=e=>{if(id!==request||e.data?.id!==id)return;if(e.data.progress){notice.textContent=e.data.progress;return;}if(e.data.error){fail(e.data.error);return;}try{const result=e.data.result;if(op==='route')render(result.route,target,result.explored,result.exact);else renderTables(result);}catch{fail('계산 결과 표시 오류');}finally{setBusy(false);}};
-   worker.onerror=()=>{worker?.terminate();worker=null;fail('호골 계산 엔진을 불러오지 못했습니다.');};
+   const currentWorker=worker;
+   worker.onerror=()=>{if(id!==request||worker!==currentWorker)return;currentWorker.terminate();worker=null;fail('호골 계산 엔진을 불러오지 못했습니다.');};
    worker.postMessage({id,op,state:saveState,target,count});
   }catch{fail('호골 계산 엔진을 시작하지 못했습니다.');}
  }
