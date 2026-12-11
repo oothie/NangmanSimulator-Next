@@ -1,8 +1,4 @@
-/* Korean 60014 reconstruction: Diling ordinary outdoor-field encounters (not a tomb dungeon).
- * The 1121.json model reproduces hunts 8, 12, 21, the side reward at 20, and\n * the 2026-11-22 verified hunt 109 (5609 blue, DEF +220, HIT +68).
- * This fitted order remains distinct from a proof of the game's native pairs() traversal.
- * NPC 35255 is the ordinary field trigger; only special NPC 35256 conditionally rolls level-90 equipment.
- * Read only, no game-save mutation. */
+/* Diling ordinary outdoor-field encounter projection. The representative traversal order is a hypothesis, not a proof of native Lua pairs() ordering. NPC 35255 is the ordinary field trigger; only special NPC 35256 conditionally rolls level-90 equipment. Read only, no save mutation. */
 (function(root){
 'use strict';
 const source={encounterNpc:35255,specialNpc:35256,level:100,dropLevel:90,
@@ -14,8 +10,7 @@ const source={encounterNpc:35255,specialNpc:35256,level:100,dropLevel:90,
 const draw=root.SBJWildDrop.draw,usable=root.SBJWildDrop.usable;
 const number=value=>Number(value?.Value??value?.value??value?.V??value?.v??value?.Num??value?.num??value);
 // 3007 is an optional story/progression condition, not a mandatory RNG key.
-// Korean 2026-11-21 save has valid rollenemy_tomb/seed_35256 streams and
-// eat_2659/rollenemy_tomb2 despite no globalVariable['3007'].
+// Optional progression flags must not block the entire simulator.
 // Do not invent a value for absent 3007 or block the entire simulator.
 const required=['eat_2659','rollenemy_tomb2'];
 function open(archive){
@@ -42,13 +37,9 @@ function simulate(input,options={}){
  const orderNames=['verified','descending','ascending','candidateC','candidateD'];
  if(!orderNames.includes(order)&&!options.rewardOrder&&!options.colorOrder)
   throw Error('제릉 분기 순서가 올바르지 않습니다.');
- // Lua pairs() traversal is not necessarily a weight sort. The empirical
- // 2026-11-21 10th-hunt receipt (item 4009, white) rules out both pure sorts.
- // These candidates are examples, NOT proof of the correct LuaJIT hash order.
+ // Lua pairs() traversal is not necessarily a weight sort. These candidates are not proof of the native order.
  const configured={
-  // 2026-11-22: 1121.json + 109th hunt receipt (5609 blue, DEF+220, HIT+68).
-  // Four color permutations reproduce every observed result through call 109;
-  // [3,2,1,4] is one representative, NOT a proof of native Lua pairs() order.
+  // Representative candidate order; native Lua pairs() order is not confirmed.
   verified:{reward:['other','equipment','none'],color:[3,2,1,4]},
   descending:{reward:['equipment','none','other'],color:[1,2,3,4]},
   ascending:{reward:['other','none','equipment'],color:[4,3,2,1]},
