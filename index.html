@@ -1212,7 +1212,51 @@ html[data-theme="ink"] :is(
 </style>
 <style id="equipment-adaptive-engine-height-v2">
 .equipment-host iframe,.equipment-host[data-equipment-tab="nangman-v350"] iframe{min-height:360px!important;height:750px}
-</style><style>.native-equipment-host{width:100%;min-width:0;max-width:100%;padding:0 0 12px}.native-equipment-host[hidden]{display:none!important}.native-equipment-host>.btn{margin:8px 8px 0 0;min-height:40px}</style></head>
+</style><style>.native-equipment-host{width:100%;min-width:0;max-width:100%;padding:0 0 12px}.native-equipment-host[hidden]{display:none!important}.native-equipment-host>.btn{margin:8px 8px 0 0;min-height:40px}</style><style id="character-account-compact-v151">
+.mobile-role-picker{display:none}
+.yy-role-workspace .role-page-main,.account-workspace{min-width:0;gap:10px}
+.yy-role-workspace .role-section,.account-workspace .role-section{min-width:0}
+.yy-role-workspace .wr-kicker,.account-workspace .wr-kicker{letter-spacing:0;font-size:14px;margin:0 0 10px}
+@media(max-width:850px){
+ .yy-role-workspace .role-page-body{display:block;min-height:0}
+ .yy-role-workspace .role-page-aside{padding:0 0 8px;border:0}
+ .yy-role-workspace .role-selector-toolbar,.yy-role-workspace .role-btn-list{display:none}
+ .mobile-role-picker{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;font-weight:650;font-size:13px}
+ .mobile-role-picker select{min-width:0;width:100%;min-height:44px;font-size:16px;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:6px}
+ .yy-role-workspace .role-page-main{padding:0;gap:8px}
+ .yy-role-workspace .wr-hero,.account-workspace .wr-hero{padding:8px 0}
+ .yy-role-workspace .wr-name,.account-workspace .wr-name{font-size:21px;margin:0 0 4px}
+ .yy-role-workspace .wr-hero-meta,.account-workspace .wr-hero-meta{font-size:12px;overflow-wrap:anywhere}
+ .yy-role-workspace .role-subtabs,.account-workspace .account-nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;overflow:visible!important;padding:0 0 6px}
+ .yy-role-workspace .role-subtabs button,.account-workspace .account-nav button{min-width:0!important;min-height:42px;white-space:normal!important;overflow-wrap:anywhere;font-size:13px;padding:5px 3px}
+ .yy-role-workspace .role-section,.account-workspace .role-section{padding:10px 0;margin:0}
+ .yy-role-workspace .role-grid,.account-workspace .role-grid,.account-workspace .account-kpis{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px}
+ .yy-role-workspace .stat-cell,.account-workspace .stat-cell,.account-workspace .account-kpi{padding:9px 8px;min-width:0;gap:2px}
+ .yy-role-workspace .stat-cell .value,.account-workspace .stat-cell .value,.account-workspace .account-kpi strong{font-size:17px;overflow-wrap:anywhere}
+ .yy-role-workspace .stat-cell .sub,.account-workspace .stat-cell .sub{line-height:1.35}
+ .yy-role-workspace .wr-slot{grid-template-columns:minmax(72px,29%) minmax(0,1fr);gap:6px;padding:9px 4px}
+ .yy-role-workspace .wr-slot-ops{grid-column:2}
+ .yy-role-workspace .account-track-grid,.account-workspace .account-resource-list{grid-template-columns:minmax(0,1fr)}
+ .yy-role-workspace .character-audit-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .yy-role-workspace .character-audit-link{min-height:58px;padding:8px;gap:2px}
+ .yy-role-workspace .character-audit-link strong{font-size:17px}
+ .yy-role-workspace .yy-account-scroll,.account-workspace .yy-account-scroll,.account-workspace .account-growth-scroll,.account-workspace .account-compare-scroll{max-height:none!important;overflow:visible!important;min-width:0}
+ .account-workspace .account-growth-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .account-workspace .account-growth-switch button{min-width:0;padding:10px 4px;font-size:13px}
+ .account-workspace .account-growth-scroll .account-paged-table,.account-workspace .account-growth-scroll .account-paged-table tbody{display:block!important;width:100%!important;min-width:0!important}
+ .account-workspace .account-growth-scroll .account-paged-table thead{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .account-workspace .account-growth-scroll .account-paged-table tbody tr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;border:1px solid var(--border);border-radius:6px;margin:7px 0;padding:7px}
+ .account-workspace .account-growth-scroll .account-paged-table tbody th{grid-column:1/-1;position:static!important;min-width:0!important;width:auto!important;display:flex;align-items:center;gap:7px;text-align:left!important;border:0!important;padding:5px!important}
+ .account-workspace .account-growth-scroll .account-paged-table tbody td{display:block!important;min-width:0!important;width:auto!important;text-align:left!important;border:0!important;padding:7px!important;background:var(--paper)!important;white-space:normal!important;overflow-wrap:anywhere}
+ .account-workspace .account-growth-scroll .account-paged-table td:before{content:attr(data-growth-label);display:block;font-size:12px;color:var(--sub);line-height:1.35;margin-bottom:3px}
+ .account-workspace .account-growth-scroll .account-paged-table td[data-growth-effect]:not([data-growth-effect=""]):after{content:attr(data-growth-effect);display:block;font-size:11px;color:var(--sub);margin-top:3px}
+ .account-workspace .account-growth-fold>summary{padding:10px;font-size:13px;overflow-wrap:anywhere}
+ .account-workspace .account-loot-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .account-workspace .account-loot-filters button{white-space:normal;min-height:42px}
+ .account-workspace .account-resource-card summary small{font-size:11px}
+ .account-workspace .account-resource-card .account-loot-status{white-space:normal;display:inline-block;overflow-wrap:anywhere}
+}
+</style></head>
 <body><div class="app-shell-bg" aria-hidden="true"></div><div class="shell"><header class="top"><button class="brand" id="homeBrand" type="button" aria-label="홈 화면으로 이동">낭만강호 통합 시뮬레이터 v1.5.1</button><nav class="nav" id="nav"></nav><div class="tools"><span id="topSaveStatus" class="micro">세이브 미연결</span><input id="file" type="file" accept=".json,application/json" hidden><div class="theme"><button id="paper" class="on" aria-label="밝은 테마">밝은 테마</button><button id="ink" aria-label="어두운 테마">어두운 테마</button></div></div></header>
 <main class="page"><div id="view"></div><section id="equipmentWorkspace" class="equipment-workspace" hidden aria-label="장비 계산 영역"></section><section id="dropWorkspace" class="drop-workspace" hidden aria-label="드랍 계산 영역"></section><section id="purpleDropWorkspace" class="drop-workspace" hidden aria-label="자색 드랍 예측 계산 영역"></section></main><footer class="site-footer" aria-label="사이트 정보"><span>© 2026 낭만강호 통합 시뮬레이터 · 비공식 팬 제작 도구</span><span class="site-footer-separator" aria-hidden="true">·</span><a href="https://github.com/oothie/NangmanSimulator-Next" target="_blank" rel="noopener noreferrer">GitHub 공개 저장소</a></footer></div>
 <script src="./vendor/sanbujin/shared/pako.min.js"></script><script src="./shared/private-save-cache.js?rev=20261212-transaction-fix"></script><script src="./vendor/sanbujin/shared/equip_data.js"></script>
@@ -3230,11 +3274,11 @@ function characterEquipCombatSplitView(raw){
 function characterEquipSourceView(raw){
  const rows=characterEquipSourceStats(raw);
  const fmt=v=>Number(v.toFixed(3)).toLocaleString('ko-KR');
- return '<section class="card"><h3>식 장비 기여분 · 부여옵션 포함</h3>'+
+ return '<section class="card"><h3>장비 기여분 · 부여 옵션 포함</h3>'+
  
  '<table class="module-table"><thead><tr><th>능력치</th><th>기본·강화</th><th>부여옵션</th><th>부분 합계</th></tr></thead><tbody>'+
  rows.map(x=>'<tr><td>'+escape(x.label)+'</td><td>'+fmt(x.base)+'</td><td>'+fmt(x.affix)+'</td><td><b>'+fmt(x.base+x.affix)+'</b></td></tr>').join('')+
- '</tbody></table><p class="micro">부여옵션 출처: EnMans / EnExts / EnSpecials / exts / EnStroys. EnNoXLExts는 원본 S1에 포함되지 않아 제외합니다. 이 표는 게임의 최종 능력치가 아닙니다.</p></section>';
+ '</tbody></table><p class="micro">장비 기여분만 표시합니다.</p></section>';
 }
 function characterEquipView(raw){
  const list=characterEntries(raw.Equips).filter(x=>x&&typeof x==='object'&&Number(x.ID)>0);
@@ -3246,7 +3290,7 @@ function characterEquipView(raw){
   return t(a)-t(b);
  });
  return '<section class="card"><h3>착용 장비 · '+list.length+'개</h3>'+
- '<p class="micro">세이브의 Equips 목록만 표시합니다. 장비·의상은 실제 저장된 장착 상태이며 강화 단계 및 부여 옵션을 함께 표시합니다.</p>'+
+ ''+
  '<div class="character-equip-list">'+sorted.map((eq,index)=>{
   const entry=available[String(eq.ID)]||fashions[String(eq.ID)]||{};
   const type=Number(entry.type)||0,isFashion=type>=10;
@@ -3477,12 +3521,11 @@ function characterWashView(role,root){
  const bornId=Number(born?.ID)||0;
  const bornLabel=bornId?characterTalentName(bornId)+' (#'+bornId+')':'기록 없음';
  return '<section class="card"><h3>세수 저장 정보 · '+escape(role?.name||'캐릭터')+'</h3>'+
- '<p class="micro">세이브의 태생 재능(BornTalent)과 세수 재능(Talents)을 구분합니다. 숫자 XiSui·RXiSui는 저장값이며 자맥 천장 횟수를 추정하지 않습니다.</p>'+
+ ''+
  '<div class="wiki-detail-fields">'+
- '<div class="wiki-field"><span>전체 세수 저장값 (XiSui)</span><b>'+escape(global??'—')+'</b></div>'+
- '<div class="wiki-field"><span>인물별 세수 저장값 (RXiSui)</span><b>'+escape(count??'—')+'</b></div>'+
- '<div class="wiki-field"><span>자질 (ZiZhi)</span><b>'+escape(characterNumber(raw,'ZiZhi'))+'</b></div>'+
- '<div class="wiki-field"><span>태생 재능</span><b>'+escape(bornLabel)+'</b></div>'+
+ '<div class="wiki-field"><span>전체 세수 기록</span><b>'+escape(global??'—')+'</b></div>'+
+ '<div class="wiki-field"><span>인물별 세수 기록</span><b>'+escape(count??'—')+'</b></div>'+
+ 
  '</div><h4>세수 재능 '+talents.length+'개</h4>'+
  (talents.length?'<table class="module-table"><thead><tr><th>슬롯</th><th>재능</th><th>잠금</th><th>원본 RC</th><th>기록 시각</th></tr></thead><tbody>'+
  talents.map(t=>'<tr><td>'+t.slot+'</td><td>'+escape(characterTalentName(t.id))+' <small>#'+t.id+'</small></td><td>'+(t.locked?'잠금':'해제')+'</td><td>'+escape(t.rc??'—')+'</td><td class="micro">'+escape(characterTalentTimeDisplay(t.time))+'</td></tr>').join('')+'</tbody></table>':
@@ -3608,7 +3651,7 @@ function yyRoleActiveLoadout(role){
    all.length+'종 습득',active.length?'active':'');
  });
  return yyRoleSection('현재 장착 무학',lines.join('')+
- '<p class="micro">세이브의 Active=true 기록만 사용했습니다. 장착된 무학을 전투 수치 계산에 적용한 것은 아닙니다.</p>');
+ '');
 }
 
 // Exact yy-sim u0()/Od() cultivation effect path, independent of sanbujin transfer rules.
@@ -3663,13 +3706,13 @@ function yyRoleSavedCultivationSummary(role){
   x.current===null?(x.extra===null?'미확인':'추가 '+x.extra):x.current+' / 1,500',
   x.current===null?'무학 계산 미확인':'무학 '+(x.learned??'—')+' + 추가 '+(x.extra??'—')]);
  return yyRoleSection('수련 현황',yyRoleStatGrid(rows,'cultivation-grid')+
- '<p class="micro">수련치 상세·이전 가능 수련과 교차 검증은 수련 메뉴에서 확인할 수 있습니다.</p>');
+ '');
 }
 function yyRoleBaseAptitudesView(role){
  const rows=yyRoleBaseAptitudes(role?.raw||{});
  return yyRoleSection('사대 자질 · 기본 계산',
  yyRoleStatGrid(rows.map(x=>[x.label,x.base,'배분 '+x.assigned+' · 태생 '+x.born+' · 자질 '+x.gift]),'base-aptitudes')+
- '<p class="micro">원본 초과 배분 감쇠(레벨+초과 상한)와 자질 계수(0.00006×자질)를 반영했습니다. 무학·재능·경맥·장비 및 기타 보정이 적용되기 전 값입니다.</p>');
+ '<p class="micro">장비·무학 등 보정 전 수치</p>');
 }
 function yyRoleBaseIntermediate(role){
  const entries=characterSourceBaseStats(role?.raw||{});
@@ -3842,7 +3885,7 @@ function characterCombatFinal(role){
    '</div></details>';
  }).filter(Boolean).join('');
  return '<section class="role-section yy-combat-final"><p class="wr-kicker">최종 전투 능력치</p>'+
- '<p class="role-status-note">세이브에 저장된 무학·초식·정진·경맥·재능·비기·장비·진형 정보를 반영해 계산합니다.</p>'+
+ ''+
  panel(labels)+
  '<details class="yy-combat-stage"><summary>추가 전투 효과</summary>'+panel(percents.map(x=>[...x,true]))+'</details>'+
  '<details class="yy-combat-stage"><summary>최종 사대 자질</summary>'+panel(four)+'</details>'+
@@ -3897,9 +3940,7 @@ function yyRolePanel(role){
  const a=role.raw||{},source=(window.CHAR_DATA||{})[String(role.id)]||{},gender=Number(a.Sex)===1?'남':Number(a.Sex)===2?'여':'—';
  const ident=[['ID',a.ID??role.id],[role.type==='주인공'?'문파':'소속',koreanCharacterSect(a,source,role.type==='주인공')],['성별',gender],['나이',a.Age],['자질 경험치',a.ZiZhiExp],
  ['수련점',(a.Point??'—')+' / 누적 '+(a.TotalPoint??'—')],['호감도',a.Favour],['세수 천장 저장값',a.TalLucky]];
- return yyRoleSection('신분',yyRoleStatGrid(ident,'identity-grid'))+
- characterCombatFinal(role)+
- yyRoleBaseAptitudesView(role)+yyRoleBaseIntermediate(role)+characterEquipCombatSplitView(a)+yyRoleActiveLoadout(role)+yyRoleSavedCultivationSummary(role)+yyOriginalCultivationEffectsView(role);
+ return characterCombatFinal(role)+yyRoleActiveLoadout(role)+yyRoleBaseAptitudesView(role)+yyRoleSavedCultivationSummary(role)+yyRoleSection('신분',yyRoleStatGrid(ident.filter(x=>x[0]!=='세수 천장 저장값'),'identity-grid'));
 }
 function yyRoleEquip(role){
  const raw=role.raw||{},gear=characterEntries(raw.Equips).filter(x=>x&&Number(x.ID)>0);
@@ -3971,8 +4012,8 @@ function characterDataAudit(role){
    '<small>'+escape(!present?'세이브 필드 없음':zero?'수련 0 기록 '+zero+'개 포함':'저장 기록 '+rows.length+'개')+'</small></button>';
  });
  const total=groups.filter(([,key])=>Object.prototype.hasOwnProperty.call(raw,key)).length;
- return '<section class="role-section character-audit"><p class="wr-kicker">캐릭터 상세 데이터 연결 현황</p>'+
-  '<p class="micro">세이브에 존재하는 기록을 전체 표시합니다. 항목을 누르면 해당 상세 탭으로 이동합니다. 수련 레벨 0이어도 정진이 저장된 무학은 누락시키지 않습니다. 저장 데이터 개수는 최종 전투 능력치 검증과 별개입니다.</p>'+
+ return '<section class="role-section character-audit"><p class="wr-kicker">기록 바로가기</p>'+
+  ''+
   '<div class="character-audit-grid">'+lines.join('')+'</div>'+
   '<p class="micro">해당 인물에서 확인된 저장 필드 '+total+' / '+groups.length+'종</p></section>';
 }
@@ -3985,12 +4026,11 @@ function yyRoleDetail(role){
    (Number.isFinite(cap)?' · 상한 '+cap:''),'','');
  });
  const bonus=characterFields(raw,[['GrowHp','성장 기혈'],['GrowAttack','성장 공격'],['GrowDefence','성장 방어'],['GrowHit','성장 명중'],['GrowDodge','성장 회피'],['GrowSpeed','성장 속도'],['GrowRen','성장 인내'],['ExtHp','추가 기혈'],['ExtAttack','추가 공격'],['ExtDefence','추가 방어'],['ExtHit','추가 명중'],['ExtDodge','추가 회피'],['ExtSpeed','추가 속도'],['ExtRen','추가 인내']]);
- return yyRoleSection('사대 자질',scores.join(''))+yyRoleBaseAptitudesView(role)+
+ return yyRoleSection('사대 자질 세부',scores.join(''))+
  yyRoleSection('무학 수련',characterTrainingView(raw)+
   '<div class="role-grid stat-grid">'+[['권법','QuanGift'],['도법','DaoGift'],['검법','JianGift'],['창·곤','GunGift'],['내공','NGGift'],['경공','QGGift']].map(([label,key])=>
   '<div class="stat-cell"><span class="label">'+escape(label)+' 잠재력</span><span class="value">'+escape(characterNumber(raw,key))+'</span></div>').join('')+'</div>')+
  yyRoleSection('성장·추가 능력치',bonus)+yyRoleExtraCombat(raw)+
- yyRoleSection('원본 계산 중간값',characterSourceBasePanel(raw)+characterEquipSourceView(raw))+
  yyRoleSection('무학',characterSkillRows(raw,'Taolus','외공')+characterSkillRows(raw,'Neis','내공')+characterSkillRows(raw,'Qings','경공'));
 }
 
@@ -4472,7 +4512,7 @@ function yyAccountCultivationView(){
  ['단약 진행',records.reduce((n,x)=>n+x.pills.started,0)+'개','복용 기록이 있는 항목'],
  ['수련 진행',records.reduce((n,x)=>n+x.train.started,0)+'개','수련 기록이 있는 항목']
  ].map(([name,value,note])=>'<div class="stat-cell"><span class="label">'+escape(name)+'</span><span class="value">'+escape(value)+'</span><span class="sub">'+escape(note)+'</span></div>').join('')+'</div>')+
- '<p class="micro">인물별 상세 기록은 인물 → 수련·단약, 계정 전체 비교는 단약 · 수련 전체에서 확인합니다.</p></section>';
+ '</section>';
 }
 // APK 아이템 설명 및 업로드된 캐릭터 시퀀스 시뮬레이터의 효과표를 기준으로 표시한다.
 function yyPillEffect(name){
@@ -4515,7 +4555,7 @@ function yyRoleGrowthOverview(role,kind){
   ['기록 있음',values.filter(v=>v.current!=null&&v.current>0).length+'개','현재 / 상한 직접 확인']
  ].map(([n,v,note])=>'<div class="account-kpi"><small>'+escape(n)+'</small><strong>'+escape(v)+'</strong><small>'+escape(note)+'</small></div>').join('')+'</div>'+
  '<div class="account-track-grid">'+groups.map(card).join('')+'</div>'+
- '<p class="micro">복용·수련 기록은 항목마다 실제 수치로 표시합니다. 상한이 없는 단약은 복용량만 표시하며 0회는 미출시를 의미하지 않습니다.</p>');
+ '<p class="micro">상한이 없으면 현재 횟수만 표시합니다.</p>');
 }
 
 
@@ -4832,8 +4872,7 @@ function yyAccountMappedLootView(root,mapName){
   ['일부 수령 상자',chests.filter(x=>x.state==='일부 수령').length+'개','내용물이 남아 있는 상자'],
   ['지도',mapsSorted.length+'곳','게임 60014 원본 지도']
  ].map(([label,value,note])=>'<div class="account-kpi"><small>'+escape(label)+'</small><strong>'+escape(value)+'</strong><small>'+escape(note)+'</small></div>').join('')+'</div>'+
- '<p class="role-status-note">한국판 60014 클라이언트에서 추출한 그루터기 '+stumps.length+'개와 보물상자 '+chests.length+
- '개의 좌표·오브젝트 ID를 세이브의 획득 플래그 및 보관함 상태에 연결했습니다. 저장 기록 없음은 미획득 확정을 뜻하지 않으며, 아직 한국 서버에 열리지 않은 맵이 목록에 포함될 수 있습니다.</p>'+
+ '<p class="micro">획득 기록 없음은 미획득 확정이 아닙니다. 미개방 지역이 포함될 수 있습니다.</p>'+
  '<label class="wiki-search-label">지역 검색<input type="search" id="accountMapSearch" placeholder="지도명 또는 코드" value="'+escape(accountMapSearch||'')+'"></label>'+
  '<nav class="account-loot-filters" aria-label="지도 획득 상태">'+[
   ['active','진행 중'],['untouched','획득 기록 없음'],['complete','기록상 전부 획득'],['all','전체 지역']
@@ -4884,30 +4923,30 @@ function yyAccountRecordAndResourceView(section='jianghu'){
  const achievementRows=Object.entries(achieveNames).sort((a,b)=>Number(a[0])-Number(b[0])).map(([id,name])=>{
   const row=achievedById.get(Number(id)),max=achieveSteps[id];
   return '<tr><td>'+escape(name)+' <small>#'+id+'</small></td>'+
-   '<td>'+(row?'저장 기록 있음':'세이브 기록 없음 · 출시 미확인')+'</td>'+
+   '<td>'+(row?'저장 기록 있음':'기록 없음 · 출시 미확인')+'</td>'+
    '<td>'+(row?escape(row.Reward??'—'):'—')+(max?' / '+max:'')+
    (row&&max?accountProgressBar(Math.max(0,Number(row.Reward)||0),max,'teal'):'')+'</td></tr>';
  }).join('');
  const jianghuHtml=yyRoleSection('강호 기록 · 계정 공통',
  '<div class="role-grid stat-grid">'+[
   ['분기·이벤트 기록',records.length+'건','완료 '+completed.length+' · 진행 '+ongoing.length],
-  ['추적 중',traced.length+'건','Branch.trace 저장값'],
-  ['업적 저장 항목',achievements.length+'건','업적 ID 기준'],
-  ['업적 포인트',achievePoint??'—','세이브 AchievePoint']
+  ['추적 중',traced.length+'건',''],
+  ['업적 기록',achievements.length+'건',''],
+  ['업적 포인트',achievePoint??'—','']
  ].map(([name,value,note])=>'<div class="stat-cell"><span class="label">'+escape(name)+'</span><span class="value">'+escape(value)+'</span><span class="sub">'+escape(note)+'</span></div>').join('')+'</div>'+
  
  '<details class="yy-account-history"><summary>임무·이벤트 상세 기록 '+records.length+'건 보기</summary>'+
  '<div class="yy-account-scroll"><table class="module-table"><thead><tr><th>한국판 임무 이름 / 기록 ID</th><th>진행 상태</th><th>수락일</th></tr></thead><tbody>'+
  (branchRows||'<tr><td colspan="3">기록 없음</td></tr>')+'</tbody></table></div></details>'+
  '<details class="yy-account-history"><summary>한국판 원본 업적 '+Object.keys(achieveNames).length+'종 · 세이브 기록 '+achievements.length+'건 보기</summary>'+
- '<div class="yy-account-scroll"><table class="module-table"><thead><tr><th>업적명 / ID</th><th>세이브 상태</th><th>Reward 원본 단계 / 목표 단계</th></tr></thead><tbody>'+
+ '<div class="yy-account-scroll"><table class="module-table"><thead><tr><th>업적명 / ID</th><th>세이브 상태</th><th>현재 / 목표 단계</th></tr></thead><tbody>'+
  achievementRows+'</tbody></table></div></details>')+
  yyRoleSection('강호 활동 · 세이브 누적 기록',
  
  '<div class="role-grid stat-grid">'+cumulative.map(row=>
   '<div class="stat-cell"><span class="label">'+escape(row.name)+'</span>'+
   '<span class="value">'+(row.value==null?'—':row.value.toLocaleString('ko-KR'))+'</span>'+
-  '<span class="sub">'+escape(row.key)+'</span></div>').join('')+'</div>');
+  '</div>').join('')+'</div>');
  return jianghuHtml;
 }
 
@@ -4916,15 +4955,13 @@ if(typeof window!=='undefined'&&typeof window.addEventListener==='function')wind
 function accountView(){
  const pages=[['summary','계정 요약'],['growth','단약 · 수련 전체'],['jianghu','강호 기록'],['map','지도자원']];
  const ordered=roles.filter(r=>r.type==='주인공').concat(roles.filter(r=>r.type==='동료'),roles.filter(r=>r.type==='이탈'));
- const entries=ordered.map(r=>({r,stats:yyRoleCultivationModel(r),
-  train:yyProgressStat(yyProgressEntries(save,r,'training')),
-  pills:yyProgressStat(yyProgressEntries(save,r,'consumable'))}));
+ const entries=accountTab==='growth'?ordered.map(r=>({r})):[];
  const body=!save?'<section class="card"><p>세이브를 불러오면 계정 기록을 조회할 수 있습니다.</p></section>':
   accountTab==='summary'?yyAccountCultivationView():
   accountTab==='growth'?yyAccountGrowthDashboard(entries,accountGrowthMode):
   yyAccountRecordAndResourceView(accountTab);
  return '<section class="account-workspace yy-account-overview">'+
-  '<header class="wr-hero"><h2 class="wr-name">계정</h2><p class="wr-hero-meta">전체 인물 '+roles.length+'명 · 저장된 성장 · 강호 · 지도 탐색 현황</p></header>'+
+  '<header class="wr-hero"><h2 class="wr-name">계정</h2><p class="wr-hero-meta">전체 인물 '+roles.length+'명</p></header>'+
   '<nav class="role-subtabs account-nav" aria-label="계정 메뉴">'+pages.map(([id,name])=>
     '<button type="button" data-account-tab="'+id+'" class="'+(accountTab===id?'active':'')+'" aria-pressed="'+(accountTab===id)+'">'+name+'</button>').join('')+'</nav>'+
   body+'</section>';
@@ -4963,9 +5000,9 @@ function yyAccountGrowthDashboard(entries,mode='consumable'){
  }
  // Each section displays all characters, ten stats at a time.
  const groups=Math.max(1,Math.ceil(metrics.length/columns));
- const td=value=>{
+ const td=(value,col)=>{
   const status=value==='—'||value==='미확인'?'is-zero':value.startsWith('0 /')||value==='0'?'is-zero':'is-progress';
-  return '<td class="account-paged-value"><strong class="account-count '+status+'">'+escape(value)+'</strong></td>';
+  return '<td class="account-paged-value" data-growth-label="'+escape(col.title+(col.label&&col.label!==col.title?' · '+col.label:''))+'" data-growth-effect="'+escape(activeMode==='consumable'?yyPillEffect(col.title)||'':'')+'"><strong class="account-count '+status+'">'+escape(value)+'</strong></td>';
  };
  const tables=Array.from({length:groups},(_,section)=>{
   const left=section*columns,cols=metrics.slice(left,left+columns);
@@ -4975,10 +5012,10 @@ function yyAccountGrowthDashboard(entries,mode='consumable'){
     (activeMode==='consumable'&&yyPillEffect(col.title)?'<small>'+escape(yyPillEffect(col.title))+'</small>':'')+
     '</th>').join('')+'</tr></thead>';
   return '<details class="account-growth-fold" '+(section===0?'open':'')+'><summary>기록 '+(left+1)+'–'+(left+cols.length)+' / '+metrics.length+' · 인물 '+rows.length+'명 전체</summary>'+
-   '<div class="account-page-table account-growth-scroll"><table class="module-table account-paged-table">'+thead+
+   '<div class="account-page-table account-growth-scroll"><table class="module-table account-paged-table" data-mobile-optout="true">'+thead+
    '<tbody>'+rows.map(item=>'<tr><th scope="row" class="account-sticky-name">'+escape(item.r.name)+
     '<small>'+escape(item.r.type)+'</small></th>'+
-    cols.map((col,i)=>td(item.values[left+i]??'—')).join('')+'</tr>').join('')+
+    cols.map((col,i)=>td(item.values[left+i]??'—',col)).join('')+'</tr>').join('')+
    '</tbody></table></div></details>';
  }).join('');
  const modes='<nav class="account-growth-switch" aria-label="계정 성장 비교">'+
@@ -4988,8 +5025,7 @@ function yyAccountGrowthDashboard(entries,mode='consumable'){
  const subtitle=activeMode==='cultivation'?'원본 수련 계산식에 따른 6계열 현재 적용 수련치 / 상한 1,500':
   '세이브의 실제 기록을 인물별로 비교합니다. 상한 없는 단약은 현재 횟수만 표시합니다.';
  return '<section class="yy-account-overview account-growth-page">'+modes+
-  '<h3 class="account-paged-heading">'+names[activeMode]+'</h3>'+
-  '<p class="micro">'+subtitle+'</p>'+
+  
   (metrics.length?tables:'<p class="micro">확인 가능한 기록이 없습니다.</p>')+
   '</section>';
 }
@@ -4998,7 +5034,7 @@ function characterView(){
  const opts=[['panel','능력치'],['equip','장비'],['talent','재능'],['detail','상세'],['training','수련'],['consumable','단약'],['hengshan','직무'],['other','기타']];
  const role=roles[selected]||roles[0]||null,raw=role?.raw||{};
  const groups=[['주인공','주인공'],['동료','동료'],['이탈','이탈']];
- const picker='<aside class="role-page-aside"><div class="role-selector-toolbar"><strong>인물 선택 (총 '+roles.length+'명)</strong>'+
+ const picker='<aside class="role-page-aside"><label class="mobile-role-picker">인물 선택<select id="mobileCharacterSelect">'+groups.map(([type,label])=>{const items=roles.map((r,i)=>({r,i})).filter(x=>x.r.type===type);return items.length?'<optgroup label="'+label+'">'+items.map(({r,i})=>'<option value="'+i+'" '+(i===selected?'selected':'')+'>'+escape(r.name)+' · Lv'+escape(r.level??'—')+'</option>').join('')+'</optgroup>':'';}).join('')+'</select></label><div class="role-selector-toolbar"><strong>인물 선택 (총 '+roles.length+'명)</strong>'+
  '<input id="characterSearch" type="search" placeholder="이름 / 소속 / ID 검색" value="'+escape(characterFilter)+'" aria-label="캐릭터 검색"></div>'+
  '<div class="role-btn-list">'+
  
@@ -5023,8 +5059,8 @@ function characterView(){
    case 'panel': body=yyRolePanel(role);break;
    case 'equip':body=characterEquipView(raw)+characterEquipSourceView(raw)+characterEquipCombatSplitView(raw);break;
    case 'talent':body=yyRoleTalent(role)+characterWashView(role,save);break;
-   case 'detail':body=characterDataAudit(role)+characterCombatFinal(role)+yyRoleDetail(role);break;
-   case 'training':body=yyRoleGrowthOverview(role,'training')+yyCultivationView(role);break;
+   case 'detail':body=yyRoleDetail(role)+yyRoleBaseIntermediate(role)+characterDataAudit(role);break;
+   case 'training':body=yyRoleGrowthOverview(role,'training')+yyCultivationView(role)+yyOriginalCultivationEffectsView(role);break;
    case 'consumable':body=yyRoleGrowthOverview(role,'consumable');break;
    case 'hengshan':body='<section class="role-section"><p class="wr-kicker">직무</p><p class="micro">항산파는 한국 서버 미출시 항목입니다. 원본 메뉴만 유지합니다.</p></section>';break;
    case 'other':body=yyProgressView(save,role,'other')+characterLifeView(raw,role.type!=='주인공');break;
@@ -5446,7 +5482,7 @@ if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{wikiLoadPromise=null;w
 if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
 if($('homeClearJson'))$('homeClearJson').onclick=clearHomeSave;
 if($('harFile'))$('harFile').onchange=e=>{const file=e.target.files?.[0];if(file)convertHomeHar(file)};
-if($('homeHarDownload'))$('homeHarDownload').onclick=downloadHomeJson;document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{sub=b.dataset.sub;render()});document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.role);invalidateWashLink(roles[selected]?.id);render()});document.querySelectorAll('[data-character-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.characterRole);characterTab='panel';invalidateWashLink(roles[selected]?.id);render()});const accountAll=document.querySelector('[data-account-all]');if(accountAll)accountAll.onclick=()=>{v='account';accountTab='summary';location.hash=v;render()};if($('downloadAccountCultivation'))$('downloadAccountCultivation').onclick=yyDownloadAccountCultivation;document.querySelectorAll('[data-account-tab]').forEach(b=>b.onclick=()=>{accountTab=b.dataset.accountTab;render()});document.querySelectorAll('[data-account-growth]').forEach(b=>b.onclick=()=>{accountGrowthMode=b.dataset.accountGrowth;render()});document.querySelectorAll('[data-loot-filter]').forEach(b=>b.onclick=()=>{accountLootFilter=b.dataset.lootFilter;accountMapVisible=36;render()});if($('accountMapMore'))$('accountMapMore').onclick=()=>{accountMapVisible+=36;render()};if($('accountMapSearch'))$('accountMapSearch').oninput=e=>{accountMapSearch=e.target.value;accountMapVisible=36;const pos=e.target.selectionStart;render();const field=$('accountMapSearch');if(field){field.focus();field.setSelectionRange(pos,pos)}};document.querySelectorAll('[data-character-jump]').forEach(el=>el.onclick=()=>{selected=Number(el.dataset.characterJump);invalidateWashLink(roles[selected]?.id);v='character';location.hash=v;characterTab='training';render()});if($('characterSearch'))$('characterSearch').oninput=e=>{characterFilter=e.target.value;const caret=e.target.selectionStart;render();const field=$('characterSearch');if(field){field.focus();field.setSelectionRange(caret,caret)}};if($('search'))$('search').oninput=e=>{filter=e.target.value;const i=e.target.selectionStart;render();const s=$('search');s.focus();s.setSelectionRange(i,i)};if($('marketQuery'))$('marketQuery').oninput=e=>{marketPanel='search';marketQuery=e.target.value;const caret=e.target.selectionStart;render();const field=$('marketQuery');if(field){field.focus();field.setSelectionRange(caret,caret)}};
+if($('homeHarDownload'))$('homeHarDownload').onclick=downloadHomeJson;document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{sub=b.dataset.sub;render()});document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.role);invalidateWashLink(roles[selected]?.id);render()});document.querySelectorAll('[data-character-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.characterRole);characterTab='panel';invalidateWashLink(roles[selected]?.id);render()});const accountAll=document.querySelector('[data-account-all]');if(accountAll)accountAll.onclick=()=>{v='account';accountTab='summary';location.hash=v;render()};if($('downloadAccountCultivation'))$('downloadAccountCultivation').onclick=yyDownloadAccountCultivation;document.querySelectorAll('[data-account-tab]').forEach(b=>b.onclick=()=>{accountTab=b.dataset.accountTab;render()});document.querySelectorAll('[data-account-growth]').forEach(b=>b.onclick=()=>{accountGrowthMode=b.dataset.accountGrowth;render()});document.querySelectorAll('[data-loot-filter]').forEach(b=>b.onclick=()=>{accountLootFilter=b.dataset.lootFilter;accountMapVisible=36;render()});if($('accountMapMore'))$('accountMapMore').onclick=()=>{accountMapVisible+=36;render()};if($('accountMapSearch'))$('accountMapSearch').oninput=e=>{accountMapSearch=e.target.value;accountMapVisible=36;const pos=e.target.selectionStart;render();const field=$('accountMapSearch');if(field){field.focus();field.setSelectionRange(pos,pos)}};document.querySelectorAll('[data-character-jump]').forEach(el=>el.onclick=()=>{selected=Number(el.dataset.characterJump);invalidateWashLink(roles[selected]?.id);v='character';location.hash=v;characterTab='training';render()});if($('mobileCharacterSelect'))$('mobileCharacterSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};if($('characterSearch'))$('characterSearch').oninput=e=>{characterFilter=e.target.value;const caret=e.target.selectionStart;render();const field=$('characterSearch');if(field){field.focus();field.setSelectionRange(caret,caret)}};if($('search'))$('search').oninput=e=>{filter=e.target.value;const i=e.target.selectionStart;render();const s=$('search');s.focus();s.setSelectionRange(i,i)};if($('marketQuery'))$('marketQuery').oninput=e=>{marketPanel='search';marketQuery=e.target.value;const caret=e.target.selectionStart;render();const field=$('marketQuery');if(field){field.focus();field.setSelectionRange(caret,caret)}};
 if($('marketPeriods'))$('marketPeriods').onchange=e=>{marketPeriods=Number(e.target.value);render()};
 if($('marketVipSelect'))$('marketVipSelect').onchange=e=>{marketVipOverride=Number(e.target.value);marketSimStep=0;marketAutoStep=0;marketSimActions=[];render()};
 if($('marketSlotsSelect'))$('marketSlotsSelect').onchange=e=>{marketSlotsOverride=Number(e.target.value);marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;render()};
