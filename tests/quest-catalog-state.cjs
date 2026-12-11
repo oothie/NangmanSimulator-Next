@@ -30,7 +30,7 @@ assert.ok(sect.rowMap.get('1800').guides.length>=3);
 assert.equal(api.rewardList([1,1337,1])[0].name,'기인요술');
 assert.ok(sect.allRows.every(x=>x.reward.every(r=>r.name)), 'all original reward identifiers resolved');
 const html=fs.readFileSync('index.html','utf8');
-assert.ok(html.includes("['active','진행 중'],['done','완료'],['before','시작 전']"));
+assert.ok(html.includes("['active','진행 중'],['done','완료'],['before','도감 미완료']"));
 assert.ok(html.includes('compositionend'));
 console.log('PASS: original catalogue state mapping, waiting sentinel, reward names, explicit unlock candidates, unknown predicates, IME');
 
@@ -494,7 +494,7 @@ assert.equal(emptyFlags.permanentRewards.find(x=>x.id===2633).status,'unknown');
 assert.ok(!html.includes('questPermanentPanel'));
 assert.ok(!html.includes("['permanent','영구·수련 보상']"));
 assert.ok(!html.includes('x.permanentRewards?.length'));
-assert.ok(html.includes("[['active','진행 중'],['done','완료'],['before','시작 전']]"));assert.ok(html.includes("[['active','진행 중'],['done','완료'],['before','도감 미완료']]"));
+assert.ok(html.includes("[['active','진행 중'],['done','완료'],['before','도감 미완료']]"));
 console.log('PASS: source permanent reward usage, learned vs manual, unknown data, no account-specific completion');
 
 // Save-shape parity: textual faction flags must survive array / wrapper normalization.
@@ -2107,7 +2107,8 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
    const m=run({}, {branch_swz_yaojiu:100,yz_shizhen:7},{id:9999999},[],{DBVersion});
    assert.equal(m.rowMap.get('711').state,'done');assert.equal(m.rowMap.get('1200').state,'before');
   }
-  assert.match(html,/questMode='game'/);
+  assert.doesNotMatch(html,/questMode|data-quest-mode/);
+  assert.match(html,/const m=api\.gameCatalogueModel\(save,original\)/);
   assert.match(html,/api\.gameCatalogueModel\(save,original\)/);
   assert.match(html,/도감 미완료/);
  }
