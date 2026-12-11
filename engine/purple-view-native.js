@@ -1,5 +1,5 @@
 /* Native purple drop view: only the selected target and ordinal page are rendered. */
-import {createPurpleForecast} from './purple-forecast-native.js?rev=20261211-batch-plan';
+import {createPurpleForecast} from './purple-forecast-native.js?rev=20261212-byj-source-parity';
 const gates=['연왕부','창옥','벽유교','유씨별원'],fields=['제릉','새북','십방집'],places=[...gates,...fields];
 const colors=['백색','녹색','청색','자색'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
