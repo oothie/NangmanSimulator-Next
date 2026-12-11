@@ -1476,8 +1476,8 @@ function invalidateWashLink(nextRoleId){
  window.dispatchEvent(new Event('nangman-wash-cancel-inspection'));
  window.dispatchEvent(new Event('nangman-wash-cancel-extended'));
  if(nextRoleId==null)state.autoOwnedPills=null;
- state.active=false;state.origin=null;state.linkedRoleId=null;state.nativeState=null;state.autoLinkRequested=null;state.lastConflict=null;state.bagPills=null;state.preview=null;state.autoResult=null;state.autoProgress=null;state.autoExpandedResult=null;state.autoExpandedStatus='idle';state.yyLinkedResult=null;state.yySelectedWashNos=[];state.previewNameIds=null;state.pathReports=null;state.constraints=null;state.constraintsDisplay='';state.liveTalents=[];state.autoExpandedProgress=null;state.autoExpandedError='';state.autoExpandedAWashNotice='';state.autoQuickReady=false;state.error='';state.seed=null;state.roleId=null;
- state.undoStates=[];state.log=[];state.historyHiddenBefore=0;state.historyPage=1;state.output='선택 캐릭터 또는 세이브가 변경되었습니다. WASM을 다시 연결하세요.';
+ state.active=false;state.origin=null;state.linkedRoleId=null;state.nativeState=null;state.autoLinkRequested=null;state.lastConflict=null;state.bagPills=null;state.preview=null;state.autoResult=null;state.autoProgress=null;state.autoExpandedResult=null;state.autoExpandedStatus='idle';state.yyLinkedResult=null;state.yySelectedWashNos=[];state.previewNameIds=null;state.pathReports=null;state.constraints=null;state.constraintsDisplay='';state.constraintsError='';state.liveTalents=[];state.autoExpandedProgress=null;state.autoExpandedError='';state.autoExpandedAWashNotice='';state.autoQuickReady=false;state.error='';state.seed=null;state.roleId=null;
+ state.undoStates=[];state.log=[];state.historyHiddenBefore=0;state.historyPage=1;state.output='';
 }
 function yyWashStateFromSave(root,role,original){
  const raw=role?.raw;
@@ -1830,7 +1830,7 @@ if(sub==='auto'){
   '<p class="micro">자맥·녹맥·파맥 중 원하는 재능 1~4개를 선택하세요. 자맥만, 녹맥만, 파맥만, 혼합 조합을 모두 계산하며 세수단 소모량이 가장 적은 발견 경로부터 표시합니다.</p>';
  body='<section class="wash-section"><div class="section-header"><h3>자동 탐색</h3></div>'+
   
-  '<p class="micro">'+(r?'선택 인물 '+escape(r.name)+' · 계산 시 세이브 자동 연결':'먼저 세이브를 불러오세요')+'</p>'+ 
+  (!r?'<p class="micro">먼저 세이브를 불러오세요.</p>':'')+ 
   
   
   
@@ -1844,7 +1844,7 @@ if(sub==='auto'){
   '<div class="actions"><button type="button" class="btn primary" id="yyAutoRun" '+(!r||!save||state.loading||!selectedTargets.length?'disabled':'')+'>'+(state.loading?'자동탐색 진행 중…':selectedTargets.some(id=>(window.YYWashTargetCatalog||[]).some(g=>g.quality!==4&&g.items.some(t=>Number(t.id)===Number(id))))?(selectedTargets.length===4&&[2,3].includes(selectedTargets.filter(id=>(window.YYWashTargetCatalog||[]).some(g=>g.quality===4&&g.items.some(t=>Number(t.id)===Number(id)))).length)?'선택 재능 자동 탐색':'선택 재능 자동 탐색'):'선택 재능 자동 계산')+'</button></div>'+
   washQuickProgressMarkup(state,selectedTargets.length)+
   (state.error?'<div class="notice">'+escape(state.error)+'</div>':'')+
-  '<div class="section-header"><h3>탐색 결과</h3><span class="micro">두 탐색 모두 현재 인물의 원본 WASM 계산 · 전역 최솟값 미확정</span></div>'+
+  '<div class="section-header"><h3>탐색 결과</h3><span class="micro">발견 경로 중 최소</span></div>'+
   '<div class="wash-dual-results">'+
    '<section class="wash-dual-panel"><div class="wash-dual-heading"><div><strong>빠른 탐색</strong><small>기존 탐색 · 먼저 결과 표시</small></div><span class="wash-dual-state">'+
    (state.loading?'계산 중':result?'완료':state.error?'오류':'대기')+'</span></div>'+
@@ -5162,7 +5162,7 @@ function characterView(){
    case 'detail':body=yyRoleDetail(role)+yyRoleBaseIntermediate(role)+characterDataAudit(role);break;
    case 'training':body=yyRoleGrowthOverview(role,'training')+yyCultivationView(role)+yyOriginalCultivationEffectsView(role);break;
    case 'consumable':body=yyRoleGrowthOverview(role,'consumable');break;
-   case 'hengshan':body='<section class="role-section"><p class="wr-kicker">직무</p><p class="micro">항산파는 한국 서버 미출시 항목입니다. 원본 메뉴만 유지합니다.</p></section>';break;
+   case 'hengshan':body='<section class="role-section"><p class="wr-kicker">직무</p><p class="micro">항산파 · 한국 서버 미출시</p></section>';break;
    case 'other':body=yyProgressView(save,role,'other')+characterLifeView(raw,role.type!=='주인공');break;
    default:body=yyRolePanel(role);
   }
@@ -5752,7 +5752,7 @@ if($('nativeEngineFrame')){
  const frame=$('nativeEngineFrame');
  frame.onload=()=>{if(save)frame.contentWindow.postMessage({kind:'nangman-save',save},location.origin)};
 }
-if($('dropRetrySave'))$('dropRetrySave').onclick=()=>{dropSaveVersion++;sendSaveToDrop(true);updateDropRuntimeStatus()};document.querySelectorAll('[data-drop-mode]').forEach(el=>el.onclick=()=>{dropSelectedMode=el.dataset.dropMode;sendDropMode();render()});if($('equipmentRetrySave'))$('equipmentRetrySave').onclick=()=>{equipmentStatus[equipTab]='세이브 재전송 중';for(const frame of equipmentFrames.values())sendSaveToEquipment(frame,true);if($('equipmentRuntimeStatus'))$('equipmentRuntimeStatus').textContent=equipmentStatus[equipTab];};window.__nangmanTalentKoName=characterTalentName;window.__nangmanBuildWashState=yyWashStateFromSave;window.__nangmanWashSaveSource=()=>({save,role:roles[selected]});document.querySelectorAll('[id^="washEngine"]').forEach(btn=>btn.onclick=()=>window.dispatchEvent(new CustomEvent('nangman-wash-command',{detail:{op:btn.id,seed:$('washSeedInput')?.value,roleId:$('washRoleInput')?.value,zizhi:$('washZizhiInput')?.value,count:$('washTimesInput')?.value}})));document.querySelectorAll('[id^="washMain"]').forEach(btn=>btn.onclick=()=>window.dispatchEvent(new CustomEvent('nangman-wash-command',{detail:{op:({washMainOnce:'washEngineOnce',washMainFive:'washEngineMulti',washMainTen:'washEngineMulti',washMainHundred:'washEngineMulti',washMainMulti:'washEngineMulti',washMainUndo:'washEngineUndo',washMainGold:'washEngineUntilGold'})[btn.id],count:btn.id==='washMainFive'?'5':btn.id==='washMainTen'?'10':btn.id==='washMainHundred'?'100':($('washMainCount')?.value||'10')}})));if($('washMainCount'))$('washMainCount').onchange=()=>{const n=Number($('washMainCount').value);if(Number.isInteger(n)&&n>=1&&n<=1000)(window.__washRuntime||{}).mainCount=n};
+if($('dropRetrySave'))$('dropRetrySave').onclick=()=>{dropSaveVersion++;sendSaveToDrop(true);updateDropRuntimeStatus()};document.querySelectorAll('[data-drop-mode]').forEach(el=>el.onclick=()=>{dropSelectedMode=el.dataset.dropMode;sendDropMode();render()});if($('equipmentRetrySave'))$('equipmentRetrySave').onclick=()=>{equipmentStatus[equipTab]='세이브 재전송 중';for(const frame of equipmentFrames.values())sendSaveToEquipment(frame,true);if($('equipmentRuntimeStatus'))$('equipmentRuntimeStatus').textContent=equipmentStatus[equipTab];};window.__nangmanTalentKoName=characterTalentName;window.__nangmanBuildWashState=yyWashStateFromSave;window.__nangmanWashOpenedSlots=washOpenedSlots;window.__nangmanWashSaveSource=()=>({save,role:roles[selected]});document.querySelectorAll('[id^="washEngine"]').forEach(btn=>btn.onclick=()=>window.dispatchEvent(new CustomEvent('nangman-wash-command',{detail:{op:btn.id,seed:$('washSeedInput')?.value,roleId:$('washRoleInput')?.value,zizhi:$('washZizhiInput')?.value,count:$('washTimesInput')?.value}})));document.querySelectorAll('[id^="washMain"]').forEach(btn=>btn.onclick=()=>window.dispatchEvent(new CustomEvent('nangman-wash-command',{detail:{op:({washMainOnce:'washEngineOnce',washMainFive:'washEngineMulti',washMainTen:'washEngineMulti',washMainHundred:'washEngineMulti',washMainMulti:'washEngineMulti',washMainUndo:'washEngineUndo',washMainGold:'washEngineUntilGold'})[btn.id],count:btn.id==='washMainFive'?'5':btn.id==='washMainTen'?'10':btn.id==='washMainHundred'?'100':($('washMainCount')?.value||'10')}})));if($('washMainCount'))$('washMainCount').onchange=()=>{const n=Number($('washMainCount').value);if(Number.isInteger(n)&&n>=1&&n<=1000)(window.__washRuntime||{}).mainCount=n};
 document.querySelectorAll('[data-wash-main-lock]').forEach(el=>el.onclick=()=>window.dispatchEvent(new CustomEvent('nangman-wash-command',{detail:{op:'washEngineToggleLock',index:Number(el.dataset.washMainLock)}})));
 document.querySelectorAll('[data-wash-main-exchange]').forEach(el=>el.onclick=()=>window.dispatchEvent(new CustomEvent('nangman-wash-command',{detail:{op:'washEngineExchangeTalent',index:Number(el.dataset.washMainExchange),requireConflict:true}})));
 for(const id of ['washMainSex','washMainVip']){
@@ -6069,7 +6069,7 @@ if($('washHistoryExport'))$('washHistoryExport').onclick=()=>{
  document.body.append(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),500);
 };
 if($('washDownloadLog'))$('washDownloadLog').onclick=()=>{const runtime=window.__washRuntime||{};const log=(runtime.log||[]).slice(runtime.historyHiddenBefore||0);const url=URL.createObjectURL(new Blob([JSON.stringify({version:'v1.5.1',events:log},null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='낭만강호_세수기록.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),500)};
-if($('loadHere'))$('loadHere').onclick=()=>$('file').click();if($('clear'))$('clear').onclick=clearHomeSave;window.__nangmanWashTabActive=v==='wash'&&sub==='sim';if(window.__nangmanWashTabActive)window.dispatchEvent(new Event('nangman-wash-view-ready'))}
+if($('loadHere'))$('loadHere').onclick=()=>$('file').click();if($('clear'))$('clear').onclick=clearHomeSave;window.__nangmanWashTabActive=v==='wash'&&sub==='auto';if(window.__nangmanWashTabActive)window.dispatchEvent(new Event('nangman-wash-view-ready'))}
 
 window.addEventListener('popstate',()=>{if(equipDetail&&location.hash!=='#equip-detail'){equipDetail=null;equipTab=equipPrevious;v=equipPreviousView;equipmentLastOriginalTab=null;render();restoreEquipmentReturn()}});
 function sendEquipmentFocus(force=false){
@@ -6797,7 +6797,7 @@ window.addEventListener('nangman-wash-command',async e=>{
   state.origin='save';state.linkedRoleId=source.role.id;state.lastConflict=null;state.active=true;state.liveTalents=applied.talents||[];syncWasmBag(applied);
   state.seed=String(mapped.seed);state.roleId=String(mapped.role_id);state.zizhi=String(mapped.zizhi);
   state.log=[];state.undoStates=[];state.historyHiddenBefore=0;state.historyPage=1;state.preview=null;state.autoResult=null;state.autoProgress=null;state.yyLinkedResult=null;state.yySelectedWashNos=[];state.previewNameIds=null;state.pathReports=null;state.constraints=null;state.constraintsDisplay='';state.output='현재 인물 세이브 상태를 WASM에 적용했습니다. 이 결과는 실게임 검증 전 독립 시뮬레이션입니다.\n'+
-   JSON.stringify({roleId:applied.role_id,openedSlots:washOpenedSlots(applied.zizhi),sex:applied.sex,locked:applied.talents?.filter(x=>x.locked).length,
+   JSON.stringify({roleId:applied.role_id,openedSlots:window.__nangmanWashOpenedSlots(applied.zizhi),sex:applied.sex,locked:applied.talents?.filter(x=>x.locked).length,
     talLucky:applied.tal_lucky,mode:applied.mode},null,2);
   // Successful import stays usable even if this auxiliary native inspection fails.
   try{
@@ -6807,7 +6807,8 @@ window.addEventListener('nangman-wash-command',async e=>{
       window.__nangmanWashSaveSource?.()?.role?.id===source.role.id){
     state.constraints=checks;state.constraintsDisplay=JSON.stringify(checks);
    }
-  }catch(checkError){state.constraintsError=String(checkError?.message||checkError);}
+  }catch(checkError){if(state.generation!==generation)return;state.constraintsError=String(checkError?.message||checkError);}
+  if(state.generation!==generation)return;
   try{
    const stored=await window.NangmanSearchCache?.restore(source.save,source.role);
    ensureSession();
@@ -6825,7 +6826,7 @@ window.addEventListener('nangman-wash-command',async e=>{
   Object.assign(data,{seed:state.seed,role_id:Number(state.roleId),zizhi:Number(state.zizhi)||153,sex:1,vip:1,
     talents:[],tal_lucky:0,total_wash:0,total_pills:0,gold_count:0,pity_count:0,exchange_count:0});
   const next=await washEngine.call('set-state',data);
-  state.origin='test';state.linkedRoleId=null;state.lastConflict=null;state.active=true;state.liveTalents=next?.talents||[];syncWasmBag(next);state.log=[];state.undoStates=[];state.historyHiddenBefore=0;state.historyPage=1;state.preview=null;state.autoResult=null;state.autoProgress=null;state.yyLinkedResult=null;state.yySelectedWashNos=[];state.previewNameIds=null;state.pathReports=null;state.constraints=null;state.constraintsDisplay='';state.output='시험 상태 설정 완료 · 개방 칸 수 '+washOpenedSlots(next.zizhi)+' · 재능 '+(next.talents?.length??0)+'칸 · 실제 세이브 변경 없음';
+  state.origin='test';state.linkedRoleId=null;state.lastConflict=null;state.active=true;state.liveTalents=next?.talents||[];syncWasmBag(next);state.log=[];state.undoStates=[];state.historyHiddenBefore=0;state.historyPage=1;state.preview=null;state.autoResult=null;state.autoProgress=null;state.yyLinkedResult=null;state.yySelectedWashNos=[];state.previewNameIds=null;state.pathReports=null;state.constraints=null;state.constraintsDisplay='';state.output='시험 상태 설정 완료 · 개방 칸 수 '+window.__nangmanWashOpenedSlots(next.zizhi)+' · 재능 '+(next.talents?.length??0)+'칸 · 실제 세이브 변경 없음';
  }else if(op==='washEngineConfigure'){
   if(!state.active||state.origin!=='save')throw Error('선택 인물의 세수 WASM 연결이 필요합니다');
   const sex=Number(e.detail.sex),vip=Number(e.detail.vip);
@@ -6865,7 +6866,7 @@ window.addEventListener('nangman-wash-command',async e=>{
   state.undoStates.push(snapshot);
   state.log.push({kind:'upgrade-zizhi',from:snapshot.zizhi,to:result.state.zizhi});
   state.preview=null;state.autoResult=null;state.autoProgress=null;
-  state.output='세수 개방 칸 수: '+washOpenedSlots(snapshot.zizhi)+' → '+washOpenedSlots(result.state.zizhi)+
+  state.output='세수 개방 칸 수: '+window.__nangmanWashOpenedSlots(snapshot.zizhi)+' → '+window.__nangmanWashOpenedSlots(result.state.zizhi)+
    ' · 실제 게임 아이템 소모 없음 · 되돌리기 가능';
  }else if(op==='washEnginePreview'){
   if(!state.active)throw Error('먼저 현재 캐릭터 세이브를 WASM에 연결하세요.');
