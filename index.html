@@ -3578,13 +3578,15 @@ function characterSanbujinComplete(root,role){
 // 세수 세이브 정보: BornTalent 1칸 + Talents 목록을 실제 저장 기록에서 수집.
 // 잠금, 정진 및 원시맥/치환맥의 예측은 서로 다른 데이터이므로 임의 변환하지 않는다.
 // 원본: BornTalent(태생)과 Talents(세수)는 서로 다른 슬롯이다.
+let talentNameCatalogRef=null,talentNameCatalogMap=new Map();
 function characterTalentName(id){
  // Common name resolver for every wash/character/route/preview surface.
  // Korean 60014 talent IDs take precedence over catalogue translations.
  const value=String(id??'').trim(),ko=(window.NANGMAN_TALENT_NAMES_KO||{})[value];
  if(ko&&!wikiHasChinese(ko))return ko;
- const source=(window.YYWashTargetCatalog||[]).flatMap(group=>group.items||[])
-  .find(item=>String(item.id)===value)?.ko;
+ const catalog=window.YYWashTargetCatalog;
+ if(catalog!==talentNameCatalogRef){talentNameCatalogRef=catalog;talentNameCatalogMap=new Map();for(const group of catalog||[])for(const item of group.items||[]){const key=String(item.id);if(!talentNameCatalogMap.has(key))talentNameCatalogMap.set(key,item.ko);}}
+ const source=talentNameCatalogMap.get(value);
  return source&&!wikiHasChinese(source)?source:'재능 #'+value;
 }
 function characterTalentTimeDisplay(raw){
@@ -4117,15 +4119,25 @@ function yyRoleDetail(role){
  yyRoleSection('무학',characterSkillRows(raw,'Taolus','외공')+characterSkillRows(raw,'Neis','내공')+characterSkillRows(raw,'Qings','경공'));
 }
 
+const growthSaveMemo=new WeakMap(),growthGlobalIndex=new WeakMap();
 function yyProgressEntries(save,role,tab){
+ if(!save||typeof save!=='object'||!role||typeof role!=='object')return buildYYProgressEntries(save,role,tab);
+ let byRole=growthSaveMemo.get(save);if(!byRole){byRole=new WeakMap();growthSaveMemo.set(save,byRole);}
+ let byTab=byRole.get(role);if(!byTab){byTab=new Map();byRole.set(role,byTab);}
+ if(!byTab.has(tab))byTab.set(tab,buildYYProgressEntries(save,role,tab));
+ return byTab.get(tab);
+}
+function buildYYProgressEntries(save,role,tab){
  // 세수의 $L/qL/HL/NL/AL/vL/SL 저장 키를 세이브에 매핑한다.
  const obj=Array.isArray(save)?save[0]:save||{};
  const root=obj.globalVariable||obj.GlobalVariable||obj.P;
  if(!root||typeof root!=='object')return {items:[],available:false};
  const id=role?.raw?.ID??role?.id??(role?.type==='주인공'?1:null);
  const main=role?.type==='주인공';
+ let lookup=null;
+ if(Array.isArray(root)){lookup=growthGlobalIndex.get(root);if(!lookup){lookup=new Map();for(const x of root){const key=String(x?.ID??x?.Id??x?.Key??x?.key);if(!lookup.has(key))lookup.set(key,x);}growthGlobalIndex.set(root,lookup);}}
  const find=key=>{
-  const value=Array.isArray(root)?root.find(x=>String(x?.ID??x?.Id??x?.Key??x?.key)===String(key)):root[key];
+  const value=lookup?lookup.get(String(key)):root[key];
   if(value===undefined)return 0;
   const raw=value&&typeof value==='object'?value.value??value.Value??value.val??value.Val:value;
   const n=Number(raw);
@@ -4133,10 +4145,10 @@ function yyProgressEntries(save,role,tab){
  };
  const row=(label,key,max,soft=false)=>{const n=find(key);return {label,current:n===null?null:Math.max(0,max==null||soft?n:Math.min(max,n)),max,soft}};
  const group=(title,items,detail='')=>({title,values:items,detail});
- const mainTraining=[
+ const mainTraining=tab==='training'&&main?[
   group('육선문 용두 정련',[['공격','3255_atk',50],['기혈','3255_hp',200],['방어','3255_def',100],['회피','3255_dodge',80],['명중','3255_hit',80],['속도','3255_speed',80],['초식방어','3255_parry',80],['인내','3255_renxing',80]].map(x=>row(...x))),
   group('무관 목인 수련',[['권법','muren_addXW1',50],['도법','muren_addXW2',50],['검법','muren_addXW3',50],['창·곤','muren_addXW4',50]].map(x=>row(...x)))
- ];
+ ]:[];
  const blood=main?
   [['공격','2660_atk',50],['기혈','2660_hp',200],['방어','2660_def',100],['회피','2660_dodge',80],['명중','2660_hit',80],['속도','2660_speed',80],['초식방어','2660_parry',80],['인내','2660_renxing',80]]:
   [['공격','2660_atk_'+id,50],['기혈','2660_hp_'+id,200],['방어','2660_def_'+id,100],['인내','2660_renxing_'+id,100]];
@@ -4234,7 +4246,15 @@ function yyProgressView(save,role,tab){
 }
 
 // Account-wide read-only overview: role cultivation and permanent growth, shared values counted once.
+const cultivationMemo=new WeakMap();
 function yyRoleCultivationModel(role){
+ if(!role||!save||typeof role!=='object')return buildYYRoleCultivationModel(role);
+ const deps=[save,window.RoleStatusData,window.KONGFU_DATA];
+ const previous=cultivationMemo.get(role);
+ if(previous&&deps.every((x,i)=>x===previous.deps[i]))return previous.model;
+ const model=buildYYRoleCultivationModel(role);cultivationMemo.set(role,{deps,model});return model;
+}
+function buildYYRoleCultivationModel(role){
  const kinds=[['1','권법'],['2','도법'],['3','검법'],['4','창·곤'],['ng','내공'],['qg','경공']];
  const raw=role?.raw||{},api=window.RoleStatusData;
  let checked=null;
@@ -5119,7 +5139,7 @@ function characterView(){
  
  groups.map(([type,label])=>{
   const all=roles.map((r,i)=>({r,i})).filter(x=>x.r.type===type);
-  const visible=all.filter(({r})=>(r.name+' '+r.id+' '+(r.raw?.ShiLi||'')+' '+(r.raw?.MenPai??'')).toLowerCase().includes(characterFilter.toLowerCase()));
+  const visible=all.filter(({r})=>(r.name+' '+r.id+' '+(r.raw?.ShiLi||'')+' '+(r.raw?.MenPai??'')+' '+koreanCharacterSect(r.raw,null,r.type==='주인공')).normalize('NFC').toLowerCase().includes(characterFilter.normalize('NFC').toLowerCase()));
   if(!all.length)return '';
   return '<div class="role-btn-group"><div class="role-btn-group-title">'+label+' <span>'+all.length+'</span></div>'+
    visible.map(({r,i})=>'<button type="button" class="role-btn '+(characterTab!=='account'&&i===selected?'active':'')+'" data-character-role="'+i+'" aria-pressed="'+(characterTab!=='account'&&i===selected)+'">'+
@@ -5576,7 +5596,7 @@ if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{wikiLoadPromise=null;w
 if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
 if($('homeClearJson'))$('homeClearJson').onclick=clearHomeSave;
 if($('harFile'))$('harFile').onchange=e=>{const file=e.target.files?.[0];if(file)convertHomeHar(file)};
-if($('homeHarDownload'))$('homeHarDownload').onclick=downloadHomeJson;document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{sub=b.dataset.sub;render()});if($('mobileWashRoleSelect'))$('mobileWashRoleSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.role);invalidateWashLink(roles[selected]?.id);render()});document.querySelectorAll('[data-character-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.characterRole);characterTab='panel';invalidateWashLink(roles[selected]?.id);render()});const accountAll=document.querySelector('[data-account-all]');if(accountAll)accountAll.onclick=()=>{v='account';accountTab='growth';location.hash=v;render()};if($('downloadAccountCultivation'))$('downloadAccountCultivation').onclick=yyDownloadAccountCultivation;document.querySelectorAll('[data-account-tab]').forEach(b=>b.onclick=()=>{accountTab=b.dataset.accountTab;render()});document.querySelectorAll('[data-account-growth]').forEach(b=>b.onclick=()=>{accountGrowthMode=b.dataset.accountGrowth;accountGrowthPage=1;render()});document.querySelectorAll('[data-loot-filter]').forEach(b=>b.onclick=()=>{accountLootFilter=b.dataset.lootFilter;accountMapPage=1;render()});document.querySelectorAll('[data-account-page]').forEach(b=>b.onclick=()=>{if(b.disabled)return;const [kind,n]=b.dataset.accountPage.split(':');if(kind==='growth')accountGrowthPage=Number(n);else if(kind==='map')accountMapPage=Number(n);render();document.querySelector('.account-growth-switch,.account-loot-filters')?.scrollIntoView({block:'start'});});if($('accountMapSearch')){const field=$('accountMapSearch');const apply=()=>{accountMapSearch=field.value;accountMapPage=1;const pos=field.selectionStart;render();const next=$('accountMapSearch');if(next){next.focus();if(pos!=null)next.setSelectionRange(pos,pos);}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}document.querySelectorAll('[data-character-jump]').forEach(el=>el.onclick=()=>{selected=Number(el.dataset.characterJump);invalidateWashLink(roles[selected]?.id);v='character';location.hash=v;characterTab='training';render()});if($('mobileCharacterSelect'))$('mobileCharacterSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};if($('characterSearch'))$('characterSearch').oninput=e=>{characterFilter=e.target.value;const caret=e.target.selectionStart;render();const field=$('characterSearch');if(field){field.focus();field.setSelectionRange(caret,caret)}};if($('search'))$('search').oninput=e=>{filter=e.target.value;const i=e.target.selectionStart;render();const s=$('search');s.focus();s.setSelectionRange(i,i)};if($('marketQuery')){const field=$('marketQuery');const apply=()=>{const nextValue=field.value.normalize('NFC');if(nextValue===marketQuery)return;marketPanel='search';marketQuery=nextValue;const caret=field.selectionStart;render();const next=$('marketQuery');if(next){next.focus();if(caret!=null)next.setSelectionRange(caret,caret)}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}
+if($('homeHarDownload'))$('homeHarDownload').onclick=downloadHomeJson;document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{sub=b.dataset.sub;render()});if($('mobileWashRoleSelect'))$('mobileWashRoleSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.role);invalidateWashLink(roles[selected]?.id);render()});document.querySelectorAll('[data-character-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.characterRole);characterTab='panel';invalidateWashLink(roles[selected]?.id);render()});const accountAll=document.querySelector('[data-account-all]');if(accountAll)accountAll.onclick=()=>{v='account';accountTab='growth';location.hash=v;render()};if($('downloadAccountCultivation'))$('downloadAccountCultivation').onclick=yyDownloadAccountCultivation;document.querySelectorAll('[data-account-tab]').forEach(b=>b.onclick=()=>{accountTab=b.dataset.accountTab;render()});document.querySelectorAll('[data-account-growth]').forEach(b=>b.onclick=()=>{accountGrowthMode=b.dataset.accountGrowth;accountGrowthPage=1;render()});document.querySelectorAll('[data-loot-filter]').forEach(b=>b.onclick=()=>{accountLootFilter=b.dataset.lootFilter;accountMapPage=1;render()});document.querySelectorAll('[data-account-page]').forEach(b=>b.onclick=()=>{if(b.disabled)return;const [kind,n]=b.dataset.accountPage.split(':');if(kind==='growth')accountGrowthPage=Number(n);else if(kind==='map')accountMapPage=Number(n);render();document.querySelector('.account-growth-switch,.account-loot-filters')?.scrollIntoView({block:'start'});});if($('accountMapSearch')){const field=$('accountMapSearch');const apply=()=>{accountMapSearch=field.value;accountMapPage=1;const pos=field.selectionStart;render();const next=$('accountMapSearch');if(next){next.focus();if(pos!=null)next.setSelectionRange(pos,pos);}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}document.querySelectorAll('[data-character-jump]').forEach(el=>el.onclick=()=>{selected=Number(el.dataset.characterJump);invalidateWashLink(roles[selected]?.id);v='character';location.hash=v;characterTab='training';render()});if($('mobileCharacterSelect'))$('mobileCharacterSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};if($('characterSearch')){const field=$('characterSearch');const apply=()=>{const value=field.value.normalize('NFC');if(characterFilter===value)return;characterFilter=value;const caret=field.selectionStart;render();const next=$('characterSearch');if(next){next.focus();if(caret!=null)next.setSelectionRange(caret,caret)}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}if($('search'))$('search').oninput=e=>{filter=e.target.value;const i=e.target.selectionStart;render();const s=$('search');s.focus();s.setSelectionRange(i,i)};if($('marketQuery')){const field=$('marketQuery');const apply=()=>{const nextValue=field.value.normalize('NFC');if(nextValue===marketQuery)return;marketPanel='search';marketQuery=nextValue;const caret=field.selectionStart;render();const next=$('marketQuery');if(next){next.focus();if(caret!=null)next.setSelectionRange(caret,caret)}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}
 if($('marketPeriods'))$('marketPeriods').onchange=e=>{marketPeriods=Number(e.target.value);render()};
 if($('marketVipSelect'))$('marketVipSelect').onchange=e=>{stopMarketStrategy();marketStrategyResults=null;marketVipOverride=Number(e.target.value);marketSimStep=0;marketAutoStep=0;marketSimActions=[];render()};
 if($('marketSlotsSelect'))$('marketSlotsSelect').onchange=e=>{stopMarketStrategy();marketStrategyResults=null;marketSlotsOverride=Number(e.target.value);marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;render()};
