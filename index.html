@@ -5030,14 +5030,7 @@ function bindAccountJianghuLists(){
 }
 function yyAccountRecordAndResourceView(section='jianghu'){
  const root=Array.isArray(save)?save[0]:save||{};
- const dict=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
  if(section==='map')return yyAccountMappedLootView(root,yyAccountMapName);
- if(!window.NangmanQuest){const state=ensureFeatureScripts('quest',()=>{if(v==='quest'||v==='account'&&accountTab==='jianghu')render();});return '<p class="micro">'+(state.error?escape(state.error):'강호 기록 자료 불러오는 중…')+'</p>'+(state.status==='error'?'<button id="retryQuestEngine" class="btn">다시 불러오기</button>':'');}
- const branch=dict(root.Branch),quests=window.NangmanQuest?.verified||{};
- const records=Object.entries(branch).filter(([,r])=>r&&typeof r==='object'&&Number.isInteger(Number(r.step)));
- const completed=records.filter(([,r])=>Number(r.step)===-1);
- const ongoing=records.filter(([,r])=>Number(r.step)>=0);
- const traced=records.filter(([,r])=>r.trace===true);
  const achievements=characterEntries(root.Achieves).filter(x=>x&&Number.isFinite(Number(x.ID)));
  const achievePoint=Number.isFinite(Number(root.AchievePoint))?Number(root.AchievePoint):null;
  const cumulative=[
@@ -5048,20 +5041,6 @@ function yyAccountRecordAndResourceView(section='jianghu'){
  ].map(([name,key])=>({name,key,value:
   root[key]!==null&&root[key]!==undefined&&Number.isFinite(Number(root[key]))?
    Number(root[key]):null}));
- const translatedBranch=id=>{
-  const hit=quests[id]||quests[String(id)];
-  return Array.isArray(hit)?String(hit[0]||'미확인 임무'):typeof hit==='string'?hit:'미확인 임무';
- };
- const branchDate=v=>{
-  const n=Number(v);
-  return Number.isFinite(n)&&n>=1000000000&&n<=4102444800?
-   new Date(n*1000).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'}):'—';
- };
- const branchRows=records.slice().sort((a,b)=>Number(b[1].recv||0)-Number(a[1].recv||0)).map(([id,r])=>{
-  const step=Number(r.step),status=step===-1?'완료 기록':step>=0?'진행 · '+step:'판정 불가',state=step===-1?'done':step>=0?'active':'unknown',name=translatedBranch(id);
-  return '<article class="jianghu-row"><div class="jianghu-row-main"><strong>'+escape(name)+'</strong><small>'+escape(id)+'</small></div>'+
-   '<div class="jianghu-row-meta"><span class="jianghu-status '+state+'">'+escape(status)+'</span>'+(r.trace===true?'<span class="jianghu-status active">추적</span>':'')+'<time>'+escape(branchDate(r.recv))+'</time></div></article>';
- });
  // Korean 60014 task_achieve: all known original achievement names, including unreached ones.
  const parseCatalog=text=>Object.fromEntries(text.split('|').map(s=>{const i=s.indexOf(':');return [s.slice(0,i),s.slice(i+1)];}));
  const achieveNames=parseCatalog("0:강호종횡|1:강호종횡|2:순수일도|3:선천의 몸|4:일대종사|5:행자무강|6:무예 연마|7:천추백타|8:3척 발굴|9:친구 교제|10:사해명성|11:염왕 거부|12:정의구현|13:교전|14:먼지투성|15:사냥 달인|16:비바람|17:노동과 휴식|18:낚싯대 파괴자|19:황룡공격|20:보물찾기|21:호송천하|22:최고재벌|23:살인자|24:취선채 빠른 통과|25:묵문 유적지 빠른 통과|26:혈의루 빠른 통과|27:천일교 빠른 통과|28:추가성 속히 통과|29:구유에 깊이 진입|30:끈기·구유|31:천리단기·구유|32:50급 관문 소탕|33:철인문 빠른 통과|34:고골문 빠른 통과|35:매화장 도전|36:연왕부 빠른 통과|37:얼굴 정의|38:조리 달인|39:술나라 영웅|40:낚시 대사|41:연약 대사|42:연주 대가|43:권각 종사|44:검술 종사|45:도술 종사|46:창곤 종사|47:중원 마차|48:꿈처럼|49:다재다능|50:원대한 포부|51:임무 완료|52:중류지주|53:문파 사랑|54:티끌 모아 태산|55:료적제승·패자투연|56:공무불극·패자투연|57:영웅본색·패자투연|58:도화원기|59:강호 여행|60:건물 대사|61:수기 달인|62:꿈처럼|63:벽유교 빠른 통과|64:동창옥 빠른 통과|65:일격에 무너짐·창옥|66:자승자박·창옥|67:욕금고종·창옥|68:천기초현|69:묵자의 길|70:경지를 돌파한 몸|71:제릉 내전 빠른 통과|72:신병예기|73:유씨 별원 빠른 통과|74:무소불멸·묵문 유적|75:미립의 반딧불·혈의루|76:불장난의 대가·혈의루|77:배수거신·철인문|78:철인 불타·철인문|79:불과진미·천일교|80:노독시·천일교|81:탐낭취물·천일교|82:전복후계·고골문|83:금강불괴·고골문|84:의원 찾기·고골문|85:도절시진·연왕부|86:고립무원·연왕부|87:평온·연왕부|88:안개가 걷히다·벽유교|89:피우분명·벽유교|90:공휴일궤·벽유교|91:수종정침·벽유교|92:패자투연|93:해저로월·여산선자|94:허세 가득·류영|95:여념 없음·진법 훈련|96:농교성졸·유씨 별원|97:흐지부지·유씨 별원|98:주목을 한몸에·유씨 별원|99:헛수고|100:구랑탄호|101:생사를 같이하다·문향교|102:절대 영도|103:추골흡수·문향교|104:업보는 돌아오는 법입니다|105:고집불통|106:보련고좌·문향교|107:신공이 없다|108:문향교 속성 돌파|109:무신전 빠른 통과|110:기약 없는 재회·무신전|111:사심합일·무신전|112:허와 실·무신전|113:발운견일·무신전|114:세상 물정에 밝다|115:가치 있는 죽음·혈마노조|116:천하의 영웅|117:벽유 본부 빠른 통과|118:누군들 한이 없으랴·벽유 본부|119:수화불용·벽유 본부|120:광속 탈락·벽유교 본부|121:무쇄중루·본부추혼|122:당년의 약속·본부추혼|123:이합공합·본부추혼|124:멱라 결전·본부 추혼|130:창언풍정·구유|131:혈진형휴·구유|132:우리 문파의 위세를 떨치다|133:전술 대사|134:성도개도");
@@ -5073,14 +5052,12 @@ function yyAccountRecordAndResourceView(section='jianghu'){
    '<div class="jianghu-row-meta"><span class="jianghu-status '+(row?'done':'unknown')+'">'+(row?'저장 기록 있음':'기록 없음 · 출시 미확인')+'</span><b class="jianghu-stage">'+(row?escape(row.Reward??'—'):'—')+(max?' / '+max:'')+'</b></div>'+
    (row&&max?accountProgressBar(Math.max(0,Number(row.Reward)||0),max,'teal'):'')+'</article>';
  });
- accountJianghuLists={branch:branchRows,achievement:achievementRows};
+ accountJianghuLists={achievement:achievementRows};
  const statGrid=rows=>'<div class="jianghu-stat-grid">'+rows.map(([name,value,note])=>'<div class="jianghu-stat"><span>'+escape(name)+'</span><b>'+escape(typeof value==='number'?value.toLocaleString('ko-KR'):value)+'</b>'+(note?'<small>'+escape(note)+'</small>':'')+'</div>').join('')+'</div>';
  const jianghuHtml='<div class="jianghu-workspace">'+yyRoleSection('강호 활동',
   statGrid(cumulative.map(row=>[row.name,row.value??'—',''])))+
-  yyRoleSection('임무 · 업적 기록',
-  statGrid([['분기·이벤트 기록',records.length.toLocaleString('ko-KR')+'건','완료 '+completed.length+' · 진행 '+ongoing.length],
-   ['추적 중',traced.length+'건',''],['업적 기록',achievements.length+'건',''],['업적 포인트',achievePoint??'—','']])+
-  accountJianghuList('branch','임무 · 이벤트',records.length.toLocaleString('ko-KR')+'건')+
+  yyRoleSection('업적 기록',
+  statGrid([['업적 기록',achievements.length+'건',''],['업적 포인트',achievePoint??'—','']])+
   accountJianghuList('achievement','업적',achievements.length+' / '+Object.keys(achieveNames).length+'종'))+'</div>';
  return jianghuHtml;
 }
