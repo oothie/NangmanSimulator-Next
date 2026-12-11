@@ -139,8 +139,8 @@ const sourceJournalStages={
  jwg_zhenpai_zg:{1:'검을 찾아 귀각|봉명집에서 조민혁 찾기',2:'검을 찾아 귀각|동창내관 심문',3:'검을 찾아 귀각|낙양에서 수옥에 관한 두 가지 소식 조사',4:'검을 찾아 귀각|수옥에 잠입하여 조민혁 찾기',5:'검을 찾아 귀각|조민혁과 백마객잔으로 이동',6:'검을 찾아 귀각|골동품 가게에서 조민혁의 보검 되찾기',7:'검을 찾아 귀각|해질 무렵 유주 남문에서 동창에게서 절영 되찾기',8:'검을 찾아 귀각|검왕각 3층에서 검왕에게 절영 바치기',9:'검을 찾아 귀각|검왕각 밖에서 조민혁과 대화'},
  wsc_stbran01:{0:'진 아저씨 출성|개막',1:'진 아저씨 출성|성 밖의 진 아저씨와 대화',2:'진 아저씨 출성|진 아저씨의 도를 무쌍성 무관의 소하에게 전달',3:'진 아저씨 출성|무쌍성 무관의 소하와 대화',4:'진 아저씨 출성|성 입성 이야기'},
  gyd_zx:{0:'보물을 훔친 자|남자가 검을 들고 다가옵니다',1:'보물을 훔친 자|공지란 위치의 귀운도 제자에게 소식 전달',19:'청추객이 출관하였습니다|',25:'관해문으로 출정|다음 날 묘시에 귀운도 항구에서 광반생과 합류',61:'철한의|목화도에서 광반생과 만나기',63:'차 드세요|귀운루에서 청추객과 만나기',108:'노도중이 침입했습니다|철한의가 당신에게 달려들었습니다',109:'노도중이 침입했습니다|철한의 사망 후 청추객과 대화',120:'무자서|찾아낸 무자서를 원삼식에게 전달',121:'무자서|귀운도 정낭거에서 광반생 찾기',122:'무자서|광반생과 대화'},
- ywg_secback:{0:'다시 방문|연지가게의 장미연지를 류여의에게 전달',1:'다시 방문|류여의와 봉명집 왕이모 찾기',2:'다시 방문|지주노인의 집에서 류여의 옥패 찾기',8:'옥패의 비밀|백약론 상권을 약왕에게 전달',9:'옥패의 비밀|류여의와 사금암 정자에서 휴식',14:'풍파재림|류여의 행방 찾기',15:'풍파재림|복면인의 족적 추적',23:'진상규명|낙양 류가 옛 저택 지하실에서 유산 수령'},
- lxz_branch_wuzhe:{0:'무예 전수|낙하진 낙백서생에게 기초 무공 전수',1:'낙백서생|천주에서 낙백서생의 소식 조사',2:'다른 방법|천주진에서 영녕채 진입 방법 조사',37:'천주 유혼|천도문에 도전',46:'천주 유혼|도연일과 대화',47:'천주 유혼|강호를 유력하며 단성홍의 단서 탐색',48:'천주 유혼|강호를 유력하며 단성홍의 단서 탐색',61:'천주 유혼|십방집 서남쪽 세 그루 고목 아래 수색'},
+ ywg_secback:{"0":"다시 방문|연지가게의 장미연지 하나를 사서 류여의에게 전달","1":"다시 방문|류여의와 봉명집 왕이모 찾기","2":"다시 방문|지주노인의 집에서 류여의의 옥패 찾기","3":"옥패의 비밀|강호 소식에 능통한 사람에게 옥패의 내력 문의","4":"옥패의 비밀|밤에 객잔 하인을 통해 지하 경매에 참여","5":"옥패의 비밀|쌍왕진 지하 경매에서 옥패의 다른 한쪽 찾기","6":"옥패의 비밀|옥패를 구매한 사람과 교섭","7":"옥패의 비밀|옥패 구매자를 쫓아가 대화","8":"옥패의 비밀|백약론 상권을 약왕에게 전달","9":"옥패의 비밀|류여의와 사금암 정자에서 휴식","11":"풍파재림|류여의가 납치된 소식을 약왕곡에 전달","12":"풍파재림|약왕에게 류여의 납치 소식 전달","13":"풍파재림|낙하진 폐묘 공덕 상자에 영지 30개와 인삼 30개 투입","14":"풍파재림|단서를 따라 류여의 행방 찾기","15":"풍파재림|부상당한 복면인의 족적 추적","16":"풍파재림|류여의와 약왕곡으로 돌아가기","17":"출생의 비밀|성도 약방에서 복면인을 도와주기","18":"다시 방문|지주노인의 집에서 류여의의 옥패 회수","19":"출생의 비밀|주나비와 신분 확인","20":"출생의 비밀|해몽탕을 정제하여 팔괘문 남쪽 저택에서 주나비의 유모 구출","21":"출생의 비밀|은압노파에게 과거 이야기 듣기","22":"쌍둥이의 화|낙양에서 류가 몰락 관련 소식 4건 탐문","23":"진상규명|낙양 류가 옛 저택 지하실에서 류홍문이 남긴 재화 수령"},
+ lxz_branch_wuzhe:{"0":"무예 전수|낙하진 낙백서생에게 기초 무공 전수","1":"낙백서생|천주에서 낙백서생의 소식 조사","2":"다른 방법|천주진에서 영녕채 진입 방법 조사","3":"귀복장|천주에서 단성홍의 부하 격살","4":"믿음 얻기|북계촌의 풍노사에게 보고","5":"연막탄|정오에 남안객잔 배달꾼 제거","6":"집까지 배달|음식을 단성홍에게 전달","7":"식사 시중|단성홍의 식사 돕기","8":"식사 시중|채주부인에게 단성홍의 초대 전달","9":"서생과 재회|영녕채 감옥에서 낙백서생 구출","10":"의원 찾기|낙백서생을 고소 의관으로 데려가 치료","11":"서생이 깨어났습니다|의관에서 깨어난 낙백서생과 대화","13":"천주 유혼|도연일이 정리를 마칠 때까지 대기","16":"천주 유혼|도연일과 함께 강호 유력","17":"천주 유혼|도연일과 함께 강호 유력","18":"천주 유혼|도연일에게 접근","19":"천주 유혼|천주 호유천에서 도연일 찾기","27":"천주 유혼|밤에 천주 영녕채 공파","28":"천주 유혼|단성홍을 처치하고 도연일 대신 복수","29":"천주 유혼|비밀의 문으로 들어가 도연일 찾기","30":"천주 유혼|류여의 지원","31":"천주 유혼|도연일 치료","32":"천주 유혼|동쪽 오솔길 끝에서 전봉이 말한 밀실 찾기","33":"천주 유혼|깨어난 도연일 확인","34":"천주 유혼|풍노사에게 단성홍 문의","35":"천주 유혼|천도문에서 단성홍 문의","36":"천주 유혼|천도문에서 단성홍 문의","37":"천주 유혼|천도문에 도전","38":"천주 유혼|천도문에서 단성홍의 소식 조사","39":"천주 유혼|수라귀면에게 사병 문의","40":"천주 유혼|만호강의 소식 대기","41":"천주 유혼|천도 문도건물에서 만호강 만나기","42":"천주 유혼|자금 60개·월광석 20개·얼음잠사 20개·음양화 30개 수집","43":"천주 유혼|수집한 재료를 만호강에게 전달","44":"천주 유혼|만호강의 연락 대기","45":"천주 유혼|천도 문도건물에서 만호강 만나기","46":"천주 유혼|도연일과 대화","47":"천주 유혼|강호를 유력하며 단성홍 단서 탐색","48":"천주 유혼|강호를 유력하며 단성홍 단서 탐색","49":"천주 유혼|강호를 유력하며 단성홍 단서 탐색","50":"천주 유혼|강호를 유력하며 단성홍 단서 탐색","51":"천주 유혼|강호를 유력하며 단성홍 단서 탐색","53":"천주 유혼|십방집에서 조각과 상로 등 단서를 따라 단성홍 수소문","54":"천주 유혼|십방집에서 단서 수소문","55":"천주 유혼|강호를 유력하며 단성홍 단서 탐색","56":"천주 유혼|천도문 만호강에게 단성홍 추격 건 문의","57":"천주 유혼|철공에게 접근해 살펴보기","58":"천주 유혼|사막여우에게 상단 수소문","59":"천주 유혼|사막여우에게 정보 구매","60":"천주 유혼|십방집 각 상단에서 단성홍 행방 조사","61":"천주 유혼|십방집 서남쪽 세 그루 고목 아래 수색","62":"천주 유혼|삿갓 남자가 남긴 기호 따라가기","63":"천주 유혼|시체 살펴보기","64":"천주 유혼|설·만 두 사부가 적을 막는 동안 도연일 응급처치","65":"천주 유혼|앞으로 가서 상황 확인","66":"천주 유혼|도연일의 상태 확인","67":"천주 유혼|깨어난 도연일 확인","68":"천주 유혼|도연일과 만인굴 앞 초가집으로 이동","69":"천주 유혼|도연일과 단성홍 사건 뒤처리","70":"천주 유혼|만호강에게 단성홍 사건 보고","71":"천주 유혼|태산 유곡에서 도연일의 죽은 아내 제사","72":"천주 유혼|태산 서북쪽 불감 수색","73":"천주 유혼|도연일과 죽은 아내 제사","74":"천주 유혼|도연일과 죽은 아내 제사","90":"천주 유혼|십방집에서 단성홍 단서 찾기","100":"천주 유혼|도연일과 천도 백발 노인 만나기","103":"천주 유혼|도연일의 폐관 수련 종료 대기","104":"천주 유혼|천도 만인굴 밖에서 도연일 맞이하기"},
  cd_dmqj:{1:'산촌에서 흉악범을 잡다|이찬 체포',38:'옛친구와 재회하다|평락극장에서 방지원과 노래 감상',46:'선교 주술사|사만 주술사를 따라가기',61:'돌변하다|약재를 모아 백선생에게 전달',108:'우고의 난|대월지 공격에 대비하여 지원병 찾기',121:'모닥불 축제|방지원 찾기'},
  qjd_lyk:{1:'남양에서 종적을 찾습니다|소녀와 유연강에 대해 대화',9:'새북 여행|타각목장 어린 목동에게 소식 조사',23:'실종된 유연강|산간하천 마당의 석로로 이동',24:'실종된 유연강|하곡에서 유연강 수색',25:'남령 미종|유연강에게 남령 사건 문의'},
  lv_100_xilian:['신비한 광석|황릉 인용에게서 떨어진 신비한 금니 확인','신비한 광석|신비한 금니를 현자에게 가져가기','중주천석 승련의 법|절경 돌파 후 묘지기에게 승련의 법 문의','중주천석 승련의 법|유수에게 승련의 법 문의','중주천석 승련의 법|유수와 승련 과정 체험','중주천석 정련법|장비 3개 승련 성공 후 정련법 배우기','중주천석 정련법|유수에게 정련법 문의','중주천석 승련의 법|승련 체험 후 유수와 대화','중주천석 정련법|정련 체험 후 유수와 대화'],
@@ -267,6 +267,25 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   }
   return n;
  };
+ // JHDataCenter.getDepotItemCount -> JHDepotData.getDepotItemCount
+ // (60014 proto 439 -> proto 7): first matching ID's Num, not DepotCount
+ // or the bag. Multiple matches in an unordered save are ambiguous.
+ const depotItemCount=(name,id)=>{
+  const items=s?.EncryptDepots?.[name]?.Depots;
+  if(!items||typeof items!=='object')return null;
+  let found=null;
+  for(const item of Object.values(items)){
+   const itemId=scalar(item?.ID??item?.id);
+   if(!Number.isSafeInteger(itemId)||itemId<=0)return null;
+   if(itemId!==id)continue;
+   const n=scalar(item?.Num??item?.num);
+   if(!Number.isSafeInteger(n)||n<0||found!==null&&found!==n)return null;
+   found=n;
+  }
+  return found??0;
+ };
+ const progressCount=(k,max)=>{const n=own(flags,k)?scalar(flags[k]):flagsKnown?0:null;return Number.isSafeInteger(n)&&n>=0&&n<=max?n:null;};
+ const amountLabel=(n,max)=>n===null?'미확인':n+'/'+max;
  const mainRows=data.filter(x=>Number(x.type)===1&&terms(x.finish_req).length===1&&Number(terms(x.finish_req)[0][0])===1).sort((a,b)=>Number(terms(a.finish_req)[0][1])-Number(terms(b.finish_req)[0][1]));
  const task=scalar(s?.Task?.id),savedStory=scalar(flags.gt_task_num);
  // 9999999 is a waiting sentinel; it must not mark later unreleased chapters complete.
@@ -490,6 +509,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
       if(journalShown(record?.hint)){
        r.state='active';r.evidence='원본 천기 유적 현재 이야기 진행 기록';
        const phase=journalStage('qjd_lyk',step);if(phase)describe(phase.name,phase.detail);
+       if(step===2)describe('남양에서 종적을 찾습니다','유연강의 소식 '+amountLabel(progressCount('qjd_lyk_nyz',4),4)+'건 탐문');
       }else if(r.state==='before'){r.branchReview=true;r.evidence='천기 유적 현재 장 진행 기록 · 임무 목록 표시 미확인';}
      }else if(r.state==='active'){
       r.state='before';r.evidence='천기 유적 선행 이야기 진행 중';
@@ -977,6 +997,14 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
       else if(r.id==='549'&&step===47)describe('복수귀면 이후 후속 사건 대기','원본 단계 47 발동 레벨 조건 별도 확인');
      }
     }
+    if(r.state==='active'){
+     const phase=journalStage('lxz_branch_wuzhe',step);
+     if(phase)describe(phase.name,phase.detail);
+     if(step===42){
+      const ids=[3025,2004,2006,6202],limits=[60,20,20,30],names=['자금','월광석','얼음잠사','음양화'];
+      describe('천주 유혼 · 만호강의 재료 의뢰',ids.map((id,i)=>names[i]+' '+amountLabel(bagCount(id),limits[i])).join(' · '));
+     }
+    }
    }
    // r65: explicit chapter boundaries in source branch scripts. A reused
    // Branch key does not establish that every catalogue chapter is active.
@@ -1003,7 +1031,16 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     }else if(valid){
      for(const cond of c)cond.progress=active;
      if(active){
-      if(r.state!=='done'){r.state='active';r.evidence='원본 해당 이야기 진행 단계 확인';}
+      if(r.state!=='done'){
+       r.state='active';r.evidence='원본 해당 이야기 진행 단계 확인';
+       const phase=journalStage(chapter.key,step);if(phase)describe(phase.name,phase.detail);
+       if(chapter.key==='ywg_secback'&&step===13){
+        const a=depotItemCount('lxz_GongDeXiang',3052),b=depotItemCount('lxz_GongDeXiang',3051);
+        const mark=own(flags,'lxz_shujin')?scalar(flags.lxz_shujin):flagsKnown?0:null;
+        describe('풍파재림 · 공덕 상자','투입 영지 '+amountLabel(a,30)+' · 인삼 '+amountLabel(b,30)+(a!==null&&a>=30&&b!==null&&b>=30?(mark===1?' · 원본 다음 단계 발동 대기':' · 공덕 상자 활성 상태 확인 필요'):''));
+       }
+       if(chapter.key==='ywg_secback'&&step===22)describe('쌍둥이의 화','류가 몰락 소식 '+amountLabel(progressCount('ywg_news',4),4)+'건 탐문');
+      }
      }else if(r.state!=='done'){
       r.state='before';r.branchReview=true;r.evidence='공유 분기의 다른 이야기 진행 · 해당 단계 시작 전';
      }
