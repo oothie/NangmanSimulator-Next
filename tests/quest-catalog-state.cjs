@@ -2107,7 +2107,7 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
    const m=run({}, {branch_swz_yaojiu:100,yz_shizhen:7},{id:9999999},[],{DBVersion});
    assert.equal(m.rowMap.get('711').state,'done');assert.equal(m.rowMap.get('1200').state,'before');
   }
-  assert.doesNotMatch(html,/questMode|data-quest-mode/);
+  assert.doesNotMatch(html,/\bquestMode\b|data-quest-mode/);
   assert.match(html,/const m=getQuestModel\(\)/);
   assert.match(html,/const model=api\.gameCatalogueModel\(save,original\)/);
   assert.match(html,/questModelMemo\?\.save===save/);
