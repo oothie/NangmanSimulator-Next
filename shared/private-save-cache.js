@@ -9,7 +9,10 @@ function database(){
   if(!('indexedDB' in window)){reject(Error('브라우저가 로컬 저장소를 지원하지 않습니다.'));return}
   const req=indexedDB.open(NAME,1);
   req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(STORE))db.createObjectStore(STORE)};
-  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||Error('로컬 저장소 열기 실패'));
+  let result;req.onsuccess=()=>{result=req.result};
+  tx.oncomplete=()=>resolve(result);
+  tx.onerror=()=>reject(tx.error||Error('저장소 작업 실패'));
+  req.onerror=()=>reject(req.error||Error('로컬 저장소 열기 실패'));
  });
 }
 async function transact(mode,handler){
