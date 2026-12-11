@@ -75,7 +75,8 @@ export function replayByeokyu(save,clears=1){
   if(keyEnabled){
    const flag='drop_3970_35221',counter='roll_3970_35221',previous=n(gv[counter]);
    keyHit=roll(100)-previous<10;
-   gv[counter]=previous+(keyHit?-50:10);
+   // 60014 35227_1 explicitly calls AddP('roll_3970_35221', -70) on success.
+   gv[counter]=previous+(keyHit?-70:10);
    special(35221,3970,flag,keyHit);
   }
   equipment(35221,'불로선인');
