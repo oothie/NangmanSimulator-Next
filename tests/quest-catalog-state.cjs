@@ -1602,3 +1602,40 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   }
  }
  console.log('PASS: original companion overview and personal story journal ownership');
+
+ // r69: terminal branch and actual faction gate are separate source facts.
+ {
+  const run=(key,step,globalVariable={},hint=true)=>api.catalogModel({MainRole:{},Branch:{[key]:{step,hint}},globalVariable},src);
+  for(const [key,story,faction,gate,stages] of [['dxs_lxhx','1411','1428','xsl_dzs_open',[0,1,35,37,38,100]],['xy_zx','1470','1471','beifen_xy',[1,226,227]]]){
+   for(const step of stages){
+    const m=run(key,step,{[gate]:0});
+    assert.notEqual(m.rowMap.get(faction).state,'done');
+    assert.equal(m.rows.filter(r=>r.state==='active'&&(r.id===story||r.id===faction||r.id==='journal:'+key)).length,1);
+   }
+   const closed=run(key,-1,{[gate]:0});
+   assert.equal(closed.rowMap.get(story).state,'done');
+   assert.equal(closed.rowMap.get(faction).state,'before');
+   assert.equal(closed.rowMap.get(faction).faction.status,'below');
+   for(const v of gate==='beifen_xy'?[1,2,3,4,5]:[1]){
+    const m=run(key,-1,{[gate]:v});
+    assert.equal(m.rowMap.get(faction).state,'done');assert.equal(m.rowMap.get(faction).faction.status,'open');
+   }
+  }
+  const reopen=run('dxs_lxhx',-1,{xsl_dzs_open:0}).rowMap.get('1428');
+  assert.equal(reopen.factionReopen,true);assert.notEqual(reopen.terminalUnconfirmed,true);assert.equal(reopen.opening.status,'candidate');
+  const unknown=api.catalogModel({MainRole:{},Branch:{dxs_lxhx:{step:-1}}},src);
+  assert.equal(unknown.rowMap.get('1428').state,'before');assert.equal(unknown.rowMap.get('1428').terminalUnconfirmed,true);
+  for(const [key,steps] of [['cbs_jyzgf',[0,1,2,3]],['cbs_jyzgfb',[0,1,22,29,30,35,36,37,38,39]]]){
+   for(const step of steps){
+    const m=run(key,step,step>=35?{jyz_houxub99:1}:{});
+    assert.equal(m.rowMap.get('1232').state,'before');assert.equal(m.rowMap.get('1234').state,'active',key+' '+step);
+    assert.equal(m.rows.filter(r=>r.state==='active').length,1);
+    assert.ok(!m.rows.some(r=>r.id==='journal:'+key));
+   }
+  }
+  for(const [f,variant] of [[{},null],[{jyz_houxub:1},'1235'],[{jyz_houxub99:2},'1236'],[{jyz_houxub:1,jyz_houxub99:2},null]]){
+   const r=run('cbs_jyzgfb',-1,f).rowMap.get('1234');assert.equal(r.state,'done');assert.equal(r.selectedVariant,variant);
+  }
+  assert.equal(run('cbs_jyzgf',-1).rowMap.get('1234').selectedVariant,'1234');
+ }
+ console.log('PASS: r69 Baishan choice boundaries and independent faction unlock proof');
