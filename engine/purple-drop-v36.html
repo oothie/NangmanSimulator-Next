@@ -13340,6 +13340,15 @@ html,body{background:var(--v32-bg)!important;color:var(--v32-text)!important}
 #purpleV6 .v6-upload{display:none!important}
 #purpleV6{margin:0!important;width:100%!important;max-width:100%!important;padding-top:12px!important}
 #purpleV6 #v6Main h1{font-size:20px!important}
+@media(max-width:760px){
+ #purpleV6,#purpleV6 :is(.v9-route,.v31-summary,.v35-equipment-list,.v8-group,.v6-gate,.v31-place){min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+ #purpleV6 :is(.v35-table-scroll,.scroll218,.detail-scroll,.table-scroll){overflow:visible!important;max-height:none!important;min-width:0!important;width:100%!important}
+ #purpleV6 .v35-count-table{min-width:0!important;width:100%!important;table-layout:fixed!important}
+ #purpleV6 .v35-count-table :is(th,td){min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important}
+ #purpleV6 .v35-count-table tbody th{width:auto!important}
+ #purpleV6 .v31-summary .v35-summary-action{max-width:100%;flex-wrap:wrap;white-space:normal}
+ #purpleV6 :is(input,select,button){max-width:100%;min-width:0}
+}
 </style>
 <script id="nangman-purple-embedded-bridge">
 (function(){
@@ -13355,15 +13364,21 @@ window.addEventListener('message',event=>{
  if(d.kind==='nangman-purple-save')syncSave(d.save);
  else if(d.kind==='nangman-purple-clear')syncSave(null);
 });
+let lastHeight=0,heightScheduled=false;
 function reportHeight(){
- const height=Math.max(document.body?.scrollHeight||0,document.documentElement?.scrollHeight||0);
- if(!height)return;
- try{window.parent.postMessage({kind:'nangman-purple-height',height},location.origin)}catch(_){}
+ if(heightScheduled)return;heightScheduled=true;
+ requestAnimationFrame(()=>{
+  heightScheduled=false;
+  const root=document.getElementById('purpleV6');
+  const height=Math.ceil(root?root.getBoundingClientRect().bottom+window.scrollY:document.body?.offsetHeight||0)+12;
+  if(height<100||Math.abs(lastHeight-height)<4)return;
+  lastHeight=height;
+  try{window.parent.postMessage({kind:'nangman-purple-height',height},location.origin)}catch(_){}
+ });
 }
 if(typeof ResizeObserver!=='undefined'){
  const observer=new ResizeObserver(reportHeight);
- observer.observe(document.body);
- const root=document.getElementById('purpleV6');if(root)observer.observe(root);
+ const root=document.getElementById('purpleV6');observer.observe(root||document.body);
 }
 window.addEventListener('load',reportHeight);
 window.addEventListener('resize',reportHeight);
