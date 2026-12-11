@@ -1379,7 +1379,7 @@ html[data-theme="ink"] :is(
 </style></head>
 <body><div class="app-shell-bg" aria-hidden="true"></div><div class="shell"><header class="top"><button class="brand" id="homeBrand" type="button" aria-label="홈 화면으로 이동">낭만강호 통합 시뮬레이터 v1.5.1</button><nav class="nav" id="nav"></nav><div class="tools"><span id="topSaveStatus" class="micro">세이브 미연결</span><input id="file" type="file" accept=".json,application/json" hidden><div class="theme"><button id="paper" class="on" aria-label="밝은 테마">밝은 테마</button><button id="ink" aria-label="어두운 테마">어두운 테마</button></div></div></header>
 <main class="page"><div id="view"></div><section id="equipmentWorkspace" class="equipment-workspace" hidden aria-label="장비 계산 영역"></section><section id="dropWorkspace" class="drop-workspace" hidden aria-label="드랍 계산 영역"></section><section id="purpleDropWorkspace" class="drop-workspace" hidden aria-label="자색 드랍 예측 계산 영역"></section></main><footer class="site-footer" aria-label="사이트 정보"><span>© 2026 낭만강호 통합 시뮬레이터 · 비공식 팬 제작 도구</span><span class="site-footer-separator" aria-hidden="true">·</span><a href="https://github.com/oothie/NangmanSimulator-Next" target="_blank" rel="noopener noreferrer">GitHub 공개 저장소</a></footer></div>
-<script src="./vendor/sanbujin/shared/pako.min.js"></script><script src="./shared/private-save-cache.js?rev=20261212-transaction-fix"></script><script src="./vendor/sanbujin/shared/equip_data.js"></script>
+<script src="./shared/private-save-cache.js?rev=20261212-transaction-fix"></script><script src="./vendor/sanbujin/shared/equip_data.js"></script>
 <script src="./vendor/yysim/char_data.js"></script>
 <script src="./vendor/yysim/born_talent_data.js"></script>
 <script src="./vendor/yysim/battle_talent_data.js"></script>
@@ -1463,7 +1463,7 @@ function downloadHomeJson(){
 let harEngineLoading=null;
 function loadHarEngine(){
  if(window.NangmanHarOffline?.convert)return Promise.resolve();
- if(!harEngineLoading)harEngineLoading=import('./engine/korean-har-browser.js?rev=20261130-iphone-zip2').catch(error=>{harEngineLoading=null;throw error;});
+ if(!harEngineLoading)harEngineLoading=loadFeatureScript('./vendor/sanbujin/shared/pako.min.js','pako').then(()=>import('./engine/korean-har-browser.js?rev=20261130-iphone-zip2')).catch(error=>{harEngineLoading=null;throw error;});
  return harEngineLoading;
 }
 async function convertHomeHar(file){
@@ -2312,6 +2312,7 @@ function loadWikiClassic(path,ready){
 }
 function ensureWikiData(){
  if(!wikiDataViews.has(v))return;
+ if(['wiki','character','account'].includes(v))ensureFeatureScripts('referenceNames',()=>{wikiRowsMemo=null;wikiKoMemo=null;scheduleWikiRedraw();});
  if(!wikiLoadPromise)wikiLoadPromise=Promise.allSettled([
   import('./data/korean-wiki-index.js').then(m=>m.loadKoreanWikiNames()).then(rows=>window.dispatchEvent(new CustomEvent('nangman-wiki-loaded',{detail:rows}))),
   import('./data/v620-korean-reference.js').then(m=>m.loadV620KoreanReference()).then(ref=>window.dispatchEvent(new CustomEvent('nangman-v620-wiki-loaded',{detail:ref})))
@@ -2328,7 +2329,7 @@ function ensureWikiData(){
  }).catch(()=>window.dispatchEvent(new Event('nangman-wiki-source-error')));
 }
 // Feature-only classic scripts are loaded once, in dependency order.
-const featureScripts={"combat":[["./vendor/yysim/extra_attr_data.js","EXTRA_ATTR_DATA"],["./engine/yysim-combat-original.js?rev=v0102","NangmanYYCombat"]],"wikiStatus":[["./data/wiki-status-effects-ko.js?rev=1.5.1","NANGMAN_STATUS_EFFECTS_KO"],["./data/wiki-status-dictionary-ko.js","NANGMAN_STATUS_DICTIONARY_KO"],["./data/wiki-status-ko.js","NANGMAN_STATUS_KO"],["./data/wiki-status-ko-256-315.js","NANGMAN_STATUS_KO_BATCH_2"],["./data/wiki-status-ko-316-374.js","NANGMAN_STATUS_KO_BATCH_3"],["./data/wiki-status-54506-ko.js","NANGMAN_54506_BUFF_KO"],["./data/wiki-status-v620.js","NANGMAN_V620_BUFF_KO"],["./data/wiki-status-v620-additional.js?rev=1.5.1",null],["./data/wiki-status-relations-ko.js?rev=1.5.1","NANGMAN_STATUS_RELATIONS_KO"]],"quest":[["./engine/quest-branch.js?rev=20261211-quest-source-r86","NangmanQuest"]],"market":[["./vendor/yysim/daily_data.js","DAILY_DATA"],["./data/market-item-ko.js?rev=20261121a","NANGMAN_MARKET_ITEM_KO"],["./engine/daily-market.js?rev=market-explicit-history-20261212","NangmanMarket"]],"tiger":[["./engine/tiger-native.js?rev=2","NangmanTigerNative"]],"drop":[["./vendor/sanbujin/drops/wild-data.js?rev=1.2.4-hunt","SBJWildCatalog"],["./vendor/sanbujin/drops/wild-core.js?rev=field-seed-missing-fix-20261125","SBJWildDrop"],["./vendor/sanbujin/drops/tomb-core.js?rev=privacy-20261211","SBJTombDrop"],["./vendor/sanbujin/drops/treasure-v7-core.js?rev=20261211-server-restricted","SBJTreasureV7"],["./engine/drop-native.js?rev=1","NangmanNativeDrop"]],"max":[["./engine/equipment-max-native.js?rev=20261211-row-pages","NangmanNativeMaxSheet"]],"map":[["./data/map-loot-60014.js?rev=60014a",null]]};
+const featureScripts={"referenceNames":[["./data/wiki-martial-54506-ko.js","NANGMAN_54506_MARTIAL_KO"],["./data/wiki-skills-54506-ko.js","NANGMAN_54506_SKILLS_KO"],["./data/wiki-craft-ko.js","NANGMAN_WIKI_CRAFT_KO"],["./data/wiki-arts-ko.js","NANGMAN_WIKI_ARTS_KO"],["./data/wiki-craft-id-ko.js","NANGMAN_CRAFT_ID_KO"],["./data/wiki-arts-id-ko.js","NANGMAN_ARTS_ID_KO"]],"combat":[["./vendor/yysim/extra_attr_data.js","EXTRA_ATTR_DATA"],["./engine/yysim-combat-original.js?rev=v0102","NangmanYYCombat"]],"wikiStatus":[["./data/wiki-status-effects-ko.js?rev=1.5.1","NANGMAN_STATUS_EFFECTS_KO"],["./data/wiki-status-dictionary-ko.js","NANGMAN_STATUS_DICTIONARY_KO"],["./data/wiki-status-ko.js","NANGMAN_STATUS_KO"],["./data/wiki-status-ko-256-315.js","NANGMAN_STATUS_KO_BATCH_2"],["./data/wiki-status-ko-316-374.js","NANGMAN_STATUS_KO_BATCH_3"],["./data/wiki-status-54506-ko.js","NANGMAN_54506_BUFF_KO"],["./data/wiki-status-v620.js","NANGMAN_V620_BUFF_KO"],["./data/wiki-status-v620-additional.js?rev=1.5.1",null],["./data/wiki-status-relations-ko.js?rev=1.5.1","NANGMAN_STATUS_RELATIONS_KO"]],"quest":[["./engine/quest-branch.js?rev=20261211-quest-source-r86","NangmanQuest"]],"market":[["./vendor/yysim/daily_data.js","DAILY_DATA"],["./data/market-item-ko.js?rev=20261121a","NANGMAN_MARKET_ITEM_KO"],["./engine/daily-market.js?rev=market-explicit-history-20261212","NangmanMarket"]],"tiger":[["./engine/tiger-native.js?rev=2","NangmanTigerNative"]],"drop":[["./vendor/sanbujin/drops/wild-data.js?rev=1.2.4-hunt","SBJWildCatalog"],["./vendor/sanbujin/drops/wild-core.js?rev=field-seed-missing-fix-20261125","SBJWildDrop"],["./vendor/sanbujin/drops/tomb-core.js?rev=privacy-20261211","SBJTombDrop"],["./vendor/sanbujin/drops/treasure-v7-core.js?rev=20261211-server-restricted","SBJTreasureV7"],["./engine/drop-native.js?rev=1","NangmanNativeDrop"]],"max":[["./engine/equipment-max-native.js?rev=20261211-row-pages","NangmanNativeMaxSheet"]],"map":[["./data/map-loot-60014.js?rev=60014a",null]]};
 const featureLoads=new Map(),featureScriptPromises=new Map();
 function loadFeatureScript(path,globalName){
  if(globalName&&window[globalName])return Promise.resolve();
@@ -5781,7 +5782,7 @@ if($('retryCombatEngine'))$('retryCombatEngine').onclick=()=>{featureLoads.delet
  if(v==='account'&&accountTab==='jianghu')bindAccountJianghuLists();
  if(v==='account'&&accountTab==='growth')bindAccountGrowthCards();
  if(v==='account'&&accountTab==='map')document.querySelectorAll('[data-map-detail]').forEach(el=>el.addEventListener('toggle',()=>{if(!el.isConnected||!el.open||el.querySelector('.account-map-detail')||!save)return;const root=Array.isArray(save)?save[0]:save,original=window.NangmanMapLoot60014;if(!root||!Array.isArray(original))return;const m=accountMapModel(root,original,yyAccountMapName).byMap.get(el.dataset.mapDetail);if(m)el.insertAdjacentHTML('beforeend',accountMapDetail(m));}));
-if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{if(wikiSourceError){wikiOriginalLoad=null;wikiSourceError='';}if(featureLoads.get('wikiStatus')?.status==='error')featureLoads.delete('wikiStatus');ensureWikiData();render()};
+if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{if(featureLoads.get('referenceNames')?.status==='error')featureLoads.delete('referenceNames');if(wikiSourceError){wikiOriginalLoad=null;wikiSourceError='';}if(featureLoads.get('wikiStatus')?.status==='error')featureLoads.delete('wikiStatus');ensureWikiData();render()};
 if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
 if($('homeClearJson'))$('homeClearJson').onclick=clearHomeSave;
 if($('harFile'))$('harFile').onchange=e=>{const file=e.target.files?.[0];if(file)convertHomeHar(file)};
@@ -6688,12 +6689,6 @@ window.addEventListener('nangman-wash-updated',()=>{
 window.NangmanPrivateSave?.read().then(record=>{if(record?.data&&!save&&saveRequestEpoch===0){const root=normalizeSaveRoot(record.data),nextRoles=getRoles(root);save=root;questModelMemo=null;questIndexMemo=null;roles=nextRoles;filename=record.filename||'최근 세이브';selected=0;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;sendSaveToDrop();window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:save}));render()}}).catch(err=>console.warn('로컬 세이브 복구 실패',err))
 })();
 </script>
-<script src="./data/wiki-martial-54506-ko.js"></script>
-<script src="./data/wiki-skills-54506-ko.js"></script>
-<script src="./data/wiki-craft-ko.js"></script>
-<script src="./data/wiki-arts-ko.js"></script>
-<script src="./data/wiki-craft-id-ko.js"></script>
-<script src="./data/wiki-arts-id-ko.js"></script>
 <script type="module">
 import {washEngine,washSearchEngine,washRouteInspectEngine} from './engine/local-engine-bridge.js?rev=20261211-native-wasm-deterministic-v2';
 const state=window.__washRuntime={ready:false,active:false,error:'',output:'',loading:false,log:[],undoStates:[],generation:0};
