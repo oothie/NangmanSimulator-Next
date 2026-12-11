@@ -2113,3 +2113,34 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.match(html,/도감 미완료/);
  }
  console.log('PASS: r84 original game catalogue predicates, journal separation, bag-only counts and default catalogue view');
+
+ // r86: source restoration supplies explanations, never changes the
+ // in-game catalogue predicate or duplicates the catalogue rows.
+ {
+  const run=(Branch={},globalVariable={},extra={})=>api.gameCatalogueModel({MainRole:{Level:100},Task:{id:9999999},Branch,globalVariable,Items:[],...extra},src);
+  const m=run({cl_drop:{step:-1},td_blademaster:{step:4,hint:true},ywg_secback:{step:13,hint:true}}, {fmz_Taiqing:1,branch_swz_yaojiu:2,yz_shizhen:7,'6712_max':2}, {EncryptDepots:{fmz_taiqingdan:{Depots:{}},lxz_GongDeXiang:{Depots:[{ID:3052,Num:10},{ID:3051,Num:20}]}}});
+  for(const id of ['707','711','1200','1715','1565']){
+   const r=m.rowMap.get(id);
+   assert.equal(r.state,'before');
+   assert.equal(r.finished,false);
+   assert.ok(!r.completionOverride);
+   assert.ok(r.sourceStage?.label,id+' restored stage');
+  }
+  assert.match(m.rowMap.get('707').sourceNote,/연단로/);
+  assert.match(m.rowMap.get('711').opening.text,/사담약주 전달/);
+  assert.match(m.rowMap.get('1200').opening.text,/문황경 초본 전달/);
+  assert.equal(m.rowMap.get('1715').conditions[0].key,'cl_drop_13');
+  const y=m.rowMap.get('game:branch:ywg_secback');
+  assert.equal(y.state,'active');
+  assert.match(y.sourceStage.next,/영지 10\/30 · 인삼 20\/30/);
+  const initial=run();
+  assert.ok(initial.rowMap.get('956').opening?.text);
+  const grant=run({hz_lft:{step:-1}}).rowMap.get('912');
+  assert.ok(grant.sourceGrants.some(g=>g.id===2636&&g.state==='granted'));
+  for(const r of m.allRows)assert.equal(r.finished,r.conditions.length>0&&r.conditions.every(c=>c.match===true));
+  assert.equal(m.rows.length,new Set(m.rows.map(r=>r.id)).size);
+  assert.doesNotMatch(html,/data-quest-mode/);
+  assert.match(html,/원본 실행 기록 참고/);
+  assert.match(html,/원본 추가 보상/);
+ }
+ console.log('PASS: r86 restored source instructions and reward evidence without changing original catalogue completion');
