@@ -54,4 +54,29 @@ assert.equal(engine.usable(engine.open(missingRng,encounter).encounterSeed),fals
   'unknown encounter RNG must not be invented');
 const explicitBonus=engine.open({Rnds:{Sds:sds},globalVariable:{...vars,eat_2659:3}},encounter);
 assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respected');
-console.log('PASS: synthetic field seed coverage; predictable='+valid+', missing='+blocked);
+// Korean 60014 ARM64 source audit: sfj_enemy record 5914, sb_enemy record 333.
+ // These are the derived pairs() traversal orders, NOT bytecode insertion order.
+ // Outer table slots: [60,8,key,32]. Each color table slots:
+ // [empty,3000,empty,6490,empty,10,500,key].
+ for(const npcId of [32224,32299]){
+  const target=targets.find(x=>x.npcId===npcId);
+  assert.deepEqual(Array.from(target.branches,x=>x.weight),[60,8,32]);
+  for(const branch of target.branches.filter(x=>x.equipIds.length)){
+   assert.deepEqual(Array.from(branch.colors,x=>Array.from(x)),[[2,3000],[1,6490],[4,10],[3,500]]);
+  }
+ }
+ const nativeSource=fs.readFileSync(path.join(root,'engine/purple-forecast-native.js'),'utf8');
+ const native=new Function(nativeSource.replace('export function createPurpleForecast','function createPurpleForecast')+';return createPurpleForecast({equipment:{}});')();
+ for(const [name,npcId] of [['십방집',32224],['새북',32299]]){
+  const target=targets.find(x=>x.npcId===npcId);
+  // Synthetic sequence independent of personal accounts.
+  for(let seed=1;seed<=32;seed++){
+   const sv={Rnds:{Sds:{[target.seedKey]:seed,[target.encounter.seedKey]:seed},Eds:{}},globalVariable:{[target.encounter.counterKey]:1000}};
+   const wild=engine.predict(engine.open(sv,target),target,{pad:0,count:100},{}).filter(x=>x.color).map(x=>[x.serial,x.itemId,x.color]);
+   native.setSave(sv);
+   const actual=native.forecast({[name]:100},1).all.map(x=>[x.turn,x.id,x.grade]);
+   assert.equal(JSON.stringify(actual),JSON.stringify(wild),name+' source-derived order parity');
+  }
+ }
+ console.log('PASS: 60014 outdoor traversal orders and 6,400 synthetic hunt comparisons');
+ console.log('PASS: synthetic field seed coverage; predictable='+valid+', missing='+blocked);
