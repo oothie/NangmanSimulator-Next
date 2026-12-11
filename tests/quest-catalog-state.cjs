@@ -1935,3 +1935,49 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.match(run('cd_dmqj',61).rowMap.get('1122').sourceStage.next,/사담 미확인/);
  }
  console.log('PASS: r79 exact Guiyun/Tangma story stages and original monitor counters');
+
+ // r81: persistent reward history survives story replay and must not
+ // be confused with a main-route forced branch close.
+ {
+  const run=(Branch,globalVariable)=>api.catalogModel({MainRole:{Level:100},Branch,globalVariable},src);
+  for(const flag of [{},{wsc_wuguan_ed1:0,wsc_wuguan_ed2:0},{wsc_wuguan_ed1:'invalid',wsc_wuguan_ed2:'invalid'}]){
+   const r=run({wsc_stbran02:{step:-1}},flag).rowMap.get('2721');
+   assert.equal(r.state,'done');assert.equal(r.selectedVariant,null);
+   assert.match(r.evidence,/세부 선택/);
+  }
+  for(const [id,key,flag,last] of [
+   ['2724','wsc_stbran03','get_reward_stbran03',4],
+   ['2726','wsc_stbran12','get_reward_stbran12',2]
+  ]){
+   for(const value of [1,2]){
+    for(let step=0;step<=last;step++){
+     const m=run({[key]:{step,hint:true}},{[flag]:value});
+     const r=m.rowMap.get(id);
+     assert.equal(r.state,'done');assert.match(r.sourceStage.label,/최초 보상 수령/);
+     assert.match(r.sourceStage.next,/회상 진행/);
+     assert.ok(!m.rows.some(x=>x.id==='journal:'+key));
+    }
+    assert.equal(run({}, {[flag]:value}).rowMap.get(id).state,'done');
+   }
+   for(const bad of [0,-1,1.5,'invalid',null]){
+    const r=run({[key]:{step:1,hint:true}},{[flag]:bad}).rowMap.get(id);
+    assert.notEqual(r.state,'done');assert.ok(!r.completionOverride);
+   }
+   const closed=run({[key]:{step:-1}},{}).rowMap.get(id);
+   assert.equal(closed.state,'done');
+   if(id==='2724')assert.match(closed.sourceStage.next,/보상 지급 기록 없음/);
+   else assert.match(closed.sourceStage.next,/이력 복구/);
+   const clean=run({[key]:{step:0,hint:true}},{}).rowMap.get(id);
+   assert.equal(clean.state,'active');assert.ok(clean.sourceStage?.next);
+  }
+  for(let step=0;step<=6;step++){
+   const r=run({wsc_stbran09:{step,hint:true}},{}).rowMap.get('2725');
+   assert.equal(r.state,'active');assert.ok(r.sourceStage?.next);
+  }
+  // A distinct new mission remains active while historical rewards are
+  // represented by a completed catalogue row.
+  const m=run({wsc_stbran03:{step:2,hint:true},wsc_stbran12:{step:1,hint:true}},{get_reward_stbran03:1});
+  assert.equal(m.rowMap.get('2724').state,'done');
+  assert.equal(m.rowMap.get('2726').state,'active');
+ }
+ console.log('PASS: r81 Wushuang source reward history, forced closure, replay and independent stage guidance');
