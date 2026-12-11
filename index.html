@@ -1375,6 +1375,7 @@ function invalidateWashLink(nextRoleId){
  if(nextRoleId!=null&&state.origin==='save'&&state.linkedRoleId===nextRoleId)return;
  window.dispatchEvent(new Event('nangman-wash-cancel-extended'));
  window.dispatchEvent(new Event('nangman-wash-cancel-inspection'));
+ if(nextRoleId==null)window.dispatchEvent(new Event('nangman-wash-release'));
  state.generation=(state.generation||0)+1;
  state.active=false;state.origin=null;state.linkedRoleId=null;state.nativeState=null;state.autoLinkRequested=null;state.lastConflict=null;state.bagPills=null;state.preview=null;state.autoResult=null;state.autoProgress=null;state.autoExpandedResult=null;state.autoExpandedStatus='idle';state.yyLinkedResult=null;state.yySelectedWashNos=[];state.previewNameIds=null;state.pathReports=null;state.constraints=null;state.constraintsDisplay='';state.constraints=null;state.constraintsDisplay='';state.liveTalents=[];
  state.undoStates=[];state.log=[];state.historyHiddenBefore=0;state.historyPage=1;state.output='선택 캐릭터 또는 세이브가 변경되었습니다. WASM을 다시 연결하세요.';
@@ -6269,6 +6270,7 @@ document.head.append(js);
 <script type="module">
 import {washEngine,washSearchEngine,washRouteInspectEngine} from './engine/local-engine-bridge.js?rev=20261211-native-wasm-deterministic-v2';
 const state=window.__washRuntime={ready:false,active:false,error:'',output:'',loading:false,log:[],undoStates:[],generation:0};
+window.addEventListener('nangman-wash-release',()=>{washEngine.cancel();state.ready=false;state.loading=false;state.seed=null;state.roleId=null;});
 function syncWasmBag(obj){state.bagPills=obj?.has_bag_pills===true&&Number.isFinite(Number(obj.bag_pills))?Number(obj.bag_pills):null;}
 function announce(){window.dispatchEvent(new Event('nangman-wash-updated'))}
 // Give the browser two real paint opportunities between quick, expanded,
