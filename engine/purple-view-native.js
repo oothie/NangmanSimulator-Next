@@ -1,5 +1,5 @@
 /* Native purple drop view: only the selected target and ordinal page are rendered. */
-import {createPurpleForecast} from './purple-forecast-native.js?rev=20261212-sfj-quest-guard';
+import {createPurpleForecast} from './purple-forecast-native.js?rev=20261212-sfj-training';
 const gates=['연왕부','창옥','벽유교','유씨별원'],fields=['제릉','새북','십방집'],places=[...gates,...fields];
 const colors=['백색','녹색','청색','자색'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -35,13 +35,14 @@ export function createPurpleView(equipmentData,onDetail){
  <section class="panel" id="routesPanel" hidden><h2 id="targetTitle"></h2><label>예상 획득처<select id="target"></select></label><p class="muted" id="targetMeta"></p><div id="routes"></div><div class="pager"><button id="prev" type="button">이전</button><span id="pageInfo"></span><button id="next" type="button">다음</button></div></section>`;
  const $=id=>shadow.getElementById(id),cfg=Object.fromEntries(places.map(g=>[g,0]));let days=1,saveRef=null,model=null,groupId=null,targetIndex=0,page=1,disposed=false;const pageSize=12;
  function gateTotal(){return gates.reduce((sum,g)=>sum+cfg[g],0);}
+ function invalidatePlan(){clearResult();if(saveRef)$('status').textContent='횟수가 변경되었습니다. 드랍 예측을 다시 실행하세요.';}
  function renderInputs(){
   $('gateInputs').innerHTML=gates.map(g=>`<label>${g}<select data-gate="${g}">${[0,1,2,3].map(n=>`<option value="${n}" ${cfg[g]===n?'selected':''}>${n}회</option>`).join('')}</select></label>`).join('')+`<label>반복 일수<select id="days">${Array.from({length:7},(_,i)=>i+1).map(n=>`<option value="${n}" ${n===days?'selected':''}>${n}일</option>`).join('')}</select></label>`;
   $('fieldInputs').innerHTML=fields.map(g=>`<label>${g}<input type="number" inputmode="numeric" data-field="${g}" min="0" max="2000" value="${cfg[g]}"></label>`).join('');
   function refresh(){const total=gateTotal();$('gateTotal').textContent='하루 '+total+' / 6회 · 총 '+(total*days)+'회';for(const el of shadow.querySelectorAll('[data-gate]')){const g=el.dataset.gate;for(const op of el.options)op.disabled=Number(op.value)>Math.min(3,6-(total-cfg[g]));el.value=String(cfg[g]);}}
-  for(const el of shadow.querySelectorAll('[data-gate]'))el.onchange=()=>{const n=Number(el.value),g=el.dataset.gate;if(Number.isInteger(n)&&n>=0&&n<=3&&gateTotal()-cfg[g]+n<=6)cfg[g]=n;refresh();};
-  for(const el of shadow.querySelectorAll('[data-field]'))el.onchange=()=>{const g=el.dataset.field;cfg[g]=Math.max(0,Math.min(2000,Math.floor(Number(el.value)||0)));el.value=String(cfg[g]);};
-  $('days').onchange=e=>{days=Number(e.target.value);refresh()};refresh();
+  for(const el of shadow.querySelectorAll('[data-gate]'))el.onchange=()=>{const n=Number(el.value),g=el.dataset.gate;if(Number.isInteger(n)&&n>=0&&n<=3&&gateTotal()-cfg[g]+n<=6&&cfg[g]!==n){cfg[g]=n;invalidatePlan();}refresh();};
+  for(const el of shadow.querySelectorAll('[data-field]')){const change=()=>{const g=el.dataset.field,n=Math.max(0,Math.min(2000,Math.floor(Number(el.value)||0)));if(cfg[g]!==n){cfg[g]=n;invalidatePlan();}};el.oninput=change;el.onchange=()=>{change();el.value=String(cfg[el.dataset.field]);};}
+  $('days').onchange=e=>{const n=Number(e.target.value);if(n!==days){days=n;invalidatePlan();}refresh()};refresh();
  }
  function clearResult(){model=null;groupId=null;targetIndex=0;page=1;for(const id of ['results','groupsPanel','routesPanel'])$(id).hidden=true;for(const id of ['summary','groups','routes','countTable'])$(id).replaceChildren();}
  function renderCounts(){
