@@ -3228,8 +3228,7 @@ function characterLifeView(raw,isCompanion=false){
  const unique=new Map();
  for(const x of valid){const key=String(x.ID);if(!unique.has(key)||Number(unique.get(key).Level)<Number(x.Level))unique.set(key,x)}
  const groups=isCompanion?[['arts','비기']]:[['craft','기예'],['arts','비기']];
- return '<p class="micro">세이브의 LifeSkills·LifeProps 항목을 직접 읽습니다. 수련 레벨 0인 항목만 제외하며, 효과 데이터가 없는 항목도 목록에 표시합니다.</p>'+
- groups.map(([key,label])=>{
+ return groups.map(([key,label])=>{
   const entries=[...unique.values()].filter(x=>{const kind=Number(meta[String(x.ID)]?.type);return kind?(kind===(key==='craft'?1:2)):(key==='craft'?characterEntries(raw.LifeSkills).some(y=>Number(y?.ID)===Number(x.ID)):characterEntries(raw.LifeProps).some(y=>Number(y?.ID)===Number(x.ID)))}).sort((a,b)=>Number(a.ID)-Number(b.ID));
   return '<section class="card"><h3>'+label+' · '+entries.length+'개</h3>'+
   (entries.length?'<table class="module-table"><thead><tr><th>한국판 이름</th><th>레벨</th><th>효과 (원본 성장 계수)</th><th>잠금</th></tr></thead><tbody>'+
@@ -3333,37 +3332,6 @@ function characterEquipCombatSplit(raw){
   activeType:hasActiveType?activeType:null,weaponKey,weaponBonus,bornWeaponPct,bornWeaponAtk,
   rawWeaponHit,excludedWeaponHit,weaponHitEligibilityKnown:hasActiveType,
   unknown:rows.filter(x=>x.type==='미분류'),complete:rows.every(x=>x.type!=='미분류')};
-}
-function characterEquipCombatSplitView(raw){
- const split=characterEquipCombatSplit(raw),fmt=n=>Number(n.toFixed(3)).toLocaleString('ko-KR');
- const text=(name,source)=>'<tr><td>'+name+'</td><td>'+fmt(source.atk)+'</td><td>'+fmt(source.hit)+'</td></tr>';
- return '<section class="card"><h3>무기 구분 · 공격/명중 기여</h3>'+
- 
- '<table class="module-table"><thead><tr><th>장비 분류</th><th>공격 기여</th><th>명중 기여</th></tr></thead><tbody>'+
- text('무기 기여 (원본 계열 조건)',split.weapon)+text('비무기 기여',split.other)+'</tbody></table>'+
- (split.excludedWeaponHit.length?'<p class="micro">원본 wb의 무기 계열 조건으로 명중 계산에서 제외된 무기: '+
- split.excludedWeaponHit.map(x=>'#'+escape(x.id)+' ('+fmt(x.hit.total)+')').join(', ')+'. 무기 공격에는 그대로 포함됩니다.</p>':'')+
- (!split.weaponHitEligibilityKnown&&split.weapon.hit?'<p class="micro">장착 외공의 계열이 확인되지 않아 무기 명중은 분류 전 총합입니다. 원본 적용 가능 여부는 미확인입니다.</p>':'')+
- (split.bornWeaponPct!==null?'<p class="micro">저장된 태생 재능의 <b>무기 공격 보정 '+fmt(split.bornWeaponPct*100)+'%</b> · 원본 무기 공격 기여에 적용되는 <b>부분 증가분 '+fmt(split.bornWeaponAtk)+'</b>. 다른 재능·비기 보정은 미포함합니다.</p>':
- '<p class="micro">태생 재능의 무기 공격 효과를 확인하지 못해 해당 부분 증가분은 계산하지 않았습니다.</p>')+
- (split.weaponKey?'<p class="micro">현재 장착 외공의 무기 계열 추가 공격 옵션: <b>'+escape(split.weaponKey)+'</b> · 장비 옵션 합계 <b>'+fmt(split.weaponBonus*100)+'%</b>. 이 비율에는 재능·비기·무학의 추가 보정이 빠져 있으며, 원시 무기 공격에 곱한 최종값은 계산하지 않습니다.</p>':
- '<p class="micro">장착 외공의 무기 계열이 확인되지 않아 전용 공격 증가율을 적용하지 않았습니다.</p>')+
- (split.unknown.length?'<p class="role-status-note">장비 분류 미확인 '+split.unknown.length+'개: '+split.unknown.map(x=>'#'+escape(x.id)).join(', ')+'. 분류되지 않은 장비는 위 합계에서 제외했습니다.</p>':
- '<p class="micro">현재 착용 장비의 무기·비무기 구분 완료</p>')+
- '<details><summary>착용 장비별 공격·명중 부분값</summary>'+
- '<div class="yy-account-scroll"><table class="module-table"><thead><tr><th>장비 ID</th><th>분류</th><th>공격 기본/옵션</th><th>명중 기본/옵션</th></tr></thead><tbody>'+
- split.rows.map(x=>'<tr><td>'+escape(x.id)+'</td><td>'+x.type+'</td><td>'+fmt(x.atk.raw)+' / '+fmt(x.atk.affix)+'</td><td>'+
- fmt(x.hit.raw)+' / '+fmt(x.hit.affix)+'</td></tr>').join('')+
- '</tbody></table></div></details></section>';
-}
-function characterEquipSourceView(raw){
- const rows=characterEquipSourceStats(raw);
- const fmt=v=>Number(v.toFixed(3)).toLocaleString('ko-KR');
- return '<section class="card"><h3>장비 기여분 · 부여 옵션 포함</h3>'+
- 
- '<table class="module-table"><thead><tr><th>능력치</th><th>기본·강화</th><th>부여옵션</th><th>부분 합계</th></tr></thead><tbody>'+
- rows.map(x=>'<tr><td>'+escape(x.label)+'</td><td>'+fmt(x.base)+'</td><td>'+fmt(x.affix)+'</td><td><b>'+fmt(x.base+x.affix)+'</b></td></tr>').join('')+
- '</tbody></table><p class="micro">장비 기여분만 표시합니다.</p></section>';
 }
 function characterEquipView(raw){
  const list=characterEntries(raw.Equips).filter(x=>x&&typeof x==='object'&&Number(x.ID)>0);
@@ -3693,8 +3661,8 @@ function characterSourceBasePanel(raw){
 }
 function characterTrainingView(raw){
  const branches=[['WXXW1','권법'],['WXXW2','도법'],['WXXW3','검법'],['WXXW4','창·곤'],['WXXWng','내공'],['WXXWqg','경공']];
- return '<section class="card"><h3>무학 수련 저장값</h3><p class="micro">각 인물의 WXXW 계열 6개 필드를 직접 표시합니다. 무학별 수련치 상한 및 효과 환산값은 계산하지 않습니다.</p>'+
- '<div class="wiki-detail-fields">'+branches.map(([key,label])=>'<div class="wiki-field"><span>'+label+' <small>'+key+'</small></span><b>'+escape(characterNumber(raw,key))+'</b></div>').join('')+'</div></section>';
+ return '<section class="card"><h3>추가 수련치</h3>'+
+ '<div class="wiki-detail-fields">'+branches.map(([key,label])=>'<div class="wiki-field"><span>'+label+'</span><b>'+escape(characterNumber(raw,key))+'</b></div>').join('')+'</div></section>';
 }
 
 function yyRoleStatGrid(rows,kind){
@@ -3785,7 +3753,7 @@ function yyOriginalCultivationEffectsView(role){
  items.map(x=>'<tr><td>'+escape(x.label)+'</td><td>'+(x.current===null?'미확인':fmt(x.current))+'</td>'+
  '<td>'+fmt(x.gift)+'</td><td>'+(x.bonusPct===null?'미확인':fmt(x.bonusPct)+'%')+'</td><td>'+x.count+(x.unknown?' · 미확인 '+x.unknown:'')+'</td></tr>').join('')+'</tbody></table></div>'+
  '<p class="micro">내공 수련에 따른 기 회복 증가: '+(items.find(x=>x.id==='ng')?.mpBack??'미확인')+
- '. 원본 최종 전투 능력치에는 장착 무학의 기초 위력, 장비, 재능, 비기 등 추가 단계가 남아 있습니다.</p>');
+ '</p>');
 }
 function yyRoleSavedCultivationSummary(role){
  const m=yyRoleCultivationModel(role);
@@ -3803,9 +3771,9 @@ function yyRoleBaseAptitudesView(role){
 }
 function yyRoleBaseIntermediate(role){
  const entries=characterSourceBaseStats(role?.raw||{});
- return yyRoleSection('계산 검증 가능한 기본값',
- yyRoleStatGrid(entries.map(item=>[item.label,item.value,'원본 공식의 초기값']),'base-intermediate')+
- '<p class="micro">장비·경맥·무학·재능 및 전투 최종 보정이 적용되기 전 값입니다. 위 전투 패널의 최종 능력치를 대체하지 않습니다.</p>');
+ return yyRoleSection('기본 능력치',
+ yyRoleStatGrid(entries.map(item=>[item.label,item.value,'']),'base-intermediate')+
+ '<p class="micro">보정 전 기본값</p>');
 }
 /* Character sheet from persisted save: exact visible equipped flat stats
  * combined with separately reconstructed naked-base stats. The complete
@@ -3956,7 +3924,7 @@ function characterCombatFinal(role){
  const computed=characterCombatOriginal(role);
  if(!computed){
   return '<section class="role-section"><p class="wr-kicker">최종 전투 능력치</p>'+
-   '<p class="role-status-note">능력치 계산에 필요한 데이터가 부족하거나 이 인물의 계산에 실패했습니다. 아래의 검증 가능한 기본·장비·경맥 부분합계를 확인하세요.</p></section>'+
+   '<p class="role-status-note">최종 능력치 계산 불가</p></section>'+
    characterCombatSubtotal(role);
  }
  const labels=[['hp','기혈'],['atk','공격'],['def','방어'],['hit','명중'],['dodge','회피'],['parry','초식방어'],
@@ -4030,11 +3998,11 @@ function characterCombatSubtotal(role){
  '</tbody></table></div></details>';
  const activeTypes=weapon.activeType?({1:'권법',2:'도법',3:'검법',4:'창·곤'}[weapon.activeType]||'미확인'):'미확인';
  return '<section class="role-section"><p class="wr-kicker">전투 능력치 · 계산 가능한 부분 합계</p>'+
- '<p class="role-status-note">원본 인물 기본 산식 + 장비 강화 계수(LvProp)·저장 부여 옵션 + 경맥 고정 증가를 분리해 계산했습니다. 무기 명중은 장착 외공 계열 기준입니다. 비율형 옵션·무학·재능·비기·버프·최종 곱셈 계수는 아직 포함하지 않아 인게임 최종 전투 능력치가 아닙니다.</p>'+
+ '<p class="role-status-note">최종 능력치가 아닌 부분 합계입니다.</p>'+
  summary+table+
  '<p class="micro">현재 외공 계열: '+escape(activeTypes)+
  (weapon.weaponHitEligibilityKnown?' · 무기 명중 유형 판정 적용':' · 무기 명중 유형 미확인')+
- ' · 장비 분류 미확인 '+weapon.unknown.length+'개. 중복 부여 옵션을 재합산하지 않습니다.</p></section>';
+ ' · 장비 분류 미확인 '+weapon.unknown.length+'개</p></section>';
 }
 function yyRolePanel(role){
  const a=role.raw||{},source=(window.CHAR_DATA||{})[String(role.id)]||{},gender=Number(a.Sex)===1?'남':Number(a.Sex)===2?'여':'—';
@@ -4114,8 +4082,7 @@ function characterDataAudit(role){
  const total=groups.filter(([,key])=>Object.prototype.hasOwnProperty.call(raw,key)).length;
  return '<section class="role-section character-audit"><p class="wr-kicker">기록 바로가기</p>'+
   ''+
-  '<div class="character-audit-grid">'+lines.join('')+'</div>'+
-  '<p class="micro">해당 인물에서 확인된 저장 필드 '+total+' / '+groups.length+'종</p></section>';
+  '<div class="character-audit-grid">'+lines.join('')+'</div></section>';
 }
 function yyRoleDetail(role){
  const raw=role.raw||{};
@@ -4252,7 +4219,7 @@ function yyProgressView(save,role,tab){
   const vals=group.values,unknown=vals.some(x=>x.current===null);
   const allComplete=!unknown&&vals.every(x=>x.max!=null&&x.current>=x.max),any=vals.some(x=>x.current>0);
   const state=unknown?'값 확인 불가':allComplete?'완료':any?'진행 중':'미시작';
-  return yyRoleSection(group.title,'<p class="role-status-note">상태: '+state+' · 원본 저장 키 기준</p>'+
+  return yyRoleSection(group.title,'<p class="role-status-note">'+state+'</p>'+
    '<div class="yy-progress-list">'+vals.map(x=>
    '<div class="yy-progress-row"><span>'+escape(x.label)+'</span>'+accountProgressBar(x.current,x.max,'violet')+'<b>'+(x.current===null?'—':x.current)+' / '+(x.max??'?')+'</b></div>'
    ).join('')+'</div>');
@@ -4371,8 +4338,7 @@ function yyProgressStat(model){
 }
 function yyCultivationView(role){
  const m=yyRoleCultivationModel(role);
- return yyRoleSection('6계열 수련치 · 저장 기록과 산출값',
- '<p class="role-status-note">무학 수련 합계와 게임의 WXXW 추가 수련치는 서로 별도입니다. 수련 데이터가 없는 무학이 있으면 해당 계열의 완성 수치를 확정하지 않습니다.</p>'+
+ return yyRoleSection('6계열 수련치',
  '<div class="yy-account-scroll"><table class="module-table"><thead><tr><th>계열</th><th>저장 추가</th><th>무학 습득</th><th>현재 합산</th><th>초과</th><th>고정</th><th>이전 가능</th></tr></thead><tbody>'+
  m.records.map(x=>'<tr><td>'+escape(x.name)+'</td><td>'+ (x.extra===null?'—':x.extra)+'</td><td>'+(x.learned===null?'—':x.learned)+'</td><td>'+(x.current===null?'미확인':x.current)+'</td><td>'+(x.overflow??'—')+'</td><td>'+(x.fixed??'—')+'</td><td>'+(x.transferable===null?'—':x.transferable)+'</td></tr>').join('')+
  '</tbody></table></div>'+
@@ -4388,7 +4354,7 @@ function yyCultivationView(role){
  })).join('')+
  '</tbody></table></div></div>'+
  '<p class="micro">총 수련 '+(m.total??'미확인')+' / 9,000 · 저장 추가 수련 합계 '+(m.savedExtra??'미확인')+
- ' · 이전 가능 합계 '+(m.transferable??'미확인')+'. 수련 이전 이력은 과거 기록이며 현재 수련치와 단순 합산하지 않습니다.</p>');
+ ' · 이전 가능 합계 '+(m.transferable??'미확인')+'</p>');
 }
 
 function yyCultivationAudit(entries){
@@ -4653,12 +4619,11 @@ function yyRoleGrowthOverview(role,kind){
  };
  return yyRoleSection(title+' · 진행 기록',
  '<div class="account-kpis">'+[
-  ['전체 항목',values.length+'개','0회도 포함'],
-  ['상한 도달',completed+'개','개별 수치 기준'],
-  ['기록 있음',values.filter(v=>v.current!=null&&v.current>0).length+'개','현재 / 상한 직접 확인']
+  ['전체 항목',values.length+'개',''],
+  ['상한 도달',completed+'개',''],
+  ['기록 있음',values.filter(v=>v.current!=null&&v.current>0).length+'개','']
  ].map(([n,v,note])=>'<div class="account-kpi"><small>'+escape(n)+'</small><strong>'+escape(v)+'</strong><small>'+escape(note)+'</small></div>').join('')+'</div>'+
- '<div class="account-track-grid">'+groups.map(card).join('')+'</div>'+
- '<p class="micro">상한이 없으면 현재 횟수만 표시합니다.</p>');
+ '<div class="account-track-grid">'+groups.map(card).join('')+'</div>');
 }
 
 
@@ -5183,7 +5148,7 @@ function characterView(){
  else if(role){
   switch(characterTab){
    case 'panel': body=yyRolePanel(role);break;
-   case 'equip':body=characterEquipView(raw)+characterEquipSourceView(raw)+characterEquipCombatSplitView(raw);break;
+   case 'equip':body=characterEquipView(raw);break;
    case 'talent':body=yyRoleTalent(role)+characterWashView(role,save);break;
    case 'detail':body=yyRoleDetail(role)+yyRoleBaseIntermediate(role)+characterDataAudit(role);break;
    case 'training':body=yyRoleGrowthOverview(role,'training')+yyCultivationView(role)+yyOriginalCultivationEffectsView(role);break;
