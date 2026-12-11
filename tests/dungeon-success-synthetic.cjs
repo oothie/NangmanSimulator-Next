@@ -82,6 +82,20 @@ for(const gate of Object.keys(gateProducer))
   assert.equal(JSON.stringify(sv),before);
   comparisons++;
  }
+// Supported wrapped and key/value save encodings must preserve boss rolls,
+// inventory key ownership and grade codes, including an absent Eds map.
+const variantSample={...sample,Items:[{ID:8915,Num:1}],globalVariable:{...sample.globalVariable,win_byj:10}};
+const encoded={data:[{rnds:{seeds:Object.entries(variantSample.Rnds.Sds).map(([Name,Value])=>({Name,Value:String(Value)}))},GlobalVariables:Object.entries(variantSample.globalVariable).map(([Key,Value])=>({Key,Value:String(Value)})),Branch:{byj_bz:{Step:'-1'}},Items:{one:variantSample.Items[0]}}]};
+for(const gate of Object.keys(gateProducer)){
+ const before=JSON.stringify(encoded);
+ const plain=predict(variantSample,gate,3,'auto','current');
+ const alternate=predict(encoded,gate,3,'auto','current');
+ assert.deepEqual(alternate,plain,gate+' normalized save');
+ purple.setSave(variantSample);const a=purple.forecast({[gate]:3},1).all;
+ purple.setSave(encoded);const b=purple.forecast({[gate]:3},1).all;
+ assert.deepEqual(b,a,gate+' purple normalized save');
+ assert.equal(JSON.stringify(encoded),before);
+}
 assert.equal(comparisons,960);
 console.log('PASS: 960 synthetic gate plans; purple and regular equipment IDs/grades agree');
 console.log('PASS: four released gates, 2 ownership scenarios, no personal data or save mutation');
