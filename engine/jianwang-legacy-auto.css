@@ -20899,3 +20899,6 @@ select {
 }
 
 :host{display:block;min-width:0;width:100%;container-type:inline-size;container-name:jw-legacy}:host([hidden]),[hidden]{display:none!important}.jw-html,.jw-body{min-width:0;max-width:100%;box-sizing:border-box}.jw-body .app-container{min-width:0;max-width:100%;box-sizing:border-box}
+
+/* Explicit feature visibility: isolated native auto panel has no page-mode script. */
+.jw-html[data-sbj-feature="jianwang-auto"] #aiPredictionPanel,.jw-html[data-sbj-feature="jianwang-auto"] #autoJianwangModePanel{display:block!important}

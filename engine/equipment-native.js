@@ -9,9 +9,9 @@ export async function createEquipmentView({onOpen,onClose}={}){
  function legacyJw(mode){
   const node=realDocument.createElement('section');node.className='native-jw-'+mode;node.hidden=true;
   const root=node.attachShadow({mode:'open'}),html=realDocument.createElement('div'),body=realDocument.createElement('div'),content=realDocument.createElement('div');
-  html.className='jw-html';html.dataset.sbjFeature='jianwang-'+mode;body.className='jw-body sbj-workbench'+(mode==='auto'?' auto-simulator-view':'');body.dataset.workbench=mode;content.className='app-container'+(mode==='manual'?' equip-app':'');
+  html.className='jw-html'+(mode==='auto'?' auto-simulator-view':'');html.dataset.sbjFeature='jianwang-'+mode;body.className='jw-body sbj-workbench'+(mode==='auto'?' auto-simulator-view':'');body.dataset.workbench=mode;content.className='app-container'+(mode==='manual'?' equip-app':'');
   html.append(body);body.append(content);root.append(html);wrapper.append(node);
-  let loaded=false;return {node,root,html,content,load(){if(loaded)return;loaded=true;const css=realDocument.createElement('link');css.rel='stylesheet';css.href='./engine/jianwang-legacy-'+mode+'.css?rev=1';root.prepend(css);},theme(t){html.dataset.sbjTheme=t;html.dataset.nangmanTheme=t;html.style.colorScheme=t;}};
+  let loaded=false;return {node,root,html,content,load(){if(loaded)return;loaded=true;const css=realDocument.createElement('link');css.rel='stylesheet';css.href='./engine/jianwang-legacy-'+mode+'.css?rev=2';root.prepend(css);},theme(t){html.dataset.sbjTheme=t;html.dataset.nangmanTheme=t;html.style.colorScheme=t;}};
  }
  const legacyManual=legacyJw('manual');
  for(const el of [shadow.getElementById('panelJianwang'),shadow.getElementById('previewBody')?.closest('.history-panel'),shadow.getElementById('makeLog')?.closest('.history-panel')])el?.remove();
@@ -37,7 +37,7 @@ export async function createEquipmentView({onOpen,onClose}={}){
   if(jwAutoView){jwAutoView.apply(window.__EQUIP_SAVE_ROOT__||null);return;}
   if(jwAutoPending)return;
   legacyAuto.content.textContent='검왕각 자동 탐색 준비 중…';
-  jwAutoPending=import('./jianwang-auto-native.js?rev=3').then(async mod=>{
+  jwAutoPending=import('./jianwang-auto-native.js?rev=4').then(async mod=>{
    if(disposed)return;
    jwAutoView=await mod.createJianwangAutoView(legacyAuto.content,EQUIP_DATA);
    if(disposed){jwAutoView.dispose();return;}

@@ -1215,7 +1215,7 @@ html[data-theme="ink"] :is(
 </style><style>.native-equipment-host{width:100%;min-width:0;max-width:100%;padding:0 0 12px}.native-equipment-host[hidden]{display:none!important}.native-equipment-host>.btn{margin:8px 8px 0 0;min-height:40px}</style></head>
 <body><div class="app-shell-bg" aria-hidden="true"></div><div class="shell"><header class="top"><button class="brand" id="homeBrand" type="button" aria-label="홈 화면으로 이동">낭만강호 통합 시뮬레이터 v1.5.1</button><nav class="nav" id="nav"></nav><div class="tools"><span id="topSaveStatus" class="micro">세이브 미연결</span><input id="file" type="file" accept=".json,application/json" hidden><div class="theme"><button id="paper" class="on" aria-label="밝은 테마">밝은 테마</button><button id="ink" aria-label="어두운 테마">어두운 테마</button></div></div></header>
 <main class="page"><div id="view"></div><section id="equipmentWorkspace" class="equipment-workspace" hidden aria-label="장비 계산 영역"></section><section id="dropWorkspace" class="drop-workspace" hidden aria-label="드랍 계산 영역"></section><section id="purpleDropWorkspace" class="drop-workspace" hidden aria-label="자색 드랍 예측 계산 영역"></section></main><footer class="site-footer" aria-label="사이트 정보"><span>© 2026 낭만강호 통합 시뮬레이터 · 비공식 팬 제작 도구</span><span class="site-footer-separator" aria-hidden="true">·</span><a href="https://github.com/oothie/NangmanSimulator-Next" target="_blank" rel="noopener noreferrer">GitHub 공개 저장소</a></footer></div>
-<script src="./vendor/sanbujin/shared/pako.min.js"></script><script src="./shared/private-save-cache.js?rev=v083"></script><script src="./vendor/sanbujin/shared/equip_data.js"></script>
+<script src="./vendor/sanbujin/shared/pako.min.js"></script><script src="./shared/private-save-cache.js?rev=20261212-transaction-fix"></script><script src="./vendor/sanbujin/shared/equip_data.js"></script>
 <script src="./vendor/yysim/char_data.js"></script>
 <script src="./vendor/yysim/born_talent_data.js"></script>
 <script src="./vendor/yysim/battle_talent_data.js"></script>
@@ -1270,6 +1270,8 @@ html[data-theme="ink"] :is(
 (()=>{'use strict';const tabs=[['wash','세수'],['equip','장비'],['character','인물'],['account','계정'],['wiki','백과'],['daily','일일'],['drop','드랍'],['quest','임무']];let v=(['home','wash','character','account','wiki','daily','drop','quest','save','equip'].includes(location.hash.slice(1))?location.hash.slice(1):'home'),sub='sim',save=null,filename='',roles=[],selected=0,filter='',harDownloadBlob=null,homeNotice='',harBusy=false;
 const $=id=>document.getElementById(id),escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]));const card=(t,x)=>'<section class="card"><h3>'+t+'</h3>'+x+'</section>';
 
+let saveRequestEpoch=0,saveCacheQueue=Promise.resolve();
+function queueSaveCache(work){const job=saveCacheQueue.catch(()=>{}).then(work);saveCacheQueue=job;return job;}
 function homeView(){
  return '<section class="home-wrap"><h1>낭만강호 통합 시뮬레이터</h1><p class="home-intro">세이브 JSON을 불러오거나 HAR를 변환해 별도로 저장할 수 있습니다.</p>'+
  '<details class="version-update"><summary><span class="version-summary-text"><strong>v1.5.1 업데이트</strong><span>백과탭 설명 추가</span></span><span class="version-chevron" aria-hidden="true"></span></summary><div class="version-history"><div class="version-entry"><strong>v1.5.0 업데이트 내역</strong><ul><li>호골 드랍표·최소 먹이 경로 추가</li><li>형산 호랑이 드랍 전용 탭 분리</li><li>암시장 구매 상한 안내</li><li>세수 확장탐색 개선</li><li>90급 이상 관문 드랍 기능 추가</li><li>자색 장비 예측 기능 추가</li></ul></div></div></details>'+
@@ -1286,13 +1288,15 @@ function homeView(){
 }
 async function clearHomeSave(){
  if(!confirm('이 브라우저의 세이브를 해제하고 삭제할까요?'))return;
- let storageCleared=true;try{await Promise.all([window.NangmanPrivateSave?.clear(),window.NangmanSearchCache?.clear()])}catch{storageCleared=false;}
+ const request=++saveRequestEpoch;
  save=null;questModelMemo=null;harDownloadBlob=null;filename='';roles=[];selected=0;invalidateWashLink();releaseManualWash();clearEquipmentSessions();equipDetail=null;stopMarketStrategy();marketStrategyResults=null;marketSimActions=[];marketSimStep=0;marketAutoStep=0;dropSaveVersion++;
  clearNativeDropViews();
  releasePurpleView();
  tigerNative?.apply(null,dropSaveVersion,document.documentElement.dataset.theme);
  try{sessionStorage.removeItem('nangman_shared_save_v1')}catch(e){}
- homeNotice=storageCleared?'세이브 연결 및 로컬 기록을 해제했습니다.':'세이브 연결은 해제했지만 브라우저 저장소 삭제를 확인하지 못했습니다. 사이트 데이터 삭제가 필요합니다.';render();
+ window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:null}));homeNotice='세이브 연결 해제 · 로컬 기록 삭제 중';render();
+ let storageCleared=true;try{await queueSaveCache(()=>Promise.all([window.NangmanPrivateSave?.clear(),window.NangmanSearchCache?.clear()]))}catch{storageCleared=false;}
+ if(request!==saveRequestEpoch)return;homeNotice=storageCleared?'세이브 연결 및 로컬 기록을 해제했습니다.':'세이브 연결은 해제했지만 브라우저 저장소 삭제를 확인하지 못했습니다. 사이트 데이터 삭제가 필요합니다.';render();
 }
 function downloadHomeJson(){
  if(!harDownloadBlob)return;
@@ -5984,7 +5988,7 @@ function updateNativeEquipment(area){
  if(nativeEquipmentView){apply();return;}
  if(nativeEquipmentPending)return;
  nativeEquipmentHost.textContent='장비 계산 화면 준비 중…';
- nativeEquipmentPending=import('./engine/equipment-native.js?rev=20261212-native-jw-v3').then(async module=>{
+ nativeEquipmentPending=import('./engine/equipment-native.js?rev=20261212-native-jw-v4').then(async module=>{
   if(nativeEquipmentDisabled||v!=='equip'||!nativeEquipmentVisible)return;
   const instance=await module.createEquipmentView({onOpen:nativeEquipmentOpenDetail,onClose:nativeEquipmentCloseDetail});
   if(nativeEquipmentDisabled||v!=='equip'||!nativeEquipmentVisible||!nativeEquipmentHost){instance.dispose();return;}
@@ -6080,7 +6084,7 @@ let dropSaveVersion=0,dropSelectedMode='wild';
 const nativeDropViews=new Map();
 function clearNativeDropViews(){for(const view of nativeDropViews.values())view.dispose();nativeDropViews.clear();}
 function sendSaveToDrop(){
- for(const view of nativeDropViews.values())view.apply(save,dropSaveVersion,document.documentElement.dataset.theme);
+ for(const view of nativeDropViews.values())try{view.apply(save,dropSaveVersion,document.documentElement.dataset.theme);}catch(error){console.warn('드랍 세이브 연결 오류',error);}
  return true;
 }
 function sendThemeToDrop(t){for(const view of nativeDropViews.values())view.apply(save,dropSaveVersion,t||document.documentElement.dataset.theme);}
@@ -6124,8 +6128,7 @@ function updatePurpleVisibility(){
  const host=$('purpleDropWorkspace');if(!host)return;
  const active=v==='drop'&&dropSelectedMode==='purple';host.hidden=!active;
  if(purpleNativeView&&purpleNativeSave!==save){
-  purpleNativeView.apply(null);purpleNativeSave=null;
-  if(active&&save){purpleNativeView.apply(save);purpleNativeSave=save;}
+  purpleNativeView.apply(save);purpleNativeSave=save;
  }
  if(!active)return;
  if(purpleNativeView){if(purpleNativeView.node.parentNode!==host)host.replaceChildren(purpleNativeView.node);return;}
@@ -6249,10 +6252,17 @@ window.addEventListener('nangman-wash-updated',()=>{
  washAutoWasRunning=running;
  lastPaintedQuick=runtime.autoResult;
  lastPaintedExtended=runtime.autoExpandedResult;
-});window.__nangmanForwardSave=frame=>{if(save)frame.contentWindow.postMessage({kind:'nangman-save',save},location.origin)};$('homeBrand').onclick=()=>{v='home';location.hash='home';render()};$('file').onchange=async e=>{let f=e.target.files?.[0];if(!f)return;try{if(f.size>50e6)throw Error('파일 용량 50MB 초과');let obj=JSON.parse(await f.text());let root=obj?.data?.MainRole?obj.data:obj?.save?.MainRole?obj.save:obj;if(Array.isArray(root))root=root.find(x=>x&&typeof x==='object'&&!Array.isArray(x))||null;if(!root||typeof root!=='object'||Array.isArray(root))throw Error('한국판 세이브 객체를 찾지 못했습니다');save=root;questModelMemo=null;filename=f.name;roles=getRoles(root);marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;sendSaveToDrop();try{await window.NangmanPrivateSave.store(root,f.name);sessionStorage.removeItem('nangman_shared_save_v1')}catch(err){console.warn('브라우저 로컬 세이브 저장 실패',err)}const embedded=$('nativeEngineFrame');if(embedded?.contentWindow)embedded.contentWindow.postMessage({kind:'nangman-save',save:root},location.origin);window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:root}));selected=0;render()}catch(err){alert('불러오기 실패: '+err.message)}};function theme(t){document.documentElement.dataset.theme=t;$('paper').classList.toggle('on',t==='paper');$('ink').classList.toggle('on',t==='ink');for(const frame of equipmentFrames.values())sendThemeToEquipment(frame,t);sendThemeToDrop(t);tigerNative?.apply(save,dropSaveVersion,t);if(nativeEquipmentView&&nativeEquipmentVisible)try{nativeEquipmentView.apply(save,t)}catch(error){showNativeEquipmentError(error)}if(manualWashVisible)updateManualWash();try{localStorage.setItem('nangman-theme',t)}catch{}}$('paper').onclick=()=>theme('paper');$('ink').onclick=()=>theme('ink');try{theme(localStorage.getItem('nangman-theme')==='ink'?'ink':'paper')}catch{theme('paper')}render();
+});window.__nangmanForwardSave=frame=>{if(save)frame.contentWindow.postMessage({kind:'nangman-save',save},location.origin)};$('homeBrand').onclick=()=>{v='home';location.hash='home';render()};$('file').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;const request=++saveRequestEpoch;e.target.value='';try{if(f.size>50e6)throw Error('파일 용량 50MB 초과');const obj=JSON.parse(await f.text());let root=obj?.data?.MainRole?obj.data:obj?.save?.MainRole?obj.save:obj;if(Array.isArray(root))root=root.find(x=>x&&typeof x==='object'&&!Array.isArray(x))||null;if(!root||typeof root!=='object'||Array.isArray(root))throw Error('한국판 세이브 객체를 찾지 못했습니다');if(request!==saveRequestEpoch)return;
+ const nextRoles=getRoles(root);save=root;questModelMemo=null;filename=f.name;roles=nextRoles;selected=0;equipDetail=null;stopMarketStrategy();marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;
+ const write=queueSaveCache(async()=>{await window.NangmanPrivateSave.store(root,f.name);try{sessionStorage.removeItem('nangman_shared_save_v1')}catch(_){}});
+ try{sendSaveToDrop()}catch(err){console.warn('드랍 세이브 연결 오류',err);}
+ const embedded=$('nativeEngineFrame');if(embedded?.contentWindow)embedded.contentWindow.postMessage({kind:'nangman-save',save:root},location.origin);
+ window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:root}));render();
+ try{await write}catch(err){if(request===saveRequestEpoch){homeNotice='현재 세이브는 연결되었으나 브라우저 캐시 저장에 실패했습니다. 새로고침 시 다시 불러와야 할 수 있습니다.';console.warn('브라우저 로컬 세이브 저장 실패',err);if(v==='home')render();}}
+ }catch(err){if(request===saveRequestEpoch)alert('불러오기 실패: '+err.message)}};function theme(t){document.documentElement.dataset.theme=t;$('paper').classList.toggle('on',t==='paper');$('ink').classList.toggle('on',t==='ink');for(const frame of equipmentFrames.values())sendThemeToEquipment(frame,t);sendThemeToDrop(t);tigerNative?.apply(save,dropSaveVersion,t);if(nativeEquipmentView&&nativeEquipmentVisible)try{nativeEquipmentView.apply(save,t)}catch(error){showNativeEquipmentError(error)}if(manualWashVisible)updateManualWash();try{localStorage.setItem('nangman-theme',t)}catch{}}$('paper').onclick=()=>theme('paper');$('ink').onclick=()=>theme('ink');try{theme(localStorage.getItem('nangman-theme')==='ink'?'ink':'paper')}catch{theme('paper')}render();
 // Personal browser saves remain private per visitor; the v1.3.1 bundle
 // contains no preloaded example saves and must not delete visitor data.
-window.NangmanPrivateSave?.read().then(record=>{if(record?.data&&!save){save=record.data;questModelMemo=null;roles=getRoles(save);filename=record.filename||'최근 세이브';selected=0;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;sendSaveToDrop();window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:save}));render()}}).catch(err=>console.warn('로컬 세이브 복구 실패',err))
+window.NangmanPrivateSave?.read().then(record=>{if(record?.data&&!save&&saveRequestEpoch===0){save=record.data;questModelMemo=null;roles=getRoles(save);filename=record.filename||'최근 세이브';selected=0;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;sendSaveToDrop();window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:save}));render()}}).catch(err=>console.warn('로컬 세이브 복구 실패',err))
 })();
 </script>
 <script src="./data/wiki-status-dictionary-ko.js"></script>

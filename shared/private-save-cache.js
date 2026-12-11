@@ -9,9 +9,8 @@ function database(){
   if(!('indexedDB' in window)){reject(Error('브라우저가 로컬 저장소를 지원하지 않습니다.'));return}
   const req=indexedDB.open(NAME,1);
   req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(STORE))db.createObjectStore(STORE)};
-  let result;req.onsuccess=()=>{result=req.result};
-  tx.oncomplete=()=>resolve(result);
-  tx.onerror=()=>reject(tx.error||Error('저장소 작업 실패'));
+  req.onsuccess=()=>resolve(req.result);
+  req.onblocked=()=>reject(Error('로컬 저장소가 다른 탭에서 사용 중입니다.'));
   req.onerror=()=>reject(req.error||Error('로컬 저장소 열기 실패'));
  });
 }
@@ -20,7 +19,9 @@ async function transact(mode,handler){
  try{
   return await new Promise((resolve,reject)=>{
    const tx=db.transaction(STORE,mode),store=tx.objectStore(STORE),req=handler(store);
-   req.onsuccess=()=>resolve(req.result);
+   let result;req.onsuccess=()=>{result=req.result;};
+   tx.oncomplete=()=>resolve(result);
+   tx.onerror=()=>reject(tx.error||req.error||Error('저장소 작업 실패'));
    req.onerror=()=>reject(req.error||Error('저장소 작업 실패'));
    tx.onabort=()=>reject(tx.error||Error('저장소 작업 중단'));
   });

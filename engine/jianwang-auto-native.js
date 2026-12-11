@@ -33,7 +33,7 @@ export async function createJianwangAutoView(host,EQUIP_DATA){
  function lock(){for(const el of [start,route,prop,count,max])el.disabled=busy;run.disabled=busy||!save||!start.value||!prop.value;stop.hidden=!busy;}
  function progress(done,total,message,visible=true){q('autoJianwangProgress').hidden=!visible;const pct=Math.min(100,Math.round(done*100/Math.max(1,total)));q('autoJianwangProgressPercent').textContent=pct+'%';q('autoJianwangProgressFill').style.width=pct+'%';q('autoJianwangProgressText').textContent=message||num(done)+' / '+num(total)+'개 검';}
  function cancel(){if(!busy)return;epoch++;busy=false;status.textContent='계산 취소';progress(0,1,'',false);lock();}
- function apply(next){if(disposed||next===save&&start.options.length)return;cancel();save=next;jianwangAttachEquips={};out.innerHTML='<div class="ai-result-empty">시작 검, 진파 경로, 목표 옵션과 동일 옵션 목표, 최대 시뮬레이션 횟수를 지정해 검색을 시작하세요.</div>';const swords=next?engine.collectSwords(next,EQUIP_DATA):[];start.innerHTML=opts(swords.map(x=>({value:x.key,label:(x._source==='背包'?'가방':x._source||'보유 장비')+' · '+(EQUIP_DATA.equipment?.[String(x.id)]?.name||x.name)})));if(next&&!swords.length&&engine.extractRedSeed(next)>0)start.innerHTML=opts([{value:'__provider__',label:'가상 첫 검'}]);if(!start.options.length)start.innerHTML='<option value="">세이브를 불러오면 표시됩니다</option>';status.textContent=!next?'먼저 세이브를 불러오세요.':!start.value?'보유 검 또는 첫 검 생성 데이터가 없습니다.':'';updateProps();lock();}
+ function apply(next){if(disposed||next===save&&start.options.length&&next!==null)return;cancel();save=next;jianwangAttachEquips={};out.innerHTML='<div class="ai-result-empty">시작 검, 진파 경로, 목표 옵션과 동일 옵션 목표, 최대 시뮬레이션 횟수를 지정해 검색을 시작하세요.</div>';const swords=next?engine.collectSwords(next,EQUIP_DATA):[];start.innerHTML=opts(swords.map(x=>({value:x.key,label:(x._source==='背包'?'가방':x._source||'보유 장비')+' · '+(EQUIP_DATA.equipment?.[String(x.id)]?.name||x.name)})));if(next&&!swords.length&&engine.extractRedSeed(next)>0)start.innerHTML=opts([{value:'__provider__',label:'가상 첫 검'}]);if(!start.options.length)start.innerHTML='<option value="">세이브를 불러오면 표시됩니다</option>';status.textContent=!next?'먼저 세이브를 불러오세요.':!start.value?'보유 검 또는 첫 검 생성 데이터가 없습니다.':'';updateProps();lock();}
  route.onchange=()=>{updateProps();lock();};start.onchange=lock;
 function equipAutoUsesPercentFormat(prop, value) {
     const number = Number(value);
@@ -72,7 +72,7 @@ function equipAutoFormatPropValue(prop, value) {
 
 function jianwangAutoFormatExt(ext) {
     if (!ext) return '';
-    const label = nangmanAutoDisplay(EQUIP_DATA?.propNames?.[ext.prop] || ext.prop || '알 수 없는 옵션');
+    const label = nangmanAutoDisplay(propName(ext.prop));
     return `${escapeAiHtml(label)}+${escapeAiHtml(equipAutoFormatPropValue(ext.prop, ext.value))}`;
 }
 
