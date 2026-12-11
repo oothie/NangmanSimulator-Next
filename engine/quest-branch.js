@@ -587,7 +587,14 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     // qjd_study (423) sets reward_yunxing / reward_caokong after the
     // corresponding study report is read and the exit is used. These
     // prove reaching the reward stage, not actual possession of a prize.
-    const firstReported=scalar(flags.qjd_reward_yunxing)===1;
+    // qjd_study.lua: the first report exit writes qjd_reward_yunxing=1
+    // and qjd_deep_finished=1 in the same block; it can write 2 if the
+    // rank-four reward was already taken. Both values prove first study,
+    // neither alone proves the second study. An explicit conflicting
+    // report flag is not equivalent to an absent flag.
+    const deepFinished=scalar(flags.qjd_deep_finished);
+    const firstReported=scalar(flags.qjd_reward_yunxing)===1||
+      !own(flags,'qjd_reward_yunxing')&&[1,2].includes(deepFinished);
     const secondReported=scalar(flags.qjd_reward_caokong)===1;
     const first=scalar(flags.qjd_deep_yunxing)===1||!own(flags,'qjd_deep_yunxing')&&(countMatches('qjd_yunxing_num','qjd_deep1_text')||firstReported);
     const second=scalar(flags.qjd_deep_caokong)===1||!own(flags,'qjd_deep_caokong')&&(countMatches('qjd_caokong_num','qjd_deep2_text')||scalar(flags.qjd_pass)===1||secondReported);
@@ -647,19 +654,13 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      }
     }
    }
-   // Newer Korean save schemas record deep research separately from the
-   // 60014 catalogue. Require explicit first-research completion text AND
-   // a positive count and completion record. Do not infer the second study
-   // from the first, or override a contradictory explicit legacy predicate.
+   // Additional saved research counts/text are supporting observations,
+   // not an independent completion writer. Never call them a version
+   // mismatch. Exact qjd_study report proof is handled above.
    if(r.id==='1176'&&r.state!=='done'&&!own(flags,'qjd_deep_yunxing')){
-    const n=scalar(flags.qjd_deep1_num),complete=scalar(flags.qjd_deep_finished),label=flags.qjd_deep_text1;
-    const textCount=typeof label==='string'?Number(/^\s*([1-9][0-9]*)\s*회\s*연구\s*완료\s*$/.exec(label)?.[1]):NaN;
-    if(Number.isInteger(n)&&n>0&&Number.isInteger(complete)&&complete>0&&textCount===n){
-     r.state='done';r.evidence='저장된 첫 심화 연구 완료 기록 확인';r.completionOverride=['첫 심화 연구 완료 문구 및 누적 횟수 일치','기존 도감 필드와 다른 저장 형식'];r.acquiredUnconfirmed=false;
-     for(const c of r.conditions)c.legacyReview=true;
-     describe('운행 연구 완료','');
-    }else if(n>0||complete>0||Number.isFinite(textCount)){
-     r.versionReview=true;r.evidence='심화 연구 관련 저장 기록 · 완료 조건 재확인';
+    const n=scalar(flags.qjd_deep1_num),label=flags.qjd_deep_text1;
+    if(n>0||typeof label==='string'&&label.includes('연구')||[1,2].includes(scalar(flags.qjd_deep_finished))){
+     r.branchReview=true;r.evidence='심화 연구 기록 확인 · 원본 완료 및 보고 조건 추가 확인';
     }
    }
    const depot=s?.EncryptDepots?.fmz_taiqingdan;
@@ -1404,12 +1405,19 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     else if(step===-1)describe('신비여인 이야기 종료 기록','');
    }
   }
-  // A later save format is not proof that the 60014 state machine is
-  // unchanged. Two disputed last-stage records have not been verified
-  // against later-build scripts. Keep them reviewable, not confirmed active or done.
-  if(hasSave&&dbVersion!==null&&dbVersion>60014&&r.state==='active'&&((r.id==='711'&&scalar(flags.branch_swz_yaojiu)===2)||(r.id==='1200'&&scalar(flags.yz_shizhen)===7))){
-   r.state='before';r.versionReview=true;r.evidence='완료 여부 재확인 · 저장 버전과 복원 원본 버전 차이';
-   if(r.sourceStage)r.sourceStage={...r.sourceStage,versionReview:true};
+  // These flag-only requests have no original Branch journal entry.
+  // A retained final request flag is not a second accepted journal
+  // mission or proof of actual reward delivery. If the handover item
+  // is available, show the actionable stage; otherwise keep the
+  // unresolved delivery record under internal progress review. Apply
+  // the same rule to every save, regardless of DBVersion.
+  if(hasSave&&r.state==='active'){
+   const handoverItem=r.id==='711'&&scalar(flags.branch_swz_yaojiu)===2?2414:
+     r.id==='1200'&&scalar(flags.yz_shizhen)===7?2741:null;
+   if(handoverItem!==null&&!(bagCount(handoverItem)>0)){
+    r.state='before';r.branchReview=true;
+    r.evidence='최종 전달 기록 미확인 · 현재 전달 가능 여부와 구분';
+   }
   }
   // Keep other explicitly mapped partial stage checks separate from
   // the original event transitions above.
@@ -1853,7 +1861,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   // The original 33640_8 dialogue and give_33640 / give_30938 tables
   // have different gates at each handover. Use current-phase conditions
   // rather than a permanently displayed initial acceptance predicate.
-  // Do not use these as completion evidence or to override version review.
+  // Handover availability is not evidence of completion.
   const bookPhase=scalar(flags.yz_shizhen),winePhase=scalar(flags.branch_swz_yaojiu);
   const followup=row.id==='1200'?({
    1:['유주 여옥서점 · 논화 전달',[['bagItem',2717,1,'논화 1권']]],
@@ -1864,7 +1872,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    6:['유주 여옥서점 · 문황경 의뢰',[['level',50]]],
    7:['유주 여옥서점 · 문황경 초본 전달',[['bagItem',2741,1,'문황경 초본 1권']]]
   })[bookPhase]:row.id==='711'&&[1,2].includes(winePhase)?['쌍왕진 소요무관 · 사담약주 전달',[['bagItem',2414,1,'사담약주 1개']]]:null;
-  if(followup&&!row.versionReview){
+  if(followup){
    const next=buildSourceTrigger(row,followup,'npcDialogue');
    if(next){next.text=next.text.replace('원본 NPC 대화 조건','원본 현재 진행 단계 조건');row.opening=next;}
   }
