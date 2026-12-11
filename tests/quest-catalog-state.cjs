@@ -1699,3 +1699,30 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(other.rows.filter(r=>r.state==='active').length,1);
  }
  console.log('PASS: r71 source-specific stale journal suppression and retained pending evidence');
+
+ // r72: exact source stage guides, terminal stage without explicit close,
+ // and original final reward / subsequent dialogue marker.
+ {
+  const run=(Branch,globalVariable={},hint=true)=>api.catalogModel({MainRole:{Level:100},Branch:Object.fromEntries(Object.entries(Branch).map(([k,step])=>[k,{step,hint}])),globalVariable},src);
+  for(const [id,key,steps] of [['738','sfj_heishi',[0,4,6,13,16,24,34,38,45,54,55,58,60]],['739','sfj_cuicuiend',[0,5,9,15,18,23,27,33,40,47,49,51,100]]]){
+   for(const step of steps){
+    const m=run({[key]:step}),r=m.rowMap.get(id);
+    assert.equal(r.state,'active',key+' '+step);assert.ok(r.sourceStage?.next);assert.equal(m.rows.filter(x=>x.state==='active').length,1);
+   }
+  }
+  const pending=run({sfj_heishi:61}).rowMap.get('738');assert.equal(pending.state,'active');assert.equal(pending.terminalUnconfirmed,true);
+  assert.equal(run({sfj_heishi:61},{},false).rowMap.get('738').state,'before');
+  for(const next of [-1,0,51,100,101]){
+   const m=run({sfj_heishi:61,sfj_cuicuiend:next},{sfj_cuicuiback:1});
+   assert.equal(m.rowMap.get('738').state,'done');assert.ok(!m.rows.some(r=>r.id==='journal:sfj_heishi'));assert.equal(m.rowMap.get('738').journalListed,false);
+  }
+  for(const next of [-2,52,102,999])assert.notEqual(run({sfj_heishi:61,sfj_cuicuiend:next},{sfj_cuicuiback:1}).rowMap.get('738').state,'done');
+  assert.notEqual(run({sfj_heishi:61,sfj_cuicuiend:5},{}).rowMap.get('738').state,'done');
+  for(const marker of [1,2])for(const step of [-1,51,null]){
+   const b=step===null?{}:{sfj_cuicuiend:step},m=run(b,{'32200_cuicui':marker}),r=m.rowMap.get('739');
+   assert.equal(r.state,'done');assert.equal(r.followupDialogue.state,marker===1?'available':'done');assert.ok(!m.rows.some(r=>r.id==='journal:sfj_cuicuiend'));
+  }
+  for(const v of [0,3,99])assert.notEqual(run({sfj_cuicuiend:51},{'32200_cuicui':v}).rowMap.get('739').state,'done');
+  const conflict=run({sfj_cuicuiend:10},{'32200_cuicui':1}).rowMap.get('739');assert.notEqual(conflict.state,'done');assert.equal(conflict.terminalUnconfirmed,true);
+ }
+ console.log('PASS: r72 original sequel stage guides and independent reward history');
