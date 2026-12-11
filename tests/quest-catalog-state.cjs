@@ -1199,3 +1199,31 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.notEqual(pending.rowMap.get('1435').state,'done');
  }
  console.log('PASS: original Daxueshan journal ownership and exact Namyang entry gate');
+
+ // 60014 qjd_jump / qjd_study: initial activation and research report
+ // reward access do not depend on the existence of older completion keys.
+ for(const wrap of [false,true]){
+  const run=flags=>{const s={MainRole:{},Branch:{},globalVariable:flags};return api.catalogModel(wrap?{data:s}:s,src);};
+  for(const [key,id] of [['qjd_reward_yunxing','1176'],['qjd_reward_caokong','1177']]){
+   const m=run({[key]:1});
+   assert.equal(m.rowMap.get(id).state,'done');
+   assert.match(m.rowMap.get(id).sourceStage.next,/실제 수령 여부/);
+   assert.equal(m.rowMap.get('1175').state,'done');
+   const legacy=id==='1176'?'qjd_deep_yunxing':'qjd_deep_caokong';
+   assert.equal(run({[key]:1,[legacy]:0}).rowMap.get(id).state,'before');
+   assert.equal(run({[key]:0}).rowMap.get(id).state,'before');
+  }
+  assert.equal(run({qjd_reward_yunxing:1}).rowMap.get('1177').state,'before');
+  assert.equal(run({qjd_reward_caokong:1}).rowMap.get('1176').state,'done');
+  const basic={qjd_rank_finish:0,qjd_rank:1,qjd_rank_set:1,qjd_finish_num:2};
+  assert.equal(run(basic).rowMap.get('1175').state,'active');
+  assert.match(run(basic).rowMap.get('1175').sourceStage.next,/2\/5/);
+  for(const changed of [{qjd_rank_set:0},{qjd_finish:1},{qjd_rank:2},{qjd_finish_num:5},{qjd_rank_deep1:1}])
+   assert.notEqual(run({...basic,...changed}).rowMap.get('1175').state,'active');
+  assert.match(run({qjd_rank_finish:3,qjd_rank_core:1,qjd_rank_set:1}).rowMap.get('1175').sourceStage.label,/천기핵심 시험 진행/);
+  const study={qjd_core_finish:1,qjd_rank_deep1:1,qjd_rank_deep2:0,qjd_rank_set:1,qjd_finish_num:2};
+  assert.equal(run(study).rowMap.get('1176').state,'active');
+  assert.notEqual(run({...study,qjd_finish:1}).rowMap.get('1176').state,'active');
+  assert.notEqual(run({...study,qjd_rank_set:0}).rowMap.get('1176').state,'active');
+ }
+ console.log('PASS: original first trial activation, study report reward access and reset guards');
