@@ -4420,7 +4420,7 @@ function paintJianwang(m){
 }
 function redSwordRows(rows){return `<div class="scroll218"><table class="tbl218"><thead><tr><th>#</th><th>단계</th><th>옵션 1</th><th>옵션 2</th><th>옵션 3</th><th>옵션 4</th></tr></thead><tbody>${(rows||[]).map((r,i)=>{const es=r.exts||r.equip?.exts||[];return `<tr><td>${i+1}</td><td>${esc(r.toName||r.name||r.equip?.name||'홍무')}</td>${[0,1,2,3].map(j=>`<td>${es[j]?`${esc(propLabel218(es[j].prop))} ${esc(formatPropValue(es[j].prop,es[j].value))}`:''}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`}
 
-function mount(){if(q('#rk218'))return;const x=E('main');x.id='rk218';x.innerHTML=`<div class="rk218-top"><div class="rk218-nav"><button data-v="find">장비 찾기</button><button data-v="auto">자동 시뮬레이션</button><button data-v="region">지역별 제작 목록</button><button data-v="unique">유일템</button><button data-v="owned">보유 장비</button><button data-v="jianwang">검왕각 홍무</button></div><div class="rsel" id="rsel"></div></div><div id="rmain"></div>`;document.body.appendChild(x);qa('#rk218 [data-v]').forEach(b=>b.onclick=()=>open(b.dataset.v));initRecipes();syncOwned();open('find')}
+function mount(){if(q('#rk218'))return;const x=E('main');x.id='rk218';x.innerHTML=`<div class="rk218-top"><div class="rk218-nav"><button data-v="find">장비 찾기</button><button data-v="auto">자동 시뮬레이션</button><button data-v="region">지역별 제작 목록</button><button data-v="unique">유일템</button><button data-v="owned">보유 장비</button><button data-v="jianwang">검왕각 홍무</button></div><div class="rsel" id="rsel"></div></div><div id="rmain"></div>`;document.body.appendChild(x);qa('#rk218 [data-v]').forEach(b=>b.onclick=()=>open(b.dataset.v));initRecipes();refreshSel()}
 function syncOwned(){try{R.owned=((typeof collectEquipsFromSave==='function'&&window.__EQUIP_SAVE_ROOT__)?collectEquipsFromSave(window.__EQUIP_SAVE_ROOT__):((typeof saveEquips!=='undefined'&&saveEquips)||[]).filter(e=>!e._crafted)).filter(e=>!sourceHasJjsz(e))}catch(_){R.owned=[]}refreshSel()}
 function refreshSel(){const e=R.sel?.equip||R.sel;const el=q('#rsel');if(el)el.innerHTML=e?`현재 장비: <b>${esc(e.name||ename(EQUIP_DATA.equipment[String(e.id)]||e))}</b>`:'현재 장비: <b>선택 없음</b>'}
 function open(v){R.view=v;qa('.rk218-nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));const m=q('#rmain');if(v==='find')paintFind(m);else if(v==='region')paintRegion(m);else if(v==='unique')paintUnique(m);else if(v==='owned')paintOwned(m);else if(v==='jianwang')paintJianwang(m);else if(v==='auto')window.paintAutoEquip339(m)}
@@ -5032,16 +5032,42 @@ function paintRegionDetail231(at,id){
  };step();
 }
 function paintOwned(m){
- syncOwned();const groups=[...new Set(R.owned.map(e=>e._source||'기타'))];
- m.innerHTML=`<details class="box218" open><summary>보유 장비</summary><div class="bbody"><div class="grp218"><input class="rinput" id="oq" type="search" placeholder="이름 / ID / 위치 검색"></div><div id="olist"></div></div></details>`;
- const draw=()=>{const text=(q('#oq').value||'').toLowerCase();const h=q('#olist');h.innerHTML='';
-  for(const g of groups){const es=R.owned.filter(e=>(e._source||'기타')===g&&(!text||`${e.name} ${e.id} ${g}`.toLowerCase().includes(text)));if(!es.length)continue;
-   const sec=E('details','box218 ownedgroup218');sec.open=R.ownedExpandedGroup===g;sec.addEventListener('toggle',()=>{if(sec.open)R.ownedExpandedGroup=g;else if(R.ownedExpandedGroup===g)R.ownedExpandedGroup=null});const sum=E('summary','',`${g} (${es.length})`);sec.append(sum);const body=E('div','bbody');const l=E('div','ownedlist');
-   let drawn=false;const renderGroup=()=>{if(drawn)return;drawn=true;for(const e of es){const c=E('div','res');c.innerHTML=`<div class="resname">${esc(e.name)}</div><div class="meta">${esc(tname(e.typ))} · ${esc(qname(e.color))} · ID ${e.id}</div><div class="props">${propsHtml(e)}</div>`;c.onclick=()=>{R.ownedExpandedGroup=g;R.sel=e;refreshSel();paintOwnedDetailPage(q('#rmain'),e)};l.append(c)}};if(text)sec.open=true;if(sec.open)renderGroup();sec.addEventListener('toggle',()=>{if(sec.open)renderGroup()});body.append(l);sec.append(body);h.append(sec)}
+ syncOwned();
+ const groups=new Map();
+ for(const e of R.owned){const g=e._source||'기타';if(!groups.has(g))groups.set(g,[]);groups.get(g).push({e,search:(e.name+' '+e.id+' '+g).normalize('NFC').toLowerCase()});}
+ m.innerHTML=`<details class="box218" open><summary>보유 장비</summary><div class="bbody"><div class="grp218"><input class="rinput" id="oq" type="search" aria-label="보유 장비 검색" placeholder="이름 / ID / 위치 검색"></div><div id="olist"></div></div></details>`;
+ const field=q('#oq');field.value=R.ownedQuery||'';
+ const draw=()=>{const text=field.value.normalize('NFC').trim().toLowerCase();R.ownedQuery=field.value;const h=q('#olist');h.replaceChildren();
+  let found=0;
+  for(const [g,items] of groups){
+   const es=text?items.filter(x=>x.search.includes(text)):items;
+   if(!es.length)continue;found+=es.length;
+   const sec=E('details','box218 ownedgroup218');sec.open=!!text||R.ownedExpandedGroup===g;
+   const sum=E('summary','',g+' ('+es.length+')');sec.append(sum);const body=E('div','bbody'),list=E('div','ownedlist');body.append(list);sec.append(body);h.append(sec);
+   let drawn=false,page=0;const pageSize=30;
+   const renderGroup=()=>{
+    drawn=true;list.replaceChildren();
+    const first=page*pageSize;
+    for(const {e} of es.slice(first,first+pageSize)){
+     const c=E('button','res');c.type='button';c.style.textAlign='left';c.style.width='100%';c.style.color='inherit';
+     c.innerHTML=`<div class="resname">${esc(e.name)}</div><div class="meta">${esc(tname(e.typ))} · ${esc(qname(e.color))} · ID ${e.id}</div><div class="props">${propsHtml(e)}</div>`;
+     c.onclick=()=>{R.ownedExpandedGroup=g;R.sel=e;refreshSel();paintOwnedDetailPage(q('#rmain'),e)};list.append(c);
+    }
+    if(es.length>pageSize){
+     const nav=E('div','grp218');nav.style.cssText='display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px';
+     const prev=E('button','rbtn','이전'),next=E('button','rbtn','다음'),count=E('span','note218',(first+1)+'–'+Math.min(first+pageSize,es.length)+' / '+es.length);
+     prev.type=next.type='button';prev.disabled=page===0;next.disabled=first+pageSize>=es.length;prev.style.minHeight=next.style.minHeight='40px';
+     prev.onclick=()=>{page--;renderGroup();sum.scrollIntoView({block:'nearest'})};next.onclick=()=>{page++;renderGroup();sum.scrollIntoView({block:'nearest'})};nav.append(prev,count,next);list.append(nav);
+    }
+   };
+   if(sec.open)renderGroup();
+   sec.addEventListener('toggle',()=>{if(!text){if(sec.open)R.ownedExpandedGroup=g;else if(R.ownedExpandedGroup===g)R.ownedExpandedGroup=null;}if(sec.open&&!drawn)renderGroup();});
+  }
+  if(!found)h.append(E('p','note218','일치하는 보유 장비가 없습니다.'));
  };
- q('#oq').oninput=draw;draw();
+ field.oninput=e=>{if(!e.isComposing)draw()};field.oncompositionend=draw;draw();
 }
-const oldLoad=window.loadSaveData;if(typeof oldLoad==='function')window.loadSaveData=function(j){const v=oldLoad(j);R.region.cache.clear();R.region.renderToken++;syncOwned();if(R.view==='owned')paintOwned(q('#rmain'));else if(R.view==='find')paintFind(q('#rmain'));return v};
+const oldLoad=window.loadSaveData;if(typeof oldLoad==='function')window.loadSaveData=function(j){const v=oldLoad(j);R.region.cache.clear();R.region.renderToken++;R.owned=[];R.sel=null;R.ownedExpandedGroup=null;R.ownedQuery='';refreshSel();return v};
 
 /* ===== v2.64 Roboking-native equipment engine (v2.75 keeps this stable base; only budget-max search/cost display patched) =====
    No embedded ZIP/WASM engine. Formulas follow current roboking123/jianghu-helper JS:
@@ -5641,7 +5667,7 @@ function paintLinghuFirstCraft360(h){
    return '<div class="res"><div class="resname">'+esc(routeDisplayName({npc:x.npc}))+'</div><div class="meta">'+status+'</div>'+
     (props.length?'<div class="props">'+props.map(esc).join(' · ')+'</div>':'')+'</div>';
   }).join('')+'</div></div></details>';
- const owned=R.owned.find(x=>Number(x.id??x.equip?.id)===5021);
+ syncOwned();const owned=R.owned.find(x=>Number(x.id??x.equip?.id)===5021);
  if(owned){const btn=E('button','rbtn','보유 영호아대 상세 · 망정');btn.type='button';btn.onclick=()=>showDetailTop233(owned,'unique','mj');h.append(btn)}
 }
 function paintOwnedDetailPage(m,e){showDetailTop233(e,'owned')}
@@ -5833,7 +5859,7 @@ window.nangman350FocusEquipment=function(snapshot,initialTab){
   finally{window.__nangman350SuppressDetailEvent=false}
   return {ok:true,source:'live-result',message:'선택한 계산 결과의 원본 정련·망정·촉련 상세'};
  }
- syncOwned();
+ if(!snapshot.catalogOnly)syncOwned();
  const id=Number(snapshot.ID??snapshot.id??snapshot.equip_id??snapshot.equipId),onlyId=Number(snapshot.OnlyID??snapshot.only_id??snapshot.onlyId??0);
  const catalogOnly=!!snapshot.catalogOnly;
  let matches=catalogOnly?[]:R.owned.filter(e=>Number(e.id)===id);
@@ -5870,10 +5896,10 @@ window.rk218Open=open;window.mountEquipment=mount;window.cancelEquipment=()=>{jw
 
  await initApp();
  window.mountEquipment();
- let active=null,lastSave=null,lastFocus=null;
+ let active=null,lastSave=null,lastFocus=null,lastTheme=null;
  return {node:host,apply(save,theme){
   if(disposed)return;
-  wrapper.dataset.nangmanTheme=theme==='ink'?'dark':'light';legacyManual.theme(wrapper.dataset.nangmanTheme);legacyAuto?.theme(wrapper.dataset.nangmanTheme);
+  const nextTheme=theme==='ink'?'dark':'light';if(lastTheme!==nextTheme){wrapper.dataset.nangmanTheme=nextTheme;legacyManual.theme(nextTheme);legacyAuto?.theme(nextTheme);lastTheme=nextTheme;}
   if(save&&save!==lastSave){window.cancelEquipment();window.loadSaveData(save);lastSave=save;active=null;lastFocus=null;}
   else if(!save&&lastSave)throw Error('세이브가 변경되어 장비 화면을 다시 연결해야 합니다.');
  },open(view){if(disposed)return;if(active===view&&!lastFocus)return;window.cancelEquipment();window.__nangman350ActiveDetail=null;showNativeMode(view);if(view!=='jianwang'&&view!=='jianwangAuto')window.rk218Open(view);active=view;lastFocus=null;},
