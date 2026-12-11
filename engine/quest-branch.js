@@ -164,7 +164,7 @@ function csv(data){
 // quick_* stores a positive clear-turn record, not a number of clears.
 const dungeonKeys={1900:'jxz',1904:'zjb',1910:'mmyj',1920:'xyl',1930:'trm',1940:'tyj',1950:'kgm',1960:'ywf',1970:'dcy',1980:'byj',1990:'lsby',2000:'wxj',2010:'wsd',2020:'byjzt'};
 // Source catalogue and specialItem shop gates. Numeric access stages and saved relationship text are distinct.
-const factionSpecs={"760":["기인장","qiren_shop",1],"917":["자양서원","Class_zysy",2,"Class_des_zysy","repute_zysy"],"956":["도화오","beifen_thw",2,"thw_desc_beifen","gx_thw"],"990":["축검산장","zjsz_shop",2,"zjsz_xr_haogan"],"1017":["거경방","Class_jjb",2,"Class_des_jjb","repute_jjb"],"1030":["귀운도","beifen_gyd",1,"gyd_desc_beifen","gx_gyd"],"1130":["팔괘문","beifen_bagua",null,"bagua_desc_beifen","gx_baguamen"],"1181":["창산파","beifen_csp",1],"1288":["공절곡","beifen_kjg",2,"kjg_desc_beifen","gx_kjg"],"1428":["대소사"],"1471":["마르 부족","beifen_xy",null,"xy_desc_beifen","gx_xy"],"2704":["순방영","beifen_xfy",1],"2709":["동선보각","beifen_tsbg",1]};
+const factionSpecs={"760":["기인장","qiren_shop",1],"917":["자양서원","Class_zysy",2,"Class_des_zysy","repute_zysy"],"956":["도화오","beifen_thw",2,"thw_desc_beifen","gx_thw"],"990":["축검산장","zjsz_shop",2,"zjsz_xr_haogan"],"1017":["거경방","Class_jjb",2,"Class_des_jjb","repute_jjb"],"1030":["귀운도","beifen_gyd",1,"gyd_desc_beifen","gx_gyd"],"1130":["팔괘문","beifen_bagua",null,"bagua_desc_beifen","gx_baguamen"],"1181":["창산파","beifen_csp",1],"1288":["공절곡","beifen_kjg",2,"kjg_desc_beifen","gx_kjg"],"1428":["대소사","xsl_dzs_open",1],"1471":["마르 부족","beifen_xy",1,"xy_desc_beifen","gx_xy"],"2704":["순방영","beifen_xfy",1],"2709":["동선보각","beifen_tsbg",1]};
 const factionRequirements={"762":["760","간담상조"],"919":["917","지동도합",3],"920":["917","간담상조"],"992":["990","지동도합"],"993":["990","친밀무간"],"1019":["1017","친밀무간"],"1032":["1030",null,null,1000],"1033":["1030",null,null,2000],"1035":["1030",null,null,5000],"1041":["1030",null,null,15000],"1043":["1030",null,null,40000],"1044":["1030",null,null,40000],"1132":["1130","간담상조"],"1290":["1288","간담상조"],"1291":["1288","간담상조"],"1292":["1288","간담상조"]};
 const questVariantGroups=[[86,87],[88,89],[96,97],[101,102],[403,404],[510,512],[511,513],[547,548],[734,735],[1454,737],[768,769],[777,778],[867,868],[881,882,883],[907,908],[912,913],[972,973],[1035,1036],[1041,1042],[1108,1109],[1117,1118],[1120,1121],[1232,1233],[1234,1235,1236],[1437,1438],[2714,2715,2716],[2719,2720],[2721,2722,2723],[1824,1825,1826,1827]];
 const companionQuestIds={"400":10015,"410":10014,"415":10012,"420":10011,"425":10013,"430":10031,"435":10029,"440":10030,"445":10032,"450":10034,"455":10038,"460":10042,"465":10044,"470":10045,"475":10046,"480":10048,"485":10028,"490":10052,"495":10041,"500":10050,"507":10056,"510":10039,"512":10039,"515":10037,"520":10055,"525":10033,"530":10025,"535":10026,"540":10027,"545":10024,"550":10040,"555":10057,"560":10059,"562":10053,"565":10060,"570":10062,"572":10063};
@@ -1037,6 +1037,55 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      r.state='before';r.branchReview=true;r.evidence='무명 재주조 하위 임무 진행';for(const c of r.conditions)c.progress=false;
     }
    }
+   // r69: source branches 8639/3199/6007 and NPC 1580.
+   // The Baishan parent is a catalogue overview; only the choice story
+   // owns the in-game journal. The two endings on branch B cannot be
+   // distinguished by its close alone (the 30-minute callback may be pending).
+   if(['1232','1233','1234','1235','1236'].includes(r.id)){
+    const a=branchStep(branch.cbs_jyzgf?.step),b=branchStep(branch.cbs_jyzgfb?.step);
+    const key=['1232','1234'].includes(r.id)?'cbs_jyzgf':'cbs_jyzgfb',step=key==='cbs_jyzgf'?a:b;
+    const c=r.conditions.find(c=>c.type===2&&c.key===key);
+    const live=step!==null&&step>=0&&(key==='cbs_jyzgf'?step<=3:step<=30||step>=35&&step<=39);
+    const owner=r.id==='1234'||r.id==='1235'&&step<=30||r.id==='1236'&&step>=35;
+    if(live&&c){
+     c.progress=owner;
+     if(owner&&r.state!=='done'){
+      r.state='active';r.evidence='원본 취의난행 진행 기록';
+      const guide=(key==='cbs_jyzgf'?{
+       0:'현상 명단을 가지고 장군의 저택에서 임소원 만나기',
+       1:'임소원의 토벌을 기다리기',2:'임소원의 서신 확인',3:'장군 저택에서 임소원에게 보상 받기'
+      }:{0:'취의채에서 마표에게 알리기',1:'마표 만나기',22:'이회선에게 취의채 관련 부탁 가능',29:'북성 입구에서 처형 사건 확인',30:'마표와 유삼에게 술 따라주기',35:'마표에게 알리기',36:'정오 유주대에서 이회선 만나기',37:'마표의 정비 기다리기',38:'유주 찻집에서 마표 찾기',39:'북성 입구에서 마표 배웅'})[step];
+      if(guide)describe('취의난행',guide);
+     }else if(!owner&&r.state!=='done'){
+      r.state='before';r.branchReview=true;r.evidence='취의난행 관련 이야기 진행';
+     }
+    }
+    if(r.id==='1234'&&step===-1&&r.state==='done')describe('관군 토벌 경로 완료','');
+    if(r.id==='1235'&&step===-1&&r.state==='done')describe('마표·유삼 처형 경로 완료','');
+    if(r.id==='1236'&&step===-1&&r.state==='done')describe('마표 배웅 경로 완료','');
+   }
+   // 60014 dxs_lxhx_38 opens the faction at the story end. Older saves
+   // can have the closed story and unopened faction; NPC fun77 repairs it.
+   if(r.id==='1411'||r.id==='1470'){
+    const key=r.id==='1411'?'dxs_lxhx':'xy_zx',step=branchStep(branch[key]?.step);
+    const stage=r.id==='1411'?{0:['신비한 서신','어린 스님의 서신 기다리기'],100:['신비한 서신','받은 서신 확인'],1:['용상 후속','대소사에서 이야기 나누기'],35:['용상 후속','후속 사건 확인'],37:['최후의 결별','녹주와의 후속 사건 확인'],38:['최후의 결별','녹주 위로하기']}[step]:{1:['소녀 로잔','로잔과 대화'],226:['고멸성체','로잔의 후속 이야기 진행'],227:['고멸성체','나취강변에서 양진 데파 추모하기']}[step];
+    if(stage&&r.state!=='done')describe(...stage);
+   }
+   if(r.id==='1428'||r.id==='1471'){
+    const key=r.id==='1428'?'dxs_lxhx':'xy_zx',flag=r.id==='1428'?'xsl_dzs_open':'beifen_xy';
+    const step=branchStep(branch[key]?.step),v=own(flags,flag)?scalar(flags[flag]):flagsKnown?0:null,c=r.conditions.find(c=>c.key===key);
+    const opened=Number.isInteger(v)&&(r.id==='1428'?v===1:v>=1&&v<=5);
+    if(opened){
+     if(r.state!=='done')finish(['원본 세력 개방 상태값 확인'],c);
+     describe(r.id==='1428'?'대소사 개방 완료':'마르 부족 및 창고 개방 완료','');
+     if(c)c.progress=false;
+    }else{
+     if(c){c.originalMatch=c.match;c.match=v===0?false:null;c.progress=false;c.effectiveReason='원본 세력 개방 상태는 이야기 완료와 별도로 판정';}
+     r.state='before';r.branchReview=step!==-1;r.evidence=step===-1?(v===0?'선행 이야기 완료 · 세력 미개방':'선행 이야기 완료 · 세력 개방 기록 미확인'):'선행 이야기 완료 및 세력 개방 필요';
+     if(step===-1&&v===0&&r.id==='1428'){r.factionReopen=true;describe('용상 후속 완료 · 대소사 미개방','대소사에서 최근 상황 문의');}
+     else if(step===-1){r.terminalUnconfirmed=true;describe('선행 이야기 종료','실제 세력 및 창고 개방 기록 확인');}
+    }
+   }
    const flagStages={
     '1712':['dragon_cl',{1:['운룡 창술 선행 족자 획득','운룡 창술 습득 및 돌파'],2:['운룡 창술 습득','운룡 창술 수련 상한 도달 후 공헌 5000으로 돌파'],3:['등룡 창술 의뢰 개방 전','창랑 승급 3 이상에서 추빈에게 까다로운 일 문의'],4:['병갑방 보물 도난 의뢰 수락','창랑 각지에서 단서 조사'],5:['병갑방 조사 진행','한임에게 방우헌 문의'],6:['방우헌 조사 중','하루 경과 후 후속 사건 확인'],7:['조사 대기 완료','창랑의 이상한 움직임 조사'],8:['방우헌 압송 완료','감옥에서 용조 조각상 조사'],9:['족자 단서 확인','추빈에게 보고하고 족자 읽기 · 창곤 경지 160 이상'],10:['등룡 창술 습득 완료',''],11:['등룡 창술 10중 개방 완료',''],13:['등룡 창술 습득 후 별도 이야기 진행',''],99:['등룡 창술 습득 및 후속 선행 조건 완료','']}],
     '1822':['jlg_msly',{1:['첫 종이학 수수께끼 확인','망자와 관련된 단서 찾기'],2:['두 번째 종이학 확인','바람이 센 절벽 단서 찾기'],3:['세 번째 종이학 확인','높고 물이 있는 장소 단서 찾기'],4:['네 번째 종이학 확인','자시 남옥루에서 허연수 만나기'],5:['경화연 보상 수령 완료','']}],
@@ -1222,6 +1271,12 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    children:[...new Set(variants.flatMap(x=>x.children))],parents:[...new Set(variants.flatMap(x=>x.parents))],
    reward:matched.length?pick.reward:terminalEvidence?[]:pick.reward,
    rewardEvidence:pick.rewardEvidence,partialReward:pick.partialReward,rewardStatus:pick.rewardStatus,formerReward:pick.formerReward};
+  // Contradictory route markers must not silently select one ending.
+  if(group.id==='1234'&&matched.length>1){
+   group.selectedVariant=null;group.evidence='취의난행 종료 · 선택 결말 기록 충돌 또는 중복';
+   group.detail='원본 결말별 완료 기록이 둘 이상 확인되어 특정 결말로 확정하지 않습니다.';
+   group.reward=[];group.rewardEvidence=[];group.rewardStatus=[];group.partialReward=[];group.formerReward=[];
+  }
   // Two catalogue locations describe the exact same Tian Shan story.
   // Keep the regional entry as the canonical row, while the Yelanggu
   // parent's child link still resolves through the alias.
@@ -1425,6 +1480,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  '416':['소유설 · 혁검도보 통찰',[['partner',10012,'소유설'],['flag','snx_talent','==',0,'혁검전인 통찰 전'],['bagItem',2207,1,'혁검도보 1개']]],
  '417':['갈일도 · 혁검 구결 전수',[['flag','gyd_snx','==',1,'최종 전수 대기 기록'],['flag','snx_talent','==',1,'혁검전인 선행 완료'],['flag','10012_finish','==',0,'혁검각주 전수 전']]],
  '421':['화산 (6,2) · 곽도의 서신 발굴',[['branch','hua_ChengYuanFeng3','==',13,'발굴 단계 진입'],['flag','CYF_mark3','==',0,'서신 발견 전']]],
+ '1428':['대소사 · 최근 상황',[['branch','dxs_lxhx','==',-1,'용상 후속 완료'],['flag','xsl_dzs_open','==',0,'대소사 미개방']]],
  '630':['낙양 농부 · 뱀독 치료',[['flag','30447_shedu','!=',100,'치료 완료 전'],['any','원본 해독제 전달 조건',[['bagItem',2623,1,'해독제 1개'],['bagItem',2632,1,'대체 해독제 1개']]]]],
  '632':['낙양 장수재 · 학문 교류',[['flag','xuewen_30474','==',0,'학문 교류 완료 전']]],
  '644':['낙양 진만두 · 재료 선물',[['flag','favour_30530','<=',10,'최종 보상 수령 전'],['any','선물 가능한 재료',[['bagItem',3913,1,'재료 1종'],['bagItem',3910,1,'재료 1종']]]]],
@@ -1686,7 +1742,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   row.releaseReview=row.state==='before'&&(knownReview||waitingStory);
   if(row.releaseReview)row.evidence=waitingStory?'후속 이야기 대기 · 서버 개방 확인 필요':'한국 서버 개방 여부 확인 필요';
   const branchConditions=row.conditions.filter(c=>c.type===2);
-  if(row.state==='before'&&!row.missed&&!row.pausedQuest&&!row.cancelledQuest&&!row.dungeon&&branchConditions.length&&branchConditions.every(c=>c.branchDone)&&!(['547','549'].includes(row.id)&&scalar(flags.avenge_lxz)!==null&&scalar(flags.avenge_lxz)<99)){
+  if(row.state==='before'&&!row.missed&&!row.pausedQuest&&!row.cancelledQuest&&!row.factionReopen&&!row.dungeon&&branchConditions.length&&branchConditions.every(c=>c.branchDone)&&!(['547','549'].includes(row.id)&&scalar(flags.avenge_lxz)!==null&&scalar(flags.avenge_lxz)<99)){
    row.terminalUnconfirmed=true;
    if(!row.releaseReview&&!row.acquiredUnconfirmed)row.evidence='임무 종료 기록 확인 · 추가 조건 미확인';
   }
