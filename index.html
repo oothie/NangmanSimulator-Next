@@ -4904,13 +4904,10 @@ function yyAccountMapName(id){
  return '지역명 확인 중';
 }
 
-function yyAccountMappedLootView(root,mapName){
- const original=window.NangmanMapLoot60014;
- if(!Array.isArray(original)){
-  const state=ensureFeatureScripts('map',()=>{if(v==='account'&&accountTab==='map')render();});
-  const error=window.NangmanMapLoot60014Error||state.error;
-  return yyRoleSection('지도자원 · 그루터기 / 보물상자','<p class="role-status-note">'+(error?'지도 데이터 로딩 오류: '+escape(error):'지도 목록 불러오는 중…')+'</p>'+(state.status==='error'?'<button class="btn" id="retryMapLoot">다시 불러오기</button>':''));
- }
+const accountMapMemo=new WeakMap();
+function accountMapModel(root,original,mapName){
+ const prior=accountMapMemo.get(root);
+ if(prior?.original===original&&prior.mapName===mapName)return prior;
  const dict=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
  const gv=dict(root.globalVariable||root.GlobalVariable||root.P);
  const depots=dict(root.EncryptDepots),haveDepot=root.EncryptDepots&&typeof root.EncryptDepots==='object';
@@ -4935,19 +4932,14 @@ function yyAccountMappedLootView(root,mapName){
   byMap.get(row.mapId)[row.kind].push(row);
  }
  const mapsSorted=[...byMap.values()].sort((a,b)=>a.name.localeCompare(b.name,'ko'));
- const search=String(accountMapSearch||'').trim().normalize('NFC').toLowerCase();
- const matching=mapsSorted.filter(m=>!search||(m.name+' '+m.id).normalize('NFC').toLowerCase().includes(search));
- const filtered=matching.filter(m=>{
-  const total=m.stump.length+m.chest.length,count=m.stump.filter(x=>x.state==='획득').length+m.chest.filter(x=>x.state==='획득').length;
-  return accountLootFilter==='all'||accountLootFilter==='complete'&&count===total||
-    accountLootFilter==='active'&&count>0&&count<total||
-    accountLootFilter==='untouched'&&count===0;
- });
- const pageSize=24,pages=Math.max(1,Math.ceil(filtered.length/pageSize));
- accountMapPage=Math.max(1,Math.min(accountMapPage,pages));
- const first=(accountMapPage-1)*pageSize,visible=filtered.slice(first,first+pageSize);
  const done=rows=>rows.filter(x=>x.state==='획득').length;
+ for(const m of mapsSorted){m.stumpDone=done(m.stump);m.chestDone=done(m.chest);m.search=(m.name+' '+m.id).normalize('NFC').toLowerCase();}
  const stumps=entries.filter(x=>x.kind==='stump'),chests=entries.filter(x=>x.kind==='chest');
+ const model={original,mapName,byMap,mapsSorted,stumps,chests,stumpDone:done(stumps),chestDone:done(chests),partial:chests.filter(x=>x.state==='일부 수령').length};
+ accountMapMemo.set(root,model);return model;
+}
+function accountMapDetail(m){
+ const done=rows=>rows.filter(x=>x.state==='획득').length;
  const details=(rows,title,color)=>'<div class="account-track-top"><span>'+title+'</span><strong>'+done(rows)+' / '+rows.length+'</strong></div>'+
   accountProgressBar(done(rows),rows.length,color)+
   '<div class="yy-account-scroll"><table class="module-table"><thead><tr><th>오브젝트</th><th>좌표 (x,y)</th><th>저장 상태</th></tr></thead><tbody>'+
@@ -4955,16 +4947,35 @@ function yyAccountMappedLootView(root,mapName){
    '<tr><td>#'+escape(x.objectId)+'</td><td>('+escape(x.x)+', '+escape(x.y)+')</td><td><span class="account-loot-status '+
    (x.state==='획득'?'is-done':x.state==='일부 수령'?'is-partial':'is-pending')+'">'+escape(x.state)+'</span></td></tr>').join('')+
   '</tbody></table></div>';
- const cards=visible.map(m=>'<details class="account-resource-card"><summary><strong>'+escape(m.name)+'</strong>'+
-   '<small>그루터기 '+done(m.stump)+'/'+m.stump.length+' · 보물상자 '+done(m.chest)+'/'+m.chest.length+' <span title="원본 지도 ID">('+escape(m.id)+')</span></small></summary>'+
-  (m.stump.length?details(m.stump,'그루터기','teal'):'')+
-  (m.chest.length?details(m.chest,'보물상자','amber'):'')+'</details>').join('');
+ return '<div class="account-map-detail">'+(m.stump.length?details(m.stump,'그루터기','teal'):'')+(m.chest.length?details(m.chest,'보물상자','amber'):'')+'</div>';
+}
+function yyAccountMappedLootView(root,mapName){
+ const original=window.NangmanMapLoot60014;
+ if(!Array.isArray(original)){
+  const state=ensureFeatureScripts('map',()=>{if(v==='account'&&accountTab==='map')render();});
+  const error=window.NangmanMapLoot60014Error||state.error;
+  return yyRoleSection('지도자원 · 그루터기 / 보물상자','<p class="role-status-note">'+(error?'지도 데이터 로딩 오류: '+escape(error):'지도 목록 불러오는 중…')+'</p>'+(state.status==='error'?'<button class="btn" id="retryMapLoot">다시 불러오기</button>':''));
+ }
+ const model=accountMapModel(root,original,mapName),{mapsSorted,stumps,chests}=model;
+ const search=String(accountMapSearch||'').trim().normalize('NFC').toLowerCase();
+ const matching=mapsSorted.filter(m=>!search||m.search.includes(search));
+ const filtered=matching.filter(m=>{
+  const total=m.stump.length+m.chest.length,count=m.stumpDone+m.chestDone;
+  return accountLootFilter==='all'||accountLootFilter==='complete'&&count===total||
+    accountLootFilter==='active'&&count>0&&count<total||
+    accountLootFilter==='untouched'&&count===0;
+ });
+ const pageSize=24,pages=Math.max(1,Math.ceil(filtered.length/pageSize));
+ accountMapPage=Math.max(1,Math.min(accountMapPage,pages));
+ const first=(accountMapPage-1)*pageSize,visible=filtered.slice(first,first+pageSize);
+ const cards=visible.map(m=>'<details class="account-resource-card" data-map-detail="'+escape(m.id)+'"><summary><strong>'+escape(m.name)+'</strong>'+
+   '<small>그루터기 '+m.stumpDone+'/'+m.stump.length+' · 보물상자 '+m.chestDone+'/'+m.chest.length+'</small></summary></details>').join('');
  return '<section class="yy-account-overview account-map-page">'+
  '<div class="account-kpis">'+[
-  ['그루터기',done(stumps)+' / '+stumps.length,'획득 기록 / 원본 개수'],
-  ['보물상자',done(chests)+' / '+chests.length,'빈 보관함 기록 / 원본 개수'],
-  ['일부 수령 상자',chests.filter(x=>x.state==='일부 수령').length+'개','내용물이 남아 있는 상자'],
-  ['지도',mapsSorted.length+'곳','게임 60014 원본 지도']
+  ['그루터기',model.stumpDone+' / '+stumps.length,'획득 / 전체'],
+  ['보물상자',model.chestDone+' / '+chests.length,'획득 / 전체'],
+  ['일부 수령 상자',model.partial+'개','내용물 남음'],
+  ['지도',mapsSorted.length+'곳','전체 지역']
  ].map(([label,value,note])=>'<div class="account-kpi"><small>'+escape(label)+'</small><strong>'+escape(value)+'</strong><small>'+escape(note)+'</small></div>').join('')+'</div>'+
  '<p class="micro">획득 기록 없음은 미획득 확정이 아닙니다. 미개방 지역이 포함될 수 있습니다.</p>'+
  '<label class="wiki-search-label">지역 검색<input type="search" id="accountMapSearch" placeholder="지도명 또는 코드" value="'+escape(accountMapSearch||'')+'"></label>'+
@@ -5602,6 +5613,7 @@ if($('questRetryLoad'))$('questRetryLoad').onclick=()=>{if(featureLoads.get('que
 if($('retryQuestEngine'))$('retryQuestEngine').onclick=()=>{featureLoads.delete('quest');render()};
 if($('retryMarketEngine'))$('retryMarketEngine').onclick=()=>{featureLoads.delete('market');render()};
  if($('retryMapLoot'))$('retryMapLoot').onclick=()=>{featureLoads.delete('map');render()};
+ if(v==='account'&&accountTab==='map')document.querySelectorAll('[data-map-detail]').forEach(el=>el.addEventListener('toggle',()=>{if(!el.isConnected||!el.open||el.querySelector('.account-map-detail')||!save)return;const root=Array.isArray(save)?save[0]:save,original=window.NangmanMapLoot60014;if(!root||!Array.isArray(original))return;const m=accountMapModel(root,original,yyAccountMapName).byMap.get(el.dataset.mapDetail);if(m)el.insertAdjacentHTML('beforeend',accountMapDetail(m));}));
 if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{wikiLoadPromise=null;wikiSourceError='';ensureWikiData();render()};
 if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
 if($('homeClearJson'))$('homeClearJson').onclick=clearHomeSave;
