@@ -126,5 +126,6 @@ const server=http.createServer((req,res)=>{
   console.log('PASS route display after partial step replay, late 6049-style action, export and explicit initial unlock',state);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{
- if(server.listening)server.close()
+ if(server.listening)server.close();
+ if(!process.exitCode)require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'site-native-mobile-browser.cjs')],{stdio:'inherit'});
 });
