@@ -1713,6 +1713,43 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   shownKeysByRow.set(row,keys);
   for(const k of keys){const a=owners.get(k)||[];a.push(row);owners.set(k,a);}
  }
+ // Original companion catalogue headers can repeat the exact completion
+ // predicate of one directly linked personal story. The parent describes
+ // recruitment, not a second independent journal entry. When both are
+ // active for that exact predicate, retain the specific child. Do not
+ // infer completion from this display ownership rule.
+ const samePredicate=(a,b)=>{
+  const sig=x=>JSON.stringify(terms(x?.finish_req).map(t=>JSON.stringify(t)).sort());
+  return terms(a?.finish_req).length>0&&sig(a)===sig(b);
+ };
+ const visibleSet=new Set(visible);
+ for(const parent of visible){
+  if(parent.type!==2||parent.state!=='active')continue;
+  const keys=shownKeysByRow.get(parent)||[];
+  if(!keys.length)continue;
+  const matching=new Set();
+  for(const v of parent.variants||[parent]){
+   const srcParent=byId.get(v.id);
+   if(!srcParent)continue;
+   for(const childId of v.children){
+    const child=rowMap.get(childId),srcChild=byId.get(childId);
+    if(!child||child===parent||!visibleSet.has(child)||child.state!=='active'||!samePredicate(srcParent,srcChild))continue;
+    const childKeys=shownKeysByRow.get(child)||[];
+    if(keys.length===childKeys.length&&keys.every(k=>childKeys.includes(k)))matching.add(child);
+   }
+  }
+  if(matching.size!==1)continue;
+  const child=[...matching][0];
+  parent.state='before';parent.branchReview=true;parent.unknownStart=false;
+  parent.evidence='동료 개인 이야기 진행 · 별도 영입 완료 기록 미확인';
+  parent.recruitmentStory=child.id;
+  if(parent.opening)parent.opening.status='recorded';
+  for(const v of [parent,...(parent.variants||[])]){
+   for(const c of [...v.conditions,...(v.journalConditions||[])])if(c.type===2&&keys.includes(c.key))c.progress=false;
+  }
+  shownKeysByRow.delete(parent);
+  for(const k of keys)owners.set(k,(owners.get(k)||[]).filter(r=>r!==parent));
+ }
  // Resolve the full many-to-many relationship before inserting journal rows.
  // Otherwise processing one branch first can silently consume a second branch.
  const ambiguous=new Set();
