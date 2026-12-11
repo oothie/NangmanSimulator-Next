@@ -50,6 +50,17 @@ new Function(
 take('let marketClockTimer=null;',"document.addEventListener('visibilitychange',updateMarketClock);")+
 `updateMarketClock();if(!node.textContent||created!==1)throw Error('clock init');node={textContent:''};updateMarketClock();if(!node.textContent||created!==1)throw Error('clock repaint');v='home';updateMarketClock();if(marketClockTimer!==null||cleared!==1)throw Error('clock stop');`)();
 console.log('PASS market clock repaint without duplicate timer and hidden-tab cleanup');
+new Function(
+`let save={},calls=0;const window={},equalWikiRefs=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);const yyProgressEntries=()=>{calls++;return {items:[{title:'수련',values:[{label:'공격',current:2,max:5}]},{title:'수련',values:[{label:'방어',current:3,max:5}]}]}};`+
+take('const accountGrowthMemo=','function yyAccountGrowthDashboard(')+
+`const role={},entries=[{r:role}],first=accountGrowthModel(entries,'training');if(first.rows[0].values.join(',')!=='2 / 5,3 / 5')throw Error('duplicate group labels');if(accountGrowthModel(entries,'training')!==first||calls!==1)throw Error('cache hit');save={};if(accountGrowthModel(entries,'training')===first||calls!==2)throw Error('new save cache');`)();
+console.log('PASS account growth cache, duplicate group labels and save isolation');
+new Function(
+`let save={Achieves:[{ID:1,Reward:2}],AchievePoint:null},renders=0;const escape=x=>String(x??'');const characterEntries=x=>x||[];const yyRoleSection=(n,c)=>n+c;const accountProgressBar=()=>{renders++;return 'progress'};`+
+take('let accountJianghuLists=null;', "if(typeof window!=='undefined'&&typeof window.addEventListener==='function')window.addEventListener('nangman-map-loot-ready'")+
+`let html=yyAccountRecordAndResourceView();if(renders!==0||!html.includes('<b>—</b>'))throw Error('eager or null points');const list=accountJianghuLists.achievement;const first=list.render(0,20);if(!first.includes('2 / 10')||renders!==1)throw Error('page render');list.page=2;list.open=true;yyAccountRecordAndResourceView();if(accountJianghuLists.achievement!==list||list.page!==2)throw Error('state lost');save={Achieves:[{ID:1,Reward:5}]};yyAccountRecordAndResourceView();const next=accountJianghuLists.achievement;if(next===list||next.page!==1||next.open||!next.render(0,20).includes('5 / 10'))throw Error('new save state');`)();
+console.log('PASS lazy achievement rendering, missing point and save-isolated page state');
+
 
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
