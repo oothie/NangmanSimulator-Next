@@ -124,7 +124,7 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
  const bounds=[1,4,5,8,100,1000,10000,99999999];
  let checks=0;
  for(const seed of [1,2,65534,65535,65536,65537,2047483644,2047483645,2147483646,2147483647,...Array.from({length:1024},(_,i)=>(i*1989763+17)%2047483645+1)])
-  for(const bound of bounds){assert.deepEqual(engine.draw(seed,bound),originalDraw(seed,bound));checks++;}
+  for(const bound of bounds){assert.deepEqual({...engine.draw(seed,bound)},originalDraw(seed,bound));checks++;}
  // Spear-training uses the already-consumed encounter roll but skips the
  // normal special-NPC reward. With unchanged equipped skill and GongLi,
  // three successful training fights finish the branch.
@@ -159,6 +159,37 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
  view.slice(inputStart,inputEnd)+
  `renderInputs();field.value='2';field.oninput();if(clears!==1||cfg['십방집']!==2||!nodes.status.textContent.includes('다시 실행'))throw Error('stale field result');field.onchange();if(clears!==1)throw Error('duplicate invalidation');gate.value='1';gate.onchange();if(clears!==2)throw Error('stale gate result');nodes.days.onchange({target:{value:'2'}});if(clears!==3)throw Error('stale day result');`)();
  console.log('PASS: purple forecast clears stale grades on all plan input changes');
-  console.log('PASS: legacy/native field parity and all four purple count-table grade columns');
+  // Compare independent synthetic save formats, progression values, boosts, and
+ // successive account switches. No actual player snapshot is included.
+ const wrapMap=(m,mode)=>mode===0?m:mode===1?Object.fromEntries(Object.entries(m).map(([Key,Value])=>[Key,{Value:String(Value)}])):Object.entries(m).map(([Name,Value])=>({Name,Value}));
+ let matrix=0;
+ for(const [name,npc] of [['십방집',32224],['새북',32299]]){
+  const target=targets.find(t=>t.npcId===npc);
+  for(const score of [-750,0,250,1000])for(const boost of [0,1,5])for(let k=1;k<=12;k++){
+   const seeds={[target.seedKey]:k*98761+3,[target.encounter.seedKey]:k*123457+17};
+   const global={[target.encounter.counterKey]:score,eat_2659:boost};
+   const canonical={Rnds:{Sds:seeds,Eds:{}},globalVariable:global};
+   native.setSave(canonical);
+   const expected=JSON.stringify(native.forecast({[name]:75},1).all);
+   for(const mode of [0,1,2]){
+    const sv={save:[{rnds:{seeds:wrapMap(seeds,mode)},GlobalVariables:wrapMap(global,mode)}]};
+    const before=JSON.stringify(sv);
+    native.setSave(sv);
+    const actual=native.forecast({[name]:75},1).all;
+    assert.equal(JSON.stringify(actual),expected,'save format parity');
+    const regular=engine.predict(engine.open(sv,target),target,{pad:0,count:75},{}).filter(r=>r.color).map(r=>[r.serial,r.itemId,r.color]);
+    assert.equal(JSON.stringify(regular),JSON.stringify(actual.map(e=>[e.turn,e.id,e.grade])));
+    assert.equal(JSON.stringify(sv),before);
+    matrix++;
+   }
+   native.setSave(null);assert.throws(()=>native.forecast({[name]:1},1),/최신 세이브/);
+   native.setSave(canonical);assert.equal(JSON.stringify(native.forecast({[name]:75},1).all),expected,'account re-load');
+  }
+ }
+ const invalidSave={Rnds:{Sds:{seed_32224:1,rollenemy_sfj:1}},globalVariable:{rollenemy_sfj2:null}};
+ native.setSave(invalidSave);assert.throws(()=>native.forecast({'십방집':1},1),/누락/);
+ assert.throws(()=>engine.predict(engine.open(invalidSave,sfj),sfj,{pad:0,count:1},{}),/없습니다/);
+ console.log('PASS: '+matrix+' synthetic save-format and progression plans; account isolation and missing-state guards');
+ console.log('PASS: legacy/native field parity and all four purple count-table grade columns');
  console.log('PASS: 60014 outdoor traversal orders and 6,400 synthetic hunt comparisons');
  console.log('PASS: synthetic field seed coverage; predictable='+valid+', missing='+blocked);
