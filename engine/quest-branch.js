@@ -1022,6 +1022,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     if(phase)describe(phase.name,phase.detail);
     if(step===99&&scalar(flags.ts_xuelian_open)===1&&r.state!=='done'){
      r.state='before';r.branchReview=true;r.evidence='천산설련 사전 대화 완료 · 본편 수락 전';
+     r.sourceJournalSuppressed=['ts_xuelian'];
      for(const c of r.conditions)c.progress=false;
      describe('천산설련 선행 개방','사의에게 미복귀 문의');
     }
@@ -1039,6 +1040,8 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      if(laterProof&&!positioned){
       finish(['원본 십방집 후속 이야기 개방의 선행 완료 조건 확인'],r.conditions.find(c=>c.key==='ts_xuelian'));
       r.terminalUnconfirmed=false;
+      r.sourceJournalSuppressed=['ts_xuelian'];
+      for(const c of r.conditions)if(c.key==='ts_xuelian')c.progress=false;
       describe('천산난행 선행 이야기 완료','후속 서왕모의 눈물 개방 기록 · 개별 최종 보상 보유 여부는 별도 확인');
      }else{
       r.terminalUnconfirmed=true;
@@ -1315,6 +1318,8 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    group.name=variants[0].name;group.type=variants[0].type;group.type2=variants[0].type2;group.type2name=variants[0].type2name;
    group.detail=variants[0].detail;delete group.variants;group.selectedVariant=null;
    group.catalogAliases=['737'];
+   if(variants[0].state===group.state)group.evidence=variants[0].evidence;
+   group.sourceJournalSuppressed=[...new Set(variants.flatMap(v=>v.sourceJournalSuppressed||[]))];
   }
   // jlg_dtdzhg_43 (6180) opens the hidden Hangzhou follow-up only
   // on the saved-person outcome, then closes the first story.
@@ -1859,6 +1864,9 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  for(const x of ledger.filter(x=>x.listed)){
   const active=(owners.get(x.id)||[]).filter(r=>r.state==='active'),related=catalogLinks.get(x.id)||[];
   if(active.length===1)continue;
+  // Source-specific acceptance/closure evidence may override a stale
+  // journal hint. Never suppress a different active catalogue owner.
+  if(!active.length&&related.some(r=>r.state!=='active'&&r.sourceJournalSuppressed?.includes(x.id)))continue;
   // A completed flag-backed quest and its stale auxiliary journal record
   // must not be displayed simultaneously as a second accepted mission.
   if(related.some(r=>r.state==='done'&&(r.variants||[r]).some(v=>v.state==='done'&&v.journalConditions?.some(c=>c.key===x.id&&c.progress))))continue;
