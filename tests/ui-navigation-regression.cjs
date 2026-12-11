@@ -60,6 +60,19 @@ new Function(
 take('let accountJianghuLists=null;', "if(typeof window!=='undefined'&&typeof window.addEventListener==='function')window.addEventListener('nangman-map-loot-ready'")+
 `let html=yyAccountRecordAndResourceView();if(renders!==0||!html.includes('<b>—</b>'))throw Error('eager or null points');const list=accountJianghuLists.achievement;const first=list.render(0,20);if(!first.includes('2 / 10')||renders!==1)throw Error('page render');list.page=2;list.open=true;yyAccountRecordAndResourceView();if(accountJianghuLists.achievement!==list||list.page!==2)throw Error('state lost');save={Achieves:[{ID:1,Reward:5}]};yyAccountRecordAndResourceView();const next=accountJianghuLists.achievement;if(next===list||next.page!==1||next.open||!next.render(0,20).includes('5 / 10'))throw Error('new save state');`)();
 console.log('PASS lazy achievement rendering, missing point and save-isolated page state');
+new Function(take('const growthSaveMemo=','function yyProgressView(')+
+`const assert=(x,m)=>{if(!x)throw Error(m)};const role={type:'동료',id:201,raw:{ID:201,Level:100}};const model=(flags,r=role)=>buildYYProgressEntries({globalVariable:flags},r,'training').items;
+for(const [join,rank,unlock,title,other] of [['join_LiuShanMen','lv_LiuShanMen','lv100_lsm','육선문 기문 연마','구혼각 혈지 정련'],['join_JuHunGe','lv_JuHunGe','lv100_jhg','구혼각 혈지 정련','육선문 기문 연마']]){
+ for(const state of [{},{[unlock]:0},{[unlock]:1}]){
+  const rows=model({[join]:1,[rank]:5,...state,'2660_atk_201':30});const g=rows.find(x=>x.title===title);
+  assert(g&&g.values[0].current===30,'visible with shared value');assert(g.detail===(state[unlock]===1?'':'정진 이후 개방'),'unlock status');assert(!rows.some(x=>x.title===other),'faction isolation');
+ }
+ const low=model({[join]:1,[rank]:5,[unlock]:1},{...role,raw:{...role.raw,Level:90}}).find(x=>x.title===title);assert(low.detail==='100급 달성 후 이용','level gate');
+}
+assert(!model({}).some(x=>x.title==='육선문 기문 연마'||x.title==='구혼각 혈지 정련'),'unjoined');
+`)();
+console.log('PASS both faction training records stay visible with missing, locked and unlocked breakthrough flags');
+
 
 
 }
