@@ -1243,3 +1243,24 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   }
  }
  console.log('PASS: exact 7/6/5 basic trial room boundaries');
+
+ // Missing keys in an actual global table use the original GetP fallback.
+ // A later verified study implies the earlier basic rank when neither
+ // legacy marker is present, but never contradicts explicit zero values.
+ for(const wrap of [false,true]){
+  const run=globalVariable=>{const s={MainRole:{},Branch:{},globalVariable};return api.catalogModel(wrap?{data:s}:s,src);};
+  for(const later of [{qjd_deep_yunxing:1},{qjd_reward_caokong:1},{qjd_pass:1}]){
+   for(const id of ['1174','1175','1176'])assert.equal(run(later).rowMap.get(id).state,'done');
+   assert.equal(run({...later,qjd_rank_finish:0}).rowMap.get('1174').state,'before');
+   assert.equal(run({...later,qjd_core_finish:0}).rowMap.get('1174').state,'before');
+  }
+  const initial={qjd_rank:1,qjd_rank_set:1};
+  assert.match(run(initial).rowMap.get('1175').sourceStage.next,/0\/7/);
+  assert.notEqual(run({...initial,qjd_rank_finish:'invalid'}).rowMap.get('1175').state,'active');
+  assert.notEqual(run({...initial,qjd_finish_num:'invalid'}).rowMap.get('1175').state,'active');
+  const study={qjd_core_finish:1,qjd_rank_deep1:1,qjd_rank_set:1};
+  assert.match(run(study).rowMap.get('1176').sourceStage.next,/0\/5/);
+  assert.notEqual(run({...study,qjd_rank_deep2:'invalid'}).rowMap.get('1176').state,'active');
+  assert.notEqual(run(undefined).rowMap.get('1175').state,'active');
+ }
+ console.log('PASS: original numeric default and transitive basic rank evidence');
