@@ -116,5 +116,15 @@ take('function questFilteredRows(','function questView()')+
 `const a={dataset:{characterSearchKey:characterSearchKey({name:'테스트',id:1,raw:{}})}},b={dataset:{characterSearchKey:'다른 인물'}},container={querySelectorAll:()=>[a,b]};filterCharacterPicker(container,'육선문');if(a.hidden||!b.hidden)throw Error('character sect search');filterCharacterPicker(container,'');if(a.hidden||b.hidden)throw Error('clear search');const index={rows:[{x:{state:'active'},group:['main'],region:['a'],search:'테스트'}]};const first=questFilteredRows(index,{},'active','all','all','테스트');if(first.length!==1||questFilteredRows(index,{},'active','all','all','테스트')!==first||calls!==1)throw Error('quest filter memo');if(questFilteredRows(index,{},'done','all','all','테스트').length)throw Error('state filter');if(questFilteredRows(index,{},'active','all','b','').length)throw Error('region filter');`)();
 console.log('PASS in-place character search and memoized quest filtering');
 
+new Function(
+`const window={NANGMAN_54506_MARTIAL_KO:{1:['원래','','외공'],2:['내공','','내공']}};let koreanWiki=[{category:'외공',id:1,name:'번역'}];`+
+take('let characterSkillNameMemo=null;','function characterSkillRows(')+
+`const a=characterSkillNameIndex('외공');if(a.get('1')!=='번역'||a!==characterSkillNameIndex('외공'))throw Error('name index cache');koreanWiki=[];const b=characterSkillNameIndex('외공');if(a===b||b.get('1')!=='원래')throw Error('translation reload');`)();
+new Function(
+`const rows=[{mapId:'1',kind:'stump',treeFlag:'flag'}],name=String;`+
+take('const accountMapMemo=','function accountMapDetail(')+
+`for(const key of ['globalVariable','GlobalVariable','P']){if(accountMapModel({[key]:{}},rows,name).stumps[0].state!=='획득 기록 없음')throw Error('alternate global key');if(accountMapModel({[key]:{flag:1}},rows,name).stumps[0].state!=='획득')throw Error('alternate key positive flag');}`)();
+console.log('PASS martial translation cache and alternate account resource keys');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
