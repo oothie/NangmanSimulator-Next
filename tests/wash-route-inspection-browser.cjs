@@ -127,5 +127,5 @@ const server=http.createServer((req,res)=>{
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{
  if(server.listening)server.close();
- if(!process.exitCode)require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'site-native-mobile-browser.cjs')],{stdio:'inherit'});
+ if(!process.exitCode)require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'site-native-mobile-browser.cjs')],{stdio:'inherit',timeout:180000});
 });
