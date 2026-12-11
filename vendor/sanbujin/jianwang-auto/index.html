@@ -72,7 +72,31 @@ body.sbj-workbench{background:transparent!important;padding:8px 0!important;marg
 .feature-heading,.feature-mode-nav,#nangman-direct-header{display:none!important}
 .sbj-site-header,.sbj-site-nav{display:none!important}
 </style><link rel="stylesheet" href="../shared/app/nangman-yy-unified.css?rev=v0800"><script defer src="../shared/app/nangman-yy-theme-sync.js?rev=v0800"></script>
-<script defer src="../shared/app/nangman-no-csv.js?rev=v082"></script><script defer src="../../../shared/korean-terms.js?rev=v083"></script><link rel="stylesheet" href="../../../shared/readability-v084.css?v=084"><link rel="stylesheet" href="../shared/app/equipment-detail-v084.css?v=084"><script defer src="../shared/app/equipment-detail-v084.js?v=090"></script></head>
+<script defer src="../shared/app/nangman-no-csv.js?rev=v082"></script><script defer src="../../../shared/korean-terms.js?rev=v083"></script><link rel="stylesheet" href="../../../shared/readability-v084.css?v=084"><link rel="stylesheet" href="../shared/app/equipment-detail-v084.css?v=084"><script defer src="../shared/app/equipment-detail-v084.js?v=090"></script><style id="nangman-jianwang-mobile-v2">
+html[data-sbj-feature^="jianwang"] .jw-fold{margin:10px 0;padding:10px;border:1px solid var(--border,var(--sbj-c-c581bce368,#c8c0b4));border-radius:8px}
+html[data-sbj-feature^="jianwang"] .jw-fold>summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}
+html[data-sbj-feature^="jianwang"] .jw-intro{font-size:12px;line-height:1.5;margin:8px 0}
+html[data-sbj-feature^="jianwang"] .app-container{min-height:0!important}
+@media(max-width:760px){
+ html[data-sbj-feature^="jianwang"] body{padding:0!important}
+ html[data-sbj-feature^="jianwang"] .app-container{width:100%!important;max-width:100%!important;min-width:0!important;padding:4px!important;margin:0!important;box-sizing:border-box}
+ html[data-sbj-feature^="jianwang"] :is(.config-panel,.history-panel,.action-panel,.jianwang-auto-panel,.ai-prediction-results,.jianwang-auto-results,.jianwang-attach-wrap){min-width:0!important;max-width:100%!important;box-sizing:border-box!important;padding:10px!important;margin:8px 0!important;border-radius:9px!important}
+ html[data-sbj-feature^="jianwang"] :is(.jianwang-panel .config-row,.jianwang-auto-config-grid,.jianwang-rule-grid,.jianwang-attach-controls){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px!important;min-width:0!important}
+ html[data-sbj-feature^="jianwang"] :is(.config-group,.jianwang-auto-config-grid>label,.jianwang-attach-controls label){min-width:0!important;max-width:100%!important;width:100%!important}
+ html[data-sbj-feature^="jianwang"] :is(.jianwang-panel,.jianwang-auto-panel) :is(select,input){display:block;width:100%!important;min-width:0!important;max-width:100%!important;min-height:42px;font-size:16px!important}
+ html[data-sbj-feature^="jianwang"] :is(.action-buttons,.ai-search-actions,.pager-bar){display:flex!important;flex-wrap:wrap!important;gap:7px!important;min-width:0!important}
+ html[data-sbj-feature^="jianwang"] :is(.action-buttons,.ai-search-actions) button{flex:1 1 100%!important;min-height:44px!important;white-space:normal!important}
+ html[data-sbj-feature^="jianwang"] :is(.panel-header,.ai-progress-head,.jianwang-token-list){flex-wrap:wrap!important;gap:6px!important;min-width:0!important}
+ html[data-sbj-feature^="jianwang"] :is(.table-wrap,.jianwang-attach-result,.make-log){height:auto!important;max-height:none!important;overflow:visible!important;min-width:0!important;max-width:100%!important}
+ html[data-sbj-feature^="jianwang"] :is(.preview-table,.jianwang-state-table,.jianwang-attach-result table){width:100%!important;min-width:0!important;max-width:100%!important;table-layout:fixed!important}
+ html[data-sbj-feature^="jianwang"] :is(.preview-table,.jianwang-state-table,.jianwang-attach-result table) :is(th,td){width:auto!important;min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important;position:static!important;padding:7px 4px!important}
+ html[data-sbj-feature^="jianwang"] .pager-bar :is(button,select){min-height:40px!important}
+ html[data-sbj-feature^="jianwang"] .pager-bar button{flex:1 1 30%!important}
+ html[data-sbj-feature^="jianwang"] .pager-bar .pager-size{flex:1 1 100%!important}
+ html[data-sbj-feature^="jianwang"] [hidden]{display:none!important}
+}
+</style>
+</head>
 <body class="sbj-workbench" data-workbench="auto">
     <div class="app-container"><header class="feature-heading"><h1>검왕각</h1><nav class="feature-mode-nav" aria-label="유사 기능 전환"><a data-feature-mode="jianwang-auto" href="/vendor/sanbujin/jianwang-auto/index.html" aria-current="page">자동</a><a data-feature-mode="jianwang-manual" href="/vendor/sanbujin/jianwang-manual/index.html">수동</a></nav></header>
 
@@ -392,10 +416,7 @@ body.sbj-workbench{background:transparent!important;padding:8px 0!important;marg
                 </div>
 
                 <div id="autoJianwangModePanel" class="auto-mode-panel jianwang-auto-panel" role="tabpanel" aria-labelledby="btnAutoJianwangMode" hidden>
-                    <div class="equip-auto-snapshot-note">
-                        <strong>읽기 전용 시뮬레이션</strong>
-                        <span>선택한 검왕각 무기에서 시작하여 검 배아·재주조·검 파괴 경로를 비교합니다. 시뮬레이션은 세이브와 가방, 실제 게임의 검 배아 진행도를 변경하지 않습니다.</span>
-                    </div>
+                    <p class="jw-intro">모의 계산만 진행하며 실제 세이브와 가방은 변경하지 않습니다.</p>
 
                     <div class="jianwang-auto-config-grid">
                         <label>시작 검
@@ -424,7 +445,7 @@ body.sbj-workbench{background:transparent!important;padding:8px 0!important;marg
                         </label>
                     </div>
 
-                    <p id="autoJianwangStartHint" class="equip-auto-help">현재 검의 단계에 따라 진행합니다. 60~80레벨은 승급하고, 90레벨은 같은 경로라면 끝까지 재주조하며 다른 경로라면 바로 검을 파괴합니다. 100레벨은 바로 신병을 파괴합니다.</p>
+                    <details class="jw-fold"><summary>현재 검 단계별 진행 방식</summary><p id="autoJianwangStartHint" class="equip-auto-help">현재 검의 단계에 따라 진행합니다. 60~80레벨은 승급하고, 90레벨은 같은 경로라면 끝까지 재주조하며 다른 경로라면 바로 검을 파괴합니다. 100레벨은 바로 신병을 파괴합니다.</p></details>
                     <div id="autoJianwangSelectionMessage" class="ai-selection-message" aria-live="polite"></div>
                     <div class="ai-search-actions">
                         <button id="btnAutoJianwangPredict" class="btn btn-ai-predict" type="button">검왕각 자동 시뮬레이션 시작</button>
@@ -912,7 +933,7 @@ body.sbj-workbench{background:transparent!important;padding:8px 0!important;marg
   }catch(e){signal('error',String(e.message||e),version)}
   finally{
    running=false;
-   if(worked&&requestedVersion!==version)setTimeout(apply,0);
+   if(requestedVersion!==version)setTimeout(apply,0);
   }
  }
  window.addEventListener('message',e=>{
@@ -927,6 +948,15 @@ body.sbj-workbench{background:transparent!important;padding:8px 0!important;marg
   signal('ready','계산 준비됨');
   if(saved)apply();
  });
+})();
+</script><script id="nangman-jianwang-height-v2">
+(function(){
+ if(parent===window)return;
+ let pending=false,last=0;
+ function report(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;const root=document.querySelector('.app-container');if(!root)return;const h=Math.ceil(root.getBoundingClientRect().bottom+window.scrollY)+12;if(h<100||Math.abs(h-last)<4)return;last=h;parent.postMessage({kind:'nangman-equipment-height',height:h},location.origin);});}
+ const root=document.querySelector('.app-container');
+ if(root&&typeof ResizeObserver==='function')new ResizeObserver(report).observe(root);
+ window.addEventListener('load',report);window.addEventListener('resize',report);document.addEventListener('toggle',report,true);report();
 })();
 </script></body>
 </html>
