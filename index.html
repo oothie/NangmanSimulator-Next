@@ -6479,14 +6479,16 @@ function updateTigerVisibility(){
 function updatePurpleVisibility(){
  const host=$('purpleDropWorkspace');if(!host)return;
  const active=v==='drop'&&dropSelectedMode==='purple';host.hidden=!active;
- if(purpleNativeView&&purpleNativeSave!==save){
-  purpleNativeView.apply(save);purpleNativeSave=save;
+ if(purpleNativeView){
+  // Invalidate on save changes even off-tab, but only compute when visible.
+  if(active||purpleNativeSave!==save){purpleNativeView.apply(save,active);purpleNativeSave=save;}
+  if(active&&purpleNativeView.node.parentNode!==host)host.replaceChildren(purpleNativeView.node);
+  return;
  }
  if(!active)return;
- if(purpleNativeView){if(purpleNativeView.node.parentNode!==host)host.replaceChildren(purpleNativeView.node);return;}
  if(purpleNativePending)return;
  host.textContent='자색 드랍 계산 화면 준비 중…';
- purpleNativePending=import('./engine/purple-view-native.js?rev=20261211-batch-plan').then(module=>{
+ purpleNativePending=import('./engine/purple-view-native.js?rev=20261212-visible-forecast').then(module=>{
   if(v!=='drop'||dropSelectedMode!=='purple')return;
   const data=window.EQUIP_DATA;if(!data?.equipment)throw Error('장비 데이터 로드 실패');
   purpleNativeView=module.createPurpleView(data,openPurpleEquipmentDetail);
@@ -6630,7 +6632,7 @@ window.addEventListener('nangman-wash-updated',()=>{
   if(!equalWikiRefs(washPaintedStructure,washAutoStructure(current))||!updateWashProgressOnly(current))render();
  },180);
 });window.__nangmanForwardSave=frame=>{if(save)frame.contentWindow.postMessage({kind:'nangman-save',save},location.origin)};$('homeBrand').onclick=()=>navigateMainView('home');$('file').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;const request=++saveRequestEpoch;e.target.value='';try{if(f.size>50e6)throw Error('파일 용량 50MB 초과');const obj=JSON.parse(await f.text());if(request!==saveRequestEpoch)return;const root=normalizeSaveRoot(obj);
- const nextRoles=getRoles(root);save=root;questModelMemo=null;questIndexMemo=null;accountMapPage=1;accountGrowthPage=1;filename=f.name;roles=nextRoles;selected=0;equipDetail=null;stopMarketStrategy();marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;
+ const nextRoles=getRoles(root);save=root;homeNotice='';questModelMemo=null;questIndexMemo=null;accountMapPage=1;accountGrowthPage=1;filename=f.name;roles=nextRoles;selected=0;equipDetail=null;stopMarketStrategy();marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;
  const write=queueSaveCache(async()=>{await window.NangmanPrivateSave.store(root,f.name);try{sessionStorage.removeItem('nangman_shared_save_v1')}catch(_){}});
  try{sendSaveToDrop()}catch(err){console.warn('드랍 세이브 연결 오류',err);}
  const embedded=$('nativeEngineFrame');if(embedded?.contentWindow)embedded.contentWindow.postMessage({kind:'nangman-save',save:root},location.origin);
