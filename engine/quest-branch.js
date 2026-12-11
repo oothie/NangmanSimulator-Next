@@ -2411,6 +2411,80 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   const phase=journalStage(x.id,x.step);
   journalRows.push({id:'game:branch:'+x.id,type:related[0]?.type??0,type2:related[0]?.type2??null,type2name:related[0]?.type2name??null,name:phase?.name||related[0]?.name||x.name,detail:phase?.detail||x.detail,conditions:[],parents:related.map(y=>y.id),children:[],reward:[],state:'active',evidence:'인게임 임무 목록 표시 기록',journal:true,journalRecord:x,sourceStage:phase?{label:phase.name,next:phase.detail}:null});
  }
+ // Reuse restored source guidance only as annotations. The catalogue
+ // predicate, state, counts, reward definition and row identity above are
+ // authoritative. Never copy a supplemental inferred completion or a
+ // merged variant's verdict into the in-game model.
+ if(hasSave){
+  const restored=catalogModel(input,source);
+  const originalById=new Map(restored.allRows.map(r=>[r.id,r]));
+  const exactGuide=id=>{
+   const grouped=restored.rowMap.get(id);
+   if(grouped?.variants?.length){
+    // The group-level opening rule may apply to a different ending.
+    // Only take the exact variant's stage and raw reward information.
+    return originalById.get(id)||grouped.variants.find(v=>v.id===id)||null;
+   }
+   return grouped?.id===id?grouped:originalById.get(id)||null;
+  };
+  const attachOpening=(row,guide)=>{
+   if(guide?.opening)row.opening={text:guide.opening.text,checks:(guide.opening.checks||[]).map(c=>({label:c.label,actual:c.actual,match:c.match})),source:guide.opening.source};
+  };
+  const attachStage=(row,guide)=>{
+   if(guide?.sourceStage)row.sourceStage={label:guide.sourceStage.label,next:guide.sourceStage.next||''};
+  };
+  const attachRewards=(row,id,guide)=>{
+   const grants=restored.sourceGrants.filter(g=>g.quest===id);
+   if(grants.length)row.sourceGrants=grants.map(g=>({...g}));
+   if(guide?.rewardStatus){
+    const allowed=new Set(row.reward.map(r=>r.kind+':'+r.id));
+    row.rewardEvidence=(guide.rewardEvidence||[]).filter(r=>allowed.has(r.kind+':'+r.id)).map(r=>({...r}));
+    row.partialReward=(guide.partialReward||[]).filter(r=>allowed.has(r.kind+':'+r.id)).map(r=>({...r}));
+   }
+  };
+  for(const row of allRows){
+   const guide=exactGuide(row.id);
+   row.guides=row.children.map(id=>rowMap.get(id)).filter(r=>r?.guide);
+   attachOpening(row,guide);
+   if(!row.opening){
+    const starts=row.guides.filter(r=>/해금 조건|입문 조건|개방 조건|시작 조건/.test(r.name));
+    if(starts.length)row.opening={text:starts.map(r=>r.detail).join('\n\n'),checks:[]};
+   }
+   // A raw catalogue entry may be incomplete even when a later source
+   // event proves historical completion. Treat that observation as
+   // separate guidance, not as the catalogue state.
+   attachStage(row,guide);
+   attachRewards(row,row.id,guide);
+   if(guide?.completionOverride?.length)row.sourceNote=guide.completionOverride.join(' · ');
+  }
+  for(const row of journalRows){
+   if(!row.journalRecord){
+    const parent=row.parents.length===1?rowMap.get(row.parents[0]):null;
+    if(parent)attachOpening(row,parent);
+    continue;
+   }
+   const key=row.journalRecord.id,step=row.journalRecord.step;
+   const standalone=restored.rowMap.get('journal:'+key);
+   const linked=restored.rows.filter(r=>r.state==='active'&&
+    [...(r.conditions||[]),...(r.journalConditions||[])].some(c=>c.type===2&&c.key===key&&c.actual===step&&c.progress));
+   // Only copy a more specific live guide if the source row is unique.
+   const guide=standalone?.journalRecord?.step===step?standalone:linked.length===1?linked[0]:null;
+   if(guide?.sourceStage)attachStage(row,guide);
+   if(guide?.opening)attachOpening(row,guide);
+   else if(row.parents.length===1)attachOpening(row,rowMap.get(row.parents[0]));
+   // Connect original related catalogue entries and their registered
+   // rewards without pretending the live quest has already paid them.
+   if(row.parents.length===1){
+    const parent=rowMap.get(row.parents[0]);
+    if(parent){
+     row.catalogueDetail=parent.detail;
+     row.reward=parent.reward.map(r=>({...r}));
+     row.guides=parent.guides||[];
+     if(parent.sourceGrants?.length)row.sourceGrants=parent.sourceGrants.map(g=>({...g}));
+    }
+   }
+  }
+ }
  for(const x of journalRows)rowMap.set(x.id,x);
  const rows=[...catalogueRows,...journalRows];
  return {hasSave,waiting:task===9999999,rows,allRows,rowMap,points,
