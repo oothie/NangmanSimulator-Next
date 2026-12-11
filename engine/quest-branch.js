@@ -481,8 +481,13 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      const n=scalar(flags[key]),str=flags[label];
      return Number.isInteger(n)&&n>0&&typeof str==='string'&&Number(/^\s*([1-9][0-9]*)\s*회\s*연구\s*완료\s*$/.exec(str)?.[1])===n;
     };
-    const first=scalar(flags.qjd_deep_yunxing)===1||!own(flags,'qjd_deep_yunxing')&&countMatches('qjd_yunxing_num','qjd_deep1_text');
-    const second=scalar(flags.qjd_deep_caokong)===1||!own(flags,'qjd_deep_caokong')&&(countMatches('qjd_caokong_num','qjd_deep2_text')||scalar(flags.qjd_pass)===1);
+    // qjd_study (423) sets reward_yunxing / reward_caokong after the
+    // corresponding study report is read and the exit is used. These
+    // prove reaching the reward stage, not actual possession of a prize.
+    const firstReported=scalar(flags.qjd_reward_yunxing)===1;
+    const secondReported=scalar(flags.qjd_reward_caokong)===1;
+    const first=scalar(flags.qjd_deep_yunxing)===1||!own(flags,'qjd_deep_yunxing')&&(countMatches('qjd_yunxing_num','qjd_deep1_text')||firstReported);
+    const second=scalar(flags.qjd_deep_caokong)===1||!own(flags,'qjd_deep_caokong')&&(countMatches('qjd_caokong_num','qjd_deep2_text')||scalar(flags.qjd_pass)===1||secondReported);
     const recovered={
      '1174':['qjd_rank_finish',core===1||core===2,'천기핵심 개방은 원본 기본 시험 3단계 통과 후 가능'],
      '1175':['qjd_core_finish',first||second,'원본 심화 연구는 천기핵심 통과 후에만 가능'],
@@ -497,15 +502,35 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      if(r.state==='done'&&core===2)describe('천기밀고 개방 완료','보상 수령 여부 별도 확인');
      if(r.state==='before'&&[1,2,3].includes(rank)){
       r.state='active';r.evidence='천기탑 기본 시험 통과 단계 확인';
-      describe('기본 기관술 시험 '+rank+'/3단계',rank===3?'천기핵심 시험 도전':'다음 기본 기관술 시험 도전');
+      describe('기본 기관술 시험 '+rank+'/3단계',rank===3?'묵학 200 이상으로 천기핵심 시험 도전':'다음 기본 기관술 시험 도전');
+     }
+     // qjd_jump (2930): activating the initial trial writes rank=1,
+     // finish_num=0 and rank_set=1 before the first clear. Exiting or
+     // sleep clears rank_set and sets finish=1; counters alone are stale.
+     if(r.state==='before'&&rank===0&&scalar(flags.qjd_rank)===1&&scalar(flags.qjd_rank_set)===1&&scalar(flags.qjd_finish)!==1&&!(scalar(flags.qjd_rank_core)>0)&&!(scalar(flags.qjd_rank_deep1)>0)&&!(scalar(flags.qjd_rank_deep2)>0)){
+      const n=scalar(flags.qjd_finish_num);
+      if(Number.isInteger(n)&&n>=0&&n<=4){
+       r.state='active';r.evidence='원본 초급 기관 시험 작동 기록';
+       describe('초급 기관술 시험','기관실 '+n+'/5개 해제');
+      }
+     }
+     if(r.state==='active'&&rank===3&&scalar(flags.qjd_rank_core)===1&&scalar(flags.qjd_rank_set)===1&&scalar(flags.qjd_finish)!==1){
+      describe('천기핵심 시험 진행','천기핵심 기관 파훼');
      }
     }
     if(r.id==='1176'||r.id==='1177'){
      const firstStudy=r.id==='1176',ownStage=scalar(flags[firstStudy?'qjd_rank_deep1':'qjd_rank_deep2']),otherStage=scalar(flags[firstStudy?'qjd_rank_deep2':'qjd_rank_deep1']),n=scalar(flags.qjd_finish_num);
-     if(r.state==='before'&&core>=1&&ownStage===1&&otherStage===0&&scalar(flags.qjd_rank_set)===1&&Number.isInteger(n)&&n>=0&&n<=5){
+     if(r.state==='before'&&core>=1&&ownStage===1&&otherStage===0&&scalar(flags.qjd_rank_set)===1&&scalar(flags.qjd_finish)!==1&&Number.isInteger(n)&&n>=0&&n<=5){
       if(n<5){r.state='active';r.evidence='원본 심화 연구 기관 활성화 기록';}
       else{r.branchReview=true;r.evidence='기관실 5개 해제 · 최종 연구 완료값 확인 필요';}
       describe(firstStudy?'운행 연구':'조작 연구',n<5?'기관실 '+n+'/5개 해제':'최종 연구 완료 처리 확인');
+     }
+     if(r.state==='done'){
+      const reported=firstStudy?firstReported:secondReported;
+      if(reported)describe(firstStudy?'운행 연구 보고 후 보상 단계 도달':'조작 연구 보고 후 보상 단계 도달','밀고 보물의 실제 수령 여부는 별도 확인');
+      else if((firstStudy?first:second)&&scalar(flags.qjd_study_report)===1&&ownStage===1&&otherStage===0){
+       describe(firstStudy?'운행 연구 완료':'조작 연구 완료','연구 기록 확인 완료 · 밀고 보상 단계 별도 확인');
+      }
      }
     }
    }
