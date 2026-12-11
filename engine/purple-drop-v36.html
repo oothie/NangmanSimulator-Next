@@ -12764,6 +12764,7 @@ function validateDailyGates(){
  if(gates.some(g=>!Number.isInteger(cfg[g])||cfg[g]<0||cfg[g]>3)||total>6)
   throw Error('관문은 한 곳당 최대 3회, 전체 합계 최대 6회까지 가능합니다. 현재 '+total+'회');
 }
+function invalidatePlan(){all=[];purple=[];groups=new Map();warn=[];$('v9Groups').replaceChildren();const list=$('v35EquipmentList');if(list){list.hidden=true;list.replaceChildren()}if(localSave)$('v6Status').textContent='횟수가 변경되었습니다. 드랍 예측을 다시 실행하세요.';}
 function renderInputs(){
  const host=$('v9Controls');
  host.innerHTML='<div class="v31-input-head">관문 <small>하루 관문별 최대 3회 · 합계 최대 6회 · <b id="v32GateTotal"></b></small></div><div class="v31-input-grid">'+
@@ -12785,12 +12786,13 @@ function renderInputs(){
   if(!Number.isInteger(choice)||choice<0||choice>3||gateTotal()-cfg[key]+choice>6){
    el.value=String(cfg[key]);return;
   }
-  cfg[key]=choice;refreshGates();
+  if(cfg[key]!==choice){cfg[key]=choice;invalidatePlan();}refreshGates();
  });
- host.querySelectorAll('input[data-place]').forEach(el=>el.onchange=()=>{
-  const key=el.dataset.place;cfg[key]=Math.max(0,Math.min(2000,Math.floor(Number(el.value)||0)));el.value=cfg[key];
+ host.querySelectorAll('input[data-place]').forEach(el=>{
+  const change=()=>{const key=el.dataset.place,n=Math.max(0,Math.min(2000,Math.floor(Number(el.value)||0)));if(cfg[key]!==n){cfg[key]=n;invalidatePlan();}};
+  el.oninput=change;el.onchange=()=>{change();el.value=cfg[el.dataset.place];};
  });
- $('v9Days').onchange=e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=1&&n<=limit.days)repeatDays=n;refreshGates();};
+ $('v9Days').onchange=e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=1&&n<=limit.days&&n!==repeatDays){repeatDays=n;invalidatePlan();}refreshGates();};
  $('v9Run').onclick=recalc;$('v9Reset').onclick=()=>{for(const k of order)cfg[k]=0;repeatDays=1;renderInputs();recalc()};
  refreshGates();
 }
@@ -13049,6 +13051,7 @@ function shifangTraining(role,equipment,remaining){
   let training=shifang&&step('cl_plq')===3?shifangTraining(save?.MainRole,window.EQUIP_DATA?.equipment,Math.max(0,3-(readNumber(global.plq_sfj)||0))):0;
   if(shifang&&readNumber(global.hawk_out)===5&&step('cl_dragonspear')===99)
    throw Error('십방집 특수 임무 전투가 진행 중입니다. 일반 사냥으로 복귀한 최신 세이브가 필요합니다.');
+  if(training>0)notes.push('십방집: 파랑창 수련 '+Math.min(training,count)+'회는 장착 무학·무기와 공력 유지, 승리를 전제로 장비 추첨을 생략합니다.');
   const snapshots=trackStates?[{turn:0,enc:state.enc,gear:state.gear,score:state.score}]:null;
   const events=[],audit={name,source:'public wild-core/tomb-core rules, independently reimplemented',hunts:count,spawns:0,gear:0,white:0,green:0,blue:0,purple:0,missingEds:[],lastEncounterSeed:0,lastRewardSeed:0};
   const colors=name==='제릉'?[{color:3,weight:500},{color:2,weight:3000},{color:1,weight:6490},{color:4,weight:10}]:[{color:2,weight:3000},{color:1,weight:6490},{color:4,weight:10},{color:3,weight:500}];
