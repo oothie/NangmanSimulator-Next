@@ -124,6 +124,9 @@ const sourceJournalStages={
  },
  hz_jsqjj:{0:'객잔에서 보다|항주 공고란 앞에 모인 사람들 확인',1:'현상 제기|문제 풀이 후 객잔 점원에게 보고',2:'현상 제기|문제 풀이 후 객잔 점원에게 보고',3:'어려운 문제를 다시 풀다|문제 풀이 후 객잔 점원에게 보고',6:'곤란을 해결|후속 연락 대기',7:'당돌한 요청|태백주점으로 이동',8:'이야기를 하며 술을 마시다|이요와 대화',9:'이야기를 하며 술을 마시다|이요와 대화',10:'이야기를 하며 술을 마시다|이요와 대화',11:'옛날을 회상하다|이요의 지난 이야기와 친구 찾기',12:'옛날을 회상하다|태안진 주점에서 이요의 사저 찾기',13:'옛날을 회상하다|풍소소가 태안진 주점에 오기를 대기',14:'옛날을 회상하다|주점 점원에게 문의',15:'의심|풍소소와 대화',16:'풍소소의 부탁|토비 5명 격살 및 의뢰 해결',17:'풍소소의 부탁|풍소소에게 의뢰 결과 보고',18:'귀로에 올랐다|이요에게 요탁의 단서 전달',19:'새북에서 다시 만나다|이요에게 단서 전달',20:'새북에서 다시 만나다|은사의 거처에서 이요와 서묵비 확인',21:'결과가 없다|집 안의 두 사람과 대화',22:'결과가 없다|이요의 수색 결과 확인',23:'결과가 없다|이요와 마지막 대화',24:'태안진 주점|풍소소가 주점에 도착한 뒤 대화'},
  wsc_stbran02:{0:'성주의 사망 소식|게시판 근처의 주민들과 대화',1:'무성 규칙|두 사람을 따라 약방에서 상황 확인',2:'무성 규칙|청년을 따라 성서 민가에서 분쟁 확인',3:'무성 규칙|동상과 후속 대화'},
+ wsc_stbran03:{0:'성 중 격변|시장 근처에서 사건 확인',1:'상회 밖에서|노인과 아이의 상황 확인 및 금창약 전달',2:'상회 밖에서|보각에서 성이의 상황 확인',3:'상회 밖에서|성아와 보각에 들어가기',4:'상회 밖에서|보각 점원의 소식 확인'},
+ wsc_stbran09:{0:'성 안의 급변|실종된 철공 확인',1:'성 안의 급변|대장간 수색',2:'성 안의 급변|대장간 주인의 행방 찾기',3:'성 안의 급변|동선보각 2층의 조소로 만나기',4:'성 안의 급변|조소로의 무명 장창 되찾기',5:'성 안의 급변|시체 수색',6:'성 안의 급변|조소로에게 장창 전달'},
+ wsc_stbran12:{0:'주점 동행|주정뱅이와 주점에서 술 마시기',1:'주점 동행|주정뱅이와 계속 술 마시기',2:'주점 동행|주점 밖의 주정뱅이와 대화'},
 
  cd_shuxiu:{0:'촉의 보물|고소·항주·낙양 자수가게에서 학습',1:'촉의 보물|성도로 돌아가 백부인과 대화',2:'촉의 보물|백부인의 자수 완성 대기',3:'촉의 보물|완성된 병풍공작도 확인',6:'여자 아이가 손님과 장난칩니다|성 안에 숨은 소연이 찾기',7:'여자 아이가 손님과 장난칩니다|성 안에 숨은 소연이 찾기',8:'여자 아이가 손님과 장난칩니다|성 안에 숨은 소연이 찾기',9:'여자 아이가 손님과 장난칩니다|성 안에 숨은 소연이 찾기',11:'백부인의 호피 모자|호랑이 가죽 열 장 전달',12:'백부인의 호피 모자|호랑이 가죽 열 장 전달',14:'명월봉의 경치|소연이와 영월 장문인 방문',15:'백부인의 호피 모자|성도 촉금방 백부인에게 알리기'},
  lyg_NeiGongY:{0:'영월의 옛일|기관술에 능통한 사람을 찾아 명월봉 산굴 석실 여는 방법 문의',1:'영월의 옛일|엽신기에게 망월정 산굴 석문 열기 부탁',2:'영월의 옛일|산굴에서 영월청심공 단서 조사',3:'영월의 옛일|고소 혜인사태에게 지난 일 문의',4:'영월의 옛일|항주에서 서신을 가져간 동문 찾기',5:'영월의 옛일|영월 원주에게 서신 전달',6:'영월의 옛일|현소각에서 전대 원주의 내공 초식 찾기'},
@@ -1392,6 +1395,32 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      describe('무성 규칙 보상 수령 완료','원본 회상 가능 기록 · 새 임무 수락과 구분');
     }
    }
+   // Wushuang story replay clears the live branch/outcome state but
+   // preserves the once-only reward flags. The 03 and 12 final blocks
+   // write them with payout, then close. The 20260727 repair also
+   // restores the 12 marker from a closed branch. In contrast, 03 can
+   // be closed by another main-story route or a migration without
+   // actually paying the optional quest reward.
+   const wscHistory={'2724':['wsc_stbran03','get_reward_stbran03',4,'상회 밖에서'],'2726':['wsc_stbran12','get_reward_stbran12',2,'주점 동행']}[r.id];
+   if(wscHistory){
+    const [key,flag,last,label]=wscHistory,record=branch[key],step=branchStep(record?.step);
+    const n=own(flags,flag)?scalar(flags[flag]):flagsKnown?0:null;
+    const claimed=Number.isSafeInteger(n)&&n>=1;
+    if(claimed){
+     if(r.state!=='done')finish(['원본 최초 보상 지급 또는 지급 이력 복구 기록 확인'],r.conditions.find(c=>c.key===key));
+     r.sourceJournalSuppressed=[key];
+     const replay=step!==null&&step>=0&&step<=last&&journalShown(record?.hint);
+     for(const c of r.conditions)if(c.key===key)c.progress=false;
+     describe(label+' · 최초 보상 수령 기록',replay?'회상 진행 · '+(journalStage(key,step)?.detail||'현재 대화 확인')+' · 보상 재지급 없음':'');
+    }else if(step===-1){
+     if(r.id==='2726'&&n===0&&!own(flags,flag)){
+      describe(label+' · 종료 기록 확인','원본 종료 전 최초 보상 지급 및 이력 복구 조건 확인');
+     }else if(r.id==='2724'){
+      describe(label+' · 분기 종료',n===0?'보상 지급 기록 없음 · 다른 본편 경로에 의한 종료 가능':'보상 지급 여부 미확인');
+      r.evidence='원본 분기 종료 · 선택 임무 보상 지급과 구분';
+     }
+    }
+   }
    if(r.id==='1565'){
     const step=branchStep(branch.td_blademaster?.step);
     // td_blademaster_3 explicitly advances to step 4; 30695_6
@@ -1498,6 +1527,17 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    group.evidence='무성 규칙 완료 · 세부 선택 결과 미확인';
    group.detail='원본의 두 선택 경로가 동일한 결말값을 기록합니다. 임무 종료는 확인되지만 어느 선택을 했는지는 저장값만으로 구분할 수 없습니다.';
    group.reward=[];group.rewardEvidence=[];group.rewardStatus=[];group.partialReward=[];group.formerReward=[];
+  }
+  // update_20260727_1 restores the persistent reward marker from
+  // a closed wsc_stbran02. Both explicit close writers run the
+  // guarded reward block first. Missing/reset outcome flags therefore
+  // do not invalidate historical closure, but cannot select an ending.
+  if(group.id==='2721'&&branchStep(branch.wsc_stbran02?.step)===-1&&!matched.length){
+   group.state='done';group.selectedVariant=null;group.acquiredUnconfirmed=false;
+   group.evidence='무성 규칙 종료 · 세부 선택 기록 미확인';
+   group.detail='원본 종료 기록 및 보상 이력 복구 조건을 확인했습니다. 구체적인 선택 결과는 확정하지 않습니다.';
+   group.reward=[];group.rewardEvidence=[];group.rewardStatus=[];group.partialReward=[];group.formerReward=[];
+   group.sourceStage={label:'무성 규칙 종료 기록 확인',next:'결말 선택값과 별개로 종료 이력 확인'};
   }
   // wsc_stbran01_0: late story advancement explicitly sets miss_stbran01=1
   // and closes the branch without the event outcome. A closed branch is not success.
