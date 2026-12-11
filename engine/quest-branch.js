@@ -124,6 +124,7 @@ const sourceJournalStages={
  },
  hz_jsqjj:{0:'객잔에서 보다|항주 공고란 앞에 모인 사람들 확인',1:'현상 제기|문제 풀이 후 객잔 점원에게 보고',2:'현상 제기|문제 풀이 후 객잔 점원에게 보고',3:'어려운 문제를 다시 풀다|문제 풀이 후 객잔 점원에게 보고',6:'곤란을 해결|후속 연락 대기',7:'당돌한 요청|태백주점으로 이동',8:'이야기를 하며 술을 마시다|이요와 대화',9:'이야기를 하며 술을 마시다|이요와 대화',10:'이야기를 하며 술을 마시다|이요와 대화',11:'옛날을 회상하다|이요의 지난 이야기와 친구 찾기',12:'옛날을 회상하다|태안진 주점에서 이요의 사저 찾기',13:'옛날을 회상하다|풍소소가 태안진 주점에 오기를 대기',14:'옛날을 회상하다|주점 점원에게 문의',15:'의심|풍소소와 대화',16:'풍소소의 부탁|토비 5명 격살 및 의뢰 해결',17:'풍소소의 부탁|풍소소에게 의뢰 결과 보고',18:'귀로에 올랐다|이요에게 요탁의 단서 전달',19:'새북에서 다시 만나다|이요에게 단서 전달',20:'새북에서 다시 만나다|은사의 거처에서 이요와 서묵비 확인',21:'결과가 없다|집 안의 두 사람과 대화',22:'결과가 없다|이요의 수색 결과 확인',23:'결과가 없다|이요와 마지막 대화',24:'태안진 주점|풍소소가 주점에 도착한 뒤 대화'},
  wsc_stbran02:{0:'성주의 사망 소식|게시판 근처의 주민들과 대화',1:'무성 규칙|두 사람을 따라 약방에서 상황 확인',2:'무성 규칙|청년을 따라 성서 민가에서 분쟁 확인',3:'무성 규칙|동상과 후속 대화'},
+ cl_drop:{"0":"창랑 비사|비밀 기지에서 연북귀에게 문의","1":"창랑 비사|밀실 책장에서 창랑 비사 읽기","2":"창랑 비사|연북귀와 대화 · 진파 무학 1종 5중 이상","3":"창랑 비사|밀실 동상의 비전 무학 비밀 조사","4":"창랑 비사|지정 지역 10곳에서 악인 각 50명 격파","5":"창랑 비사|동관을 동상에 돌려놓기","6":"창랑 비사|연북귀와 대화","7":"창랑 비사|창랑 무학으로 무관 6곳 도전","8":"창랑 비사|휘장을 동상에 돌려놓기","9":"창랑 비사|연북귀에게 무관 도전 결과 보고","10":"창랑 비사|소연 동상의 문제 풀기","11":"창랑 비사|연북귀에게 경맥 확장 문의","12":"창랑 비사|비기 생사문을 300급까지 수련","13":"창랑 비사|연북귀에게 경맥 재검사 받기"},
  gyq_hx:{"2":"원수의 만남|고월추 격파","3":"원수의 만남|고월추의 처리 결정","4":"고월추의 죽음|고월추의 시신 조사","7":"칠살 주둔지|칠살문인 따라가기","8":"칠살 주둔지|옆에 있는 칠살문인 붙잡기","9":"칠살 주둔지|칠살문인 심문","10":"칠살|칠살문 주둔지에서 적 20명 격파","11":"칠살|본영으로 이동","12":"칠살|검귀 처치","13":"칠살|고월추의 처리 결정","14":"칠살|본영 수색","16":"원수와 재회|고월추 격파","17":"원수와 재회|고월추와 대결"},
  qls_tlz:{"0":"기련산의 밀렵꾼|덫 해체","1":"기련산의 밀렵꾼|덫 사건 후속 확인","2":"기련산의 밀렵꾼|덫 해체","3":"기련산의 밀렵꾼|덫 사건 후속 확인","4":"기련산의 밀렵꾼|덫 해체","94":"기련산의 밀렵꾼|사막여우 사망 · 종료 처리 대기","95":"기련산의 밀렵꾼|사막여우를 구출할 방법 확인","96":"기련산의 밀렵꾼|사막여우 사망 · 후속 단계 이동 대기","97":"기련산의 밀렵꾼|사막여우를 구출할 방법 확인","98":"기련산의 밀렵꾼|사막여우 사망 · 후속 단계 이동 대기","99":"기련산의 밀렵꾼|사막여우를 구출할 방법 확인"},
  gs_ybzs:{"0":"야밤의 종소리|자양책궤로 이동","1":"야밤의 종소리|자양선생과 대화","2":"야밤의 종소리|정원선사에게 자양선생의 이야기 전달","3":"야밤의 종소리|상자 열기","4":"야밤의 종소리|정원선사에게 문의하여 상자 열기","5":"야밤의 종소리|수기 확인","6":"야밤의 종소리|보명전 상자 확인","7":"야밤의 종소리|자양선생과 반야종에 대해 대화","9":"야밤의 종소리|육무소의 이야기 듣기","12":"야밤의 종소리|밤에 석호산장 조사","13":"야밤의 종소리|밤에 석호산장 단서 수색","14":"야밤의 종소리|별채에 온 육무소 확인","15":"야밤의 종소리|별채에 온 육무소 확인","16":"야밤의 종소리|육무소와 대화","17":"야밤의 종소리|무릎을 꿇은 육무소에게 이유 묻기","18":"야밤의 종소리|정원선사에게 종소리의 전말 전달","19":"야밤의 종소리|주요 이야기에서 척부인 사망 이후 진행","20":"야밤의 종소리|종 울리기"},
@@ -306,6 +307,15 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    const n=vals.filter(v=>v===1).length;
    return label+' '+n+'/'+keys.length+'건'+(vals.some(v=>v!==0&&v!==1)?' · 일부 기록 미확인':'');
   };
+  if(key==='cl_drop'&&step===4){
+   const keys=['gs','taz','nl','nyz','dxs','qc','qz','hua','swz','fmz'];
+   const names=['고소','태안진','남령','남양도','대설산','청성산','천주','화산','쌍왕진','봉명집'];
+   return ['창랑 비사',keys.map((k,i)=>names[i]+' '+amountLabel(atLeastCount(k+'_clcount'),50)).join(' · ')];
+  }
+  if(key==='cl_drop'&&step===7){
+   const keys=['nyz','ly','swz','gs','fmz','yz'],names=['진천무관','용행무관','소요무관','천상무관','취영무관','천괴무관'];
+   return ['창랑 비사',keys.map((k,i)=>names[i]+' '+amountLabel(atLeastCount('challenge_'+k),1)).join(' · ')];
+  }
   if(key==='gyq_hx'&&step===10)return ['칠살','칠살문 적 '+amountLabel(atLeastCount('gyq_sm'),20)+'명 격파'];
   if(key==='hj_wxjs'&&step===4)return ['문향구세',exactFlags(['hj_zd','hj_book'],'역참 단서')+' 조사'];
   if(key==='hj_wxjs'&&step===12)return ['문향구세','금창약 전달 및 이재민 '+amountLabel(progressCount('hj_cure',2),2)+'명 치료'];
@@ -1419,6 +1429,45 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    // restores the 12 marker from a closed branch. In contrast, 03 can
    // be closed by another main-story route or a migration without
    // actually paying the optional quest reward.
+   // task_branch 1715 names the terminal FILE cl_drop_13, but the
+   // original statue events open the stored branch cl_drop. Earlier
+   // statue trials also end/reopen this branch; -1 alone is insufficient.
+   // The final examination sets 6712_max=2. Rejoining Canglang can
+   // restore that unlock from the acquired Neigong max chong, so keep
+   // the unlock evidence separate from a witnessed terminal branch.
+   if(r.id==='1715'){
+    const key='cl_drop',record=branch[key],step=branchStep(record?.step);
+    const raw=r.conditions.find(c=>c.key==='cl_drop_13');
+    const unlocked=scalar(flags['6712_max'])===2;
+    const formerUnlock=scalar(flags['rec_6_cl'])===2;
+    if(raw){
+     raw.sourceKey=raw.key;raw.originalMatch=raw.match;raw.key=key;
+     raw.record=record;raw.actual=step===null&&branchKnown&&!own(branch,key)?-2:step;
+     raw.known=raw.actual!==null;raw.defaulted=raw.actual===-2&&!own(branch,key);
+     raw.branchDone=step===-1;raw.progress=step!==null&&step>=0&&step<=13;
+     raw.match=step===null?null:step===-1&&(unlocked||formerUnlock);
+     raw.effectiveReason='원본 실제 분기와 최종 내공 개방값을 함께 확인';
+    }
+    if(step===-1&&(unlocked||formerUnlock)){
+     finish(['창랑 비사 실제 종료 및 진파 내공 후반부 개방 기록 확인'],raw);
+     describe('창랑 진파 후속 종료','');
+    }else if(step!==null&&step>=0&&step<=13){
+     r.state='active';r.evidence='원본 창랑 비사 실제 분기 진행 확인';
+     const phase=journalStage(key,step);
+     describe(phase?.name||'창랑 비사',phase?.detail||'현재 단계 확인');
+     if(step===13&&unlocked)describe('창랑 비사 · 경맥 검사 완료','원본 분기 종료 처리 확인');
+    }else{
+     r.state='before';
+     if(unlocked||formerUnlock){
+      r.branchReview=true;r.evidence='진파 내공 후반부 개방 이력 확인 · 이야기 종료 기록 별도 확인';
+      describe('진파 내공 후반부 개방','');
+     }else if(step===-1){
+      r.branchReview=true;r.terminalUnconfirmed=true;
+      r.evidence='창랑 비사 분기 종료 · 마지막 경맥 검사 기록 미확인';
+      describe('창랑 비사 중간 시련 종료 가능','최종 진파 내공 개방값 확인 필요');
+     }
+    }
+   }
    const wscHistory={'2724':['wsc_stbran03','get_reward_stbran03',4,'상회 밖에서'],'2726':['wsc_stbran12','get_reward_stbran12',2,'주점 동행']}[r.id];
    if(wscHistory){
     const [key,flag,last,label]=wscHistory,record=branch[key],step=branchStep(record?.step);
@@ -2106,7 +2155,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   if(hint&&row.state==='active'&&!row.sourceStage)row.sourceStage={label:hint.name,next:hint.detail};
   // The same exact original monitor applies to catalogue-linked and
   // standalone journal rows, rather than being limited to chapterSets.
-  if(row.state==='active'&&current&&['gyq_hx','hj_wxjs','cd_xmjs'].includes(current.key)){
+  if(row.state==='active'&&current&&['gyq_hx','hj_wxjs','cd_xmjs','cl_drop'].includes(current.key)){
    const monitor=chapterMonitor(current.key,current.actual);
    if(monitor)row.sourceStage={label:monitor[0],next:monitor[1]};
   }
