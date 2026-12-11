@@ -1213,7 +1213,9 @@ html[data-theme="ink"] :is(
  .equipment-host iframe{min-width:0!important;max-width:100%!important;border:0!important}
 }
 </style>
-</head>
+<style id="equipment-adaptive-engine-height-v2">
+.equipment-host iframe,.equipment-host[data-equipment-tab="nangman-v350"] iframe{min-height:360px!important;height:750px}
+</style></head>
 <body><div class="app-shell-bg" aria-hidden="true"></div><div class="shell"><header class="top"><button class="brand" id="homeBrand" type="button" aria-label="홈 화면으로 이동">낭만강호 통합 시뮬레이터 v1.5.1</button><nav class="nav" id="nav"></nav><div class="tools"><span id="topSaveStatus" class="micro">세이브 미연결</span><input id="file" type="file" accept=".json,application/json" hidden><div class="theme"><button id="paper" class="on" aria-label="밝은 테마">밝은 테마</button><button id="ink" aria-label="어두운 테마">어두운 테마</button></div></div></header>
 <main class="page"><div id="view"></div><section id="equipmentWorkspace" class="equipment-workspace" hidden aria-label="장비 계산 영역"></section><section id="dropWorkspace" class="drop-workspace" hidden aria-label="드랍 계산 영역"></section><section id="purpleDropWorkspace" class="drop-workspace" hidden aria-label="자색 드랍 예측 계산 영역"></section></main><footer class="site-footer" aria-label="사이트 정보"><span>© 2026 낭만강호 통합 시뮬레이터 · 비공식 팬 제작 도구</span><span class="site-footer-separator" aria-hidden="true">·</span><a href="https://github.com/oothie/NangmanSimulator-Next" target="_blank" rel="noopener noreferrer">GitHub 공개 저장소</a></footer></div>
 <script src="./vendor/sanbujin/shared/pako.min.js"></script><script src="./engine/korean-har-browser.js?rev=20261130-iphone-zip2"></script><script src="./shared/private-save-cache.js?rev=v083"></script><script src="./vendor/sanbujin/shared/equip_data.js"></script>
@@ -1233,7 +1235,7 @@ html[data-theme="ink"] :is(
 <script src="./vendor/sanbujin/drops/tomb-core.js?rev=privacy-20261211"></script>
 <script src="./vendor/sanbujin/drops/treasure-v7-core.js?rev=20261211-server-restricted"></script>
 <script src="./engine/drop-native.js?rev=1"></script>
-<script src="./engine/equipment-max-native.js?rev=2"></script>
+<script src="./engine/equipment-max-native.js?rev=20261211-row-pages"></script>
 <script src="./shared/responsive-layout.js?rev=2"></script>
 <script src="./engine/wash-path-model.js"></script>
 <script src="./engine/wash-preview-model.js"></script>
@@ -5952,7 +5954,7 @@ function updateEquipmentVisibility(){
   const frame=document.createElement('iframe');
   frame.title=tab[1]+' 엔진';frame.loading='eager';frame.referrerPolicy='same-origin';
   frame.src=original?'./vendor/nangman-v350/equipment.html?rev=20261211-mobile-equipment-ui-v2':
-   './vendor/sanbujin/'+tab[2]+'/index.html?rev=v097';
+   './vendor/sanbujin/'+tab[2]+'/index.html?rev=20261211-jianwang-mobile-v2';
   frame.addEventListener('load',()=>{
    // Load is the fallback for engines that do not emit a ready event.
    equipmentFrameReady.add(frame);sendThemeToEquipment(frame);sendSaveToEquipment(frame);
@@ -6070,8 +6072,8 @@ window.addEventListener('message',event=>{
 });
 window.addEventListener('message',event=>{
  if(event.origin!==location.origin||event.data?.kind!=='nangman-equipment-height')return;
- const frame=equipmentFrames.get('nangman-v350');
- if(event.source!==frame?.contentWindow)return;
+ const frame=[...equipmentFrames.values()].find(f=>event.source===f.contentWindow);
+ if(!frame)return;
  const height=Number(event.data.height);
  if(!Number.isFinite(height)||height<200||height>50000)return;
  const safe=Math.max(360,Math.min(45000,Math.ceil(height)+24));
