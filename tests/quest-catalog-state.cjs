@@ -1736,7 +1736,7 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   }
   assert.match(run('sfj_heishi',49).rowMap.get('738').sourceStage.next,/마니석/);
   assert.match(run('sfj_heishi',51).rowMap.get('738').sourceStage.next,/우물/);
-  for(const n of [0,1,2,3,4])assert.match(run('sfj_heishi',22,{rescue_heishi:n}).rowMap.get('738').sourceStage.next,new RegExp(n+'/4'));
+  for(const n of [0,1,2,3,4])assert.match(run('sfj_heishi',22,{rescue_heishi:n,...Object.fromEntries([1,2,3,4].map(i=>['rescue_heishi'+i,i<=n?1:0]))}).rowMap.get('738').sourceStage.next,new RegExp(n+'/4'));
   for(const f of [0,1])for(const g of [0,1])for(const h of [0,1])assert.match(run('sfj_cuicui',15,{sfj_nuliying_fight1:f,sfj_nuliying_fight2:g,sfj_nuliying_fight3:h}).rowMap.get('journal:sfj_cuicui').sourceStage.next,new RegExp((f+g+h)+'/3'));
   assert.notEqual(run('sfj_cuicui',15,{sfj_nuliying_fight1:2}).rowMap.get('journal:sfj_cuicui').sourceStage.next,'수비대 1/3곳 승리 확인');
   for(const stage of [-2,-1,0,5]){
@@ -1778,11 +1778,10 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
    assert.equal(r.state,'active');assert.ok(r.sourceStage?.next);assert.equal(m.rows.filter(x=>x.state==='active').length,1);
   }
   for(let step=1;step<=227;step++){
-   if(step===4)continue;
    const m=run('xy_zx',step),r=m.rowMap.get('1470');
    assert.equal(r.state,'active','xy '+step);assert.ok(r.sourceStage?.next,'xy guide '+step);assert.equal(m.rows.filter(x=>x.state==='active').length,1);
   }
-  for(const step of [...Array.from({length:31},(_,i)=>i).filter(i=>i!==15),35,36,37,38,39]){
+  for(const step of [...Array.from({length:31},(_,i)=>i),35,36,37,38,39]){
    const m=run('cbs_jyzgfb',step),r=m.rowMap.get('1234');
    assert.equal(r.state,'active');assert.ok(r.sourceStage?.next);assert.equal(m.rows.filter(x=>x.state==='active').length,1);
   }
@@ -1791,7 +1790,33 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   }
   const items=run('xy_zx',183,{}, {Items:[{ID:3023,Num:100},{ID:3022,Num:55},{ID:3024,Num:1}]}).rowMap.get('1470');
   assert.match(items.sourceStage.next,/흑철 100\/100 · 적동 55\/100 · 설은 1\/50/);
-  assert.match(run('xy_zx',187,{xy_bxd:1,xy_qf:2}).rowMap.get('1470').sourceStage.next,/전달 완료 · 마르 전사 훈련 2\/2/);
-  assert.match(run('xy_zx',187,{xy_bxd:0,xy_qf:1}).rowMap.get('1470').sourceStage.next,/전달 미완료/);
+  assert.match(run('xy_zx',187,{xy_bxd:30,xy_qf:2}).rowMap.get('1470').sourceStage.next,/전달 30\/30 완료 · 마르 전사 훈련 2\/2/);
+  assert.match(run('xy_zx',187,{xy_bxd:0,xy_qf:1}).rowMap.get('1470').sourceStage.next,/전달 0\/30 미완료/);
  }
  console.log('PASS: r75 exact Baishan, Dazhao and Mar story stage guides and monitor conditions');
+
+ // r76: exact path tables and previously unsupported signed/numeric
+ // constructor constants were re-evaluated offline. Runtime checks use
+ // the original individual NPC flags and exact delivery quantity.
+ {
+  const run=(key,step,globalVariable={},extra={})=>api.catalogModel({MainRole:{Level:100},Branch:{[key]:{step,hint:true}},globalVariable,...extra},src);
+  assert.match(run('cbs_jyzgfb',15).rowMap.get('1234').sourceStage.next,/서신/);
+  assert.match(run('xy_zx',4).rowMap.get('1470').sourceStage.next,/동충하초/);
+  for(let mask=0;mask<16;mask++){
+   const a=Array.from({length:4},(_,i)=>(mask>>i)&1),n=a.reduce((x,y)=>x+y,0);
+   const flags=Object.fromEntries(a.map((v,i)=>['rescue_heishi'+(i+1),v]));
+   const r=run('sfj_heishi',22,{...flags,rescue_heishi:4}).rowMap.get('738');
+   assert.match(r.sourceStage.next,new RegExp(n+'/4명'));
+   assert.equal(r.sourceStage.next.includes('불일치'),n!==4);
+  }
+  for(const mask of [0,1,2,3,4,5,6,7]){
+   const a=[0,1,2].map(i=>(mask>>i)&1),n=a.reduce((x,y)=>x+y,0);
+   const f=Object.fromEntries(a.map((v,i)=>['sfj_nuliying_fight'+(i+1),v]));
+   assert.match(run('sfj_shamohuli',18,f).rowMap.get('journal:sfj_shamohuli').sourceStage.next,new RegExp(n+'/3곳'));
+  }
+  const b=run('xy_zx',187,{xy_bxd:0,xy_qf:1},{Items:[{ID:3048,Num:29}]}).rowMap.get('1470');
+  assert.match(b.sourceStage.next,/가방 29\/30개/);
+  for(const n of [1,2,29])assert.match(run('xy_zx',187,{xy_bxd:n,xy_qf:2}).rowMap.get('1470').sourceStage.next,/불일치/);
+  assert.match(run('xy_zx',187,{xy_bxd:30,xy_qf:1}).rowMap.get('1470').sourceStage.next,/30\/30 완료/);
+ }
+ console.log('PASS: r76 verified NPC counters, 30-item handover and real placeholder-hint stages');
