@@ -1,5 +1,5 @@
 /* Native purple drop view: only the selected target and ordinal page are rendered. */
-import {createPurpleForecast} from './purple-forecast-native.js?rev=20261211-v2';
+import {createPurpleForecast} from './purple-forecast-native.js?rev=20261211-batch-plan';
 const gates=['연왕부','창옥','벽유교','유씨별원'],fields=['제릉','새북','십방집'],places=[...gates,...fields];
 const colors=['백색','녹색','청색','자색'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -22,12 +22,12 @@ export function createPurpleView(equipmentData,onDetail){
  .summary{grid-template-columns:repeat(4,minmax(0,1fr))}.summary>div{background:var(--paper);border:1px solid var(--border);border-radius:6px;padding:8px;min-width:0}.summary b{display:block;font-size:17px}
  details{border-top:1px solid var(--border);padding-top:10px;margin-top:10px}summary{cursor:pointer;font-size:13px;font-weight:650}
  table{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:8px;font-size:12px}td,th{padding:7px 3px;border-bottom:1px solid var(--border);text-align:center;overflow-wrap:anywhere}th:first-child{text-align:left;width:31%}
- .purple{color:#9363ad;font-weight:700}.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:7px}
+ .purple{color:#9363ad;font-weight:700}:host-context(html[data-theme=ink]) .purple{color:#d4a8f1}.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:7px}
  .groups button{text-align:left}.groups button.active{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}.groups small{display:block;font-size:12px}
  .route{border:1px solid var(--border);border-radius:8px;padding:10px;margin:8px 0;background:var(--paper);overflow-wrap:anywhere}.route h3{margin:0 0 6px}.route button{width:100%;margin-top:6px}.unavailable{opacity:.78}.pager{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);align-items:center;text-align:center;font-size:12px}
  @container purple (max-width:550px){.panel{padding:10px}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.groups{grid-template-columns:repeat(2,minmax(0,1fr))}input,select{font-size:16px;min-height:44px}button{min-height:42px}.grid{gap:7px}.summary b{font-size:16px}.route{padding:9px}}
  </style>
- <section class="panel"><h2>자색 장비 드랍 예측</h2><p class="muted">예측 시작일에 필드 사냥과 관문을 진행하지 않은 세이브로 계산하세요. 관문은 최대 7일, 필드는 지역별 최대 2,000회입니다. 7일마다 새 세이브로 예측하는 것을 권장합니다.</p>
+ <section class="panel"><h2>예측 조건</h2><p class="muted">장비 옵션은 예측값입니다. 실제 획득 결과와 다를 수 있습니다.</p>
  <h3>관문 · 하루 진행 횟수</h3><div id="gateInputs" class="grid"></div><p id="gateTotal" class="muted"></p>
  <h3>필드 · 총 사냥 횟수</h3><div id="fieldInputs" class="grid"></div><div class="actions"><button id="run" type="button" class="primary">드랍 예측</button><button id="reset" type="button">횟수 초기화</button></div><p id="status" role="status" aria-live="polite"></p></section>
  <section class="panel" id="results" hidden><h2>예측 결과</h2><div id="summary" class="summary"></div><details id="countDetails"><summary>예측 장비 전체 수량</summary><div id="countTable"></div></details><details id="notes" hidden><summary>예측 참고사항</summary><p id="warnings" class="muted"></p></details></section>
@@ -67,9 +67,9 @@ export function createPurpleView(equipmentData,onDetail){
   const total=Math.max(0,items.length-min+1),pages=Math.max(1,Math.ceil(total/pageSize));page=Math.max(1,Math.min(page,pages));
   const start=min+(page-1)*pageSize,end=Math.min(items.length,start+pageSize-1);
   $('targetMeta').textContent='동일 장비 ID '+items.length+'개 · '+min+'~'+items.length+'번째 획득 검토';
-  const cards=[];
+  const cards=[],plans=engine.planPage(target,start,end,items);
   for(let k=start;k<=end;k++){
-   const route=engine.plan(target,k,items),seed=engine.eds(target.id,k),op=seed?engine.options(target.id,seed.value):null;
+   const route=plans.get(k),seed=engine.eds(target.id,k),op=seed?engine.options(target.id,seed.value):null;
    const line=op?.slots?.length?op.slots.map(x=>'옵션 '+x.position+' '+esc(x.name)+' '+esc(format(x.key,Number(x.value)))).join(' · '):'옵션 후보 계산 불가';
    cards.push(`<article class="route ${route.ok?'':'unavailable'}"><h3>${k}번째 획득</h3><p>${esc(route.ok?route.ops.join(model.days>1?' / ':' → '):route.why)}</p>${route.ok?`<p class="muted">${line}</p><button type="button" data-ordinal="${k}" ${seed?'':'disabled'}>장비 상세 · 정련 / 망정</button>`:''}</article>`);
   }
