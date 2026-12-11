@@ -1544,3 +1544,31 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   }
  }
  console.log('PASS: r66 duplicate Tian Shan catalogue alias and unchanged terminal step');
+
+ // r67: explicit original school exit markers are membership history,
+ // not proof of any individual sect mission. Invalid dates stay unknown.
+ {
+  const run=(flags,Branch={},MenPai=0)=>api.catalogModel({MainRole:{MenPai},globalVariable:flags,Branch},src);
+  for(const [id,key,child] of [
+   ['1500','time_out_shaolin','1514'],['1550','time_out_tiandao','1559'],
+   ['1600','time_out_lingyue','1616'],['1650','time_out_TaiYi','1664'],
+   ['1700','time_out_canglang','1714'],['1750','time_out_jianwang','1763'],
+   ['1800','time_out_jilegu','1814']
+  ]){
+   for(const t of ['1700000000',1700000000]){
+    const m=run({[key]:t});const r=m.rowMap.get(id);
+    assert.equal(r.state,'done');assert.equal(r.formerSect.source,'exit');
+    assert.equal(r.formerSect.id,undefined);assert.notEqual(m.rowMap.get(child).state,'done');
+   }
+   for(const t of [0,-1,'',null,true,'not a date',999999999,4102444800])assert.notEqual(run({[key]:t}).rowMap.get(id).state,'done');
+  }
+  const base={time_out_canglang:'1700000000',cl_spearreborn:0,dragon_cl:99,unlock_ywf:2,Class_Canglang:4},closed={cl_branch_armor:{step:-1}};
+  const former=run(base,closed,0).rowMap.get('1719');
+  assert.equal(former.state,'before');assert.equal(former.cancelledQuest,true);assert.equal(former.terminalUnconfirmed,false);assert.equal(former.opening.status,'blocked');
+  const rejoined=run(base,closed,5).rowMap.get('1719');
+  assert.equal(rejoined.state,'before');assert.equal(rejoined.opening.status,'candidate');
+  const acquired=run({...base,cl_spearreborn:99},closed,0).rowMap.get('1719');
+  assert.equal(acquired.state,'done');assert.notEqual(acquired.cancelledQuest,true);
+  assert.equal(run({cl_spearreborn:0},closed).rowMap.get('1719').terminalUnconfirmed,true);
+ }
+ console.log('PASS: original seven-school exit markers and incomplete armor reset');
