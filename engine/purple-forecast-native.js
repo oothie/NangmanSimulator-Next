@@ -178,6 +178,27 @@ window.__purpleDropOptions=Object.freeze({preview,draw,choose,source:'vendor/san
  function flags(save){const input=save.globalVariable??save.GlobalVariable??save.GlobalVars??{};return Array.isArray(input)?Object.fromEntries(input.map(x=>[String(x.Key??x.key),readNumber(x)])):input}
  function draw(seed,bound){if(!Number.isSafeInteger(seed)||seed<=0||!Number.isSafeInteger(bound)||bound<=0)throw Error('드랍 시드 또는 추첨 범위가 유효하지 않습니다');const u=BigInt.asUintN(64,(BigInt(seed)+BigInt(bound))*M+A);const n=Number((u>>17n)&MASK)%Number(MOD)+1;return {seed:n,value:n%bound+1}}
  function choose(state,entries){const total=entries.reduce((s,x)=>s+x.weight,0),r=draw(state.gear,total);state.gear=r.seed;let v=r.value;return entries.find(x=>(v-=x.weight)<=0)}
+// 60014 sfj_enemy: the spear-training battle is selected AFTER the encounter roll.
+// GetWuGongId uses the active Taolu; GetWeaponType uses the first equipped type 1..4.
+function shifangTraining(role,equipment,remaining){
+ if(remaining<=0)return 0;
+ const list=v=>Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):null;
+ const number=v=>Number(v?.Value??v?.value??v?.V??v?.v??v);
+ const gong=number(role?.GongLi);
+ if(Number.isFinite(gong)&&(gong<=0||gong>=80))return 0;
+ const skills=list(role?.Taolus);
+ if(skills){const active=skills.find(x=>x?.Active===true||x?.Active===1);if(number(active?.ID??0)!==21680)return 0;}
+ const gear=list(role?.Equips);
+ let weapon=0,unknown=!gear;
+ for(const e of gear||[]){
+  const type=number(equipment?.[String(e?.ID)]?.type);
+  if(!Number.isFinite(type)){unknown=true;continue;}
+  if(type>=1&&type<=4){weapon=type;break;}
+ }
+ if(weapon!==4&&!unknown)return 0;
+ if(!skills||!Number.isFinite(gong)||unknown)throw Error('십방집 파랑창 수련 조건을 확인할 장착 무학·무기·공력 데이터가 없습니다.');
+ return remaining;
+}
  function forecast(name,save,count,trackStates=false){const target=catalog[name];if(!target)throw Error('지원하지 않는 필드');if(!Number.isInteger(count)||count<0||count>2000)throw Error('필드 회차 0~2000 범위');
   const sds=save?.Rnds?.Sds||{},global=flags(save),state={gear:readNumber(sds[target.gear]),enc:readNumber(sds[target.enc]),score:readNumber(global[target.score]),boost:global.eat_2659==null?0:readNumber(global.eat_2659)};
   const notes=[];for(const key of ['gear','enc','score','boost'])if(!Number.isFinite(state[key])||(['gear','enc'].includes(key)&&!Number.isSafeInteger(state[key])))throw Error(name+' 원본 필드 변수 '+key+' 누락 또는 값 이상');
@@ -186,6 +207,7 @@ window.__purpleDropOptions=Object.freeze({preview,draw,choose,source:'vendor/san
   const step=key=>readNumber(save?.Branch?.[key]?.step??save?.Branch?.[key]?.Step);
   const shifang=name==='십방집',substitute=shifang&&step('sfj_byjpre')===20;
   const mayAdvance=(readNumber(global.get_reward_byj)||0)===0;
+  let training=shifang&&step('cl_plq')===3?shifangTraining(save?.MainRole,window.EQUIP_DATA?.equipment,Math.max(0,3-(readNumber(global.plq_sfj)||0))):0;
   if(shifang&&readNumber(global.hawk_out)===5&&step('cl_dragonspear')===99)
    throw Error('십방집 특수 임무 전투가 진행 중입니다. 일반 사냥으로 복귀한 최신 세이브가 필요합니다.');
   const snapshots=trackStates?[{turn:0,enc:state.enc,gear:state.gear,score:state.score}]:null;
@@ -197,6 +219,7 @@ window.__purpleDropOptions=Object.freeze({preview,draw,choose,source:'vendor/san
    const hit=draw(state.enc,1000);state.enc=hit.seed;
    const spawn=hit.value-state.boost*10<=state.score;
    state.score+=spawn?(name==='제릉'?-200:-750):(name==='제릉'?100:250);
+   if(training>0){training--;if(snapshots)snapshots.push({turn,enc:state.enc,gear:state.gear,score:state.score});continue;}
    if(!spawn){if(snapshots)snapshots.push({turn,enc:state.enc,gear:state.gear,score:state.score});continue;}
    if(substitute){
     if(mayAdvance&&turn<count)throw Error('십방집 임무 몬스터 출현 이후 임무 단계가 달라질 수 있습니다. 해당 사냥까지 예측하고 최신 세이브로 다시 계산하세요.');
