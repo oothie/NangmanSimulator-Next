@@ -1300,6 +1300,38 @@ html[data-theme="ink"] :is(
  .jianghu-list{grid-template-columns:minmax(0,1fr)}
  .jianghu-row{padding:9px;gap:5px}
 }
+</style><style id="account-character-growth-cards-v151">
+.growth-character-view{min-width:0;display:grid;gap:10px}
+.growth-record-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.growth-record-switch{display:flex;gap:4px;min-width:0}
+.growth-record-switch button{min-width:0;min-height:40px;padding:8px 14px;border:1px solid var(--border);border-radius:7px;background:var(--panel);color:var(--text);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.growth-record-switch button.active{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 15%,var(--panel));color:var(--text)}
+.growth-record-switch button small{font-size:12px;color:var(--sub);margin-left:3px}
+.growth-role-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.growth-role-card{min-width:0;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--panel)}
+.growth-role-card>header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.growth-role-card h3{font-size:17px;line-height:1.35;margin:0;color:var(--text);overflow-wrap:anywhere}
+.growth-role-summary{font-size:12px;color:var(--sub);white-space:normal}
+.growth-role-summary b{color:var(--green);font-variant-numeric:tabular-nums}
+.growth-record-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;min-width:0}
+.growth-record-tile{min-width:0;display:flex;flex-direction:column;gap:3px;padding:7px 8px;background:var(--paper);border:1px solid var(--border);border-radius:5px;overflow-wrap:anywhere}
+.growth-record-name{font-size:12px;font-weight:600;line-height:1.35;color:var(--text)}
+.growth-record-tile small{font-size:11px;color:var(--sub);line-height:1.3}
+.growth-record-tile b{font-size:14px;line-height:1.3;font-variant-numeric:tabular-nums;color:var(--text);margin-top:auto}
+.growth-record-tile.complete b{color:var(--green)}
+.growth-record-tile.progress b{color:var(--gold)}
+.growth-record-tile.zero b,.growth-record-tile.unknown b{color:var(--sub)}
+.growth-record-group{grid-column:1/-1;min-width:0;padding:7px;border:1px solid var(--border);border-radius:6px}
+.growth-record-group h4{margin:0 0 5px;font-size:13px;color:var(--text)}
+@media(max-width:850px){
+ .growth-role-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+ .growth-role-card{padding:8px}
+ .growth-record-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .growth-record-tile{padding:6px 5px}
+ .growth-record-toolbar{gap:6px}
+ .growth-record-switch button{min-height:42px;padding:6px 10px}
+}
+@media(max-width:380px){.growth-record-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style><style id="mobile-navigation-compact-v151">
 .mobile-wash-picker,.wiki-mobile-back{display:none}
 @media(max-width:760px){
@@ -5132,10 +5164,54 @@ function accountGrowthModel(entries,activeMode){
  }
  const result={roleRefs,deps,rows,metrics};byMode?.set(activeMode,result);return result;
 }
+const accountCharacterGrowthState=new WeakMap();
+function accountGrowthSelection(entries,mode){
+ let states=accountCharacterGrowthState.get(save);
+ if(!states){states=new Map();accountCharacterGrowthState.set(save,states);}
+ if(!states.has(mode))states.set(mode,{scope:entries.some(({r})=>r.type==='동료')?'companion':'main',filter:'all'});
+ return states.get(mode);
+}
+function accountCharacterGrowthCards(entries,mode){
+ const state=accountGrowthSelection(entries,mode),main=entries.filter(({r})=>r.type==='주인공'),companions=entries.filter(({r})=>r.type==='동료');
+ const selected=state.scope==='main'?main:companions;
+ const counter=v=>v.current==null?'미확인':Number(v.current).toLocaleString('ko-KR')+(v.max==null?'':' / '+Number(v.max).toLocaleString('ko-KR')+(v.soft?'+':''));
+ const complete=v=>v.current!=null&&v.max!=null&&v.current>=v.max;
+ const remaining=v=>v.current!=null&&v.max!=null&&v.current<v.max;
+ const valueClass=v=>v.current==null?'unknown':complete(v)?'complete':v.current===0?'zero':'progress';
+ const tile=(name,v,sub='')=>'<div class="growth-record-tile '+valueClass(v)+'"><span class="growth-record-name">'+escape(name)+'</span>'+(sub?'<small>'+escape(sub)+'</small>':'')+'<b>'+escape(counter(v))+'</b></div>';
+ const cards=selected.map(({r})=>{
+  const model=yyProgressEntries(save,r,mode),groups=model.items||[],values=groups.flatMap(g=>g.values);
+  const bounded=values.filter(v=>v.max!=null&&v.current!=null),done=bounded.filter(complete).length;
+  const content=groups.map(g=>{
+   const visible=state.filter==='remaining'?g.values.filter(remaining):g.values;
+   if(!visible.length)return '';
+   if(g.values.length===1)return tile(g.title,visible[0],mode==='training'&&!['수련','습득'].includes(visible[0].label)?visible[0].label:'');
+   return '<section class="growth-record-group"><h4>'+escape(g.title)+'</h4><div class="growth-record-grid">'+visible.map(v=>tile(v.label,v)).join('')+'</div></section>';
+  }).join('');
+  const summary=model.available&&bounded.length?'<span class="growth-role-summary">상한 도달 <b>'+done+' / '+bounded.length+'</b></span>':'';
+  return '<article class="growth-role-card"><header><h3>'+escape(r.name)+'</h3>'+summary+'</header>'+
+   (model.available?(content?'<div class="growth-record-grid">'+content+'</div>':'<p class="micro">'+(state.filter==='remaining'?'상한 미달 항목 없음':'기록 없음')+'</p>'):'<p class="micro">수련·단약 기록 없음</p>')+'</article>';
+ }).join('');
+ const scopeButton=(id,label,count)=>'<button type="button" data-growth-scope="'+id+'" aria-pressed="'+(state.scope===id)+'" class="'+(state.scope===id?'active':'')+'">'+label+' <small>'+count+'</small></button>';
+ const filterButton=(id,label)=>'<button type="button" data-growth-filter="'+id+'" aria-pressed="'+(state.filter===id)+'" class="'+(state.filter===id?'active':'')+'">'+label+'</button>';
+ return '<div class="growth-character-view"><div class="growth-record-toolbar"><nav class="growth-record-switch" aria-label="인물 구분">'+scopeButton('main','주인공',main.length)+scopeButton('companion','동료',companions.length)+'</nav>'+
+  '<nav class="growth-record-switch growth-record-filter" aria-label="기록 필터">'+filterButton('all','전체')+filterButton('remaining','상한 미달')+'</nav></div>'+
+  (cards?'<div class="growth-role-grid">'+cards+'</div>':'<p class="micro">해당 인물 없음</p>')+'</div>';
+}
+function bindAccountGrowthCards(){
+ if(!save||accountGrowthMode==='cultivation')return;
+ const state=accountCharacterGrowthState.get(save)?.get(accountGrowthMode);if(!state)return;
+ document.querySelectorAll('[data-growth-scope]').forEach(b=>b.onclick=()=>{state.scope=b.dataset.growthScope;render();});
+ document.querySelectorAll('[data-growth-filter]').forEach(b=>b.onclick=()=>{state.filter=b.dataset.growthFilter;render();});
+}
 function yyAccountGrowthDashboard(entries,mode='consumable'){
  const activeMode=['consumable','training','cultivation'].includes(mode)?mode:'consumable';
- const mobile=window.matchMedia?.('(max-width:760px)').matches;
- const columns=activeMode==='cultivation'?6:mobile?4:10;
+ const modes='<nav class="account-growth-switch" aria-label="계정 성장 비교">'+
+  [['consumable','단약 기록'],['training','수련 기록'],['cultivation','6종 수련']].map(([id,label])=>
+   '<button type="button" data-account-growth="'+id+'" class="'+(activeMode===id?'active':'')+
+   '" aria-pressed="'+(activeMode===id)+'">'+label+'</button>').join('')+'</nav>';
+ if(activeMode!=='cultivation')return '<section class="yy-account-overview account-growth-page">'+modes+accountCharacterGrowthCards(entries,activeMode)+'</section>';
+ const columns=6;
  const {rows,metrics}=accountGrowthModel(entries,activeMode);
  const groups=Math.max(1,Math.ceil(metrics.length/columns));
  const td=(value,col)=>{
@@ -5158,12 +5234,6 @@ function yyAccountGrowthDashboard(entries,mode='consumable'){
    '</tbody></table></div></section>';
  }).join('');
  const pager=accountPager('growth',accountGrowthPage,groups);
- const modes='<nav class="account-growth-switch" aria-label="계정 성장 비교">'+
-  [['consumable','단약 기록'],['training','수련 기록'],['cultivation','6종 수련']].map(([id,label])=>
-   '<button type="button" data-account-growth="'+id+'" class="'+(activeMode===id?'active':'')+
-   '" aria-pressed="'+(activeMode===id)+'">'+label+'</button>').join('')+'</nav>';
- const subtitle=activeMode==='cultivation'?'원본 수련 계산식에 따른 6계열 현재 적용 수련치 / 상한 1,500':
-  '세이브의 실제 기록을 인물별로 비교합니다. 상한 없는 단약은 현재 횟수만 표시합니다.';
  return '<section class="yy-account-overview account-growth-page">'+modes+
   
   (metrics.length?pager+tables+pager:'<p class="micro">확인 가능한 기록이 없습니다.</p>')+
@@ -5642,6 +5712,7 @@ if($('retryMarketEngine'))$('retryMarketEngine').onclick=()=>{featureLoads.delet
 if($('retryCombatEngine'))$('retryCombatEngine').onclick=()=>{featureLoads.delete('combat');render()};
  if($('retryMapLoot'))$('retryMapLoot').onclick=()=>{featureLoads.delete('map');render()};
  if(v==='account'&&accountTab==='jianghu')bindAccountJianghuLists();
+ if(v==='account'&&accountTab==='growth')bindAccountGrowthCards();
  if(v==='account'&&accountTab==='map')document.querySelectorAll('[data-map-detail]').forEach(el=>el.addEventListener('toggle',()=>{if(!el.isConnected||!el.open||el.querySelector('.account-map-detail')||!save)return;const root=Array.isArray(save)?save[0]:save,original=window.NangmanMapLoot60014;if(!root||!Array.isArray(original))return;const m=accountMapModel(root,original,yyAccountMapName).byMap.get(el.dataset.mapDetail);if(m)el.insertAdjacentHTML('beforeend',accountMapDetail(m));}));
 if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{if(wikiSourceError){wikiOriginalLoad=null;wikiSourceError='';}if(featureLoads.get('wikiStatus')?.status==='error')featureLoads.delete('wikiStatus');ensureWikiData();render()};
 if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
@@ -6436,7 +6507,7 @@ function updateMarketClock(){
 }
 document.addEventListener('visibilitychange',updateMarketClock);
 // Growth pages use different page sizes on phones and desktop; keep the current page aligned after rotation.
-window.matchMedia?.('(max-width:760px)')?.addEventListener?.('change',()=>{if(v==='account'&&accountTab==='growth'&&save){accountGrowthPage=1;render();}});
+// Character growth cards and the six-category table adapt via CSS without a redraw.
 window.addEventListener('message',event=>{
  if(event.origin!==location.origin||event.data?.kind!=='nangman-equip-open-detail')return;
  const allowed=[...equipmentFrames.values()].some(frame=>frame.contentWindow===event.source);
