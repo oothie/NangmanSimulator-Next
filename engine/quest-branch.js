@@ -940,6 +940,75 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      }
     }
    }
+   // r65: explicit chapter boundaries in source branch scripts. A reused
+   // Branch key does not establish that every catalogue chapter is active.
+   const chapterSets=[
+    {key:'ywg_secback',ids:['403','404','405'],last:23,owner:step=>step<9?'403':step>=11?'405':null,boundaries:{403:9,404:9,405:24}},
+    {key:'gyd_zx',ids:['1035','1036','1041','1042','1044'],last:160,owner:step=>step<62?'1035':step>=63&&step<108?'1041':step>=118?'1044':null,boundaries:{1035:62,1036:62,1041:108,1042:108,1044:161}},
+    {key:'cd_dmqj',ids:['1120','1121','1122'],last:121,owner:step=>step<38?'1120':step>=44?'1122':null,boundaries:{1120:38,1121:38,1122:122}},
+    {key:'partner_10053',ids:['563','564'],last:86,owner:step=>step<29?'563':step>=30?'564':null,boundaries:{563:29,564:87}}
+   ];
+   const chapter=chapterSets.find(q=>q.ids.includes(r.id));
+   if(chapter){
+    const record=branch[chapter.key],step=branchStep(record?.step);
+    const c=r.conditions.filter(c=>c.type===2&&c.key===chapter.key);
+    const valid=step!==null&&step>=0&&step<=chapter.last;
+    // Catalogue alternate completion rows remain distinct; group selection
+    // should use the true numeric milestone instead of a fabricated close.
+    const canonical=['404','1036','1042','1121'].includes(r.id)?false:true;
+    const completed=step===-1||valid&&canonical&&step>=chapter.boundaries[r.id];
+    const active=valid&&chapter.owner(step)===r.id;
+    if(completed){
+     if(r.state!=='done')finish(['원본 선행 이야기 완료 이후 단계 진입 확인'],c[0]);
+     r.state='done';
+     for(const cond of c)cond.progress=false;
+    }else if(valid){
+     for(const cond of c)cond.progress=active;
+     if(active){
+      if(r.state!=='done'){r.state='active';r.evidence='원본 해당 이야기 진행 단계 확인';}
+     }else if(r.state!=='done'){
+      r.state='before';r.branchReview=true;r.evidence='공유 분기의 다른 이야기 진행 · 해당 단계 시작 전';
+     }
+    }
+   }
+   if(r.id==='562'&&r.state==='active'&&branchStep(branch.partner_10053?.step)>=0){
+    r.state='before';r.branchReview=true;r.evidence='영입 선행 이야기 진행 · 실제 동료 영입 전';
+    for(const c of r.conditions)c.progress=false;
+   }
+   if(r.id==='563'&&r.state!=='done'&&scalar(flags.xm_hx)===1){
+    finish(['소매의 취계변 작별 이벤트 완료값 확인'],r.conditions.find(c=>c.key==='partner_10053'));
+    for(const c of r.conditions)c.progress=false;
+   }
+   if(r.id==='909'){
+    const main=branchStep(branch.hz_jhpz?.step),follow=branchStep(branch.hz_jhpzle?.step);
+    if(main!==-1||follow!==-1&&follow!==0){
+     if(r.state==='active'){r.state='before';r.branchReview=true;r.evidence='강호 사기꾼 본편과 재회 이야기는 별도';}
+     for(const c of r.conditions)c.progress=false;
+    }else if(follow===0){
+     // event 3060 opens the reunion only on the positive outcome, unhinted;
+     // branch 9667 completes it with a separate conversation and reward.
+     if(branch.hz_jhpzle?.hint===true){r.state='active';r.evidence='삼봉촌 재회 진행 기록';}
+     else {r.state='before';r.branchReview=true;r.evidence='삼봉촌 재회 개방 · 대화 전';}
+     describe('삼봉촌 재회 개방','김전표 부부와 대화');
+    }
+   }
+   if(['1566','1567'].includes(r.id)){
+    const step=branchStep(branch.td_branch_wuming?.step),paused=scalar(flags.step1_wuming_td),history=scalar(flags.td_history),saved=scalar(flags.step_wuming_td);
+    // fun 1754 explicitly closes the branch on abandonment and preserves
+    // its stage; branch 4977 writes history=4 and closes on success.
+    if(step===-1&&paused===1&&!(history>=4)){
+     r.state='before';r.branchReview=true;r.pausedQuest=true;r.acquiredUnconfirmed=false;r.evidence='원본 무명 시험 포기 기록 · 재주조 미완료';
+     for(const c of r.conditions){c.originalMatch=c.match;c.match=false;c.effectiveReason='시험 포기 또한 원본 분기를 종료함';}
+     describe('무명 시험 포기'+(saved!==null?' · 저장 단계 '+saved:''),'천도문 초유광에게 시험 재시작 문의');
+    }else if(step===-1&&paused===1&&history>=4){
+     r.state='before';r.branchReview=true;r.terminalUnconfirmed=true;r.evidence='무명 포기 및 재주조 완료 기록 충돌 · 확인 필요';
+     for(const c of r.conditions){c.originalMatch=c.match;c.match=null;c.effectiveReason='포기 기록과 재주조 기록이 함께 존재';}
+    }else if(step===-1&&history>=4&&r.state==='done'){
+     describe('보도 무명 재주조 완료','승련은 별도 임무');
+    }else if(r.id==='1566'&&r.state==='active'){
+     r.state='before';r.branchReview=true;r.evidence='무명 재주조 하위 임무 진행';for(const c of r.conditions)c.progress=false;
+    }
+   }
    const flagStages={
     '1712':['dragon_cl',{1:['운룡 창술 선행 족자 획득','운룡 창술 습득 및 돌파'],2:['운룡 창술 습득','운룡 창술 수련 상한 도달 후 공헌 5000으로 돌파'],3:['등룡 창술 의뢰 개방 전','창랑 승급 3 이상에서 추빈에게 까다로운 일 문의'],4:['병갑방 보물 도난 의뢰 수락','창랑 각지에서 단서 조사'],5:['병갑방 조사 진행','한임에게 방우헌 문의'],6:['방우헌 조사 중','하루 경과 후 후속 사건 확인'],7:['조사 대기 완료','창랑의 이상한 움직임 조사'],8:['방우헌 압송 완료','감옥에서 용조 조각상 조사'],9:['족자 단서 확인','추빈에게 보고하고 족자 읽기 · 창곤 경지 160 이상'],10:['등룡 창술 습득 완료',''],11:['등룡 창술 10중 개방 완료',''],13:['등룡 창술 습득 후 별도 이야기 진행',''],99:['등룡 창술 습득 및 후속 선행 조건 완료','']}],
     '1822':['jlg_msly',{1:['첫 종이학 수수께끼 확인','망자와 관련된 단서 찾기'],2:['두 번째 종이학 확인','바람이 센 절벽 단서 찾기'],3:['세 번째 종이학 확인','높고 물이 있는 장소 단서 찾기'],4:['네 번째 종이학 확인','자시 남옥루에서 허연수 만나기'],5:['경화연 보상 수령 완료','']}],
@@ -1512,6 +1581,9 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    const next=buildSourceTrigger(row,followup,'npcDialogue');
    if(next){next.text=next.text.replace('원본 NPC 대화 조건','원본 현재 진행 단계 조건');row.opening=next;}
   }
+  if(row.pausedQuest){
+   row.opening=buildSourceTrigger(row,['천도문 초유광 · 시험 재시작',[['flag','step1_wuming_td','==',1,'포기 후 재시작 기록'],['sect',3,'천도문'],['flag','Class_Tiandao','>=',6,'천도문 승급 단계 6 이상']]],'npcDialogue');
+  }
   if(row.dungeonOpening)row.opening=row.dungeonOpening;
   const initialIds=['415','420','425'];
   if(row.state==='before'&&initialIds.includes(row.id)&&initialIds.some(id=>id!==row.id&&owned.has(companionQuestIds[id]))){row.opening={text:'초기 동료는 선택 영입 방식입니다.',checks:[{label:'초기 동료 선택',actual:'다른 초기 동료 영입 기록 확인',match:false}],status:'blocked'};row.evidence='다른 초기 동료 영입 확인';}
@@ -1564,7 +1636,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   row.releaseReview=row.state==='before'&&(knownReview||waitingStory);
   if(row.releaseReview)row.evidence=waitingStory?'후속 이야기 대기 · 서버 개방 확인 필요':'한국 서버 개방 여부 확인 필요';
   const branchConditions=row.conditions.filter(c=>c.type===2);
-  if(row.state==='before'&&!row.missed&&!row.dungeon&&branchConditions.length&&branchConditions.every(c=>c.branchDone)&&!(['547','549'].includes(row.id)&&scalar(flags.avenge_lxz)!==null&&scalar(flags.avenge_lxz)<99)){
+  if(row.state==='before'&&!row.missed&&!row.pausedQuest&&!row.dungeon&&branchConditions.length&&branchConditions.every(c=>c.branchDone)&&!(['547','549'].includes(row.id)&&scalar(flags.avenge_lxz)!==null&&scalar(flags.avenge_lxz)<99)){
    row.terminalUnconfirmed=true;
    if(!row.releaseReview&&!row.acquiredUnconfirmed)row.evidence='임무 종료 기록 확인 · 추가 조건 미확인';
   }
