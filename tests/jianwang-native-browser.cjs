@@ -50,6 +50,9 @@ const server=http.createServer((req,res)=>{
   if(mode==='consumable'){
    const tile=page.locator('.growth-role-card').first().locator('.growth-record-tile').filter({has:page.locator('.growth-record-name',{hasText:'용호단'})});
    assert.match(await tile.innerText(),/5 \/ 5/);
+   assert.match(await tile.innerText(),/팔힘 \+1/);
+   assert.equal(await tile.locator('.account-meter').getAttribute('aria-valuenow'),'5');
+   assert.equal(await tile.locator('.account-meter').getAttribute('aria-valuemax'),'5');
    await page.locator('[data-growth-filter="remaining"]').click();
    assert.equal(await tile.count(),0);
    await page.locator('[data-growth-filter="all"]').click();
