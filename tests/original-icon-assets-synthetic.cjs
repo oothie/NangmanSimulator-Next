@@ -20,7 +20,7 @@ for(const [group,name,minimum] of [
  }
 }
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-assert.match(html,/<title>낭만강호 통합 시뮬레이터 v1\.3\.0<\/title>/);
+assert.match(html,/<title>낭만강호 통합 시뮬레이터 v1\.5\.1<\/title>/);
 assert(html.includes('data/item-icon-manifest.js?rev=1.3.0'),
  'browser must receive the new item icon manifest, not its cached empty predecessor');
 assert(html.includes("'./icons/'+folder+'/'+id+'.png'"));
