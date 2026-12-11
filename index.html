@@ -2157,7 +2157,7 @@ return '<div class="layout">'+aside+'<div class="work">'+hero +tabbar+body+'</di
 function saveView(){return '<div class="cards">'+card('세이브 관리','<p class="muted">JSON 파일은 브라우저 내부에서만 처리합니다.</p><button id="loadHere" class="btn primary">JSON 불러오기</button><button id="clear" class="btn" '+(!save?'disabled':'')+'>세이브 해제</button>')+card('파일 정보',stats([[String(roles.length),'캐릭터'],[String(save?Object.keys(save).length:0),'최상위 필드']])+'<p class="micro">'+escape(filename||'세이브 없음')+'</p>')+'</div>'}
 
 let equipTab='find',equipSearch='',equipFindLevel='all',equipFindType='all',equipOwnSearch='',equipDetail=null,equipPrevious='find',equipPreviousView='equip',wikiTab='all',dailyTab='ghost',characterTab='panel',accountTab='growth',accountGrowthMode='consumable',accountMapSearch='',accountLootFilter='active',accountMapPage=1,accountGrowthPage=1;let marketQuery='',marketPeriods=6,marketVipOverride=0,marketSimStep=0,marketPanel='current',marketAutoStep=0,marketSimActions=[],marketStrategyTarget=223,marketStrategyQuantity=1,marketStrategyPeriods=120,marketStrategyResults=null,marketSlotsOverride=0,marketStrategyWorker=null,marketStrategyJob=0,marketStrategyProgress='';let questSourceError='';
-let questTab='active',questSearch='',questBranchFilter='all',questVisibleLimit=200,questCatalogLimit=60,questPage=1,questCategory='all',questFocusedId=null,questRegion='all';let questStartOnly='all',questIme=false;let characterFilter='';
+let questTab='active',questSearch='',questBranchFilter='all',questVisibleLimit=200,questCatalogLimit=60,questPage=1,questCategory='all',questFocusedId=null,questRegion='all';let questStartOnly='all',questIme=false,questRenderDeferred=false;let characterFilter='',characterSearchComposing=false,characterRenderDeferred=false;
 function tabRow(options,current,key){
 return '<nav class="simple-tabs">'+options.map(([id,name])=>'<button data-module-tab="'+key+':'+id+'" class="'+(current===id?'active':'')+'">'+name+'</button>').join('')+'</nav>'
 }
@@ -5238,8 +5238,8 @@ function accountCharacterGrowthCards(entries,mode){
 function bindAccountGrowthCards(){
  if(!save||accountGrowthMode==='cultivation')return;
  const state=accountCharacterGrowthState.get(save)?.get(accountGrowthMode);if(!state)return;
- document.querySelectorAll('[data-growth-scope]').forEach(b=>b.onclick=()=>{state.scope=b.dataset.growthScope;render();});
- document.querySelectorAll('[data-growth-filter]').forEach(b=>b.onclick=()=>{state.filter=b.dataset.growthFilter;render();});
+ document.querySelectorAll('[data-growth-scope]').forEach(b=>b.onclick=()=>{if(state.scope===b.dataset.growthScope)return;state.scope=b.dataset.growthScope;render();});
+ document.querySelectorAll('[data-growth-filter]').forEach(b=>b.onclick=()=>{if(state.filter===b.dataset.growthFilter)return;state.filter=b.dataset.growthFilter;render();});
 }
 function yyAccountGrowthDashboard(entries,mode='consumable'){
  const activeMode=['consumable','training','cultivation'].includes(mode)?mode:'consumable';
@@ -5277,6 +5277,13 @@ function yyAccountGrowthDashboard(entries,mode='consumable'){
   '</section>';
 }
 
+function characterSearchKey(role){
+ return (role.name+' '+role.id+' '+(role.raw?.ShiLi||'')+' '+(role.raw?.MenPai??'')+' '+koreanCharacterSect(role.raw,null,role.type==='주인공')).normalize('NFC').toLowerCase();
+}
+function filterCharacterPicker(container,query){
+ const key=query.normalize('NFC').toLowerCase();
+ for(const item of container.querySelectorAll('[data-character-search-key]'))item.hidden=!item.dataset.characterSearchKey.includes(key);
+}
 function characterView(){
  const opts=[['panel','능력치'],['equip','장비'],['talent','재능'],['detail','상세'],['training','수련'],['consumable','단약'],['hengshan','직무'],['other','기타']];
  const role=roles[selected]||roles[0]||null,raw=role?.raw||{};
@@ -5287,10 +5294,10 @@ function characterView(){
  
  groups.map(([type,label])=>{
   const all=roles.map((r,i)=>({r,i})).filter(x=>x.r.type===type);
-  const visible=all.filter(({r})=>(r.name+' '+r.id+' '+(r.raw?.ShiLi||'')+' '+(r.raw?.MenPai??'')+' '+koreanCharacterSect(r.raw,null,r.type==='주인공')).normalize('NFC').toLowerCase().includes(characterFilter.normalize('NFC').toLowerCase()));
+  const query=characterFilter.normalize('NFC').toLowerCase();
   if(!all.length)return '';
   return '<div class="role-btn-group"><div class="role-btn-group-title">'+label+' <span>'+all.length+'</span></div>'+
-   visible.map(({r,i})=>'<button type="button" class="role-btn '+(characterTab!=='account'&&i===selected?'active':'')+'" data-character-role="'+i+'" aria-pressed="'+(characterTab!=='account'&&i===selected)+'">'+
+   all.map(({r,i})=>'<button type="button" data-character-search-key="'+escape(characterSearchKey(r))+'" '+(characterSearchKey(r).includes(query)?'':'hidden')+' class="role-btn '+(characterTab!=='account'&&i===selected?'active':'')+'" data-character-role="'+i+'" aria-pressed="'+(characterTab!=='account'&&i===selected)+'">'+
     '<span class="role-btn-avatar">'+escape(r.name.slice(0,1)||'?')+'</span><span class="role-btn-body"><strong class="role-btn-name">'+escape(r.name)+'</strong>'+
     '<small class="role-btn-meta">Lv'+escape(r.level??'—')+' · '+escape(koreanCharacterSect(r.raw,null,r.type==='주인공')||'ID '+r.id)+'</small></span></button>').join('')+'</div>';
  }).join('')+'</div></aside>';
@@ -5613,11 +5620,17 @@ function questListIndex(m){
   if(region[0]&&!regions.has(region[0]))regions.set(region[0],region[1]);
   return {x,group,region,search:null};
  }).sort((a,b)=>Number(a.x.id)-Number(b.x.id)||a.x.name.localeCompare(b.x.name,'ko'));
- questIndexMemo={model:m,regions,rows};return questIndexMemo;
+ questIndexMemo={model:m,regions,rows,filtered:null};return questIndexMemo;
 }
 function questSearchText(entry,m){
  if(entry.search===null){const x=entry.x;entry.search=[questUnifiedTitle(x,m),x.detail,questUnifiedGroup(x)[1],questUnifiedRegion(x)[1],x.faction?.name||'',x.faction?.rank||'',...x.reward.map(r=>r.name||''),...(x.dungeon?x.children.map(id=>m.rowMap.get(id)?.name||''):[]),x.sourceStage?.label||'',x.sourceStage?.next||'',x.sourceNote||'',x.opening?.text||'',x.catalogueDetail||'',...(x.sourceGrants||[]).map(g=>g.name+' '+g.source),...(x.variants||[]).flatMap(y=>[y.name,y.detail,...y.reward.map(r=>r.name||'')])].join(' ').normalize('NFC').toLocaleLowerCase('ko');}
  return entry.search;
+}
+function questFilteredRows(index,m,tab,category,region,q){
+ const key=[tab,category,region,q];
+ if(equalWikiRefs(index.filtered?.key,key))return index.filtered.rows;
+ const rows=index.rows.filter(entry=>{const x=entry.x;return x.state===tab&&(category==='all'||entry.group[0]===category||(category==='sub'&&x.type===99))&&(region==='all'||entry.region[0]===region)&&(!q||questSearchText(entry,m).includes(q));}).map(entry=>entry.x);
+ index.filtered={key,rows};return rows;
 }
 function questView(){
  const api=window.NangmanQuest,original=window.NANGMAN_QUEST_60014?.quests;
@@ -5635,7 +5648,7 @@ function questView(){
  if(!m.hasSave)return '<div class="module-wrap">'+moduleHero('임무','')+nav+'<div class="module-panel"><p class="micro">세이브 파일을 불러오면 임무 진행 상태를 표시합니다.</p></div></div>';
  const q=questSearch.trim().normalize('NFC').toLocaleLowerCase('ko'),groups=[['all','전체'],['main','주요 이야기'],['companion','동료'],['regional','지역·지선'],['sect','문파'],['dungeon','관문'],['sub','분기·하위'],['other','기타']];
  const index=questListIndex(m),regions=index.regions;
- const filtered=focus?[focus]:index.rows.filter(entry=>{const x=entry.x;return x.state===questTab&&(questCategory==='all'||entry.group[0]===questCategory||(questCategory==='sub'&&x.type===99))&&(questRegion==='all'||entry.region[0]===questRegion)&&(!q||questSearchText(entry,m).includes(q));}).map(entry=>entry.x);
+ const filtered=focus?[focus]:questFilteredRows(index,m,questTab,questCategory,questRegion,q);
  const pages=Math.max(1,Math.ceil(filtered.length/questCatalogLimit));
  questPage=focus?1:Math.max(1,Math.min(questPage,pages));
  const first=(questPage-1)*questCatalogLimit,last=Math.min(first+questCatalogLimit,filtered.length);
@@ -5729,14 +5742,18 @@ function renderMainView(html){
 }
 function render(){
  ensureWikiData();
+ if(v==='character'&&characterSearchComposing&&$('characterSearch')?.isConnected){characterRenderDeferred=true;return;}
+ if(v!=='character')characterSearchComposing=false;
+ characterRenderDeferred=false;
  // Do not detach the active Korean IME composition input during an asynchronous redraw.
  if(v==='wiki'&&wikiSearchComposing&&$('wikiSearch')?.isConnected){wikiRenderDeferred=true;return;}
  if(v!=='wiki'){wikiSearchComposing=false;wikiRenderDeferred=false;wikiMobileDetailOpen=false;}
  else wikiRenderDeferred=false;
  const focusedWikiSearch=v==='wiki'&&document.activeElement===$('wikiSearch')?$('wikiSearch'):null;
  const wikiCaret=focusedWikiSearch?[focusedWikiSearch.selectionStart,focusedWikiSearch.selectionEnd]:null;
- if(v==='quest'&&questIme&&$('questSearch')?.isConnected)return;
+ if(v==='quest'&&questIme&&$('questSearch')?.isConnected){questRenderDeferred=true;return;}
  if(v!=='quest')questIme=false;
+ questRenderDeferred=false;
  // Auto-search progress replaces the view many times. Preserve the actual
  // scroll container (.aside, not .roles) across those DOM replacements.
  const washAsideScroll=v==='wash'?document.querySelector('#view .aside')?.scrollTop:null;
@@ -5758,7 +5775,7 @@ if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{if(wikiSourceError){wi
 if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
 if($('homeClearJson'))$('homeClearJson').onclick=clearHomeSave;
 if($('harFile'))$('harFile').onchange=e=>{const file=e.target.files?.[0];if(file)convertHomeHar(file)};
-if($('homeHarDownload'))$('homeHarDownload').onclick=downloadHomeJson;document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{sub=b.dataset.sub;render()});if($('mobileWashRoleSelect'))$('mobileWashRoleSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.role);invalidateWashLink(roles[selected]?.id);render()});document.querySelectorAll('[data-character-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.characterRole);characterTab='panel';invalidateWashLink(roles[selected]?.id);render()});const accountAll=document.querySelector('[data-account-all]');if(accountAll)accountAll.onclick=()=>{accountTab='growth';if(v==='account'&&!equipDetail)render();else navigateMainView('account');};if($('downloadAccountCultivation'))$('downloadAccountCultivation').onclick=yyDownloadAccountCultivation;document.querySelectorAll('[data-account-tab]').forEach(b=>b.onclick=()=>{accountTab=b.dataset.accountTab;render()});document.querySelectorAll('[data-account-growth]').forEach(b=>b.onclick=()=>{accountGrowthMode=b.dataset.accountGrowth;accountGrowthPage=1;render()});document.querySelectorAll('[data-loot-filter]').forEach(b=>b.onclick=()=>{accountLootFilter=b.dataset.lootFilter;accountMapPage=1;render()});document.querySelectorAll('[data-account-page]').forEach(b=>b.onclick=()=>{if(b.disabled)return;const [kind,n]=b.dataset.accountPage.split(':');if(kind==='growth')accountGrowthPage=Number(n);else if(kind==='map')accountMapPage=Number(n);render();document.querySelector('.account-growth-switch,.account-loot-filters')?.scrollIntoView({block:'start'});});if($('accountMapSearch')){const field=$('accountMapSearch');const apply=()=>{const value=field.value.normalize('NFC');if(value===accountMapSearch)return;accountMapSearch=value;accountMapPage=1;const pos=field.selectionStart;render();const next=$('accountMapSearch');if(next){next.focus();if(pos!=null)next.setSelectionRange(pos,pos);}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}document.querySelectorAll('[data-character-jump]').forEach(el=>el.onclick=()=>{selected=Number(el.dataset.characterJump);invalidateWashLink(roles[selected]?.id);characterTab='training';if(v==='character'&&!equipDetail)render();else navigateMainView('character')});if($('mobileCharacterSelect'))$('mobileCharacterSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};if($('characterSearch')){const field=$('characterSearch');const apply=()=>{const value=field.value.normalize('NFC');if(characterFilter===value)return;characterFilter=value;const caret=field.selectionStart;render();const next=$('characterSearch');if(next){next.focus();if(caret!=null)next.setSelectionRange(caret,caret)}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}if($('search'))$('search').oninput=e=>{filter=e.target.value;const i=e.target.selectionStart;render();const s=$('search');s.focus();s.setSelectionRange(i,i)};if($('marketQuery')){const field=$('marketQuery');const apply=()=>{const nextValue=field.value.normalize('NFC');if(nextValue===marketQuery)return;marketPanel='search';marketQuery=nextValue;const caret=field.selectionStart;render();const next=$('marketQuery');if(next){next.focus();if(caret!=null)next.setSelectionRange(caret,caret)}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}
+if($('homeHarDownload'))$('homeHarDownload').onclick=downloadHomeJson;document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{sub=b.dataset.sub;render()});if($('mobileWashRoleSelect'))$('mobileWashRoleSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.role);invalidateWashLink(roles[selected]?.id);render()});document.querySelectorAll('[data-character-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.characterRole);characterTab='panel';invalidateWashLink(roles[selected]?.id);render()});const accountAll=document.querySelector('[data-account-all]');if(accountAll)accountAll.onclick=()=>{accountTab='growth';if(v==='account'&&!equipDetail)render();else navigateMainView('account');};if($('downloadAccountCultivation'))$('downloadAccountCultivation').onclick=yyDownloadAccountCultivation;document.querySelectorAll('[data-account-tab]').forEach(b=>b.onclick=()=>{accountTab=b.dataset.accountTab;render()});document.querySelectorAll('[data-account-growth]').forEach(b=>b.onclick=()=>{accountGrowthMode=b.dataset.accountGrowth;accountGrowthPage=1;render()});document.querySelectorAll('[data-loot-filter]').forEach(b=>b.onclick=()=>{accountLootFilter=b.dataset.lootFilter;accountMapPage=1;render()});document.querySelectorAll('[data-account-page]').forEach(b=>b.onclick=()=>{if(b.disabled)return;const [kind,n]=b.dataset.accountPage.split(':');if(kind==='growth')accountGrowthPage=Number(n);else if(kind==='map')accountMapPage=Number(n);render();document.querySelector('.account-growth-switch,.account-loot-filters')?.scrollIntoView({block:'start'});});if($('accountMapSearch')){const field=$('accountMapSearch');const apply=()=>{const value=field.value.normalize('NFC');if(value===accountMapSearch)return;accountMapSearch=value;accountMapPage=1;const pos=field.selectionStart;render();const next=$('accountMapSearch');if(next){next.focus();if(pos!=null)next.setSelectionRange(pos,pos);}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}document.querySelectorAll('[data-character-jump]').forEach(el=>el.onclick=()=>{selected=Number(el.dataset.characterJump);invalidateWashLink(roles[selected]?.id);characterTab='training';if(v==='character'&&!equipDetail)render();else navigateMainView('character')});if($('mobileCharacterSelect'))$('mobileCharacterSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};if($('characterSearch')){const field=$('characterSearch');const apply=()=>{const value=field.value.normalize('NFC');if(characterFilter!==value){characterFilter=value;filterCharacterPicker($('view'),value);}};const finish=()=>{characterSearchComposing=false;apply();if(characterRenderDeferred){characterRenderDeferred=false;requestAnimationFrame(()=>{if(v==='character')render();});}};field.oncompositionstart=()=>{characterSearchComposing=true};field.oncompositionend=finish;field.onblur=finish;field.oninput=e=>{if(!e.isComposing&&!characterSearchComposing)apply()};}if($('search'))$('search').oninput=e=>{filter=e.target.value;const i=e.target.selectionStart;render();const s=$('search');s.focus();s.setSelectionRange(i,i)};if($('marketQuery')){const field=$('marketQuery');const apply=()=>{const nextValue=field.value.normalize('NFC');if(nextValue===marketQuery)return;marketPanel='search';marketQuery=nextValue;const caret=field.selectionStart;render();const next=$('marketQuery');if(next){next.focus();if(caret!=null)next.setSelectionRange(caret,caret)}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}
 if($('marketPeriods'))$('marketPeriods').onchange=e=>{marketPeriods=Number(e.target.value);render()};
 if($('marketVipSelect'))$('marketVipSelect').onchange=e=>{stopMarketStrategy();marketStrategyResults=null;marketVipOverride=Number(e.target.value);marketSimStep=0;marketAutoStep=0;marketSimActions=[];render()};
 if($('marketSlotsSelect'))$('marketSlotsSelect').onchange=e=>{stopMarketStrategy();marketStrategyResults=null;marketSlotsOverride=Number(e.target.value);marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;render()};
@@ -5838,7 +5855,7 @@ if($('marketAutoNext'))$('marketAutoNext').onclick=()=>{marketSimActions.push('a
 if($('marketAutoReset'))$('marketAutoReset').onclick=()=>{const i=marketSimActions.indexOf('auto');if(i>=0)marketSimActions=marketSimActions.slice(0,i);render()};
 if($('marketSimReset'))$('marketSimReset').onclick=()=>{marketSimStep=0;marketAutoStep=0;marketSimActions=[];render()};
 
-if($('questSearch')){const field=$('questSearch');const apply=()=>{questSearch=field.value.normalize('NFC');questFocusedId=null;questCatalogLimit=60;questPage=1;const pos=field.selectionStart;render();const next=$('questSearch');if(next){next.focus();if(pos!=null)try{next.setSelectionRange(pos,pos)}catch(_){}}};field.addEventListener('compositionstart',()=>{questIme=true});field.addEventListener('compositionend',()=>{questIme=false;apply()});field.addEventListener('input',e=>{if(!questIme&&!e.isComposing)apply()});}
+if($('questSearch')){const field=$('questSearch');const apply=()=>{const value=field.value.normalize('NFC'),changed=value!==questSearch;if(!changed&&!questRenderDeferred)return;questRenderDeferred=false;if(changed){questSearch=value;questFocusedId=null;questCatalogLimit=60;questPage=1;}const pos=field.selectionStart,focused=document.activeElement===field;render();const next=$('questSearch');if(next&&focused){next.focus({preventScroll:true});if(pos!=null)try{next.setSelectionRange(pos,pos)}catch(_){}}};field.oncompositionstart=()=>{questIme=true};field.oncompositionend=()=>{questIme=false;apply()};field.onblur=()=>{if(questIme){questIme=false;apply();}};field.oninput=e=>{if(!questIme&&!e.isComposing)apply()};}
 document.querySelectorAll('[data-quest-filter]').forEach(el=>el.onclick=()=>{questBranchFilter=el.dataset.questFilter;questVisibleLimit=200;render()});
 document.querySelectorAll('[data-quest-page]').forEach(el=>el.onclick=()=>{if(el.disabled)return;questPage=Number(el.dataset.questPage)||1;render();$('questPageAnchor')?.scrollIntoView({block:'start'})});
 document.querySelectorAll('[data-quest-start]').forEach(el=>el.onclick=()=>{questStartOnly=el.dataset.questStart;questCatalogLimit=60;questPage=1;render()});
@@ -7570,4 +7587,5 @@ window.addEventListener('message',e=>{
 })();
 </script>
 
+<style>.role-btn[data-character-search-key][hidden]{display:none!important}</style>
 </body></html>
