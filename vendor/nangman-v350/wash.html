@@ -1023,6 +1023,7 @@ function renderSpecialChecks(){
  specialChecks.innerHTML=h;
  document.querySelectorAll(".specialChk").forEach(el=>el.onchange=()=>{
    SPECIAL_STATE[el.dataset.key]=el.checked;
+   cancelRawCalculation();LAST_N_ROWS=null;nPage=1;renderNPage();
    ENGINE_CACHE.clear(); DAO_V288_CACHE=null;DAO_V296_EXCHANGE_CACHE=null; RAW=[]; CANDS=[]; LAST_CAND_KEY=""; rawBody.innerHTML=""; rawFullBody.innerHTML=""; rawFullSummary.innerHTML=""; candidateSel.innerHTML="";  simRefresh();
    status.innerHTML='<div class="warn">특수맥 조건이 변경되었습니다. 다시 계산을 눌러주세요.</div>';
  });
@@ -2719,9 +2720,6 @@ function simRefresh(){
  // 실제 치환 성공 시 luck_seed가 다음 항목으로 진행되므로 다음 치환맥부터 즉시 표시된다.
  simUpdateExchangePreview();
 
- simLogBody.innerHTML=SIM_LOG.map(x=>`<tr>
-   <td>${x.n}</td><td>${x.action}</td><td>${x.wash}</td><td>${x.pills}</td><td>${x.lucky}</td><td>${x.luck}</td><td>${x.result}</td>
- </tr>`).join("");
  simLogPage=1;renderSimRecentLog();
  simRenderRawTable();
 }
@@ -3246,14 +3244,23 @@ function syncRawSlots(reset=false){
  rawSlotInfo.textContent=`세이브 ${base}칸 · 원시 계산 ${+rawSlots.value}칸`;
 }
 function rawCalcZizhi(){ return 150 + Math.max(0,Math.min(4,+rawSlots.value||0)); }
+let rawCalculationEpoch=0;
+function cancelRawCalculation(){
+ rawCalculationEpoch++;
+ calcBtn.disabled=false;
+ const btn=document.getElementById("simCalcRawBtn");if(btn)btn.disabled=false;
+}
 async function compute(){
  if(!SAVE){status.innerHTML='<div class="warn">먼저 세이브 JSON을 불러오세요.</div>';return}
  const r=roleObj();if(!r){status.innerHTML='<div class="warn">캐릭터를 선택하세요.</div>';return}
+ const epoch=++rawCalculationEpoch,active=()=>epoch===rawCalculationEpoch;
  const t0=performance.now(),wanted=+rawCount.value;
+ calcBtn.disabled=true;document.getElementById("simCalcRawBtn").disabled=true;
  status.innerHTML='<div class="warn">원시 자맥 계산 시작...</div>';
  calcProgress.style.width="2%";
  await new Promise(res=>setTimeout(res,0));
  try{
+   if(!active())return;
    const rawSlotN=+rawSlots.value||0;
    if(rawSlotN<=0){
      status.innerHTML='<div class="warn">현재 원시 계산 개방 칸이 0칸입니다. 원시 자맥 탭에서 ‘칸 +1 개방’으로 1~4칸을 직접 개방한 뒤 계산하세요.</div>';
@@ -3262,22 +3269,24 @@ async function compute(){
    }
    const st=stateFromSave(SAVE,r,+vipSel.value,rawCalcZizhi());
    roleInfo.textContent=`${r.Name||("캐릭터 "+r.ID)} · 보유 ${saveRoleSlots()}칸 · 계산 ${rawSlotN}칸`;
-   RAW=await scanPurplesAsync(st,10000,wanted,(w,p)=>{
+   const rawResult=await scanPurplesAsync(st,10000,wanted,(w,p)=>{
+     if(!active())throw Error("취소");
      const pct=Math.min(88,5+p/Math.max(1,wanted)*82);
      calcProgress.style.width=pct+"%";
      status.innerHTML=`<div class="warn">계산 중 · 세수 ${w.toLocaleString()}회 · 자맥 ${p}/${wanted}</div>`;
    });
+   if(!active())return;
    calcProgress.style.width="92%";
    status.innerHTML='<div class="warn">충돌맥 분석 중...</div>';
    await new Promise(res=>setTimeout(res,0));
-   CANDS=findExchangeCandidates(st,RAW); // 재스캔 금지
+   if(!active())return;
+   RAW=rawResult;CANDS=findExchangeCandidates(st,RAW);LAST_N_ROWS=null;nPage=1;renderNPage(); // 재스캔 금지
    rawPage=1;renderRaw();renderCandidates(LAST_CAND_KEY);
    calcProgress.style.width="100%";
    if(!status.innerHTML.includes("FAIL"))status.innerHTML=`<div class="good">계산 완료 · 자맥 ${RAW.length}개 · ${((performance.now()-t0)/1000).toFixed(2)}초</div>`;
  }catch(e){
-   calcProgress.style.width="0%";
-   status.innerHTML=`<div class="bad">계산 오류: ${e.message}</div>`;
- }
+   if(active()){calcProgress.style.width="0%";status.innerHTML=`<div class="bad">계산 오류: ${e.message}</div>`;}
+ }finally{if(active()){calcBtn.disabled=false;document.getElementById("simCalcRawBtn").disabled=false;}}
 }
 let rawPage=1,nPage=1;
 function pageBounds(page,total,size,prefix){const pages=Math.max(1,Math.ceil(total/size));page=Math.max(1,Math.min(page,pages));document.getElementById(prefix+"PageLabel").textContent=page+" / "+pages;document.getElementById(prefix+"Prev").disabled=page<=1;document.getElementById(prefix+"Next").disabled=page>=pages;return {page,from:(page-1)*size,to:Math.min(total,page*size)};}
@@ -3350,6 +3359,26 @@ function calcN(){
    ${cutoff!=null?` / <b>다음 자맥 ${nm(rows.nextPurpleId)}이 N=${cutoff}에서 등장 → 무한교체 유효 N은 0~${cutoff-1}</b>`:""}`;
  }catch(e){nMsg.innerHTML=`<span class="bad">${e.message}</span>`;nBody.innerHTML=""}
 }
+function applyManualSave(parsed,label,roleId=null){
+ if(!parsed||typeof parsed!=="object")throw Error("세이브 형식 오류");
+ simCancelRunning();cancelRawCalculation();
+ SAVE=parsed;
+ ENGINE_CACHE.clear();DAO_V288_CACHE=null;DAO_V296_EXCHANGE_CACHE=null;
+ RAW=[];CANDS=[];LAST_CAND_KEY="";LAST_N_ROWS=null;
+ SIM=null;SIM_BASE=null;SIM_LOG=[];SIM_HISTORY=[];SIM_ROLE_NAME="";
+ rawBody.innerHTML="";rawFullBody.innerHTML="";rawFullSummary.innerHTML="";nBody.innerHTML="";candidateSel.innerHTML="";
+ populateRoles();
+ if(roleId!=null){
+  const match=[...roleSel.options].find(x=>String(x.value)===String(roleId));
+  if(!match)throw Error("선택된 캐릭터를 세이브에서 찾을 수 없습니다.");
+  roleSel.value=match.value;
+ }
+ rawSlots.dataset.userSet="0";syncRawSlots(true);renderSpecialChecks();
+ rawPage=1;nPage=1;renderRaw();renderNPage();simRefresh();
+ calcProgress.style.width="0%";
+ roleInfo.textContent=roleObj()?.Name?roleObj().Name+" · 세수 계산 대상":label+" · 캐릭터 "+roleSel.options.length+"명";
+ status.innerHTML='<div class="good">세이브가 연결되었습니다. 현재 세이브 상태로 모의 세수를 시작할 수 있습니다.</div>';
+}
 async function loadSelectedSave(){
  const f=saveFile.files&&saveFile.files[0];
  if(!f){
@@ -3365,29 +3394,7 @@ async function loadSelectedSave(){
    const parsed=JSON.parse(txt);
    if(!parsed||typeof parsed!=="object")throw new Error("JSON 최상위 구조가 올바르지 않습니다.");
 
-   SAVE=parsed;
-   ENGINE_CACHE.clear();
-   RAW=[];CANDS=[];LAST_CAND_KEY="";
-   LAST_N_ROWS=null;
-   SIM=null;SIM_BASE=null;SIM_LOG=[];SIM_ROLE_NAME="";
-
-   rawBody.innerHTML="";
-   rawFullBody.innerHTML="";
-   rawFullSummary.innerHTML="";
-   nBody.innerHTML="";
-   candidateSel.innerHTML="";
-   
-   simRefresh();
-
-   populateRoles();
-   syncRawSlots(true);
-   renderSpecialChecks();
-
-   calcProgress.style.width="100%";
-   const roleCount=roleSel.options.length;
-   roleInfo.textContent=`${f.name} · 캐릭터 ${roleCount}명 불러옴`;
-   status.innerHTML='<div class="good">세이브가 연결되었습니다. 왼쪽에서 선택한 캐릭터의 세수를 계산할 수 있습니다.</div>';
-   setTimeout(()=>{calcProgress.style.width="0%"},500);
+   applyManualSave(parsed,f.name);
  }catch(e){
    SAVE=null;
    populateRoles();renderSpecialChecks();
@@ -3420,30 +3427,32 @@ saveFile.onchange=()=>{
 calcBtn.onclick=compute;
 document.getElementById("simCalcRawBtn").onclick=compute;
 roleSel.onchange=()=>{
+ cancelRawCalculation();RAW=[];CANDS=[];LAST_CAND_KEY="";LAST_N_ROWS=null;rawPage=1;nPage=1;renderRaw();renderNPage();candidateSel.innerHTML="";
  roleInfo.textContent=(roleObj()?.Name||'선택된 캐릭터')+' · 세수 계산 대상';
  rawSlots.dataset.userSet="0"; syncRawSlots(true);
  renderSpecialChecks();
  if(SIM)status.innerHTML='<div class="warn">모의 세수작은 기존 캐릭터 상태를 유지 중입니다. 새 캐릭터로 바꾸려면 모의 세수작 탭에서 ‘현재 세이브 상태로 시작’을 다시 누르세요.</div>';
 };
 vipSel.onchange=()=>{
+ cancelRawCalculation();RAW=[];CANDS=[];LAST_CAND_KEY="";LAST_N_ROWS=null;rawPage=1;nPage=1;renderRaw();renderNPage();candidateSel.innerHTML="";
  renderSpecialChecks();
  if(SIM)status.innerHTML='<div class="warn">모의 세수작은 시작 당시 조건을 유지 중입니다. 변경된 조건으로 다시 시작하려면 모의 세수작 탭에서 시작 버튼을 다시 누르세요.</div>';
 };
 rawCount.onchange=()=>{};
 rawSlots.onchange=()=>{
  rawSlots.dataset.userSet="1"; syncRawSlots(false);
- simCancelRunning();DAO_V288_CACHE=null;DAO_V296_EXCHANGE_CACHE=null;RAW=[];CANDS=[];LAST_CAND_KEY="";LAST_N_ROWS=null;rawBody.innerHTML="";candidateSel.innerHTML="";SIM=null;SIM_BASE=null;SIM_HISTORY=[];simRefresh();
+ simCancelRunning();cancelRawCalculation();DAO_V288_CACHE=null;DAO_V296_EXCHANGE_CACHE=null;RAW=[];CANDS=[];LAST_CAND_KEY="";LAST_N_ROWS=null;rawBody.innerHTML="";candidateSel.innerHTML="";SIM=null;SIM_BASE=null;SIM_HISTORY=[];simRefresh();
  status.innerHTML='<div class="warn">계산용 열린 칸이 변경되었습니다. 원시맥을 다시 계산하면 N표·치환맥·모의 세수작에도 같은 칸 수가 적용됩니다.</div>';
 };
 rawSlotPlus.onclick=()=>{
  const n=Math.min(4,(+rawSlots.value||0)+1);
  rawSlots.value=String(n); rawSlots.dataset.userSet="1"; syncRawSlots(false);
- simCancelRunning();DAO_V288_CACHE=null;DAO_V296_EXCHANGE_CACHE=null;RAW=[];CANDS=[];LAST_CAND_KEY="";LAST_N_ROWS=null;rawBody.innerHTML="";candidateSel.innerHTML="";SIM=null;SIM_BASE=null;SIM_HISTORY=[];simRefresh();
+ simCancelRunning();cancelRawCalculation();DAO_V288_CACHE=null;DAO_V296_EXCHANGE_CACHE=null;RAW=[];CANDS=[];LAST_CAND_KEY="";LAST_N_ROWS=null;rawBody.innerHTML="";candidateSel.innerHTML="";SIM=null;SIM_BASE=null;SIM_HISTORY=[];simRefresh();
  status.innerHTML=`<div class="good">계산용으로 ${n}칸 개방했습니다. 원시맥·N표·치환맥·모의 세수작에 동일 적용됩니다.</div>`;
 };
 rawSlotReset.onclick=()=>{
  rawSlots.dataset.userSet="0"; syncRawSlots(true);
- simCancelRunning();DAO_V288_CACHE=null;DAO_V296_EXCHANGE_CACHE=null;RAW=[];CANDS=[];LAST_CAND_KEY="";LAST_N_ROWS=null;rawBody.innerHTML="";candidateSel.innerHTML="";SIM=null;SIM_BASE=null;SIM_HISTORY=[];simRefresh();
+ simCancelRunning();cancelRawCalculation();DAO_V288_CACHE=null;DAO_V296_EXCHANGE_CACHE=null;RAW=[];CANDS=[];LAST_CAND_KEY="";LAST_N_ROWS=null;rawBody.innerHTML="";candidateSel.innerHTML="";SIM=null;SIM_BASE=null;SIM_HISTORY=[];simRefresh();
  status.innerHTML='<div class="warn">계산용 칸을 현재 세이브 칸 수로 복원했습니다.</div>';
 };
 const simPillStock=document.getElementById("simPillStock");
@@ -3506,17 +3515,7 @@ rawBody.innerHTML=""; nBody.innerHTML=""; candidateSel.innerHTML="";
   const data=e.data;
   try{
    if(!data.save||typeof data.save!=='object')throw Error('세이브 JSON이 없습니다');
-   const dt=new DataTransfer();
-   dt.items.add(new File([JSON.stringify(data.save)],'낭만강호 세이브.json',{type:'application/json'}));
-   saveFile.files=dt.files;
-   await loadSelectedSave();
-   if(data.roleId!=null){
-    const match=[...roleSel.options].find(x=>String(x.value)===String(data.roleId));
-    if(!match)throw Error('선택된 캐릭터를 3.50 세수 데이터에서 찾을 수 없습니다: '+data.roleId);
-     if(roleSel.value!==match.value){roleSel.value=match.value;roleSel.onchange?.();}
-     else{syncRawSlots(true);renderSpecialChecks();}
-     roleInfo.textContent=(roleObj()?.Name||'선택된 캐릭터')+' · 세수 계산 대상';
-   }
+   applyManualSave(data.save,'세이브',data.roleId);
    const source=window.parent;
    source.postMessage({kind:'nangman-v350-loaded',roleId:roleSel.value},location.origin);
   }catch(error){
