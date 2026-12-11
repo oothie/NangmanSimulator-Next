@@ -5,7 +5,7 @@
 import {replayLiuManor} from './dungeon-replay-liu.js';
 import {replayYanwangfu} from './dungeon-replay-yan.js';
 import {replayChangok} from './dungeon-replay-dcy.js';
-import {replayByeokyu} from './dungeon-replay-byj.js';
+import {replayByeokyu} from './dungeon-replay-byj.js?rev=20261212-source-key-counter';
 import {forecastInterleavedSpecials} from './dungeon-special.js';
 export const GATES=['연왕부','창옥','벽유교','유씨별원'];
 const PRODUCERS={
