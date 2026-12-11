@@ -4215,7 +4215,7 @@ function buildYYProgressEntries(save,role,tab){
  const joinedLsm=find('join_LiuShanMen')>0,joinedJhg=find('join_JuHunGe')>0;
  const faction=joinedLsm&&!joinedJhg?'lsm':joinedJhg&&!joinedLsm?'jhg':'';
  const rank=faction==='lsm'?find('lv_LiuShanMen'):faction==='jhg'?find('lv_JuHunGe'):0;
- const advanced=faction==='lsm'?find('lv100_lsm')===1&&rank===5:faction==='jhg'?find('lv100_jhg')===1&&rank>=5:false;
+ const advanced=faction==='lsm'?find('lv100_lsm')===1&&rank===5:faction==='jhg'?find('lv100_jhg')===1&&rank===5:false;
  const mainTraining=tab==='training'&&main?[
   group('무관 목인 수련',[['권법','muren_addXW1',50],['도법','muren_addXW2',50],['검법','muren_addXW3',50],['창·곤','muren_addXW4',50]].map(x=>row(...x)))
  ]:[];
@@ -4272,8 +4272,12 @@ function buildYYProgressEntries(save,role,tab){
    if(faction==='lsm'&&rank>=5)items.push(group('육선문 용두 정련',blood.map(([label,key,max])=>row(label,key.replace(/^2660_/,'3255_'),max,true))));
    if(faction==='jhg'&&rank>=5)items.push(group('구혼각 혈지 정련',blood.map(x=>row(...x,true))));
    items.push(...mainTraining);
-  }else if(id!=null&&advanced){
-   items.push(group(faction==='lsm'?'육선문 기문 연마':'구혼각 혈지 정련',blood.map(x=>row(...x))));
+  }else if(id!=null&&faction){
+   // Keep the faction-specific record visible before the unlock quest.
+   // Missing unlock flags do not imply that the record itself is unavailable.
+   const level=Number(role?.raw?.Level??role?.level);
+   const detail=!advanced?'정진 이후 개방':Number.isFinite(level)&&level<100?'100급 달성 후 이용':'';
+   items.push(group(faction==='lsm'?'육선문 기문 연마':'구혼각 혈지 정련',blood.map(x=>row(...x)),detail));
   }
   // A previously earned shared bonus remains real even if current faction / unlock cannot be inferred.
   else if(id!=null&&!faction&&blood.some(([,key])=>find(key)>0)){
@@ -4722,7 +4726,7 @@ function yyGrowthRecordCard(group,kind,options={}){
   const v=values[0];
   return '<div class="account-track growth-record-tile"><div class="account-track-top">'+title+count(v)+'</div>'+meter(v)+note(v.label)+'</div>';
  }
- return '<div class="account-track growth-record-group"><div class="account-track-top">'+title+'</div>'+
+ return '<div class="account-track growth-record-group"><div class="account-track-top">'+title+(group.detail?'<small>'+escape(group.detail)+'</small>':'')+'</div>'+
   (effect?'<small>효과: '+escape(effect)+'</small>':'')+'<div class="yy-progress-list">'+values.map(v=>'<div class="yy-progress-row"><span>'+escape(v.label)+'</span>'+meter(v)+count(v)+'</div>').join('')+'</div></div>';
 }
 function yyRoleGrowthOverview(role,kind){
