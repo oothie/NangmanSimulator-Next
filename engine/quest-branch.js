@@ -507,11 +507,18 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
      // qjd_jump (2930): activating the initial trial writes rank=1,
      // finish_num=0 and rank_set=1 before the first clear. Exiting or
      // sleep clears rank_set and sets finish=1; counters alone are stale.
-     if(r.state==='before'&&rank===0&&scalar(flags.qjd_rank)===1&&scalar(flags.qjd_rank_set)===1&&scalar(flags.qjd_finish)!==1&&!(scalar(flags.qjd_rank_core)>0)&&!(scalar(flags.qjd_rank_deep1)>0)&&!(scalar(flags.qjd_rank_deep2)>0)){
+     // qjd_init (2966): basic tiers require exactly 7, 6, and 5
+     // rooms respectively. The fifth-room boundary belongs to the third
+     // tier and deep studies, not the initial trial.
+     const trial=scalar(flags.qjd_rank),rooms=[0,7,6,5][trial];
+     if(r.state!=='done'&&[0,1,2].includes(rank)&&trial===rank+1&&rooms&&scalar(flags.qjd_rank_set)===1&&scalar(flags.qjd_finish)!==1&&!(scalar(flags.qjd_rank_core)>0)&&!(scalar(flags.qjd_rank_deep1)>0)&&!(scalar(flags.qjd_rank_deep2)>0)){
       const n=scalar(flags.qjd_finish_num);
-      if(Number.isInteger(n)&&n>=0&&n<=4){
-       r.state='active';r.evidence='원본 초급 기관 시험 작동 기록';
-       describe('초급 기관술 시험','기관실 '+n+'/5개 해제');
+      if(Number.isInteger(n)&&n>=0&&n<rooms){
+       r.state='active';r.evidence='원본 '+['','초급','중급','고급'][trial]+' 기관 시험 작동 기록';
+       describe(['','초급','중급','고급'][trial]+' 기관술 시험','기관실 '+n+'/'+rooms+'개 해제');
+      }else if(n===rooms){
+       r.branchReview=true;r.evidence='기관실 '+rooms+'개 해제 · 시험 통과 기록 갱신 전';
+       describe(['','초급','중급','고급'][trial]+' 기관술 시험','최종 시험 통과 처리 확인');
       }
      }
      if(r.state==='active'&&rank===3&&scalar(flags.qjd_rank_core)===1&&scalar(flags.qjd_rank_set)===1&&scalar(flags.qjd_finish)!==1){
