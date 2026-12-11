@@ -1,4 +1,4 @@
-/* Mobile tables: only decorate changed tables, never re-scan the full document on each progress update. */
+/* Mobile tables: batch structural changes and keep generated labels in sync. */
 (function(root){'use strict';
 const observed=new WeakMap(),frames=new WeakSet();
 function candidates(scope){
@@ -7,19 +7,34 @@ function candidates(scope){
  const owner=scope.closest?.('table');if(owner)tables.add(owner);
  return tables;
 }
+function reset(table){
+ if(!table.classList.contains('responsive-rows'))return;
+ table.classList.remove('responsive-rows');
+ for(const el of table.querySelectorAll('[data-mobile-header],[data-mobile-label],[data-mobile-span]')){
+  if(el.closest('table')!==table)continue;
+  delete el.dataset.mobileHeader;delete el.dataset.mobileLabel;delete el.dataset.mobileSpan;
+ }
+}
 function decorateTable(table){
- if(!table?.isConnected||table.closest('table table')||table.dataset.mobileOptout==='true'||table.closest('#washModule'))return;
+ if(!table?.isConnected)return;
+ if(table.closest('table table')||table.dataset.mobileOptout==='true'||table.closest('#washModule')){reset(table);return;}
  const rows=Array.from(table.rows),header=table.tHead?.rows.length===1?table.tHead.rows[0]:!table.tHead&&rows[0]&&Array.from(rows[0].cells).every(c=>c.tagName==='TH')?rows[0]:null;
- const reset=()=>{if(table.classList.contains('responsive-rows')){table.classList.remove('responsive-rows');for(const el of table.querySelectorAll('[data-mobile-header],[data-mobile-label],[data-mobile-span]')){delete el.dataset.mobileHeader;delete el.dataset.mobileLabel;delete el.dataset.mobileSpan;}}};
- if(!header||header.cells.length<5||Array.from(header.cells).some(c=>c.colSpan!==1||c.rowSpan!==1)){reset();return;}
+ if(!header||header.cells.length<5||Array.from(header.cells).some(c=>c.colSpan!==1||c.rowSpan!==1)){reset(table);return;}
  const labels=Array.from(header.cells,c=>c.textContent.trim().replace(/\s+/g,' '));
- if(labels.some(x=>!x)){reset();return;}
+ if(labels.some(x=>!x)){reset(table);return;}
  const bodyRows=rows.filter(r=>r!==header);
- if(bodyRows.some(r=>Array.from(r.cells).some(c=>c.rowSpan!==1)||r.cells.length!==labels.length&&!(r.cells.length===1&&r.cells[0].colSpan===labels.length)||r.cells.length===labels.length&&Array.from(r.cells).some(c=>c.colSpan!==1))){reset();return;}
- table.classList.add('responsive-rows');header.dataset.mobileHeader='';
+ if(bodyRows.some(r=>Array.from(r.cells).some(c=>c.rowSpan!==1)||r.cells.length!==labels.length&&!(r.cells.length===1&&r.cells[0].colSpan===labels.length)||r.cells.length===labels.length&&Array.from(r.cells).some(c=>c.colSpan!==1))){reset(table);return;}
+ table.classList.add('responsive-rows');
+ if(!header.hasAttribute('data-mobile-header'))header.dataset.mobileHeader='';
+ for(const cell of header.cells){delete cell.dataset.mobileLabel;delete cell.dataset.mobileSpan;}
  for(const row of bodyRows){
-  if(row.cells.length===1){row.cells[0].dataset.mobileSpan='';continue;}
-  Array.from(row.cells).forEach((cell,i)=>{if(cell.tagName==='TD'&&cell.dataset.mobileLabel!==labels[i])cell.dataset.mobileLabel=labels[i]});
+  if(row.hasAttribute('data-mobile-header'))delete row.dataset.mobileHeader;
+  if(row.cells.length===1){const cell=row.cells[0];delete cell.dataset.mobileLabel;if(!cell.hasAttribute('data-mobile-span'))cell.dataset.mobileSpan='';continue;}
+  Array.from(row.cells).forEach((cell,i)=>{
+   if(cell.hasAttribute('data-mobile-span'))delete cell.dataset.mobileSpan;
+   if(cell.tagName==='TD'){if(cell.dataset.mobileLabel!==labels[i])cell.dataset.mobileLabel=labels[i];}
+   else if(cell.hasAttribute('data-mobile-label'))delete cell.dataset.mobileLabel;
+  });
  }
 }
 function decorate(scope){for(const t of candidates(scope))decorateTable(t);}
@@ -29,19 +44,26 @@ function observe(scope){
  const media=win.matchMedia?.('(max-width:760px)');
  const mobile=()=>!media||media.matches;
  if(mobile())decorate(scope);
- if(typeof MutationObserver!=='function')return;
+ if(typeof win.MutationObserver!=='function')return;
  const pending=new Set();let scheduled=false;
  const flush=()=>{scheduled=false;if(mobile())for(const t of pending)decorateTable(t);pending.clear();};
- const observer=new MutationObserver(records=>{
+ const observer=new win.MutationObserver(records=>{
   if(!mobile())return;
   for(const r of records){
-   const owner=r.target.closest?.('table');if(owner)pending.add(owner);
+   const target=r.target.nodeType===1?r.target:r.target.parentElement;
+   const owner=target?.closest('table');
+   if(owner){
+    // Body text changes do not change table labels or structure.
+    if(r.type==='characterData'&&!target.closest('thead,th')&&!target.closest('tr')?.hasAttribute('data-mobile-header'))continue;
+    if(r.type==='childList'&&target.closest('td')&&target.closest('tr')!==owner.tHead?.rows[0]&&!target.closest('tr')?.hasAttribute('data-mobile-header')&&[...r.addedNodes,...r.removedNodes].every(n=>n.nodeType!==1))continue;
+    pending.add(owner);continue;
+   }
    for(const n of r.addedNodes)if(n.nodeType===1)for(const t of candidates(n))pending.add(t);
   }
   if(!pending.size||scheduled)return;
-  scheduled=true;if(typeof requestAnimationFrame==='function')requestAnimationFrame(flush);else setTimeout(flush,0);
+  scheduled=true;if(typeof win.requestAnimationFrame==='function')win.requestAnimationFrame(flush);else win.setTimeout(flush,0);
  });
- observer.observe(scope,{childList:true,subtree:true});observed.set(scope,observer);
+ observer.observe(scope,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['colspan','rowspan','data-mobile-optout']});observed.set(scope,observer);
  media?.addEventListener?.('change',e=>{if(e.matches)decorate(scope)});
 }
 function attachFrame(frame){

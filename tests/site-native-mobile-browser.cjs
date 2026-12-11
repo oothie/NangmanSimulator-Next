@@ -22,6 +22,32 @@ const server=http.createServer((req,res)=>{
  page.on('dialog',d=>d.accept());
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
  assert.equal(questRequests,0,'home must not request quest catalogue');
+ // Dynamic mobile table metadata: header text, spans and opt-out must remain in sync.
+ await page.evaluate(()=>{
+  const host=document.createElement('div');host.id='responsiveRegression';
+  host.innerHTML='<table><thead><tr><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr></thead><tbody><tr><td colspan="5">empty</td></tr></tbody></table>';
+  document.body.append(host);window.NangmanResponsive.observe(host);
+ });
+ await page.locator('#responsiveRegression [data-mobile-span]').waitFor();
+ await page.evaluate(()=>{const r=document.querySelector('#responsiveRegression tbody tr');r.cells[0].colSpan=1;for(let i=0;i<4;i++)r.insertCell().textContent='data';});
+ await page.waitForFunction(()=>{const t=document.querySelector('#responsiveRegression table');return t.tBodies[0].rows[0].cells[0].dataset.mobileLabel==='A'&&!t.querySelector('[data-mobile-span]');});
+ await page.evaluate(()=>{document.querySelector('#responsiveRegression th').firstChild.data='Changed';});
+ await page.waitForFunction(()=>document.querySelector('#responsiveRegression td').dataset.mobileLabel==='Changed');
+ await page.evaluate(()=>{document.querySelector('#responsiveRegression table').dataset.mobileOptout='true';});
+ await page.waitForFunction(()=>!document.querySelector('#responsiveRegression .responsive-rows,[data-mobile-label]#responsiveRegression'));
+ assert.equal(await page.locator('#responsiveRegression [data-mobile-label]').count(),0);
+ await page.evaluate(()=>{delete document.querySelector('#responsiveRegression table').dataset.mobileOptout;});
+ await page.locator('#responsiveRegression .responsive-rows').waitFor();
+ await page.evaluate(()=>{document.querySelector('#responsiveRegression td').rowSpan=2;});
+ await page.waitForFunction(()=>!document.querySelector('#responsiveRegression .responsive-rows'));
+ await page.evaluate(()=>{document.querySelector('#responsiveRegression td').rowSpan=1;});
+ await page.locator('#responsiveRegression .responsive-rows').waitFor();
+ await page.setViewportSize({width:1000,height:844});
+ await page.evaluate(()=>{document.querySelector('#responsiveRegression th').textContent='Desktop';});
+ await page.setViewportSize({width:390,height:844});
+ await page.waitForFunction(()=>document.querySelector('#responsiveRegression td').dataset.mobileLabel==='Desktop');
+ await page.locator('#responsiveRegression').evaluate(el=>el.remove());
+ console.log('PASS responsive dynamic header, span, opt-out, and breakpoint transitions');
  const fake={MainRole:{ID:10044,Name:'SYNTHETIC_NATIVE_UI',Level:100,Lv:100,ZiZhi:153,Sex:1},Items:[],Rnds:{Sds:{seed_32600:17,seed_32601:29,seed_32224:41,rollenemy_sfj:43,seed_35256:47,rollenemy_tomb:53,rollenemy_mobei:59,battle_cbt_Adventure:61}},globalVariable:{rollenemy_sfj2:250,rollenemy_mobei2:250,rollenemy_tomb2:300,eat_2659:0},Branch:{},RealTime:1700000000};
  await page.locator('#file').setInputFiles({name:'synthetic-ui.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fake))});
  await page.locator('[data-view="drop"]').click();
