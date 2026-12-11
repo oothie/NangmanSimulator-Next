@@ -200,7 +200,12 @@ assert.equal(partialQuantity.rowMap.get('99002').acquiredUnconfirmed,undefined);
 const fullQuantity=api.catalogModel({MainRole:{},Items:[{ID:2630,Num:2},{ID:2630,Num:3}]},multiRewardQuest);
 assert.equal(fullQuantity.rowMap.get('99002').rewardEvidence[0].quantity,5);
 assert.equal(fullQuantity.rewardReview,0);
-assert.ok(html.includes("questCategory==='sub'&&x.type===99"));
+// Verify the extracted UI filter behavior instead of requiring a particular variable name.
+const filterStart=html.indexOf('function questFilteredRows('),filterEnd=html.indexOf('function questView()',filterStart);
+assert.ok(filterStart>=0&&filterEnd>filterStart);
+const questFilteredRows=new Function('equalWikiRefs','questSearchText',html.slice(filterStart,filterEnd)+';return questFilteredRows;')((a,b)=>!!a&&a.length===b.length&&a.every((v,i)=>v===b[i]),entry=>entry.search);
+const uiFilterRows=[{x:{id:'1',type:99,state:'before'},group:['other'],region:['a'],search:'검증'},{x:{id:'2',type:2,state:'before'},group:['sub'],region:['a'],search:'검증'},{x:{id:'3',type:2,state:'before'},group:['main'],region:['a'],search:'검증'},{x:{id:'4',type:99,state:'done'},group:['other'],region:['a'],search:'검증'}];
+assert.deepEqual(questFilteredRows({rows:uiFilterRows},{},'before','sub','all','').map(x=>x.id),['1','2']);
 assert.ok(html.includes('"hj_cz":"창주"'));
 console.log('PASS: source alternate endings, missing companion relation, Korean names, stable region and partial reward quantities');
 
