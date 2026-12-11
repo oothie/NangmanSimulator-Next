@@ -1274,7 +1274,10 @@ function homeView(){
 async function clearHomeSave(){
  if(!confirm('이 브라우저의 세이브를 해제하고 삭제할까요?'))return;
  let storageCleared=true;try{await Promise.all([window.NangmanPrivateSave?.clear(),window.NangmanSearchCache?.clear()])}catch{storageCleared=false;}
- save=null;questModelMemo=null;harDownloadBlob=null;filename='';roles=[];selected=0;invalidateWashLink();clearEquipmentSessions();dropSaveVersion++;sendSaveToDrop();
+ save=null;questModelMemo=null;harDownloadBlob=null;filename='';roles=[];selected=0;invalidateWashLink();clearEquipmentSessions();equipDetail=null;stopMarketStrategy();marketStrategyResults=null;marketSimActions=[];marketSimStep=0;marketAutoStep=0;dropSaveVersion++;
+ if(dropFrame){dropFrame.remove();dropFrame=null;dropReady=false;dropSentVersion=-1;dropModeSent=null;}
+ if(purpleFrame){purpleFrame.remove();purpleFrame=null;purpleReady=false;purpleSentVersion=-1;}
+ tigerNative?.apply(null,dropSaveVersion,document.documentElement.dataset.theme);
  try{sessionStorage.removeItem('nangman_shared_save_v1')}catch(e){}
  homeNotice=storageCleared?'세이브 연결 및 로컬 기록을 해제했습니다.':'세이브 연결은 해제했지만 브라우저 저장소 삭제를 확인하지 못했습니다. 사이트 데이터 삭제가 필요합니다.';render();
 }
