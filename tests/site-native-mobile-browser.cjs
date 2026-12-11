@@ -21,7 +21,7 @@ const server=http.createServer((req,res)=>{
  page.on('request',r=>{if((r.postData()||'').includes('SYNTHETIC_NATIVE_UI'))leaks.push(r.url())});
  page.on('dialog',d=>d.accept());
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
- const fake={MainRole:{ID:10044,Name:'SYNTHETIC_NATIVE_UI',Level:100,Lv:100,ZiZhi:153,Sex:1},Items:[],Rnds:{Sds:{seed_32600:17,seed_32601:29}},globalVariable:{}};
+ const fake={MainRole:{ID:10044,Name:'SYNTHETIC_NATIVE_UI',Level:100,Lv:100,ZiZhi:153,Sex:1},Items:[],Rnds:{Sds:{seed_32600:17,seed_32601:29,seed_32224:41,rollenemy_sfj:43,seed_35256:47,rollenemy_tomb:53,rollenemy_mobei:59,battle_cbt_Adventure:61}},globalVariable:{rollenemy_sfj2:250,rollenemy_mobei2:250,rollenemy_tomb2:300,eat_2659:0},Branch:{},RealTime:1700000000};
  await page.locator('#file').setInputFiles({name:'synthetic-ui.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fake))});
  await page.locator('[data-view="drop"]').click();
  await page.locator('[data-drop-mode="tiger"]').click();
@@ -56,6 +56,50 @@ const server=http.createServer((req,res)=>{
  assert.ok(size.sw<=size.cw+2,'max page width '+width+': '+JSON.stringify(size));
  }
  assert.ok(await page.locator('#maxTable tbody tr').count()>0);
+
+ await page.locator('[data-view="drop"]').click();
+ await page.locator('[data-drop-mode="wild"]').click();
+ const expectWild=await page.evaluate(save=>{
+  const i=window.SBJWildCatalog.findIndex(x=>x.npcId===32224);
+  const t=window.SBJWildCatalog[i],data=window.SBJWildDrop.open(save,t);
+  const rows=window.SBJWildDrop.predict(data,t,{pad:0,count:2000,interval:30,bait:'normal',time:1700000000},window.EQUIP_DATA.equipment);
+  return {i,shown:rows.filter(x=>!x.padding&&x.itemId&&x.color>=1&&x.color<=4).map(x=>({round:x.serial+'회 사냥',name:window.EQUIP_DATA.equipment[x.itemId]?.koName||'장비 '+x.itemId,grade:['','백색','녹색','청색','자색'][x.color]}))};
+ },fake);
+ await page.locator('#wildTarget').selectOption(String(expectWild.i));
+ await page.locator('#wildCount').fill('2000');
+ await page.locator('#wildRun').click();
+ const readWild=()=>page.locator('#wildResults .drop-row').evaluateAll(rows=>rows.map(x=>({round:x.querySelector('.round').textContent,name:x.querySelector('strong').textContent,grade:x.querySelector('.quality').textContent})));
+ let displayed=await readWild();
+ while(await page.locator('#wildNext').isVisible()&&await page.locator('#wildNext').isEnabled()){await page.locator('#wildNext').click();displayed.push(...await readWild());}
+ assert.deepEqual(displayed,expectWild.shown,'all field results must match original including true round numbers');
+ const expectTomb=await page.evaluate(save=>{
+  const i=window.SBJWildCatalog.findIndex(x=>x.kind==='tomb');
+  const rows=window.SBJTombDrop.predict(window.SBJTombDrop.open(save),{pad:0,count:100,order:'verified',equipment:window.EQUIP_DATA.equipment});
+  return {i,rounds:rows.filter(x=>!x.padding&&x.itemId&&x.color>=1&&x.color<=4).map(x=>x.serial+'회 사냥')};
+ },fake);
+ await page.locator('#wildTarget').selectOption(String(expectTomb.i));await page.locator('#wildCount').fill('100');await page.locator('#wildRun').click();
+ assert.deepEqual((await readWild()).map(x=>x.round),expectTomb.rounds,'Diling uses same original result order');
+ await page.locator('[data-drop-mode="treasure"]').click();
+ const expectedTreasure=await page.evaluate(save=>{
+  const r=window.SBJTreasureV7.forecastSeries(save,{today:100,daily:100,days:60,tombEnabled:false});
+  const point=p=>p?(p.date||(p.day===0?'당일':p.day+'일 후'))+' · '+p.round+'회차':'이미 생성';
+  return Object.entries(r.results).map(([name,p])=>({name,rows:p.rows.map((x,i)=>[String(i+1),point(x.generation),x.payout?point(x.payout):'기간 내 미지급',x.item||'일반 보물 단서'])}));
+ },fake);
+ await page.locator('#treasureRun').click();
+ await page.locator('#treasureResults .region').nth(2).waitFor({timeout:30000});
+ const readTreasure=()=>page.locator('#treasureResults .region').evaluateAll(nodes=>nodes.map(x=>({name:x.querySelector('h3').textContent,rows:Array.from(x.querySelectorAll('tbody tr'),r=>Array.from(r.cells,c=>c.textContent))})));
+ assert.deepEqual(await readTreasure(),expectedTreasure,'worker and original 60-day model must agree');
+ assert.equal(await page.locator('#dropWorkspace iframe').count(),0);
+ for(const width of [360,390,768]){
+  await page.setViewportSize({width,height:844});await page.waitForTimeout(120);
+  const size=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth}));
+  assert.ok(size.sw<=size.cw+2,'treasure page width '+width+': '+JSON.stringify(size));
+ }
+ await page.locator('[data-drop-mode="wild"]').click();
+ assert.equal(await page.locator('#wildCount').inputValue(),'100');
+ await page.locator('[data-drop-mode="treasure"]').click();
+ assert.deepEqual(await readTreasure(),expectedTreasure);
+ console.log('PASS native field (2000 rounds), Diling, treasure worker (60 days) exact parity and retained results');
  assert.deepEqual(leaks,[]);
  assert.deepEqual(errors.filter(e=>/SyntaxError|ReferenceError|TypeError/.test(e)),[]);
  console.log('PASS native tiger preview and route, retained results, maximum sheet, 360/390/768 mobile widths');
