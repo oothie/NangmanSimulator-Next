@@ -111,7 +111,7 @@ const server=http.createServer((req,res)=>{
   try{
    await Promise.all([native.call('init'),legacy.call('init')]);
    const base=await legacy.call('state');if(!base)throw Error('original init state missing');
-   const state={...base,seed:73};
+   const state={...base,mode:'seed',seed:73,luck_seed:0,luck_seed_inited:false,role_id:10044,rng_variant:'73324',zizhi:153,sex:1,vip:1,talents:[],tal_lucky:0,has_bag_pills:true,bag_pills:1000,global_vars:{},born_rc:0,has_born_talent:false};
    const [left,right]=await Promise.all([native.call('set-state',state),legacy.call('set-state',state)]);
    const [p1,p2]=await Promise.all([native.call('preview',{count:40}),legacy.call('preview',{count:40})]);
    const [w1,w2]=await Promise.all([native.call('wash',{count:3}),legacy.call('wash',{count:3})]);
