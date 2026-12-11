@@ -126,5 +126,15 @@ take('const accountMapMemo=','function accountMapDetail(')+
 `for(const key of ['globalVariable','GlobalVariable','P']){if(accountMapModel({[key]:{}},rows,name).stumps[0].state!=='획득 기록 없음')throw Error('alternate global key');if(accountMapModel({[key]:{flag:1}},rows,name).stumps[0].state!=='획득')throw Error('alternate key positive flag');}`)();
 console.log('PASS martial translation cache and alternate account resource keys');
 
+const referenceConfig=take('const featureScripts=','const featureLoads=');
+const referenceNames=new Function(referenceConfig+';return featureScripts.referenceNames;')();
+if(referenceNames.length!==6||referenceNames.some(([p])=>index.includes('<script src="'+p+'"></script>')))throw Error('eager reference downloads');
+if(index.includes('<script src="./vendor/sanbujin/shared/pako.min.js"></script>'))throw Error('eager decompressor');
+await new Function('return (async()=>{'+
+"let harEngineLoading=null,requests=0,loads=0,fail=true;const window={},loadFeatureScript=()=>{requests++;return fail?Promise.reject(Error('offline')):Promise.resolve()};const mockImport=()=>{loads++;window.NangmanHarOffline={convert(){}};return Promise.resolve()};"+
+take('function loadHarEngine(){','async function convertHomeHar').replace("import('./engine/korean-har-browser.js?rev=20261130-iphone-zip2')","mockImport()")+
+"const first=loadHarEngine();if(first!==loadHarEngine())throw Error('duplicate import');await first.catch(()=>{});if(harEngineLoading!==null||loads)throw Error('failed prerequisite');fail=false;await loadHarEngine();await loadHarEngine();if(requests!==2||loads!==1)throw Error('retry or reuse');})()")();
+console.log('PASS deferred reference assets and HAR prerequisite retry');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
