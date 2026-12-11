@@ -884,6 +884,62 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    if(r.id==='801'&&r.state==='done')describe('가전 옥패 전달 및 보상 완료','');
    if(r.id==='1153'&&r.state==='done')describe('취몽신권 최초 습득 완료','후속 상한 개방은 별도 수련');
    if(r.id==='1716'&&r.state==='done')describe('구룡반천창 상부 습득 완료','후속 수련은 별도 진행');
+   // Original companion milestones and reused branch keys.
+   // 10012_finish is written only after the earlier snx_talent check.
+   if(r.id==='416'&&r.state!=='done'&&flagsKnown&&!own(flags,'snx_talent')&&scalar(flags['10012_finish'])===1){
+    finish(['혁검각주 최종 전수 이벤트의 선행 혁검전인 조건 확인'],r.conditions.find(c=>c.key==='snx_talent'));
+   }
+   if(r.id==='416'&&r.state==='done')describe('소유설 혁검도보 통찰 완료','');
+   if(r.id==='417'){
+    if(r.state==='done')describe('소유설 혁검각주 재능 전수 완료','');
+    else if(scalar(flags.gyd_snx)===1){r.state='active';r.evidence='원본 갈일도 최종 전수 대기 기록';describe('갈일도의 혁검 구결 전수 대기',scalar(flags.snx_talent)===1?'갈일도에게 최종 전수 받기':'소유설에게 혁검도보 통찰 후 갈일도와 대화');}
+   }
+   if(r.id==='421'){
+    const record=branch.hua_ChengYuanFeng3,step=branchStep(record?.step),v=scalar(flags.CYF_mark3);
+    if(record&&[12,13].includes(step))r.journalConditions=[{type:2,key:'hua_ChengYuanFeng3',record,actual:step,progress:true,branchDone:false}];
+    if(r.state==='done')describe('화산 곽도의 서신 및 두루마리 발견 완료','서신 읽기와 후속 용도호략은 별도 이야기');
+    else if([12,13].includes(step)&&v!==1){r.state='active';r.evidence='원본 곽도 단서 탐색 단계';describe(step===12?'석벽의 밀어 해독':'곽도가 묻은 비밀 찾기',step===12?'진원봉과 좌표 단서 대화':'화산 (6,2) 발굴');}
+   }
+   if(r.id==='541'){
+    const record=branch['10027_add'],step=branchStep(record?.step),stages=[
+     ['기관팔 의뢰','태산 노목공과 대화'],['기관팔 재료 수집','적동 200 · 백련석 100 · 청금석 10 전달'],
+     ['기관팔 제작 중','원본 15분 대기'],['기관팔 제작 완료','태산 노목공에게 기관팔 수령'],['기관팔 수령 완료','쌍왕진 맹상에게 기관팔 전달']
+    ];
+    if(record&&step!==null&&step>=0&&step<=4)r.journalConditions=[{type:2,key:'10027_add',record,actual:step,progress:true,branchDone:false}];
+    if(r.state==='done')describe('맹상 기관팔 장착 및 영입 완료','후속 칼날의 위력 임무는 별도 진행');
+    else if(stages[step]){r.state='active';r.evidence='원본 기관팔 제작·전달 기록';describe(...stages[step]);}
+   }
+   if(['546','547','548','549'].includes(r.id)){
+    const record=branch.lxz_branch_wuzhe,step=branchStep(record?.step),v=scalar(flags.avenge_lxz),c=r.conditions.find(c=>c.key==='lxz_branch_wuzhe');
+    // Original fun 1389 closes the branch at v=2; branch 1799 closes
+    // it at v=14 on recruitment; event 4720 closes it at v=99 only
+    // after the final grave event. The same key is reopened meanwhile.
+    const early=step!==null&&step>=0&&step<=11;
+    const middle=step!==null&&step>=12&&step<=46;
+    const late=step!==null&&((step>=47&&step<=74)||step===90||(step>=100&&step<=104));
+    const final=v!==null&&v>=99;
+    const recruitStages={1:['도연일 무공 지도','도연일의 수련 진행'],2:['도연일 홀로 출발','천주에서 도연일 행방 조사'],3:['도연일 수감 정보 확인','천주 후속 사건 조사'],4:['천주 조사 진행','단성홍 관련 단서 탐색'],5:['풍노사와 대화','영녕채 잠입 방법 확인'],6:['풍노사 거래 완료','영녕채 잠입 준비'],7:['영녕채 잠입 진행','단성홍 관련 사건 진행'],8:['객잔 요리사 접촉 완료','영녕채 후속 사건 진행'],10:['단성홍 관련 사건 진행','도연일의 행방 확인'],11:['도연일 구출 진행','서생의 후속 사건 확인'],12:['도연일 치료 의뢰','의원에게 결과 확인']};
+    if(r.id==='546'){
+     if(record&&early)r.journalConditions=[{type:2,key:'lxz_branch_wuzhe',record,actual:step,progress:true,branchDone:false}];
+     if(r.state==='done')describe('도연일 영입 및 낙백서생 완료','복수귀면과 불혹귀면은 별도 후속 이야기');
+     else if(early||recruitStages[v]){
+      r.state='active';r.evidence='원본 도연일 영입 선행 기록';describe(...(recruitStages[v]||['낙백서생 진행','도연일 관련 현재 사건 확인']));
+     }
+    }else{
+     const completed=r.id==='549'||r.id==='548'?final:final||late;
+     const active=r.id==='549'?late&&step!==47&&step!==48:middle&&r.id==='547';
+     if(completed){
+      if(r.state!=='done')finish([final?'원본 도연일 최종 제사 이벤트 완료값 확인':'복수귀면 재능 지급 후 후속 단계 진입 기록'],c);
+      describe(r.id==='549'?'도연일 최종 복수 및 제사 완료':'복수귀면 재능 획득 완료',r.id==='549'?'':'불혹귀면은 별도 후속 이야기');
+     }else{
+      if(c){c.progress=!!active;c.originalMatch=c.match;c.match=false;c.effectiveReason='동일 분기의 영입·재능·최종 이야기 구분';}
+      r.state=active?'active':'before';r.evidence=active?'원본 도연일 후속 이야기 진행':step===-1&&v===null?'공유 분기 종료 · 어느 이야기인지 추가 확인':r.id==='549'&&step===47?'복수귀면 완료 · 후속 이야기 대기':'해당 후속 이야기 수락 전';
+      if(step===-1&&v===null){r.branchReview=true;r.terminalUnconfirmed=true;}
+      if(active)describe(r.id==='549'?'불혹귀면 후속 이야기':'복수귀면 후속 이야기','게임 내 현재 임무 안내 확인');
+      else if(r.id==='549'&&step===47)describe('복수귀면 이후 후속 사건 대기','원본 단계 47 발동 레벨 조건 별도 확인');
+     }
+    }
+   }
    const flagStages={
     '1712':['dragon_cl',{1:['운룡 창술 선행 족자 획득','운룡 창술 습득 및 돌파'],2:['운룡 창술 습득','운룡 창술 수련 상한 도달 후 공헌 5000으로 돌파'],3:['등룡 창술 의뢰 개방 전','창랑 승급 3 이상에서 추빈에게 까다로운 일 문의'],4:['병갑방 보물 도난 의뢰 수락','창랑 각지에서 단서 조사'],5:['병갑방 조사 진행','한임에게 방우헌 문의'],6:['방우헌 조사 중','하루 경과 후 후속 사건 확인'],7:['조사 대기 완료','창랑의 이상한 움직임 조사'],8:['방우헌 압송 완료','감옥에서 용조 조각상 조사'],9:['족자 단서 확인','추빈에게 보고하고 족자 읽기 · 창곤 경지 160 이상'],10:['등룡 창술 습득 완료',''],11:['등룡 창술 10중 개방 완료',''],13:['등룡 창술 습득 후 별도 이야기 진행',''],99:['등룡 창술 습득 및 후속 선행 조건 완료','']}],
     '1822':['jlg_msly',{1:['첫 종이학 수수께끼 확인','망자와 관련된 단서 찾기'],2:['두 번째 종이학 확인','바람이 센 절벽 단서 찾기'],3:['세 번째 종이학 확인','높고 물이 있는 장소 단서 찾기'],4:['네 번째 종이학 확인','자시 남옥루에서 허연수 만나기'],5:['경화연 보상 수령 완료','']}],
@@ -1040,7 +1096,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   // the same branch predicate set (ignoring earlier-stage thresholds).
   // A later independent branch must not be bypassed by a completed first part.
   const branchSets=variants.map(x=>[...new Set(x.conditions.filter(c=>c.type===2).map(c=>c.key))].sort().join('|'));
-  const sharedBranch=branchSets[0]!==''&&branchSets.every(k=>k===branchSets[0])&&variants.some(x=>x.conditions.filter(c=>c.type===2).every(c=>c.branchDone));
+  const sharedBranch=ids[0]!==547&&branchSets[0]!==''&&branchSets.every(k=>k===branchSets[0])&&variants.some(x=>x.conditions.filter(c=>c.type===2).every(c=>c.branchDone));
   // The two explicitly alternate story records use separate Branch keys.
   // Only when both terminal records exist can the unresolved choice be
   // reported as a completed aggregate without assuming a default flag.
@@ -1253,6 +1309,9 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // Direct NPC dialogue entry commands and their enclosing conditions.
  // All rules use typed comparisons; unobservable map/time/server checks remain unknown.
  const npcRules={
+ '416':['소유설 · 혁검도보 통찰',[['partner',10012,'소유설'],['flag','snx_talent','==',0,'혁검전인 통찰 전'],['bagItem',2207,1,'혁검도보 1개']]],
+ '417':['갈일도 · 혁검 구결 전수',[['flag','gyd_snx','==',1,'최종 전수 대기 기록'],['flag','snx_talent','==',1,'혁검전인 선행 완료'],['flag','10012_finish','==',0,'혁검각주 전수 전']]],
+ '421':['화산 (6,2) · 곽도의 서신 발굴',[['branch','hua_ChengYuanFeng3','==',13,'발굴 단계 진입'],['flag','CYF_mark3','==',0,'서신 발견 전']]],
  '630':['낙양 농부 · 뱀독 치료',[['flag','30447_shedu','!=',100,'치료 완료 전'],['any','원본 해독제 전달 조건',[['bagItem',2623,1,'해독제 1개'],['bagItem',2632,1,'대체 해독제 1개']]]]],
  '632':['낙양 장수재 · 학문 교류',[['flag','xuewen_30474','==',0,'학문 교류 완료 전']]],
  '644':['낙양 진만두 · 재료 선물',[['flag','favour_30530','<=',10,'최종 보상 수령 전'],['any','선물 가능한 재료',[['bagItem',3913,1,'재료 1종'],['bagItem',3910,1,'재료 1종']]]]],
@@ -1505,7 +1564,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   row.releaseReview=row.state==='before'&&(knownReview||waitingStory);
   if(row.releaseReview)row.evidence=waitingStory?'후속 이야기 대기 · 서버 개방 확인 필요':'한국 서버 개방 여부 확인 필요';
   const branchConditions=row.conditions.filter(c=>c.type===2);
-  if(row.state==='before'&&!row.missed&&!row.dungeon&&branchConditions.length&&branchConditions.every(c=>c.branchDone)){
+  if(row.state==='before'&&!row.missed&&!row.dungeon&&branchConditions.length&&branchConditions.every(c=>c.branchDone)&&!(['547','549'].includes(row.id)&&scalar(flags.avenge_lxz)!==null&&scalar(flags.avenge_lxz)<99)){
    row.terminalUnconfirmed=true;
    if(!row.releaseReview&&!row.acquiredUnconfirmed)row.evidence='임무 종료 기록 확인 · 추가 조건 미확인';
   }
