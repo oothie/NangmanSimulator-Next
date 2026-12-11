@@ -6518,7 +6518,7 @@ function updateDungeonVisibility(){
  if(dungeonNativeModule){try{attach();}catch(error){target.textContent='관문 계산 화면 오류: '+String(error?.message||error);}return;}
  if(dungeonNativePending)return;
  target.textContent='관문 계산 화면 준비 중…';
- dungeonNativePending=import('./engine/dungeon-test.js?rev=1.3.1-daily-key-note').then(module=>{dungeonNativeModule=module;attach();}).catch(error=>{
+ dungeonNativePending=import('./engine/dungeon-test.js?rev=20261212-source-key-counter').then(module=>{dungeonNativeModule=module;attach();}).catch(error=>{
   const host=$('dungeonTestHost');if(!host)return;host.textContent='관문 계산 화면 로드 실패: '+String(error?.message||error);const retry=document.createElement('button');retry.className='btn';retry.textContent='다시 불러오기';retry.onclick=()=>updateDungeonVisibility();host.append(retry);
  }).finally(()=>{dungeonNativePending=null;});
 }
@@ -6555,7 +6555,7 @@ function updatePurpleVisibility(){
  if(!active)return;
  if(purpleNativePending)return;
  host.textContent='자색 드랍 계산 화면 준비 중…';
- purpleNativePending=import('./engine/purple-view-native.js?rev=20261212-visible-forecast').then(module=>{
+ purpleNativePending=import('./engine/purple-view-native.js?rev=20261212-byj-source-parity').then(module=>{
   if(v!=='drop'||dropSelectedMode!=='purple')return;
   const data=window.EQUIP_DATA;if(!data?.equipment)throw Error('장비 데이터 로드 실패');
   purpleNativeView=module.createPurpleView(data,openPurpleEquipmentDetail);
