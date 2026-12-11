@@ -2325,5 +2325,98 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  return {permanentRewards,sourceGrants,directTraining,rows:visible,allRows:rows,rowMap,hasSave,dbVersion,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='candidate').length,openingPartial:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='partial').length,openingBlocked:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='blocked').length,openingCount:visible.filter(x=>x.opening).length,factions:[...factionInfo.values()],acquiredUnconfirmed,terminalUnconfirmed:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.terminalUnconfirmed).length,rewardReview:visible.filter(x=>x.rewardReview).length,versionReview:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.versionReview).length,branchReview:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.branchReview).length,missedCount:visible.filter(x=>x.missed).length,releaseReview:visible.filter(x=>x.releaseReview).length,unknownStart:visible.filter(x=>x.unknownStart).length,groupedCount:variantsHidden.size,sectionCount:sectionIds.size,bossCount:bossIds.size,other:other.filter(x=>!x.listed),journalExtraCount:journalExtra.length,guideCount:rows.filter(x=>x.guide).length,duplicateCount:duplicates.size};
 }
 
-root.NangmanQuest={model,csv,verified,labelForBranch,catalogModel,titleText,rewardList,recurringModel};
+
+// Direct implementation of the Korean 60014 in-game TaskBranchNote
+// isFinish / isOneCondOK / compairNumber, kept independent of the
+// supplementary catalogueModel (historical inference, reward analysis).
+// Source: JHTaskBranchNote protos 18-20,25; JHDataCenter 263,346,412;
+// JHTaskGeneral 1 and JHDataCenter 498. No DBVersion-dependent rules.
+function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
+ const s=readRoot(input),hasSave=Boolean(s?.MainRole);
+ const validTable=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+ const branch=validTable(s?.Branch)?s.Branch:{},branchKnown=validTable(s?.Branch);
+ const rawFlags=s?.globalVariable??s?.GlobalVariable;
+ const flags=flagsOf(s),flagsKnown=validTable(rawFlags)||Array.isArray(rawFlags)&&rawFlags.every(x=>x&&typeof x==='object'&&(x.Key??x.key)!=null);
+ const numeric=x=>{x=unwrapValue(x);return typeof x==='number'&&Number.isFinite(x)?x:null;};
+ const task=numeric(s?.Task?.id);
+ const bag=s?.Items;
+ const countItem=id=>{
+  if(bag===null||typeof bag!=='object')return null;
+  let sum=0;
+  for(const x of Object.values(bag)){
+   const k=scalar(x?.ID??x?.id);
+   if(k===null)return null;
+   if(k!==id)continue;
+   const n=scalar(x?.Num??x?.num);
+   if(!Number.isSafeInteger(n)||n<0||!Number.isSafeInteger(sum+n))return null;
+   sum+=n;
+  }
+  return sum;
+ };
+ const labels={1:'주요 이야기',2:'분기 완료 조건',3:'저장 변수 조건',4:'가방 수량 조건'};
+ function condition(t){
+  const [type,key,op,target]=t,kind=Number(type);
+  let actual=null,defaulted=false,record=null;
+  if(kind===1)actual=task;
+  else if(kind===2){
+   record=branch[key];
+   if(branchKnown&&!own(branch,key)){actual=-2;defaulted=true;}
+   else actual=numeric(record?.step);
+  }else if(kind===3){
+   if(flagsKnown&&!own(flags,String(key))){actual=0;defaulted=true;}
+   else if(own(flags,String(key))){
+    const raw=flags[String(key)];
+    // Original getGlobalVariable uses fallback when a Lua value is false.
+    if(raw===false){actual=0;defaulted=true;}
+    else actual=numeric(raw);
+    // compairNumber explicitly rejects string operands.
+    if(typeof raw==='string')return {type:kind,key:String(key),label:labels[kind],op:String(op),target:numeric(target),actual:raw,match:hasSave?false:null,defaulted,record};
+   }
+  }else if(kind===4)actual=countItem(numeric(key));
+  const operand=kind===1?numeric(key):numeric(target),operator=kind===1?'>=':String(op);
+  const match=hasSave&&[1,2,3,4].includes(kind)&&['==','>','<','>=','<='].includes(operator)?compare(actual,operator,operand):null;
+  return {type:kind,key:String(key),label:labels[kind]||'별도 조건',op:operator,target:operand,actual,match,defaulted,record,progress:false};
+ }
+ const data=Object.values(source).filter(x=>x&&x.id!=null);
+ const parents=new Map();
+ for(const x of data)for(const id of Array.isArray(x.subtask)?x.subtask:x.subtask==null?[]:[x.subtask]){
+  const k=String(id),list=parents.get(k)||[];list.push(String(x.id));parents.set(k,list);
+ }
+ const allRows=data.map(x=>{
+  const conditions=terms(x.finish_req).map(condition);
+  const finished=conditions.length>0&&conditions.every(c=>c.match===true);
+  const unknown=conditions.some(c=>c.match===null);
+  const state=finished?'done':'before';
+  return {id:String(x.id),type:x.type==null?null:Number(x.type),type2:x.type2??null,type2name:x.type2name??null,
+   name:titleText(x.name)||'이름 미확인 임무',detail:String(x.description??x.desc??''),
+   conditions,state,finished,unknown,point:numeric(x.num_branch)??0,
+   evidence:finished?'인게임 도감 원본 완료 조건 충족':!conditions.length?'독립 완료 조건 없는 도감 자료':unknown?'저장 기록 확인 필요':'인게임 도감 원본 완료 조건 미충족',
+   parents:parents.get(String(x.id))||[],children:(Array.isArray(x.subtask)?x.subtask:x.subtask==null?[]:[x.subtask]).map(String),
+   reward:rewardList(x.special_reward),guide:!conditions.length};
+ });
+ const rowMap=new Map(allRows.map(x=>[x.id,x]));
+ // Website flattens the catalogue for search/pagination while retaining
+ // original IDs and parent relationships. Do not merge alternate outcomes.
+ const catalogueRows=allRows.filter(x=>x.type!==null&&x.conditions.length);
+ const points=catalogueRows.filter(x=>x.finished).reduce((n,x)=>n+x.point,0);
+ const journalRows=[];
+ // General task list is separate from the review catalogue. A visible
+ // journal record is not proof that any linked catalogue milestone is done.
+ if(hasSave&&task!==null&&task!==9999999){
+  const next=allRows.filter(x=>x.type===1&&x.conditions.length===1&&x.conditions[0].type===1&&x.conditions[0].target>task).sort((a,b)=>a.conditions[0].target-b.conditions[0].target)[0];
+  journalRows.push({id:'game:main',type:1,type2:next?.type2??null,type2name:null,name:next?.name||'주요 이야기',detail:'저장된 주요 이야기 진행 기록입니다.',conditions:[],parents:next?[next.id]:[],children:[],reward:[],state:'active',evidence:'인게임 주요 임무 기록',journal:true});
+ }
+ if(hasSave)for(const x of model(s).rows.filter(x=>x.listed)){
+  const related=catalogueRows.filter(y=>y.conditions.some(c=>c.type===2&&c.key===x.id));
+  const phase=journalStage(x.id,x.step);
+  journalRows.push({id:'game:branch:'+x.id,type:related[0]?.type??0,type2:related[0]?.type2??null,type2name:related[0]?.type2name??null,name:phase?.name||related[0]?.name||x.name,detail:phase?.detail||x.detail,conditions:[],parents:related.map(y=>y.id),children:[],reward:[],state:'active',evidence:'인게임 임무 목록 표시 기록',journal:true,journalRecord:x,sourceStage:phase?{label:phase.name,next:phase.detail}:null});
+ }
+ for(const x of journalRows)rowMap.set(x.id,x);
+ const rows=[...catalogueRows,...journalRows];
+ return {hasSave,waiting:task===9999999,rows,allRows,rowMap,points,
+  counts:Object.fromEntries(['active','done','before'].map(k=>[k,rows.filter(x=>x.state===k).length])),
+  other:[],gameCatalogue:true};
+}
+
+root.NangmanQuest={model,csv,verified,labelForBranch,catalogModel,gameCatalogueModel,titleText,rewardList,recurringModel};
 })(typeof window!=='undefined'?window:globalThis);
