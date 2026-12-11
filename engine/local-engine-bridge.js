@@ -1,3 +1,4 @@
+import {NativeWorkerEngine} from './native-worker-engine.js?rev=1';
 // Same-origin isolated native engines. A failed WASM bootstrap gets one clean
 // iframe reload; mutating operations are never replayed automatically.
 export class LocalEngine {
@@ -95,8 +96,9 @@ export class LocalEngine {
   window.removeEventListener('message',this.bound);
  }
 }
-// Keep the proven iframe backend until native worker replay is fully equivalent.
-export const washEngine=new LocalEngine('./vendor/yysim/engine-host.html','yysim-wash');
-export const washSearchEngine=new LocalEngine('./vendor/yysim/engine-host.html?searchRev=20261206-colored-initial-unlock-v17','yysim-wash');
-export const washRouteInspectEngine=new LocalEngine('./vendor/yysim/engine-host.html?inspectRev=20261206-step-replay-6049-v1','yysim-wash');
+// Independent WASM states, with no hidden document.
+const washWorkerSource='./vendor/yysim/engine-worker.js?rev=1';
+export const washEngine=new NativeWorkerEngine(washWorkerSource,'yysim-wash');
+export const washSearchEngine=new NativeWorkerEngine(washWorkerSource,'yysim-wash');
+export const washRouteInspectEngine=new NativeWorkerEngine(washWorkerSource,'yysim-wash');
 export const equipmentEngine=new LocalEngine('./vendor/sanbujin/engine-host.html','sanbujin-equipment');
