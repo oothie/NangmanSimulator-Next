@@ -17,10 +17,11 @@ const server=http.createServer((req,res)=>{
  const browser=await chromium.launch({executablePath:chrome,headless:true,args:['--no-sandbox']});
  try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
- const errors=[],leaks=[];page.on('pageerror',e=>errors.push(String(e)));
+ const errors=[],leaks=[];let questRequests=0;page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>{if(new URL(r.url()).pathname.endsWith('/data/quest-60014.json'))questRequests++});
  page.on('request',r=>{if((r.postData()||'').includes('SYNTHETIC_NATIVE_UI'))leaks.push(r.url())});
  page.on('dialog',d=>d.accept());
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
+ assert.equal(questRequests,0,'home must not request quest catalogue');
  const fake={MainRole:{ID:10044,Name:'SYNTHETIC_NATIVE_UI',Level:100,Lv:100,ZiZhi:153,Sex:1},Items:[],Rnds:{Sds:{seed_32600:17,seed_32601:29,seed_32224:41,rollenemy_sfj:43,seed_35256:47,rollenemy_tomb:53,rollenemy_mobei:59,battle_cbt_Adventure:61}},globalVariable:{rollenemy_sfj2:250,rollenemy_mobei2:250,rollenemy_tomb2:300,eat_2659:0},Branch:{},RealTime:1700000000};
  await page.locator('#file').setInputFiles({name:'synthetic-ui.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fake))});
  await page.locator('[data-view="drop"]').click();
@@ -42,6 +43,8 @@ const server=http.createServer((req,res)=>{
  assert.ok(size.sw<=size.cw+2,'tiger page width '+width+': '+JSON.stringify(size));
  }
  await page.locator('[data-view="quest"]').click();
+ await page.waitForFunction(()=>Object.keys(window.NANGMAN_QUEST_60014?.quests||{}).length===738);
+ assert.equal(questRequests,1,'first quest open loads catalogue only once');
  await page.locator('[data-view="drop"]').click();
  await page.locator('[data-drop-mode="tiger"]').click();
  assert.equal(await page.locator('#previewCount').inputValue(),'8');
@@ -72,6 +75,7 @@ const server=http.createServer((req,res)=>{
  let displayed=await readWild();
  while(await page.locator('#wildNext').isVisible()&&await page.locator('#wildNext').isEnabled()){await page.locator('#wildNext').click();displayed.push(...await readWild());}
  assert.deepEqual(displayed,expectWild.shown,'all field results must match original including true round numbers');
+ for(const width of [360,390,768]){await page.setViewportSize({width,height:844});await page.waitForTimeout(100);const size=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth}));assert.ok(size.sw<=size.cw+2,'field width '+width+': '+JSON.stringify(size));}
  const expectTomb=await page.evaluate(save=>{
   const i=window.SBJWildCatalog.findIndex(x=>x.kind==='tomb');
   const rows=window.SBJTombDrop.predict(window.SBJTombDrop.open(save),{pad:0,count:100,order:'verified',equipment:window.EQUIP_DATA.equipment});
@@ -128,6 +132,8 @@ const server=http.createServer((req,res)=>{
  });
  assert.deepEqual(wasmParity,{state:true,preview:true,wash:true,constraints:true,worker:true,diffs:[],search:true,progress:true,isolated:true});
  console.log('PASS original yy-sim worker state, preview, wash, constraints and automatic search parity');
+ await page.locator('[data-view="quest"]').click();
+ assert.equal(questRequests,1,'returning to quest must use cached catalogue');
  assert.deepEqual(leaks,[]);
  assert.deepEqual(errors.filter(e=>/SyntaxError|ReferenceError|TypeError/.test(e)),[]);
  console.log('PASS native tiger preview and route, retained results, maximum sheet, 360/390/768 mobile widths');
