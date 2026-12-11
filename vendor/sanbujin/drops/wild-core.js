@@ -3,7 +3,7 @@
   'use strict';
   const PROP_ORDER = 'atk_add hit_add def_add hp_add speed_add dodge_add parry_add def_ign unarmed_add sword_add blade_add stick_add hp_back mp_back mp_f dmg_off dmg_ref blood renxing po_parry po_dodge atk_extend xx_prob xx_crit'.split(' ');
   const AFFIX_RANGES = [[75, 95], [95, 110], [110, 120], [120, 125]];
-  const asNumber = value => Number(value?.Value ?? value?.value ?? value?.V ?? value?.v ?? value?.Num ?? value?.num ?? value);
+  const asNumber = value => value==null||value===''?NaN:Number(value?.Value ?? value?.value ?? value?.V ?? value?.v ?? value?.Num ?? value?.num ?? value);
   const usable = value => Number.isSafeInteger(value) && value > 0;
   const raw = state => BigInt.asUintN(64, state * 245109059551232n + 48083817484545n);
   const output = state => Number((state >> 17n) & 2147483647n);
@@ -43,8 +43,31 @@ function shifangTraining(role,equipment,remaining){
  return remaining;
 }
 
+/* Normalize only known save representations, without inventing RNG state.
+ * Keep the caller's object and nested collections unchanged. */
+function normalizeDropSave(input){
+ const candidates=[input?.data,input?.save,input].flatMap(v=>Array.isArray(v)?v:[v]);
+ const isRecord=v=>v&&typeof v==='object'&&!Array.isArray(v);
+ const findRnds=v=>v?.Rnds??v?.rnds??v?.m_tRands??v?.RandData??v?.randData;
+ const source=candidates.find(v=>isRecord(v)&&isRecord(findRnds(v)));
+ if(!source)return null;
+ const unwrap=v=>isRecord(v)?v.Value??v.value??v.V??v.v??v.Num??v.num??v.S??v.s??v.seed:v;
+ const scalar=v=>{const x=unwrap(v);return x==null||x===''?undefined:x;};
+ const normalizeMap=v=>{
+  if(!v||typeof v!=='object')return {};
+  const entries=Array.isArray(v)?v.filter(isRecord).map(x=>[x.Key??x.key??x.Name??x.name,x]):Object.entries(v);
+  return Object.fromEntries(entries.filter(([k])=>k!=null).map(([k,x])=>[String(k),scalar(x)]));
+ };
+ const rng=findRnds(source),sds=rng.Sds??rng.sds??rng.Seeds??rng.seeds,eds=rng.Eds??rng.eds;
+ const global=source.globalVariable??source.GlobalVariable??source.GlobalVariables??source.GlobalVars;
+ const items=source.Items;
+ const branch=source.Branch;
+ return {...source,Rnds:{...rng,Sds:normalizeMap(sds),Eds:normalizeMap(eds)},globalVariable:normalizeMap(global),
+  ...(isRecord(items)?{Items:Object.values(items)}:{}),
+  ...(isRecord(branch)?{Branch:Object.fromEntries(Object.entries(branch).map(([key,v])=>[key,isRecord(v)?{...v,step:scalar(v.step??v.Step)}:v]))}:{})};
+}
   function open(archive, target) {
-    const top = Array.isArray(archive) ? archive[0] : archive;
+    const top = normalizeDropSave(archive);
     const rnd = top?.Rnds ?? top?.rnds ?? top?.m_tRands ?? top?.RandData ?? top?.randData ?? {};
     const sds = rnd.Sds ?? rnd.sds ?? rnd.Seeds ?? rnd.seeds ?? {};
     const eds = rnd.Eds ?? rnd.eds ?? {};
