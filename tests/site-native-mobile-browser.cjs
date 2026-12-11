@@ -100,6 +100,27 @@ const server=http.createServer((req,res)=>{
  await page.locator('[data-drop-mode="treasure"]').click();
  assert.deepEqual(await readTreasure(),expectedTreasure);
  console.log('PASS native field (2000 rounds), Diling, treasure worker (60 days) exact parity and retained results');
+
+ const wasmParity=await page.evaluate(async()=>{
+  const {NativeWorkerEngine}=await import('./engine/native-worker-engine.js');
+  const {LocalEngine}=await import('./engine/local-engine-bridge.js');
+  const native=new NativeWorkerEngine('./vendor/yysim/engine-worker.js?rev=1','yysim-wash');
+  const legacy=new LocalEngine('./vendor/yysim/engine-host.html','yysim-wash');
+  const norm=x=>Array.isArray(x)?x.map(norm):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):x;
+  const same=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
+  try{
+   await Promise.all([native.call('init'),legacy.call('init')]);
+   const base=await legacy.call('state');if(!base)throw Error('original init state missing');
+   const state={...base,seed:73};
+   const [left,right]=await Promise.all([native.call('set-state',state),legacy.call('set-state',state)]);
+   const [p1,p2]=await Promise.all([native.call('preview',{count:40}),legacy.call('preview',{count:40})]);
+   const [w1,w2]=await Promise.all([native.call('wash',{count:3}),legacy.call('wash',{count:3})]);
+   const [c1,c2]=await Promise.all([native.call('talent-constraints'),legacy.call('talent-constraints')]);
+   return {state:same(left,right),preview:same(p1,p2),wash:same(w1,w2),constraints:same(c1,c2),worker:!!native.worker};
+  }finally{native.close();legacy.close();}
+ });
+ assert.deepEqual(wasmParity,{state:true,preview:true,wash:true,constraints:true,worker:true});
+ console.log('PASS original yy-sim worker state, preview, wash and constraints parity');
  assert.deepEqual(leaks,[]);
  assert.deepEqual(errors.filter(e=>/SyntaxError|ReferenceError|TypeError/.test(e)),[]);
  console.log('PASS native tiger preview and route, retained results, maximum sheet, 360/390/768 mobile widths');
