@@ -113,6 +113,43 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
  assert.throws(()=>native.forecast({'십방집':1},1),/특수 임무/);
  assert.throws(()=>engine.predict(engine.open(hawkSave,sfj),sfj,{pad:0,count:1},{}),/특수 임무/);
  assert.equal(JSON.stringify(questSave),questBefore);
+ // The 60014 native setWhaleSeed/getWhaleRand functions initialize
+ // a 48-bit state from (saved + bound) and use a 48-bit LCG.
+ // Independent form derived from native word-level instructions, not the JS constants.
+ const originalDraw=(seed,bound)=>{
+  const raw=Number((((BigInt(seed+bound)<<16n|0x330en)*0x5deece66dn+11n)&((1n<<48n)-1n))>>17n);
+  const next=raw%2047483645+1;
+  return {seed:next,value:next%bound+1};
+ };
+ const bounds=[1,4,5,8,100,1000,10000,99999999];
+ let checks=0;
+ for(const seed of [1,2,65534,65535,65536,65537,2047483644,2047483645,2147483646,2147483647,...Array.from({length:1024},(_,i)=>(i*1989763+17)%2047483645+1)])
+  for(const bound of bounds){assert.deepEqual(engine.draw(seed,bound),originalDraw(seed,bound));checks++;}
+ // Spear-training uses the already-consumed encounter roll but skips the
+ // normal special-NPC reward. With unchanged equipped skill and GongLi,
+ // three successful training fights finish the branch.
+ const trainEquipment={4609:{type:4},4009:{type:1}};
+ const trainSave={Rnds:{Sds:{seed_32224:1,rollenemy_sfj:1},Eds:{}},
+  MainRole:{GongLi:50,Taolus:[{ID:21680,Active:true}],Equips:[{ID:4609}]},
+  globalVariable:{rollenemy_sfj2:1000,plq_sfj:0},Branch:{cl_plq:{step:3}}};
+ const trainingBefore=JSON.stringify(trainSave);
+ const train=engine.predictWithState(engine.open(trainSave,sfj),sfj,{pad:0,count:3},trainEquipment);
+ assert.equal(train.rows.every(r=>r.questTraining&&!r.itemId),true);
+ assert.equal(train.final.seed,1);
+ assert.notEqual(train.final.sds.rollenemy_sfj,1);
+ const trainPurple=new Function(nativeSource.replace('export function createPurpleForecast','function createPurpleForecast')+';return createPurpleForecast;')()({equipment:trainEquipment});
+ trainPurple.setSave(trainSave);
+ assert.equal(trainPurple.forecast({'십방집':3},1).all.length,0);
+ const ten=engine.predictWithState(engine.open(trainSave,sfj),sfj,{pad:0,count:10},trainEquipment);
+ assert.equal(ten.rows.filter(r=>r.questTraining).length,3);
+ const expected=ten.rows.filter(r=>r.color).map(r=>[r.serial,r.itemId,r.color]);
+ assert.equal(JSON.stringify(trainPurple.forecast({'십방집':10},1).all.map(e=>[e.turn,e.id,e.grade])),JSON.stringify(expected));
+ for(const role of [{...trainSave.MainRole,GongLi:80},{...trainSave.MainRole,Taolus:[{ID:21680,Active:false}]},{...trainSave.MainRole,Equips:[{ID:4009}]}]){
+  const sv={...trainSave,MainRole:role};assert.equal(engine.predict(engine.open(sv,sfj),sfj,{pad:0,count:1},trainEquipment)[0].questTraining,false);
+  trainPurple.setSave(sv);assert.equal(trainPurple.forecast({'십방집':1},1).all.length,engine.predict(engine.open(sv,sfj),sfj,{pad:0,count:1},trainEquipment).filter(r=>r.color).length);
+ }
+ assert.equal(JSON.stringify(trainSave),trainingBefore);
+ console.log('PASS: '+checks+' source-derived RNG checks and Shifang spear-training continuation');
  console.log('PASS: Shifang quest replacement, encounter-only advance and special bypass');
  console.log('PASS: legacy/native field parity and all four purple count-table grade columns');
  console.log('PASS: 60014 outdoor traversal orders and 6,400 synthetic hunt comparisons');
