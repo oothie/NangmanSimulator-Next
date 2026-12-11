@@ -6,6 +6,7 @@ on:
       - 'index.html'
       - 'engine/equipment-native.js'
       - 'engine/jianwang-*'
+      - 'engine/dungeon-test.js'
       - 'shared/private-save-cache.js'
       - 'tests/jianwang-*'
       - '.github/workflows/jianwang-native-browser.yml'

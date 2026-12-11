@@ -5435,19 +5435,12 @@ function render(){
  // Auto-search progress replaces the view many times. Preserve the actual
  // scroll container (.aside, not .roles) across those DOM replacements.
  const washAsideScroll=v==='wash'?document.querySelector('#view .aside')?.scrollTop:null;
- if(v==='wiki'&&!wikiSkipCapture&&document.querySelector('.wiki-category-bar button.active')?.dataset.wikiCat===wikiSelectedCategory)rememberWikiList();wikiSkipCapture=false;$('nav').innerHTML=tabs.map(([id,t])=>'<button data-view="'+id+'" class="'+(v===id?'active':'')+'">'+t+((id==='sect'||id==='battle')?'<span class="wip">(미구현)</span>':'')+'</button>').join('');$('topSaveStatus').textContent=save?'세이브 연결 · '+roles.length+'명':'세이브 미연결';renderMainView(v==='home'?homeView():v==='wash'?wash():v==='save'?saveView():others());updateEquipmentVisibility();updateDropVisibility();updatePurpleVisibility();updateTigerVisibility();updateManualWash();hideInternalExplanationNotes();window.NangmanResponsive?.observe($('view'));
+ if(v==='wiki'&&!wikiSkipCapture&&document.querySelector('.wiki-category-bar button.active')?.dataset.wikiCat===wikiSelectedCategory)rememberWikiList();wikiSkipCapture=false;$('nav').innerHTML=tabs.map(([id,t])=>'<button data-view="'+id+'" class="'+(v===id?'active':'')+'">'+t+((id==='sect'||id==='battle')?'<span class="wip">(미구현)</span>':'')+'</button>').join('');$('topSaveStatus').textContent=save?'세이브 연결 · '+roles.length+'명':'세이브 미연결';renderMainView(v==='home'?homeView():v==='wash'?wash():v==='save'?saveView():others());updateEquipmentVisibility();updateDropVisibility();updateDungeonVisibility();updatePurpleVisibility();updateTigerVisibility();updateManualWash();hideInternalExplanationNotes();window.NangmanResponsive?.observe($('view'));
  if(washAsideScroll!=null){
   const washAside=document.querySelector('#view .aside');
   if(washAside)washAside.scrollTop=washAsideScroll;
  }
-if(v==='drop'&&dropSelectedMode==='dungeon'&&$('dungeonTestHost')){
- const target=$('dungeonTestHost'),activeSave=save;
- import('./engine/dungeon-test.js?rev=1.3.1-daily-key-note').then(module=>{
-  if(target.isConnected&&v==='drop'&&dropSelectedMode==='dungeon')module.mountDungeon(target,activeSave);
- }).catch(error=>{
-  if(target.isConnected)target.textContent='관문 테스트 엔진 로딩 실패: '+String(error?.message||error);
- });
-}if(v==='wiki')restoreWikiList();document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{v=b.dataset.view;location.hash=v;render()});
+if(v==='wiki')restoreWikiList();document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{v=b.dataset.view;location.hash=v;render()});
 if($('questRetryLoad'))$('questRetryLoad').onclick=()=>{loadQuestCatalogue(true);render()};
 if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{wikiLoadPromise=null;wikiSourceError='';ensureWikiData();render()};
 if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
@@ -6102,6 +6095,28 @@ function updateDropVisibility(){
   nativeDropViews.set(dropSelectedMode,view);view.apply(save,dropSaveVersion,document.documentElement.dataset.theme);host.append(view.node);
  }
  nativeDropViews.get(dropSelectedMode).node.hidden=false;
+}
+// Keep the dungeon workspace alive across render() and tab changes. Recreate it
+// only for a different common save; detached views must never keep old saves.
+let dungeonNativeNode=null,dungeonNativeSave=null,dungeonNativeModule=null,dungeonNativePending=null;
+function updateDungeonVisibility(){
+ if(dungeonNativeNode&&dungeonNativeSave!==save){dungeonNativeNode.remove();dungeonNativeNode.replaceChildren();dungeonNativeNode=null;dungeonNativeSave=null;}
+ const target=$('dungeonTestHost');
+ if(v!=='drop'||dropSelectedMode!=='dungeon'||!target)return;
+ const attach=()=>{
+  const host=$('dungeonTestHost');if(v!=='drop'||dropSelectedMode!=='dungeon'||!host||!dungeonNativeModule)return;
+  if(!dungeonNativeNode||dungeonNativeSave!==save){
+   const next=document.createElement('div');dungeonNativeModule.mountDungeon(next,save);dungeonNativeNode=next;dungeonNativeSave=save;
+  }
+  if(dungeonNativeNode.parentNode!==host)host.replaceChildren(dungeonNativeNode);
+  window.NangmanResponsive?.observe(host);
+ };
+ if(dungeonNativeModule){try{attach();}catch(error){target.textContent='관문 계산 화면 오류: '+String(error?.message||error);}return;}
+ if(dungeonNativePending)return;
+ target.textContent='관문 계산 화면 준비 중…';
+ dungeonNativePending=import('./engine/dungeon-test.js?rev=1.3.1-daily-key-note').then(module=>{dungeonNativeModule=module;attach();}).catch(error=>{
+  const host=$('dungeonTestHost');if(!host)return;host.textContent='관문 계산 화면 로드 실패: '+String(error?.message||error);const retry=document.createElement('button');retry.className='btn';retry.textContent='다시 불러오기';retry.onclick=()=>updateDungeonVisibility();host.append(retry);
+ }).finally(()=>{dungeonNativePending=null;});
 }
 // Native purple forecast: direct save reference; no duplicate equipment data or iframe.
 let purpleNativeView=null,purpleNativePending=null,purpleNativeSave=null;

@@ -34,7 +34,13 @@ const server=http.createServer((req,res)=>{
  await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.getElementById('topSaveStatus').textContent.includes('세이브 연결'));
  await tab('jianwangAuto');await autoStart.waitFor({state:'visible',timeout:30000});assert.equal(await autoStart.inputValue(),'__provider__');
+ await page.locator('[data-view="drop"]').click();await page.locator('[data-drop-mode="dungeon"]').click();
+ await page.locator('#dunRegularRun').waitFor({state:'visible',timeout:30000});await page.locator('#dunGate').selectOption('창옥');
+ await page.evaluate(()=>{document.querySelector('#dunGate').dataset.regression='same-node';});
+ await page.locator('[data-view="character"]').click();await page.locator('[data-view="drop"]').click();
+ await page.locator('#dunGate').waitFor();assert.equal(await page.locator('#dunGate').inputValue(),'창옥');assert.equal(await page.locator('#dunGate').getAttribute('data-regression'),'same-node');
  await page.locator('#homeBrand').click();await upload(102);
+ await page.locator('[data-view="drop"]').click();await page.locator('#dunGate').waitFor();assert.equal(await page.locator('#dunGate').getAttribute('data-regression'),null);
  await tab('jianwangAuto');await autoStart.waitFor({state:'visible'});assert.equal(await autoStart.inputValue(),'__provider__');
  await page.locator('#homeBrand').click();await page.locator('#homeClearJson').click();
  await page.waitForFunction(async()=>!(await window.NangmanPrivateSave.read()));
