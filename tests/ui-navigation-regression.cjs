@@ -88,5 +88,11 @@ purple.slice(purpleStart,purple.lastIndexOf('\n}'))+
 `})();const a={},b={};api.apply(a,false);if(runs||sets[0]!==a||clears!==1)throw Error('hidden computation');api.apply(a,true);api.apply(a,true);if(runs!==1)throw Error('repeat calculation');api.apply(b,false);api.apply(null,false);if(runs!==1||sets[2]!==null)throw Error('stale save');api.apply(null,true);if(runs!==2)throw Error('activate');api.dispose();api.apply(a,true);if(runs!==2)throw Error('disposed');`)();
 console.log('PASS hidden purple forecast invalidation, deferred calculation and save isolation');
 
+new Function(
+`let wikiSearchComposing=true,wikiRenderDeferred=true,count=0;const scheduleWikiRedraw=()=>count++;`+
+take('function finishWikiComposition(){','function loadWikiClassic(')+
+`finishWikiComposition();if(wikiSearchComposing||wikiRenderDeferred||count!==1)throw Error('pending redraw lost');finishWikiComposition();if(count!==1)throw Error('duplicate redraw');wikiSearchComposing=true;finishWikiComposition();if(wikiSearchComposing||count!==1)throw Error('unnecessary redraw');`)();
+console.log('PASS deferred Korean IME wiki redraw is replayed only once');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
