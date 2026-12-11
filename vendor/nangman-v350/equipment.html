@@ -10734,10 +10734,10 @@ function recipeSentence(r){const ids=r.parts.map(tname).join('·')||'모든 부�
 function showThreshold(p,v){return Math.abs(Number(v))<1?`${Math.round(Number(v)*10000)/100}%`:String(v)}
 function normalizeMin(p,v){let n=Number(v)||0;if(n>1){const sample=sampleProp(p);if(sample>0&&sample<1)n=n/100}return n}
 function sampleProp(p){for(const e of cfgs()){const z=e.exts?.[p];if(Array.isArray(z)&&typeof z[0]==='number')return Math.abs(z[0])}return 0}
-function paintFind(m){initRecipes();m.innerHTML=`<details class="box218" open><summary>설정 1</summary><div class="bbody"><div class="recipebar" id="rlist"></div><div id="redit"></div></div></details><details class="box218" open><summary>설정 2</summary><div class="bbody"><div class="grp218"><div class="glab">저장된 조건 선택</div><div class="chips" id="ruse"></div></div><div class="budget"><label><b>제작</b><input class="num218" id="bcraft" type="number" min="1" max="1000" value="${R.bud.crafts}"> 회</label><label><b>정련</b><input class="num218" id="bmud" type="number" min="0" max="2500" value="${R.bud.mud}"> 연금니 기준</label><label><b>망정</b><input class="num218" id="bmj" type="number" min="0" max="100" value="${R.bud.mj}"> 회</label></div><div class="budget">${craftSpecialSelect361(null)}</div><button class="rbtn primary" id="rgo">예산 내 최대 옵션 찾기</button><div class="search-progress264" id="rprog264" hidden><div class="bar"><i></i></div><div class="line" id="rstage264">준비</div><div class="counts"><span>제작 <b id="rpcraft264">0/0</b></span><span>정련 <b id="rpxl264">0</b></span><span>망정 <b id="rpmj264">0</b></span><span>결과 <b id="rpres264">0</b></span></div></div><div id="rmsg" class="note218"></div></div></details><div id="rresults"></div>`;paintRecipeBar();paintRecipeEditor();paintUse();q('#bcraft').onchange=e=>R.bud.crafts=Math.max(1,Math.min(1000,+e.target.value||100));q('#bmud').onchange=e=>R.bud.mud=Math.max(0,Math.min(2500,+e.target.value||0));q('#bmj').onchange=e=>R.bud.mj=Math.max(0,Math.min(100,+e.target.value||0));q('#rgo').onclick=runSearch;q('#craftSpecial361').onchange=e=>{R.craftSpecialId=Number(e.target.value)||0;R.results=[];paintResults()};refreshFindSpecial361();paintResults()}
+function paintFind(m){initRecipes();m.innerHTML=`<details class="box218 eq-find-conditions" ${R.recipes.length&&R.results.length?'':'open'}><summary>1. 장비 · 옵션 조건</summary><div class="bbody"><div class="recipebar" id="rlist"></div><div id="redit"></div></div></details><details class="box218 eq-find-budget" ${R.results.length?'':'open'}><summary>2. 검색 조건 · 소모 예산</summary><div class="bbody"><div class="grp218"><div class="glab">저장된 조건 선택</div><div class="chips" id="ruse"></div></div><div class="budget"><label><b>제작</b><input class="num218" id="bcraft" type="number" min="1" max="1000" value="${R.bud.crafts}"> 회</label><label><b>정련</b><input class="num218" id="bmud" type="number" min="0" max="2500" value="${R.bud.mud}"> 연금니 기준</label><label><b>망정</b><input class="num218" id="bmj" type="number" min="0" max="100" value="${R.bud.mj}"> 회</label></div><div class="budget">${craftSpecialSelect361(null)}</div><button class="rbtn primary" id="rgo">예산 내 최대 옵션 찾기</button><div class="search-progress264" id="rprog264" hidden><div class="bar"><i></i></div><div class="line" id="rstage264">준비</div><div class="counts"><span>제작 <b id="rpcraft264">0/0</b></span><span>정련 <b id="rpxl264">0</b></span><span>망정 <b id="rpmj264">0</b></span><span>결과 <b id="rpres264">0</b></span></div></div><div id="rmsg" class="note218"></div></div></details><div id="rresults"></div>`;paintRecipeBar();paintRecipeEditor();paintUse();q('#bcraft').onchange=e=>R.bud.crafts=Math.max(1,Math.min(1000,+e.target.value||100));q('#bmud').onchange=e=>R.bud.mud=Math.max(0,Math.min(2500,+e.target.value||0));q('#bmj').onchange=e=>R.bud.mj=Math.max(0,Math.min(100,+e.target.value||0));q('#rgo').onclick=runSearch;q('#craftSpecial361').onchange=e=>{R.craftSpecialId=Number(e.target.value)||0;R.results=[];paintResults()};refreshFindSpecial361();paintResults()}
 function paintRecipeBar(){const h=q('#rlist');if(!h)return;h.innerHTML='<span class="note218">저장된 설정:</span>';for(const r of R.recipes){const b=E('button','chip'+(r.id===R.pick?' on':''),recipeDisplayName256(r));b.onclick=()=>{R.pick=r.id;R.draft=cloneRecipe259(r);paintFind(q('#rmain'))};h.append(b)}const plus=E('button','chip','새 설정');plus.onclick=()=>{R.pick=null;R.draft=freshDraft259();paintFind(q('#rmain'))};h.append(plus);const sp=E('span','spacer');h.append(sp);if(R.pick&&R.recipes.some(x=>x.id===R.pick)){const d=E('button','rbtn','삭제');d.onclick=()=>{R.recipes=R.recipes.filter(x=>x.id!==R.pick);R.use=R.use.filter(x=>x!==R.pick);savePresets259();R.pick=R.recipes[0]?.id||null;R.draft=R.pick?cloneRecipe259(R.recipes[0]):freshDraft259();paintFind(q('#rmain'))};h.append(d)}}
-function paintUse(){const h=q('#ruse');if(!h)return;if(!R.recipes.length){h.innerHTML='<span class="note218">설정 1에서 조건을 저장하세요.</span>';return}chips(h,R.recipes.map(r=>({v:r.id,n:recipeDisplayName256(r)})),v=>R.use.includes(v),v=>{R.use=R.use.includes(v)?R.use.filter(x=>x!==v):R.use.concat(v);paintUse();refreshFindSpecial361()})}
-function paintRecipeEditor(){const h=q('#redit'),r=rec();if(!h||!r)return;h.innerHTML=`<div class="recipe-card"><div><div class="grp218"><div class="glab">조건</div><div class="sentence" id="rsentence"></div></div><div class="grp218 identity"><div><div class="glab">등급</div><div class="chips" id="rlvs"></div></div><div><div class="glab">부위</div><div class="chips" id="rparts"></div></div><div><div class="glab">장비 종류</div><div class="chips" id="requips"></div></div><div><div class="glab">품질</div><div class="chips" id="rcolors"></div></div></div><button type="button" class="rbtn primary save-preset259" id="rsave259">옵션 저장</button></div><div><div class="grp218"><div class="glab">옵션 조건</div><div id="rreqs"></div></div></div></div>`;
+function paintUse(){const h=q('#ruse');if(!h)return;if(!R.recipes.length){h.innerHTML='<span class="note218">장비 · 옵션 조건에서 먼저 조건을 저장하세요.</span>';return}chips(h,R.recipes.map(r=>({v:r.id,n:recipeDisplayName256(r)})),v=>R.use.includes(v),v=>{R.use=R.use.includes(v)?R.use.filter(x=>x!==v):R.use.concat(v);paintUse();refreshFindSpecial361()})}
+function paintRecipeEditor(){const h=q('#redit'),r=rec();if(!h||!r)return;h.innerHTML=`<div class="recipe-card"><div><div class="grp218"><div class="glab">조건</div><div class="sentence" id="rsentence"></div></div><div class="grp218 identity"><div><div class="glab">등급</div><div class="chips" id="rlvs"></div></div><div><div class="glab">부위</div><div class="chips" id="rparts"></div></div><div><div class="glab">장비 종류</div><div class="chips" id="requips"></div></div><div><div class="glab">품질</div><div class="chips" id="rcolors"></div></div></div></div><div><div class="grp218 eq-option-conditions"><div class="glab">옵션 조건</div><div id="rreqs"></div></div></div><button type="button" class="rbtn primary save-preset259" id="rsave259">조건 저장</button></div>`;
  chips(q('#rlvs'),[90,100].map(v=>({v,n:v+'급'})),v=>recipeTier256(r)===v,v=>{r.lvs=[v];r.equipIds=[];r.reqs=[];paintRecipeEditor()});
  const pset=allNormalPartTypes256();chips(q('#rparts'),pset.map(v=>({v,n:tname(v)})),v=>r.parts.includes(v),v=>{r.parts=r.parts.includes(v)?r.parts.filter(x=>x!==v):r.parts.concat(v);if(!r.parts.length)r.parts=[v];r.equipIds=[];r.reqs=[];paintRecipeEditor()});
  const eqChoices=equipChoicesForRecipe256(r),allEquip={v:0,n:'전체'};chips(q('#requips'),[allEquip,...eqChoices.map(x=>({v:x.id,n:x.name}))],v=>v===0?!(r.equipIds||[]).length:(r.equipIds||[]).includes(v),v=>{if(v===0)r.equipIds=[];else{const a=new Set(r.equipIds||[]);a.has(v)?a.delete(v):a.add(v);r.equipIds=[...a]}r.reqs=[];paintRecipeEditor()});
@@ -10976,8 +10976,8 @@ function searchCostParts269(x){
 }
 function searchCostText269(x){return searchCostParts269(x).join(' · ')||'추가 소모 없음'}
 async function runSearch(){
- const msg=q('#rmsg'),pg=q('#rprog264');R.results=[];paintResults();if(!ensureRngLoaded()){msg.innerHTML='<span class="bad218">세이브 RNG를 먼저 불러오세요.</span>';return}
- refreshFindSpecial361();const recipes=R.recipes.filter(r=>R.use.includes(r.id));if(!recipes.length){msg.textContent='설정 2에서 저장된 조건을 하나 이상 선택하세요.';return}
+ const msg=q('#rmsg'),pg=q('#rprog264');R.results=[];R.findPage=1;paintResults();if(!ensureRngLoaded()){msg.innerHTML='<span class="bad218">세이브 RNG를 먼저 불러오세요.</span>';return}
+ refreshFindSpecial361();const recipes=R.recipes.filter(r=>R.use.includes(r.id));if(!recipes.length){msg.textContent='검색 조건 · 소모 예산에서 저장된 조건을 하나 이상 선택하세요.';return}
  if(!R.craftSpecialId||!EQUIP_DATA.special?.[String(R.craftSpecialId)]){msg.textContent='최초 특수재료를 선택해야 장비 찾기가 가능합니다.';if(pg)pg.hidden=true;return}
  const token=++R.searchToken;if(pg)pg.hidden=false;msg.textContent='예산 내 최대 옵션 검색 중…';const all=[],craftCache=new Map(),xlCache=new Map(),mjCache=new Map();let work=0,craftDone=0,xlDone=0,mjDone=0;
  const jobs=[];for(const r of recipes){for(const baseCfg of craftCfgsForRecipe256(r).filter(e=>routeFor(e.id).length)){for(const rt of routeFor(baseCfg.id)){if(routeMatchesReq256(rt,r)&&craftSpecialFor361(baseCfg)===Number(R.craftSpecialId))jobs.push({r,baseCfg,rt})}}}
@@ -11230,7 +11230,7 @@ function paintRegionSeq(h,id){
  const count=Math.max(20,Math.min(1000,Number(S.count)||100));
  const token=++S.renderToken;
  const routes=representativeRoutes226(id);
- h.innerHTML=`<details class="box218" open><summary>지역별 제작 시퀀스 · ${esc(ename(cfg))}</summary><div class="bbody"><div class="regionbar225"><label>일반 제작 표시 개수 <select class="rinput" id="regionCount225">${[20,50,100,200,500,1000].map(n=>`<option value="${n}"${n===count?' selected':''}>${n}개</option>`).join('')}</select></label><span class="note218" id="regionInfo225">제작 결과 계산 중…</span></div><div class="region-group352"><h3>천장 전용 제작 결과</h3><p class="note218">천장 전용 시드로 제작한 장비입니다. 일반 제작 회차에 포함되지 않습니다.</p><div class="regionScroll225"><table class="tbl218 regionTbl225"><thead id="regionPityHead352"></thead><tbody id="regionPityBody352"></tbody></table></div></div><div class="region-group352"><h3>일반 제작 결과</h3><p class="note218">일반 시드로 제작한 순서입니다. 천장 제작 후에도 다음 일반 시드부터 이어집니다.</p><div class="regionScroll225"><table class="tbl218 regionTbl225"><thead id="regionHead225"></thead><tbody id="regionBody225"></tbody></table></div></div><div id="regionDetail231"></div></div></details>`;
+ h.innerHTML=`<details class="box218" open><summary>지역별 제작 시퀀스 · ${esc(ename(cfg))}</summary><div class="bbody"><div class="regionbar225"><label>일반 제작 표시 개수 <select class="rinput" id="regionCount225">${[20,50,100,200,500,1000].map(n=>`<option value="${n}"${n===count?' selected':''}>${n}개</option>`).join('')}</select></label><span class="note218" id="regionInfo225">제작 결과 계산 중…</span></div><div class="region-group352"><h3>천장 전용 제작 결과</h3><p class="note218">천장 전용 시드로 제작한 장비입니다. 일반 제작 회차에 포함되지 않습니다.</p><div class="regionScroll225"><table class="tbl218 regionTbl225"><thead id="regionPityHead352"></thead><tbody id="regionPityBody352"></tbody></table></div><div id="regionPityPager"></div></div><div class="region-group352"><h3>일반 제작 결과</h3><p class="note218">일반 시드로 제작한 순서입니다. 천장 제작 후에도 다음 일반 시드부터 이어집니다.</p><div class="regionScroll225"><table class="tbl218 regionTbl225"><thead id="regionHead225"></thead><tbody id="regionBody225"></tbody></table></div><div id="regionNormalPager"></div></div><div id="regionDetail231"></div></div></details>`;
  q('#regionCount225').onchange=e=>{S.count=Number(e.target.value)||100;paintRegionSeq(h,id)};
  const hd=q('#regionHead225'),bd=q('#regionBody225'),ph=q('#regionPityHead352'),pb=q('#regionPityBody352'),info=q('#regionInfo225');
  if(!hd||!bd||!ph||!pb)return;
@@ -11264,7 +11264,7 @@ function paintRegionSeq(h,id){
   const pityCount=Math.max(0,...columns.map(c=>c.pity?.length||0));
   if(info)info.textContent=`제작처 ${columns.length}곳 · 일반 제작 ${count}회 · 천장 ${pityCount}개`
   pb.innerHTML='';bd.innerHTML='';
-  let pityPos=0,normalPos=0;
+  let pityPage=1,normalPage=1;
   const addRows=(body,kind,from,to)=>{let html='';
    for(let i=from;i<to;i++){
     const heading=kind==='pity'?`${i+1}천장`:`${i+1}`;
@@ -11295,14 +11295,17 @@ function paintRegionSeq(h,id){
    eq._regionHideSpecial=true; // Keep material effects in RNG, hide them only in regional detail presentation.
    showDetailTop233({equip:eq,make:chosenMake,rt:col.rt},'region');
   });
-  const draw=()=>{
+  const drawPage=(kind)=>{
    if(token!==S.renderToken)return;
-   const pityEnd=Math.min(pityCount,pityPos+40),normalEnd=Math.min(count,normalPos+40);
-   if(pityEnd>pityPos){addRows(pb,'pity',pityPos,pityEnd);pityPos=pityEnd}
-   if(normalEnd>normalPos){addRows(bd,'normal',normalPos,normalEnd);normalPos=normalEnd}
-   if(pityPos<pityCount||normalPos<count)setTimeout(draw,0);
-   else{if(!pityCount)pb.innerHTML='<tr><td colspan="'+(columns.length+1)+'">선택 범위에서 천장 결과가 없습니다.</td></tr>';bindClicks(pb);bindClicks(bd)}
+   const isPity=kind==='pity',body=isPity?pb:bd,total=isPity?pityCount:count,host=q(isPity?'#regionPityPager':'#regionNormalPager');
+   const p=eqPageBounds(isPity?pityPage:normalPage,total,isPity?5:10);
+   if(isPity)pityPage=p.page;else normalPage=p.page;
+   body.innerHTML='';
+   if(!total)body.innerHTML='<tr><td colspan="'+(columns.length+1)+'">선택 범위에서 결과가 없습니다.</td></tr>';
+   else{addRows(body,kind,p.from,p.to);bindClicks(body);}
+   if(host){host.innerHTML=total?eqPageNav(p,kind):'';host.querySelectorAll('[data-eq-page]').forEach(b=>b.onclick=()=>{const delta=b.dataset.eqPage.endsWith('next')?1:-1;if(isPity)pityPage+=delta;else normalPage+=delta;drawPage(kind);body.closest('.region-group352')?.scrollIntoView({block:'start'})});}
   };
+  const draw=()=>{drawPage('pity');drawPage('normal');};
   draw();
  }
  calcNext();
@@ -11330,7 +11333,7 @@ function paintOwned(m){
  const draw=()=>{const text=(q('#oq').value||'').toLowerCase();const h=q('#olist');h.innerHTML='';
   for(const g of groups){const es=R.owned.filter(e=>(e._source||'기타')===g&&(!text||`${e.name} ${e.id} ${g}`.toLowerCase().includes(text)));if(!es.length)continue;
    const sec=E('details','box218 ownedgroup218');sec.open=R.ownedExpandedGroup===g;sec.addEventListener('toggle',()=>{if(sec.open)R.ownedExpandedGroup=g;else if(R.ownedExpandedGroup===g)R.ownedExpandedGroup=null});const sum=E('summary','',`${g} (${es.length})`);sec.append(sum);const body=E('div','bbody');const l=E('div','ownedlist');
-   for(const e of es){const c=E('div','res');c.innerHTML=`<div class="resname">${esc(e.name)}</div><div class="meta">${esc(tname(e.typ))} · ${esc(qname(e.color))} · ID ${e.id}</div><div class="props">${propsHtml(e)}</div>`;c.onclick=()=>{R.ownedExpandedGroup=g;R.sel=e;refreshSel();paintOwnedDetailPage(q('#rmain'),e)};l.append(c)}body.append(l);sec.append(body);h.append(sec)}
+   let drawn=false;const renderGroup=()=>{if(drawn)return;drawn=true;for(const e of es){const c=E('div','res');c.innerHTML=`<div class="resname">${esc(e.name)}</div><div class="meta">${esc(tname(e.typ))} · ${esc(qname(e.color))} · ID ${e.id}</div><div class="props">${propsHtml(e)}</div>`;c.onclick=()=>{R.ownedExpandedGroup=g;R.sel=e;refreshSel();paintOwnedDetailPage(q('#rmain'),e)};l.append(c)}};if(text)sec.open=true;if(sec.open)renderGroup();sec.addEventListener('toggle',()=>{if(sec.open)renderGroup()});body.append(l);sec.append(body);h.append(sec)}
  };
  q('#oq').oninput=draw;draw();
 }
@@ -11885,7 +11888,9 @@ function paintDetailPanel(h,o,tab){
 }
 window.rkMakePreviewNative233=rkMakePreviewNative233;window.rkXilianPlanNative233=rkXilianPlanNative233;window.rkStrongPreviewNative233=rkStrongPreviewNative233;
 /* result/owned/region all enter the same top detail page */
-function paintResults(){const h=q('#rresults');if(!h)return;if(!R.results.length){h.innerHTML='';return}h.innerHTML=`<details class="box218" open><summary>검색 결과</summary><div class="bbody results">${R.results.map((x,i)=>resultHtml(x,i)).join('')}</div></details>`;qa('[data-ri]').forEach(x=>x.onclick=()=>showDetailTop233(R.results[+x.dataset.ri],'find'))}
+function eqPageBounds(page,total,size){const pages=Math.max(1,Math.ceil(total/size));page=Math.max(1,Math.min(pages,Number(page)||1));return {page,pages,from:(page-1)*size,to:Math.min(page*size,total),total};}
+function eqPageNav(p,kind){return `<div class="eq-pager" aria-label="결과 페이지"><button type="button" class="rbtn" data-eq-page="${kind}:prev" ${p.page===1?'disabled':''}>이전</button><span>${p.page} / ${p.pages} 페이지<small>${p.total.toLocaleString('ko-KR')}개 중 ${p.total?p.from+1:0}–${p.to}</small></span><button type="button" class="rbtn" data-eq-page="${kind}:next" ${p.page===p.pages?'disabled':''}>다음</button></div>`;}
+function paintResults(){const h=q('#rresults');if(!h)return;if(!R.results.length){h.innerHTML='';return}const p=eqPageBounds(R.findPage,R.results.length,15);R.findPage=p.page;h.innerHTML=`<section class="box218 eq-results"><h3 class="eq-results-title">검색 결과 <span>${p.total.toLocaleString('ko-KR')}개</span></h3><div class="bbody results">${R.results.slice(p.from,p.to).map((x,i)=>resultHtml(x,p.from+i)).join('')}</div>${eqPageNav(p,'find')}</section>`;qa('[data-ri]',h).forEach(x=>{x.setAttribute('role','button');x.tabIndex=0;const open=()=>showDetailTop233(R.results[+x.dataset.ri],'find');x.onclick=open;x.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}});qa('[data-eq-page]',h).forEach(x=>x.onclick=()=>{R.findPage+=x.dataset.eqPage.endsWith('next')?1:-1;paintResults();h.scrollIntoView({block:'start'})});}
 function paintLinghuFirstCraft360(h){
  const cfg=EQUIP_DATA.equipment['5021'],internal=EQUIP_DATA.papers['9243'];
  if(!cfg||!internal){h.innerHTML='<p class="note218">영호아대 제작 자료가 없습니다.</p>';return}
@@ -11921,7 +11926,7 @@ function paintOwnedDetailPage(m,e){showDetailTop233(e,'owned')}
 
 /* auto-equip-v345 */
 (function(){
- const A={lv:90,equipId:0,regionIds:[],filterRegionIds:[],prop:'',specialId:0,count:100,mud:500,mj:20,results:[],top:[],parentScroll:0,sortMode:'region'};
+ const A={lv:90,equipId:0,regionIds:[],filterRegionIds:[],prop:'',specialId:0,count:100,mud:500,mj:20,results:[],top:[],parentScroll:0,sortMode:'region',page:1};
  const $=s=>document.querySelector(s), esc339=s=>String(s??'').replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));
  function configs339(){return Object.values(EQUIP_DATA.equipment||{}).filter(e=>[90,100].includes(Number(e.lv))&&craftRoutesForEquip218(Number(e.id)).length&&!isUniqueCraft(Number(e.id))).sort((a,b)=>Number(a.type)-Number(b.type)||String(ename(a)).localeCompare(String(ename(b)),'ko'))}
  function selectedCfg339(){return EQUIP_DATA.equipment?.[String(A.equipId)]||null}
@@ -12002,7 +12007,7 @@ function paintOwnedDetailPage(m,e){showDetailTop233(e,'owned')}
    const c=autoCostSummary346(o);
    // 자동 시뮬레이션 목록에는 합산 금액만 표시한다.
    // 승련 재료별 내역은 장비 상세의 기존 경로에서 확인한다.
-   return '<aside class="auto346-costside"><div class="auto346-costtitle">총 소모 재화량 (승련 포함)</div><div><b>은화</b><span>'+esc339(moneyText271(c.silver))+'</span></div><div><b>'+esc339(c.matName)+'</b><span>'+Number(c.mat).toLocaleString('ko-KR')+'</span></div><div><b>연금니</b><span>'+Number(c.mud).toLocaleString('ko-KR')+'</span></div></aside>';
+   return '<aside class="auto346-costside"><div class="auto346-costtitle">총 소모 재화 (승련 포함)</div><div><b>은화</b><span>'+esc339(moneyText271(c.silver))+'</span></div><div><b>'+esc339(c.matName)+'</b><span>'+Number(c.mat).toLocaleString('ko-KR')+'</span></div><div><b>연금니</b><span>'+Number(c.mud).toLocaleString('ko-KR')+'</span></div></aside>';
  }
  function resultCard339(o,i){
    const z=o.make,e=o.equip,cfg=EQUIP_DATA.equipment[String(e.id)]||{};
@@ -12012,7 +12017,7 @@ function paintOwnedDetailPage(m,e){showDetailTop233(e,'owned')}
    const mj=o.mj?layerChip339('mang',`망정 #${o.mj.roll?.index||o.mj.attempts} ${o.mj.mat?.name||''} · ${propLabel218(o.mj.roll?.prop)} +${formatPropValue(o.mj.roll?.prop,o.mj.roll?.value)}`):layerChip339('mang',A.specialId?`망정 ${A.mj}회 · 선택 재료 결과 없음`:'망정 · 재료 미선택');
    const craft=`<div class="auto345-optionblock"><strong>제작 옵션</strong><span>${(z.exts||[]).map(x=>`${esc339(propLabel218(x.prop))} +${esc339(formatPropValue(x.prop,x.value))}`).join(' · ')||'없음'}</span></div>`;
    const refined=`<div class="auto345-optionblock"><strong>정련 옵션</strong><span class="auto345-refine-chip"><b>1옵션</b>${esc339(vals[0])}</span><span class="auto345-refine-chip"><b>2옵션</b>${esc339(vals[1])}</span><span class="auto345-refine-chip"><b>3옵션</b>${esc339(vals[2])}</span><span class="auto345-refine-chip total"><b>총합</b>${esc339(formatPropValue(A.prop,total))}</span>${gradeBadge339(e,A.prop)}</div>`;
-   return `<div class="auto339-result auto346-result" data-a339="${i}"><div class="auto346-main"><div class="auto339-title"><div><b>${esc339(e.name||ename(cfg))}</b><span class="meta"> · 제작 #${z.index} · ${esc339(routeDisplayName(o.rt))}</span></div><div>${qualityHtml226(z.color)}<span class="auto345-purple-note">자색</span></div></div><div class="auto345-optionrow">${craft}${refined}</div><div class="auto339-inline">${regionInline}${materialInline}${mj}</div></div>${autoCostAside346(o)}</div>`
+   return `<div class="auto339-result auto346-result" data-a339="${i}"><div class="auto346-main"><div class="auto339-title"><div><b>${esc339(e.name||ename(cfg))}</b><span class="meta"> · 제작 #${z.index} · ${esc339(routeDisplayName(o.rt))}</span></div><div>${qualityHtml226(z.color)}</div></div><div class="auto345-optionrow">${craft}${refined}</div><div class="auto339-inline">${regionInline}${materialInline}${mj}</div></div>${autoCostAside346(o)}</div>`
  }
  function resultRegionIds339(){return [...new Set(A.results.map(o=>routeKey339(o.rt)))]}
  function renderResultFilter339(){
@@ -12021,8 +12026,8 @@ function paintOwnedDetailPage(m,e){showDetailTop233(e,'owned')}
    A.filterRegionIds=A.filterRegionIds.map(String).filter(x=>ids.includes(String(x)));
    const allOn=!A.filterRegionIds.length,sel=new Set(A.filterRegionIds);
    host.innerHTML='<div class="auto345-filter-wrap"><div class="auto349-filter-head"><b>결과 지역 필터</b><div class="auto349-sort"><button type="button" data-sort="region" class="'+(A.sortMode==='region'?'on':'')+'">지역별 순서</button><button type="button" data-sort="value" class="'+(A.sortMode==='value'?'on':'')+'">수치 높은순</button></div></div><div class="auto345-result-filter"><button type="button" class="all '+(allOn?'on':'')+'" aria-pressed="'+allOn+'" data-frid="all">'+(allOn?'✓ ':'')+'전체</button>'+ids.map(id=>{const on=sel.has(String(id));return '<button type="button" class="'+(on?'on':'')+'" aria-pressed="'+on+'" data-frid="'+esc339(id)+'">'+(on?'✓ ':'')+esc339(names.get(id)||id)+'</button>'}).join('')+'</div></div>';
-   host.querySelectorAll('[data-frid]').forEach(b=>b.onclick=()=>{const id=String(b.dataset.frid||'');if(id==='all'){A.filterRegionIds=[]}else{const set=new Set(A.filterRegionIds.map(String));if(set.has(id))set.delete(id);else set.add(id);A.filterRegionIds=[...set]}renderAutoResults339()});
-   host.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{A.sortMode=String(b.dataset.sort||'region');renderAutoResults339()});
+   host.querySelectorAll('[data-frid]').forEach(b=>b.onclick=()=>{const id=String(b.dataset.frid||'');if(id==='all'){A.filterRegionIds=[]}else{const set=new Set(A.filterRegionIds.map(String));if(set.has(id))set.delete(id);else set.add(id);A.filterRegionIds=[...set]}A.page=1;renderAutoResults339()});
+   host.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{A.sortMode=String(b.dataset.sort||'region');A.page=1;renderAutoResults339()});
  }
  function autoRegionOrder339(){
    const order=new Map();regionChoices339().forEach((x,i)=>order.set(String(x.id),i));return order;
@@ -12042,15 +12047,16 @@ function paintOwnedDetailPage(m,e){showDetailTop233(e,'owned')}
    const res=$('#a339res');if(!res)return;
    const allow=A.filterRegionIds.length?new Set(A.filterRegionIds.map(String)):null;
    const filtered=allow?A.results.filter(o=>allow.has(routeKey339(o.rt))):A.results;
-   const sorted=sortAutoResults339(filtered),top=sorted.slice(0,80);A.top=top;
-   res.innerHTML=top.map(resultCard339).join('')||'<p class="note218">선택한 지역의 자색 제작 결과가 없습니다.</p>';
+   const sorted=sortAutoResults339(filtered),p=eqPageBounds(A.page,sorted.length,12),top=sorted.slice(p.from,p.to);A.page=p.page;A.top=top;
+   res.innerHTML=top.length?'<h3 class="eq-results-title">자동 시뮬레이션 결과 <span>'+p.total.toLocaleString('ko-KR')+'개</span></h3>'+top.map(resultCard339).join('')+eqPageNav(p,'auto'):'<p class="note218">선택한 지역의 자색 제작 결과가 없습니다.</p>';
+   res.querySelectorAll('[data-eq-page]').forEach(b=>b.onclick=()=>{A.page+=b.dataset.eqPage.endsWith('next')?1:-1;renderAutoResults339();res.scrollIntoView({block:'start'})});
    renderResultFilter339();
    res.querySelectorAll('[data-a339]').forEach(el=>el.onclick=()=>{const o=top[Number(el.dataset.a339)];if(!o)return;try{A.parentScroll=(window.parent&&window.parent!==window)?window.parent.scrollY:window.scrollY}catch(_){A.parentScroll=0}showDetailTop233(o,'auto','xl')})
  }
  async function run339(){
    if(!ensureRngLoaded()){const p=$('#a339prog');if(p)p.textContent='세이브 데이터를 먼저 불러와 주세요.';return}
    const cfg=selectedCfg339(),routes=routeList339();if(!cfg||!routes.length||!A.prop)return;
-   const prog=$('#a339prog'),res=$('#a339res');A.results=[];A.filterRegionIds=[];res.innerHTML='';let done=0;
+   const prog=$('#a339prog'),res=$('#a339res');A.results=[];A.filterRegionIds=[];A.page=1;res.innerHTML='';let done=0;
    for(const rt of routes){
      const paper=rt.p?.paper||EQUIP_DATA.papers[String(rt.p?.selectId)]||{},req={equip_id:Number(cfg.id),select_id:Number(rt.p?.selectId||paper.id),npc_id:Number(rt.npc.id),min_color:Number(paper.min_color||1),max_color:Number(paper.max_color||4),special_id:Number(A.specialId||0)};
      const pre=rkMakePreviewNative233(req,A.count);for(const z of (pre.items||[])){
@@ -12067,10 +12073,10 @@ function paintOwnedDetailPage(m,e){showDetailTop233(e,'owned')}
      }
    }
    A.results.sort((a,b)=>{const order=autoRegionOrder339();return (order.get(routeKey339(a.rt))??9999)-(order.get(routeKey339(b.rt))??9999)||Number(a.make.index)-Number(b.make.index)||Number(a.rt?.npc?.id||0)-Number(b.rt?.npc?.id||0)});
-   renderAutoResults339();if(prog)prog.textContent=`완료 · 자색 ${A.results.length}개 · 제작 순서 ${Math.min(80,A.results.length)}개 표시 · 선택 재료 망정 ${A.mj}회 자동 검색`;
+   renderAutoResults339();if(prog)prog.textContent=`완료 · 자색 ${A.results.length}개 · 페이지당 12개 표시 · 선택 재료 망정 ${A.mj}회 자동 검색`;
  }
  window.paintAutoEquip339=function(m){
-   m.innerHTML=`<details class="box218" open><summary>장비 자동 시뮬레이션</summary><div class="bbody"><div class="auto339-grid"><div class="auto339-box"><b>장비</b><div class="auto339-row"><span class="auto346-base90">90급 제작 기반</span><select class="rinput" id="a339equip"></select></div></div><div class="auto339-box"><b>지역</b><div class="auto345-region-picks" id="a339regions"></div><div class="auto346-region-summary" id="a339regionSummary"><b>현재 선택 지역:</b> 전체 지역</div></div><div class="auto339-box"><b>목표 옵션</b><select class="rinput" id="a339prop"></select></div><div class="auto339-box"><b>최초 특수재료</b><select class="rinput" id="a339mat"></select></div></div><div class="budget" style="margin-top:10px"><label><b>제작</b><input class="num218" id="a339count" type="number" min="1" max="1000" value="${A.count}"> 회</label><label><b>정련</b><input class="num218" id="a339mud" type="number" min="0" max="2500" value="${A.mud}"> 연금니</label><label><b>망정</b><input class="num218" id="a339mj" type="number" min="1" max="100" value="${A.mj}"> 회</label></div><button class="rbtn primary" id="a339go">자동 시뮬레이션 시작</button><div class="auto339-progress" id="a339prog">조건을 선택하고 시작하세요.</div></div></details><div id="a345filter"></div><div id="a339res" class="auto339-results"></div>`;
+   m.innerHTML=`<details class="box218 eq-auto-conditions" ${A.results.length?'':'open'}><summary>자동 시뮬레이션 조건</summary><div class="bbody"><div class="auto339-grid"><div class="auto339-box"><b>장비</b><div class="auto339-row"><span class="auto346-base90">90급 제작 기반</span><select class="rinput" id="a339equip"></select></div></div><div class="auto339-box"><b>지역</b><div class="auto345-region-picks" id="a339regions"></div><div class="auto346-region-summary" id="a339regionSummary"><b>현재 선택 지역:</b> 전체 지역</div></div><div class="auto339-box"><b>목표 옵션</b><select class="rinput" id="a339prop"></select></div><div class="auto339-box"><b>최초 특수재료</b><select class="rinput" id="a339mat"></select></div></div><div class="budget" style="margin-top:10px"><label><b>제작</b><input class="num218" id="a339count" type="number" min="1" max="1000" value="${A.count}"> 회</label><label><b>정련</b><input class="num218" id="a339mud" type="number" min="0" max="2500" value="${A.mud}"> 연금니</label><label><b>망정</b><input class="num218" id="a339mj" type="number" min="1" max="100" value="${A.mj}"> 회</label></div><button class="rbtn primary" id="a339go">자동 시뮬레이션 시작</button><div class="auto339-progress" id="a339prog">조건을 선택하고 시작하세요.</div></div></details><div id="a345filter"></div><div id="a339res" class="auto339-results"></div>`;
    refresh339();
    $('#a339equip').onchange=e=>{A.equipId=Number(e.target.value);A.regionIds=[];A.filterRegionIds=[];A.prop='';A.specialId=0;R.craftSpecialId=0;refresh339()};$('#a339prop').onchange=e=>A.prop=e.target.value;$('#a339mat').onchange=e=>{A.specialId=Number(e.target.value);R.craftSpecialId=A.specialId};$('#a339count').onchange=e=>A.count=Math.max(1,Math.min(1000,Number(e.target.value)||100));$('#a339mud').onchange=e=>A.mud=Math.max(0,Math.min(2500,Number(e.target.value)||0));$('#a339mj').onchange=e=>A.mj=Math.max(1,Math.min(100,Number(e.target.value)||20));$('#a339go').onclick=run339;
    if(A.results.length){renderAutoResults339();const p=$('#a339prog');if(p)p.textContent=`이전 자동 시뮬레이션 결과 · ${A.results.length}개 · 망정 ${A.mj}회`;requestAnimationFrame(()=>{try{if(window.parent&&window.parent!==window)window.parent.scrollTo(0,A.parentScroll||0);else window.scrollTo(0,A.parentScroll||0)}catch(_){}})}
@@ -12405,4 +12411,81 @@ html[data-nangman-theme="dark"] #rk218 .good218{color:#9de4b0!important}
  #rk218 :is(button,label,.chip,.tag){white-space:normal!important;overflow-wrap:anywhere}
  #rk218 button{min-height:36px}
 }
+</style>
+
+<style id="equipment-mobile-ui-20261211">
+#rk218 .eq-results-title{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px;padding:12px;margin:0;font-weight:750}
+#rk218 .eq-results-title span{font-size:12px;color:var(--rm);font-weight:500}
+#rk218 .eq-pager{display:grid;grid-template-columns:minmax(60px,1fr) minmax(90px,1.4fr) minmax(60px,1fr);gap:8px;align-items:center;padding:12px}
+#rk218 .eq-pager span{text-align:center;font-size:13px;color:var(--rt)}
+#rk218 .eq-pager small{display:block;font-size:11px;color:var(--rm);line-height:1.5}
+#rk218 .save-preset259{grid-column:1/-1}
+@media(max-width:760px){
+ #rk218{padding:0 2px 18px!important;font-size:14px}
+ #rk218 .box218{margin:8px 0 12px!important;border-radius:12px!important;overflow:visible!important}
+ #rk218 .box218>summary{padding:13px 12px!important;font-size:15px!important;line-height:1.4}
+ #rk218 .bbody{padding:0 10px 12px!important}
+ #rk218 .grp218{border:0!important;padding:6px 0!important;margin:6px 0 12px!important;background:transparent!important}
+ #rk218 .glab,#rk218 .reqhead{font-size:13px!important;font-weight:700;margin-bottom:7px}
+ #rk218 .chips{gap:6px}
+ #rk218 .chips .chip,#rk218 .recipebar .chip{border-radius:7px!important;min-height:38px;padding:7px 10px!important;font-size:13px!important;line-height:1.25}
+ #rk218 .recipebar{gap:6px;padding-bottom:8px}
+ #rk218 .recipebar .spacer{display:none}
+ #rk218 .recipe-card{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px}
+ #rk218 .recipe-card>.save-preset259{width:100%;min-height:44px;font-size:15px!important}
+ #rk218 .reqsec{padding:9px 0!important}
+ #rk218 .reqrow.reqcomposer257{display:grid!important;grid-template-columns:minmax(0,1.3fr) minmax(66px,.8fr) 42px!important;gap:5px!important;align-items:stretch}
+ #rk218 .reqrow.active257{grid-template-columns:minmax(0,1fr) 42px!important;align-items:center}
+ #rk218 .reqrow :is(select,input,button){width:100%!important;min-width:0!important;min-height:40px;font-size:13px!important;padding:6px!important}
+ #rk218 .budget{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
+ #rk218 .budget:has(>label:only-child){grid-template-columns:minmax(0,1fr)!important}
+ #rk218 .budget label{min-width:0;font-size:11px!important;overflow-wrap:anywhere}
+ #rk218 .budget input{width:100%!important;min-height:42px;font-size:16px!important}
+ #rk218 :is(#rgo,#a339go){display:block;width:100%;min-height:46px;margin-top:12px;font-size:15px!important}
+ #rk218 .auto339-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px}
+ #rk218 .auto339-box{border:0!important;background:transparent!important;padding:0!important;min-width:0}
+ #rk218 .auto339-box>b{display:block;font-size:13px!important;margin:0 0 6px}
+ #rk218 .auto339-box select{width:100%!important;min-height:42px;font-size:16px!important}
+ #rk218 .auto339-row{flex-wrap:wrap!important;gap:6px}
+ #rk218 .auto346-base90{display:block;font-size:11px!important}
+ #rk218 :is(.auto345-region-picks,.auto345-result-filter,.auto349-sort){display:flex!important;flex-wrap:wrap!important;gap:5px!important}
+ #rk218 :is(.auto345-region-picks,.auto345-result-filter,.auto349-sort) button{min-height:38px;font-size:12px!important}
+ #rk218 .auto349-filter-head{flex-wrap:wrap!important;gap:8px!important}
+ #rk218 :is(.res,.auto339-result){padding:11px!important;border-radius:10px!important;margin:0!important}
+ #rk218 .resname,#rk218 .auto339-title b{font-size:16px!important;line-height:1.4}
+ #rk218 .meta{font-size:12px!important;line-height:1.5}
+ #rk218 .search-result-layout275{display:block!important}
+ #rk218 .search-result-side275{margin-top:9px;border-left:0!important;padding:8px 0 0!important;border-top:1px solid var(--rl)!important}
+ #rk218 .auto339-title{display:flex!important;flex-wrap:wrap!important;gap:5px}
+ #rk218 .auto345-optionrow{display:grid!important;gap:6px}
+ #rk218 .auto345-optionblock{min-width:0!important;display:flex!important;flex-wrap:wrap!important;gap:4px!important;padding:7px!important}
+ #rk218 .auto345-optionblock>strong{flex:1 1 100%;font-size:12px!important}
+ #rk218 .auto345-refine-chip{flex:1 1 20%;min-width:0!important;text-align:center}
+ #rk218 .auto345-refine-chip b{display:block;font-size:10px!important}
+ #rk218 .auto346-costside{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px!important;border:0!important;border-top:1px solid var(--rl)!important;padding:9px 0 0!important}
+ #rk218 .auto346-costside .auto346-costtitle{grid-column:1/-1;font-size:12px!important}
+ #rk218 .auto346-costside>div:not(.auto346-costtitle){display:flex!important;flex-direction:column;align-items:flex-start!important;min-width:0;gap:3px}
+ #rk218 .auto346-costside span{overflow-wrap:anywhere}
+ #rk218 .props{display:flex;flex-wrap:wrap;gap:5px}
+ #rk218 .props .tag{font-size:12px!important;border-radius:5px!important;margin:0!important;line-height:1.45}
+ #rk218 .rk-detail-head233{padding:12px!important;gap:7px!important;border-radius:10px!important}
+ #rk218 .rk-detail-head233>div:first-child>b{font-size:18px!important}
+ #rk218 .tabs218{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px!important}
+ #rk218 .tabs218 button{min-height:44px;font-size:13px!important;padding:5px!important}
+ #rk218 .rb-detail233{padding:6px!important}
+ #rk218 .mini{padding:10px!important;border-radius:8px}
+ #rk218 :is(.rb-controls233,.detail-controls218,.stepbox){gap:7px!important}
+ #rk218 :is(.rb-controls233,.detail-controls218,.stepbox) button{min-height:40px}
+ #rk218 #oq{min-height:44px;font-size:16px!important}
+ #rk218 .ownedlist{grid-template-columns:minmax(0,1fr)!important;gap:7px}
+ #rk218 .region-group352{margin:12px 0!important}
+ #rk218 .region-group352 h3{font-size:14px!important}
+ #rk218 .regionTbl225.responsive-rows tr:not([data-mobile-header]){grid-template-columns:minmax(0,1fr)!important;padding:8px!important;gap:4px!important}
+ #rk218 .regionTbl225.responsive-rows td.region-click231{border-bottom:1px solid var(--rl)!important;padding:8px!important}
+ #rk218 .regionTbl225.responsive-rows td.region-click231::before{font-size:12px!important;font-weight:700;color:var(--rm)!important}
+ #rk218 .eq-pager button{min-height:42px;font-size:13px}
+ #rk218 [hidden]{display:none!important}
+}
+@media(max-width:360px){#rk218 .reqrow.reqcomposer257{grid-template-columns:minmax(0,1fr) minmax(60px,.65fr) 36px!important}#rk218 .budget{gap:4px!important}}
+html[data-nangman-theme="dark"] #rk218 .eq-pager button{background:var(--rc)!important;color:var(--rt)!important;border-color:var(--rl)!important}
 </style>
