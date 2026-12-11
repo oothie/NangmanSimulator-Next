@@ -78,5 +78,21 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
    assert.equal(JSON.stringify(actual),JSON.stringify(wild),name+' source-derived order parity');
   }
  }
+ // The screenshot's older standalone forecast uses this same field producer.
+ const legacy=fs.readFileSync(path.join(root,'engine/purple-drop-v36.html'),'utf8');
+ const fieldBlock=source=>{const start=source.indexOf(" const catalog={\\n  '새북'".replace('\\n','\n')),end=source.indexOf('window.__purpleV23FieldSource=Object.freeze({forecast,catalog});',start);assert.ok(start>=0&&end>start);return source.slice(start,end);};
+ assert.equal(fieldBlock(legacy),fieldBlock(nativeSource),'legacy and native field producers must not diverge');
+ const view=fs.readFileSync(path.join(root,'engine/purple-view-native.js'),'utf8');
+ const start=view.indexOf(' function renderCounts(){'),end=view.indexOf(' function selectGroup(',start);
+ assert.ok(start>=0&&end>start);
+ const renderCounts=new Function("model","$","engine","esc","colors",view.slice(start,end)+';renderCounts();');
+ for(const grade of [1,2,3,4]){
+  const table={innerHTML:''};
+  renderCounts({all:[{id:5609,grade}]},id=>id==='countDetails'?{open:true}:table,{itemName:()=> '청운추'},String,['백색','녹색','청색','자색']);
+  const row=table.innerHTML.match(/<tbody><tr><th>청운추<\/th>(.*?)<\/tr>/)[1];
+  const cells=Array.from(row.matchAll(/<td(?: class="[^"]*")?>(.*?)<\/td>/g),x=>x[1]);
+  assert.deepEqual(cells,[1,2,3,4].map(g=>g===grade?'1':'—').concat('1'));
+ }
+ console.log('PASS: legacy/native field parity and all four purple count-table grade columns');
  console.log('PASS: 60014 outdoor traversal orders and 6,400 synthetic hunt comparisons');
  console.log('PASS: synthetic field seed coverage; predictable='+valid+', missing='+blocked);
