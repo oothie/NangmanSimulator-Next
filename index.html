@@ -1203,7 +1203,7 @@ html[data-theme="ink"] :is(
 .home-security,.home-message{border:1px solid var(--border);padding:16px;border-radius:8px;margin-top:18px;font-size:13px;color:var(--sub);overflow-wrap:anywhere}
 @media(max-width:700px){.home-grid{grid-template-columns:1fr}.home-panel{padding:16px}.home-wrap{padding:15px 0}.home-wrap h1{font-size:23px}}
 </style>
-<link rel="stylesheet" href="./shared/responsive-layout.css?rev=1">
+<link rel="stylesheet" href="./shared/responsive-layout.css?rev=2">
 </head>
 <body><div class="app-shell-bg" aria-hidden="true"></div><div class="shell"><header class="top"><button class="brand" id="homeBrand" type="button" aria-label="홈 화면으로 이동">낭만강호 통합 시뮬레이터 v1.5.1</button><nav class="nav" id="nav"></nav><div class="tools"><span id="topSaveStatus" class="micro">세이브 미연결</span><input id="file" type="file" accept=".json,application/json" hidden><div class="theme"><button id="paper" class="on" aria-label="밝은 테마">밝은 테마</button><button id="ink" aria-label="어두운 테마">어두운 테마</button></div></div></header>
 <main class="page"><div id="view"></div><section id="equipmentWorkspace" class="equipment-workspace" hidden aria-label="장비 계산 영역"></section><section id="dropWorkspace" class="drop-workspace" hidden aria-label="드랍 계산 영역"></section><section id="purpleDropWorkspace" class="drop-workspace" hidden aria-label="자색 드랍 예측 계산 영역"></section></main><footer class="site-footer" aria-label="사이트 정보"><span>© 2026 낭만강호 통합 시뮬레이터 · 비공식 팬 제작 도구</span><span class="site-footer-separator" aria-hidden="true">·</span><a href="https://github.com/oothie/NangmanSimulator-Next" target="_blank" rel="noopener noreferrer">GitHub 공개 저장소</a></footer></div>
@@ -1225,7 +1225,7 @@ html[data-theme="ink"] :is(
 <script src="./vendor/sanbujin/drops/treasure-v7-core.js?rev=20261211-server-restricted"></script>
 <script src="./engine/drop-native.js?rev=1"></script>
 <script src="./engine/equipment-max-native.js?rev=2"></script>
-<script src="./shared/responsive-layout.js?rev=1"></script>
+<script src="./shared/responsive-layout.js?rev=2"></script>
 <script src="./engine/wash-path-model.js"></script>
 <script src="./engine/wash-preview-model.js"></script>
 <script src="./engine/wash-conflict-model.js"></script>
@@ -5437,6 +5437,34 @@ function hideInternalExplanationNotes(){
   if(provenance.test(node.textContent||''))node.remove();
  });
 }
+// Keep the manual engine's browsing context alive on ordinary UI redraws.
+const manualFrameSync=new WeakMap();
+function syncManualWashFrame(frame){
+ const state=manualFrameSync.get(frame);if(!state?.ready)return;
+ const roleId=roles[selected]?.id??null,theme=document.documentElement.dataset.theme||'paper';
+ if(state.theme!==theme){frame.contentWindow?.postMessage({kind:'nangman-v350-theme',theme},location.origin);state.theme=theme;}
+ if(save&&roleId!=null&&(state.save!==save||state.roleId!==roleId)){
+  frame.contentWindow?.postMessage({kind:'nangman-v350-load',save,roleId},location.origin);
+  state.save=save;state.roleId=roleId;
+ }
+}
+function renderMainView(html){
+ const host=$('view'),frame=$('washV350Frame');
+ if(v==='wash'&&sub==='sim'&&save&&frame&&frame.isConnected){
+  const tpl=document.createElement('template');tpl.innerHTML=html;
+  const next=tpl.content.querySelector('.layout'),old=host.querySelector('.layout');
+  const nextAside=next?.querySelector('.aside'),oldAside=old?.querySelector('.aside');
+  const nextWork=next?.querySelector('.work'),oldWork=old?.querySelector('.work');
+  const wrap=frame.closest('.nangman-v350-wrap');
+  if(nextAside&&oldAside&&nextWork&&oldWork&&wrap?.parentElement===oldWork){
+   oldAside.replaceWith(nextAside);
+   for(const child of Array.from(oldWork.children))if(child!==wrap)child.remove();
+   for(const child of Array.from(nextWork.children))if(!child.classList.contains('nangman-v350-wrap'))oldWork.insertBefore(child,wrap);
+   return;
+  }
+ }
+ host.innerHTML=html;
+}
 function render(){
  // Do not detach the active Korean IME composition input during an asynchronous redraw.
  if(v==='wiki'&&wikiSearchComposing&&$('wikiSearch')?.isConnected)return;
@@ -5444,7 +5472,7 @@ function render(){
  // Auto-search progress replaces the view many times. Preserve the actual
  // scroll container (.aside, not .roles) across those DOM replacements.
  const washAsideScroll=v==='wash'?document.querySelector('#view .aside')?.scrollTop:null;
- if(v==='wiki'&&!wikiSkipCapture&&document.querySelector('.wiki-category-bar button.active')?.dataset.wikiCat===wikiSelectedCategory)rememberWikiList();wikiSkipCapture=false;$('nav').innerHTML=tabs.map(([id,t])=>'<button data-view="'+id+'" class="'+(v===id?'active':'')+'">'+t+((id==='sect'||id==='battle')?'<span class="wip">(미구현)</span>':'')+'</button>').join('');$('topSaveStatus').textContent=save?'세이브 연결 · '+roles.length+'명':'세이브 미연결';$('view').innerHTML=v==='home'?homeView():v==='wash'?wash():v==='save'?saveView():others();updateEquipmentVisibility();updateDropVisibility();updatePurpleVisibility();updateTigerVisibility();hideInternalExplanationNotes();window.NangmanResponsive?.observe($('view'));
+ if(v==='wiki'&&!wikiSkipCapture&&document.querySelector('.wiki-category-bar button.active')?.dataset.wikiCat===wikiSelectedCategory)rememberWikiList();wikiSkipCapture=false;$('nav').innerHTML=tabs.map(([id,t])=>'<button data-view="'+id+'" class="'+(v===id?'active':'')+'">'+t+((id==='sect'||id==='battle')?'<span class="wip">(미구현)</span>':'')+'</button>').join('');$('topSaveStatus').textContent=save?'세이브 연결 · '+roles.length+'명':'세이브 미연결';renderMainView(v==='home'?homeView():v==='wash'?wash():v==='save'?saveView():others());updateEquipmentVisibility();updateDropVisibility();updatePurpleVisibility();updateTigerVisibility();hideInternalExplanationNotes();window.NangmanResponsive?.observe($('view'));
  if(washAsideScroll!=null){
   const washAside=document.querySelector('#view .aside');
   if(washAside)washAside.scrollTop=washAsideScroll;
@@ -5609,7 +5637,7 @@ if($('nativeEngineFrame')){
  const frame=$('nativeEngineFrame');
  frame.onload=()=>{if(save)frame.contentWindow.postMessage({kind:'nangman-save',save},location.origin)};
 }
-if($('dropRetrySave'))$('dropRetrySave').onclick=()=>{dropSaveVersion++;sendSaveToDrop(true);updateDropRuntimeStatus()};document.querySelectorAll('[data-drop-mode]').forEach(el=>el.onclick=()=>{dropSelectedMode=el.dataset.dropMode;sendDropMode();render()});if($('equipmentRetrySave'))$('equipmentRetrySave').onclick=()=>{equipmentStatus[equipTab]='세이브 재전송 중';broadcastEquipmentSave();if($('equipmentRuntimeStatus'))$('equipmentRuntimeStatus').textContent=equipmentStatus[equipTab];};window.__nangmanTalentKoName=characterTalentName;window.__nangmanBuildWashState=yyWashStateFromSave;window.__nangmanWashSaveSource=()=>({save,role:roles[selected]});document.querySelectorAll('[id^="washEngine"]').forEach(btn=>btn.onclick=()=>window.dispatchEvent(new CustomEvent('nangman-wash-command',{detail:{op:btn.id,seed:$('washSeedInput')?.value,roleId:$('washRoleInput')?.value,zizhi:$('washZizhiInput')?.value,count:$('washTimesInput')?.value}})));document.querySelectorAll('[id^="washMain"]').forEach(btn=>btn.onclick=()=>window.dispatchEvent(new CustomEvent('nangman-wash-command',{detail:{op:({washMainOnce:'washEngineOnce',washMainFive:'washEngineMulti',washMainTen:'washEngineMulti',washMainHundred:'washEngineMulti',washMainMulti:'washEngineMulti',washMainUndo:'washEngineUndo',washMainGold:'washEngineUntilGold'})[btn.id],count:btn.id==='washMainFive'?'5':btn.id==='washMainTen'?'10':btn.id==='washMainHundred'?'100':($('washMainCount')?.value||'10')}})));if($('washMainCount'))$('washMainCount').onchange=()=>{const n=Number($('washMainCount').value);if(Number.isInteger(n)&&n>=1&&n<=1000)(window.__washRuntime||{}).mainCount=n};
+if($('dropRetrySave'))$('dropRetrySave').onclick=()=>{dropSaveVersion++;sendSaveToDrop(true);updateDropRuntimeStatus()};document.querySelectorAll('[data-drop-mode]').forEach(el=>el.onclick=()=>{dropSelectedMode=el.dataset.dropMode;sendDropMode();render()});if($('equipmentRetrySave'))$('equipmentRetrySave').onclick=()=>{equipmentStatus[equipTab]='세이브 재전송 중';for(const frame of equipmentFrames.values())sendSaveToEquipment(frame,true);if($('equipmentRuntimeStatus'))$('equipmentRuntimeStatus').textContent=equipmentStatus[equipTab];};window.__nangmanTalentKoName=characterTalentName;window.__nangmanBuildWashState=yyWashStateFromSave;window.__nangmanWashSaveSource=()=>({save,role:roles[selected]});document.querySelectorAll('[id^="washEngine"]').forEach(btn=>btn.onclick=()=>window.dispatchEvent(new CustomEvent('nangman-wash-command',{detail:{op:btn.id,seed:$('washSeedInput')?.value,roleId:$('washRoleInput')?.value,zizhi:$('washZizhiInput')?.value,count:$('washTimesInput')?.value}})));document.querySelectorAll('[id^="washMain"]').forEach(btn=>btn.onclick=()=>window.dispatchEvent(new CustomEvent('nangman-wash-command',{detail:{op:({washMainOnce:'washEngineOnce',washMainFive:'washEngineMulti',washMainTen:'washEngineMulti',washMainHundred:'washEngineMulti',washMainMulti:'washEngineMulti',washMainUndo:'washEngineUndo',washMainGold:'washEngineUntilGold'})[btn.id],count:btn.id==='washMainFive'?'5':btn.id==='washMainTen'?'10':btn.id==='washMainHundred'?'100':($('washMainCount')?.value||'10')}})));if($('washMainCount'))$('washMainCount').onchange=()=>{const n=Number($('washMainCount').value);if(Number.isInteger(n)&&n>=1&&n<=1000)(window.__washRuntime||{}).mainCount=n};
 document.querySelectorAll('[data-wash-main-lock]').forEach(el=>el.onclick=()=>window.dispatchEvent(new CustomEvent('nangman-wash-command',{detail:{op:'washEngineToggleLock',index:Number(el.dataset.washMainLock)}})));
 document.querySelectorAll('[data-wash-main-exchange]').forEach(el=>el.onclick=()=>window.dispatchEvent(new CustomEvent('nangman-wash-command',{detail:{op:'washEngineExchangeTalent',index:Number(el.dataset.washMainExchange),requireConflict:true}})));
 for(const id of ['washMainSex','washMainVip']){
@@ -5628,13 +5656,14 @@ if($('washMainAutoConflict'))$('washMainAutoConflict').onclick=()=>window.dispat
  new CustomEvent('nangman-wash-command',{detail:{op:'washEngineUntilExchangeAuto',count:500}}));
 if($('washV350Frame')){
   const frame=$('washV350Frame');window.NangmanResponsive?.attachFrame(frame);
-  frame.onload=()=>{
-   frame.contentWindow?.postMessage({kind:'nangman-v350-theme',
-    theme:document.documentElement.dataset.theme||'paper'},location.origin);
-   if(save&&roles[selected]){
-    frame.contentWindow?.postMessage({kind:'nangman-v350-load',save,roleId:roles[selected].id},location.origin);
-   }
-  };
+  if(!manualFrameSync.has(frame)){
+   manualFrameSync.set(frame,{ready:false,save:null,roleId:null,theme:null});
+   frame.addEventListener('load',()=>{
+    const state=manualFrameSync.get(frame);if(!state)return;
+    state.ready=true;state.save=null;state.roleId=null;state.theme=null;syncManualWashFrame(frame);
+   });
+  }
+  syncManualWashFrame(frame);
   if(!window.__nangmanV350BridgeBound){
    window.__nangmanV350BridgeBound=true;
    window.addEventListener('message',event=>{
@@ -5968,13 +5997,14 @@ window.addEventListener('message',event=>{
  if(status)status.textContent=String(event.data.message||'계산 상태 정보 없음');
 });
 const equipmentStatus=Object.create(null);
-const equipmentFrames=new Map();
+const equipmentFrames=new Map(),equipmentFrameVersions=new WeakMap(),equipmentFrameThemes=new WeakMap(),equipmentFrameReady=new WeakSet();
 let nativeMaxSheet=null;
 let equipSaveVersion=0,equipmentLastOriginalTab=null;
-function sendSaveToEquipment(frame){
+function sendSaveToEquipment(frame,force=false){
  if(frame?.parentElement?.dataset?.equipmentTab==='max')return;
- if(!save||!frame?.contentWindow)return;
- try{frame.contentWindow.postMessage({kind:'nangman-equip-save',version:equipSaveVersion,save},location.origin)}
+ if(!save||!frame?.contentWindow||!equipmentFrameReady.has(frame))return;
+ if(!force&&equipmentFrameVersions.get(frame)===equipSaveVersion)return;
+ try{frame.contentWindow.postMessage({kind:'nangman-equip-save',version:equipSaveVersion,save},location.origin);equipmentFrameVersions.set(frame,equipSaveVersion)}
  catch(err){equipmentStatus[equipTab]='공통 세이브 전송 실패: '+err.message}
 }
 function clearEquipmentSessions(){
@@ -5988,10 +6018,11 @@ function broadcastEquipmentSave(){
  for(const frame of equipmentFrames.values())sendSaveToEquipment(frame);
 }
 function sendThemeToEquipment(frame,preferred){
- if(!frame?.contentWindow)return;
+ if(!frame?.contentWindow||!equipmentFrameReady.has(frame))return;
  const value=preferred||document.documentElement.dataset.theme;
  const theme=value==='ink'?'dark':'light';
- try{frame.contentWindow.postMessage({kind:'nangman-equipment-theme',theme},location.origin)}catch(error){console.warn('장비 테마 전달 오류',error)}
+ if(equipmentFrameThemes.get(frame)===theme)return;
+ try{frame.contentWindow.postMessage({kind:'nangman-equipment-theme',theme},location.origin);equipmentFrameThemes.set(frame,theme)}catch(error){console.warn('장비 테마 전달 오류',error)}
 }
 function updateEquipmentVisibility(){
  const area=$('equipmentWorkspace');
@@ -6020,8 +6051,9 @@ function updateEquipmentVisibility(){
   frame.src=original?'./vendor/nangman-v350/equipment.html?rev=dark-text-mobile-20261127':
    './vendor/sanbujin/'+tab[2]+'/index.html?rev=v097';
   frame.addEventListener('load',()=>{
-   sendThemeToEquipment(frame);sendSaveToEquipment(frame);
-   if(original&&tab[0]!=='detail')frame.contentWindow?.postMessage({kind:'nangman-equipment-target',view:tab[0]},location.origin);
+   // Load is the fallback for engines that do not emit a ready event.
+   equipmentFrameReady.add(frame);sendThemeToEquipment(frame);sendSaveToEquipment(frame);
+   if(original&&v==='equip'&&!equipDetail)frame.contentWindow?.postMessage({kind:'nangman-equipment-target',view:equipTab},location.origin);
   });
   window.NangmanResponsive?.attachFrame(frame);
   host.appendChild(frame);area.appendChild(host);
@@ -6067,7 +6099,7 @@ function updateDropVisibility(){
 }
 // The standalone purple-drop calculator receives the site's in-memory save only.
 // No saved game data, player seed, or test fixture is bundled in the iframe asset.
-let purpleFrame=null,purpleReady=false,purpleSentVersion=-1;
+let purpleFrame=null,purpleReady=false,purpleSentVersion=-1,purpleSentTheme=null;
 function sendSaveToPurple(force=false){
  if(!purpleReady||!purpleFrame?.contentWindow)return false;
  if(!force&&purpleSentVersion===dropSaveVersion)return true;
@@ -6078,9 +6110,10 @@ function sendSaveToPurple(force=false){
  }catch(error){console.warn('자색 드랍 계산기 세이브 전달 오류',error);return false}
 }
 function sendThemeToPurple(preferred){
- if(!purpleFrame?.contentWindow)return;
+ if(!purpleFrame?.contentWindow||!purpleReady)return;
  const t=preferred||document.documentElement.dataset.theme;
- try{purpleFrame.contentWindow.postMessage({kind:'nangman-theme',theme:t==='ink'?'dark':'light'},location.origin)}
+ if(purpleSentTheme===t)return;
+ try{purpleFrame.contentWindow.postMessage({kind:'nangman-theme',theme:t==='ink'?'dark':'light'},location.origin);purpleSentTheme=t}
  catch(error){console.warn('자색 드랍 테마 전달 오류',error)}
 }
 
@@ -6105,7 +6138,8 @@ function updatePurpleVisibility(){
   purpleFrame.className='purple-drop-iframe';purpleFrame.loading='eager';
   purpleFrame.referrerPolicy='same-origin';
   purpleFrame.src='./engine/purple-drop-v36.html?rev=purple-7day-20261211';
-  purpleFrame.addEventListener('load',()=>{purpleSentVersion=-1;sendThemeToPurple();sendSaveToPurple(true)});
+  purpleSentTheme=null;
+  purpleFrame.addEventListener('load',()=>{sendThemeToPurple();sendSaveToPurple()});
   window.NangmanResponsive?.attachFrame(purpleFrame);
   host.appendChild(purpleFrame);
  }
@@ -6120,7 +6154,7 @@ window.addEventListener('message',event=>{
   return;
  }
  if(event.data?.kind==='nangman-purple-status'&&event.data.status==='ready'){
-  purpleReady=true;purpleSentVersion=-1;sendThemeToPurple();sendSaveToPurple(true);
+  if(!purpleReady){purpleReady=true;purpleSentVersion=-1;purpleSentTheme=null;}sendThemeToPurple();sendSaveToPurple();
  }
 });
 window.addEventListener('message',event=>{
@@ -6137,7 +6171,7 @@ window.addEventListener('message',event=>{
  if(event.source!==frame?.contentWindow)return;
  const height=Number(event.data.height);
  if(!Number.isFinite(height)||height<200||height>50000)return;
- const safe=Math.max(720,Math.min(45000,Math.ceil(height)+24));
+ const safe=Math.max(360,Math.min(45000,Math.ceil(height)+24));
  if(Math.abs((parseInt(frame.style.height,10)||0)-safe)>12)frame.style.height=safe+'px';
 });
 window.addEventListener('message',event=>{
@@ -6147,6 +6181,7 @@ window.addEventListener('message',event=>{
  const [key,frame]=frameEntry;
  const detail=event.data;
  if(detail.status==='ready'){
+   equipmentFrameReady.add(frame);
    equipmentStatus[key]='계산 화면 준비됨 · 세이브 확인 중';
    sendThemeToEquipment(frame);
    sendSaveToEquipment(frame);
