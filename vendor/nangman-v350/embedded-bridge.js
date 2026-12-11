@@ -442,12 +442,14 @@ function reply(status,message,version){
   message:message||'',version
  },origin);
 }
-function go(view){
+let renderedView=null;
+function go(view,force=false){
  if(!validViews.has(view))return;
+ if(!force&&renderedView===view)return;
  active=view;
  try{
   if(typeof window.rk218Open!=='function')throw Error('원본 장비 화면이 준비되지 않았습니다');
-  window.rk218Open(view);
+  window.rk218Open(view);renderedView=view;
   reply('navigated',view+' 화면 선택됨');
   requestAnimationFrame(()=>{applyHostPresentation();capMangjing();syncHeight()});
  }catch(e){reply('error','장비 화면 전환 오류: '+String(e.message||e))}
@@ -462,6 +464,7 @@ window.addEventListener('message',e=>{
   try{
    const selected=window.nangman350FocusEquipment?.(d.equipment,d.tab||'route');
    if(!selected?.ok)throw Error(selected?.message||'저장된 장비를 찾지 못했습니다.');
+   renderedView=null;
    reply('focused',selected.message||(selected.source==='snapshot'?'전달된 개별 시드로 정련·망정·촉련 상세를 표시했습니다':'선택한 보유 장비의 상세를 표시했습니다'));
   }catch(error){reply('error',String(error.message||error))}
   return;
@@ -472,7 +475,7 @@ window.addEventListener('message',e=>{
    if(typeof window.applySharedSaveJson!=='function')throw Error('원본 세이브 적용 함수 없음');
    window.applySharedSaveJson(d.save);
    saveVersion=d.version;
-   go(active);
+   go(active,true);
    reply('applied','가져온 계정의 제작 시드와 보유 장비가 적용되었습니다',d.version);
   }catch(error){reply('error',String(error.message||error),d.version)}
  }
@@ -483,21 +486,23 @@ window.addEventListener('message',e=>{
 });
 let previousHeight=0;
 function syncHeight(){
- const height=Math.max(document.documentElement.scrollHeight,document.body?.scrollHeight||0);
+ const root=document.getElementById('rk218');
+ const height=Math.ceil(root?root.getBoundingClientRect().bottom+window.scrollY:document.body?.offsetHeight||0)+12;
  if(height>0&&Math.abs(height-previousHeight)>12&&window.parent!==window){
   previousHeight=height;
   window.parent.postMessage({kind:'nangman-equipment-height',height},origin);
  }
 }
+let presentationScheduled=false;
+function schedulePresentation(){if(presentationScheduled)return;presentationScheduled=true;requestAnimationFrame(()=>{presentationScheduled=false;applyHostPresentation();capMangjing();syncHeight()});}
 window.addEventListener('load',()=>{
  reply('ready','v3.50 장비 계산 엔진 로드 완료');
  go(active);
  applyHostPresentation();syncHeight();
  if(typeof ResizeObserver==='function'){
-  const resize=new ResizeObserver(()=>syncHeight());
-  resize.observe(document.documentElement);
+  const resize=new ResizeObserver(schedulePresentation);
   if(document.getElementById('rk218'))resize.observe(document.getElementById('rk218'));
-  const mutation=new MutationObserver(()=>{applyHostPresentation();capMangjing();syncHeight()});
+  const mutation=new MutationObserver(schedulePresentation);
   if(document.getElementById('rk218'))mutation.observe(document.getElementById('rk218'),{childList:true,subtree:true});
  }
 });
