@@ -118,11 +118,16 @@ const server=http.createServer((req,res)=>{
    const [c1,c2]=await Promise.all([native.call('talent-constraints'),legacy.call('talent-constraints')]);
    const diffs=[];function compare(a,b,p=''){if(same(a,b))return;if(a&&b&&typeof a==='object'&&typeof b==='object'){for(const k of new Set([...Object.keys(a),...Object.keys(b)]))compare(a[k],b[k],p+'.'+k);}else diffs.push(p);}
    compare(w1,w2);
-   return {state:same(left,right),preview:same(p1,p2),wash:same(w1,w2),constraints:same(c1,c2),worker:!!native.worker,diffs:diffs.slice(0,40)};
+   const [beforeA,beforeB]=await Promise.all([native.call('set-state',state),legacy.call('set-state',state)]);
+   const params={desiredIds:[271],maxPad:0,horizon:40,topN:2,searchMode:'quick'};
+   let progressA=0,progressB=0;
+   const [searchA,searchB]=await Promise.all([native.call('auto-search',params,()=>progressA++),legacy.call('auto-search',params,()=>progressB++)]);
+   const [afterA,afterB]=await Promise.all([native.call('state'),legacy.call('state')]);
+   return {state:same(left,right),preview:same(p1,p2),wash:same(w1,w2),constraints:same(c1,c2),worker:!!native.worker,diffs:diffs.slice(0,40),search:same(searchA.result.routes,searchB.result.routes)&&same(searchA.result.error,searchB.result.error),progress:progressA>0&&progressB>0,isolated:same(beforeA,afterA)&&same(beforeB,afterB)};
   }finally{native.close();legacy.close();}
  });
- assert.deepEqual(wasmParity,{state:true,preview:true,wash:true,constraints:true,worker:true,diffs:[]});
- console.log('PASS original yy-sim worker state, preview, wash and constraints parity');
+ assert.deepEqual(wasmParity,{state:true,preview:true,wash:true,constraints:true,worker:true,diffs:[],search:true,progress:true,isolated:true});
+ console.log('PASS original yy-sim worker state, preview, wash, constraints and automatic search parity');
  assert.deepEqual(leaks,[]);
  assert.deepEqual(errors.filter(e=>/SyntaxError|ReferenceError|TypeError/.test(e)),[]);
  console.log('PASS native tiger preview and route, retained results, maximum sheet, 360/390/768 mobile widths');
