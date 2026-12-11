@@ -210,6 +210,7 @@ function shifangTraining(role,equipment,remaining){
   let training=shifang&&step('cl_plq')===3?shifangTraining(save?.MainRole,window.EQUIP_DATA?.equipment,Math.max(0,3-(readNumber(global.plq_sfj)||0))):0;
   if(shifang&&readNumber(global.hawk_out)===5&&step('cl_dragonspear')===99)
    throw Error('십방집 특수 임무 전투가 진행 중입니다. 일반 사냥으로 복귀한 최신 세이브가 필요합니다.');
+  if(training>0)notes.push('십방집: 파랑창 수련 '+Math.min(training,count)+'회는 장착 무학·무기와 공력 유지, 승리를 전제로 장비 추첨을 생략합니다.');
   const snapshots=trackStates?[{turn:0,enc:state.enc,gear:state.gear,score:state.score}]:null;
   const events=[],audit={name,source:'public wild-core/tomb-core rules, independently reimplemented',hunts:count,spawns:0,gear:0,white:0,green:0,blue:0,purple:0,missingEds:[],lastEncounterSeed:0,lastRewardSeed:0};
   const colors=name==='제릉'?[{color:3,weight:500},{color:2,weight:3000},{color:1,weight:6490},{color:4,weight:10}]:[{color:2,weight:3000},{color:1,weight:6490},{color:4,weight:10},{color:3,weight:500}];
