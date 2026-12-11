@@ -1328,3 +1328,29 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(run({jlg_dtdzhg:{step:-1},hz_dtdzhg2:{step:1,hint:true}},{dtdzhg_save1:2}).rowMap.get('1824').state,'active');
  }
  console.log('PASS: original Hangzhou notice activation and independent saved-person follow-up');
+
+ // Source wsc_stbran02: reward-only replay records and terminal choice
+ // ambiguity. Never collapse an unrelated new active chapter.
+ for(const wrap of [false,true]){
+  const run=(Branch,globalVariable)=>{const s={MainRole:{},Branch,globalVariable};return api.catalogModel(wrap?{data:s}:s,src);};
+  for(const step of [2,3]){
+   for(const flags of [{get_reward_stbran02:1},{get_reward_stbran02:1,wscdh_ybx:0,wsc_wuguan_ed1:0,wsc_wuguan_ed2:0}]){
+    const m=run({wsc_stbran02:{step,hint:true}},flags);
+    assert.equal(m.rowMap.get('2721').state,'done');
+    assert.equal(m.rowMap.get('2721').selectedVariant,'2723');
+    assert.ok(!m.rows.some(x=>x.id==='journal:wsc_stbran02'));
+   }
+   const pending=run({wsc_stbran02:{step,hint:true}},{});
+   assert.ok(pending.rows.some(x=>x.state==='active'&&(x.id==='2721'||x.id==='journal:wsc_stbran02')));
+   const gate=run({wsc_stbran02:{step,hint:true}},{get_reward_stbran02:1,wscdh_ybx:1});
+   assert.ok(gate.rows.some(x=>x.id==='journal:wsc_stbran02'));
+  }
+  const closed=run({wsc_stbran02:{step:-1},wsc_stbran03:{step:0,hint:true}},{wsc_wuguan_ed2:1,get_reward_stbran02:1});
+  assert.equal(closed.rowMap.get('2721').state,'done');
+  assert.equal(closed.rowMap.get('2721').selectedVariant,null);
+  assert.equal(closed.rowMap.get('2724').state,'active');
+  assert.match(closed.rowMap.get('2721').evidence,/세부 선택/);
+  const one=run({wsc_stbran02:{step:-1}},{wsc_wuguan_ed1:1});
+  assert.equal(one.rowMap.get('2721').selectedVariant,'2722');
+ }
+ console.log('PASS: original Wushuang reward-only replay and shared outcome flag');
