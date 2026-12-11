@@ -52,7 +52,7 @@ async function smoke(){
   // A day-old synthetic seed remains usable for historic replay. Use the
   // actual file input and tab clicks, not internal app variables.
   const old=Math.floor(Date.now()/1000)-86400;
-  const testSave={RandShop:{Time:old,Fresh:0,Lucky:0,Buy:60,Counts:[],Items:[]},
+  const testSave={MainRole:{ID:1,Name:'합성 인물',Level:100},Roles:[],RandShop:{Time:old,Fresh:0,Lucky:0,Buy:60,Counts:[],Items:[]},
    Rnds:{Sds:{guishishop:12345,seed_byj:13817,seed_lsby:29811,
     seed_33654:11231,seed_33653:11232,seed_33652:11233,seed_33650:11234,
     seed_dcy_40372:31511,seed_dcy_40373:31512,seed_dcy_40374:31513}},
