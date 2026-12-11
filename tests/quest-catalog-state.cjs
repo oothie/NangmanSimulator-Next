@@ -49,7 +49,7 @@ assert.ok(unsect.openingCount>=19);
 console.log('PASS: source-backed opening checks, unverified conditions never treated as satisfied');
 
 const completed=api.catalogModel({MainRole:{Level:100,MenPai:7},Task:{id:9999999},Roles:[{ID:10030},{ID:10031},{ID:10044}],Branch:{ywg_secback:{step:-1},lxz_branch_wuzhe:{step:-1},gyd_zx:{step:-1},cd_dmqj:{step:-1},qjd_lyk:{step:-1},yyl_hx:{step:-1},hz_dkdmy:{step:-1},cd_mzss:{step:-1},hz_jhpz:{step:-1}},globalVariable:{jhpzyc:1,gt_task_num:8607090}},src);
-for(const id of ['403','547','1035','1041','1120','1437','86','101','1117','907','430','440','465'])assert.equal(completed.rowMap.get(id).state,'done',id);
+for(const id of ['403','1035','1041','1120','1437','86','101','1117','907','430','440','465'])assert.equal(completed.rowMap.get(id).state,'done',id);
 assert.equal(completed.rowMap.get('86').selectedVariant,'86');
 assert.equal(completed.rowMap.get('907').selectedVariant,'907');
 assert.equal(completed.rowMap.get('431').state,'before');
@@ -1430,3 +1430,48 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(run({jlgtz_tiaozhan_dengji1:1,first_6337:0,gx_jilegu:8000}).rowMap.get('1820').opening.status,'candidate');
  }
  console.log('PASS: original r63 dialogue, resource exchange, sequential study, treasure and reward boundaries');
+
+ // Source-proven reuse of the same branch at teaching, recruitment and
+ // final story. A closed branch without a phase flag is ambiguous.
+ {
+  const run=(flags={},Branch={},extra={})=>api.catalogModel({MainRole:{Level:100},globalVariable:flags,Branch,...extra},src);
+  for(const v of [2,14,undefined]){
+   const flags=v===undefined?{}:{avenge_lxz:v};
+   const m=run(flags,{lxz_branch_wuzhe:{step:-1}});
+   for(const id of ['547','549'])assert.equal(m.rowMap.get(id).state,'before');
+   if(v===14){assert.equal(m.rowMap.get('546').state,'done');assert.equal(m.rowMap.get('545').state,'done');}
+   if(v===2)assert.equal(m.rowMap.get('546').state,'active');
+  }
+  for(const step of [0,1,5,10,11]){
+   const m=run({avenge_lxz:1},{lxz_branch_wuzhe:{step,hint:true}});
+   assert.equal(m.rowMap.get('546').state,'active');assert.equal(m.rowMap.get('547').state,'before');assert.equal(m.rowMap.get('549').state,'before');
+   assert.equal(m.rows.filter(r=>r.state==='active'&&['546','547','549','journal:lxz_branch_wuzhe'].includes(r.id)).length,1);
+  }
+  for(const step of [13,20,46]){
+   const m=run({avenge_lxz:16},{lxz_branch_wuzhe:{step,hint:true}});
+   assert.equal(m.rowMap.get('546').state,'done');assert.equal(m.rowMap.get('547').state,'active');assert.equal(m.rowMap.get('549').state,'before');
+  }
+  const waiting=run({avenge_lxz:20},{lxz_branch_wuzhe:{step:47,hint:true}});
+  assert.equal(waiting.rowMap.get('547').state,'done');assert.equal(waiting.rowMap.get('549').state,'before');
+  for(const step of [49,55,74,100,104]){
+   const m=run({avenge_lxz:20},{lxz_branch_wuzhe:{step,hint:true}});
+   assert.equal(m.rowMap.get('547').state,'done');assert.equal(m.rowMap.get('549').state,'active');
+   assert.equal(m.rows.filter(r=>r.state==='active'&&['546','547','549','journal:lxz_branch_wuzhe'].includes(r.id)).length,1);
+  }
+  const terminal=run({avenge_lxz:99},{lxz_branch_wuzhe:{step:-1}});
+  for(const id of ['545','546','547','549'])assert.equal(terminal.rowMap.get(id).state,'done');
+  for(const step of [0,1,2,3,4]){
+   const m=run({}, {'10027_add':{step,hint:true}});
+   assert.equal(m.rowMap.get('540').state,'before');assert.equal(m.rowMap.get('541').state,'active');
+   assert.ok(!m.rows.some(r=>r.id==='journal:10027_add'));
+   const done=run({add_10027:2},{'10027_add':{step,hint:true}});
+   assert.equal(done.rowMap.get('541').state,'done');assert.ok(!done.rows.some(r=>r.id==='journal:10027_add'));
+  }
+  assert.equal(run({gyd_snx:1}).rowMap.get('417').state,'active');
+  assert.equal(run({'10012_finish':1}).rowMap.get('416').state,'done');
+  assert.notEqual(run({'10012_finish':1,snx_talent:0}).rowMap.get('416').state,'done');
+  for(const step of [12,13])assert.equal(run({}, {hua_ChengYuanFeng3:{step,hint:true}}).rowMap.get('421').state,'active');
+  const letter=run({CYF_mark3:1},{hua_ChengYuanFeng3:{step:14,hint:true}});
+  assert.equal(letter.rowMap.get('421').state,'done');assert.ok(letter.rows.some(r=>r.id==='journal:hua_ChengYuanFeng3'));
+ }
+ console.log('PASS: source companion recruitment, shared branch reopens, and final-story proof');
