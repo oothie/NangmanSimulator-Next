@@ -8,13 +8,36 @@ const source={encounterNpc:35255,specialNpc:35256,level:100,dropLevel:90,
  other:[{itemId:'history',weight:6000},{itemId:8802,weight:2000},
         {itemId:3026,weight:900},{itemId:3036,weight:900},{itemId:8801,weight:200}]};
 const draw=root.SBJWildDrop.draw,usable=root.SBJWildDrop.usable;
-const number=value=>Number(value?.Value??value?.value??value?.V??value?.v??value?.Num??value?.num??value);
+const number=value=>value==null||value===''?NaN:Number(value?.Value??value?.value??value?.V??value?.v??value?.Num??value?.num??value);
 // 3007 is an optional story/progression condition, not a mandatory RNG key.
 // Optional progression flags must not block the entire simulator.
 // Do not invent a value for absent 3007 or block the entire simulator.
 const required=['eat_2659','rollenemy_tomb2'];
+/* Normalize only known save representations, without inventing RNG state.
+ * Keep the caller's object and nested collections unchanged. */
+function normalizeDropSave(input){
+ const candidates=[input?.data,input?.save,input].flatMap(v=>Array.isArray(v)?v:[v]);
+ const isRecord=v=>v&&typeof v==='object'&&!Array.isArray(v);
+ const findRnds=v=>v?.Rnds??v?.rnds??v?.m_tRands??v?.RandData??v?.randData;
+ const source=candidates.find(v=>isRecord(v)&&isRecord(findRnds(v)));
+ if(!source)return null;
+ const unwrap=v=>isRecord(v)?v.Value??v.value??v.V??v.v??v.Num??v.num??v.S??v.s??v.seed:v;
+ const scalar=v=>{const x=unwrap(v);return x==null||x===''?undefined:x;};
+ const normalizeMap=v=>{
+  if(!v||typeof v!=='object')return {};
+  const entries=Array.isArray(v)?v.filter(isRecord).map(x=>[x.Key??x.key??x.Name??x.name,x]):Object.entries(v);
+  return Object.fromEntries(entries.filter(([k])=>k!=null).map(([k,x])=>[String(k),scalar(x)]));
+ };
+ const rng=findRnds(source),sds=rng.Sds??rng.sds??rng.Seeds??rng.seeds,eds=rng.Eds??rng.eds;
+ const global=source.globalVariable??source.GlobalVariable??source.GlobalVariables??source.GlobalVars;
+ const items=source.Items;
+ const branch=source.Branch;
+ return {...source,Rnds:{...rng,Sds:normalizeMap(sds),Eds:normalizeMap(eds)},globalVariable:normalizeMap(global),
+  ...(isRecord(items)?{Items:Object.values(items)}:{}),
+  ...(isRecord(branch)?{Branch:Object.fromEntries(Object.entries(branch).map(([key,v])=>[key,isRecord(v)?{...v,step:scalar(v.step??v.Step)}:v]))}:{})};
+}
 function open(archive){
- const save=Array.isArray(archive)?archive[0]:archive||{};
+ const save=normalizeDropSave(archive)||{};
  const rnd=save.Rnds??save.rnds??save.m_tRands??save.RandData??{};
  const seeds=rnd.Sds??rnd.sds??rnd.Seeds??rnd.seeds??{};
  const eds=rnd.Eds??rnd.eds??{};
