@@ -310,30 +310,15 @@ function appendLog(line) {
 }
 
 function normalizeExts(raw) {
-    if (!raw) return [];
-    if (Array.isArray(raw)) {
-        return raw.filter(Boolean).map(e => ({
-            prop: e.Key || e.prop || e.key,
-            value: e.Value != null ? e.Value : e.value,
-            S: e.S != null ? e.S : (e.s || 0),
-            propCheck: e.PropCheck || e.propCheck || '',
-        })).filter(e => e.prop);
-    }
-    return [];
+    const values=Array.isArray(raw)?raw:raw&&typeof raw==='object'?Object.values(raw):[];
+    return values.filter(e=>e&&typeof e==='object').map(e=>({
+        prop:e.Key??e.prop??e.key,
+        value:e.Value??e.value,
+        S:e.S??e.s??0,
+        propCheck:e.PropCheck??e.propCheck??'',
+    })).filter(e=>e.prop);
 }
-
-function normalizeJianwangExts(raw) {
-    if (!raw) return [];
-    if (Array.isArray(raw)) {
-        return raw.filter(Boolean).map(e => ({
-            prop: e.Key || e.prop || e.key,
-            value: e.Value != null ? e.Value : e.value,
-            S: e.S != null ? e.S : (e.s || 0),
-            propCheck: e.PropCheck || e.propCheck || '',
-        })).filter(e => e.prop);
-    }
-    return [];
-}
+function normalizeJianwangExts(raw) {return normalizeExts(raw);}
 
 function parseXilianMarks(raw) {
     const data = raw?.ExtsXilianData;
@@ -899,7 +884,7 @@ function collectEquipsFromSave(data) {
     const root = Array.isArray(data) ? data[0] : data;
     const out = [];
     if(!root||typeof root!=='object')return out;
-    const seen = new Set();
+    const seen = new Set(),seenObjects=new WeakSet();
 
     const pushList = (list, src, equipped) => {
         if (!list) return;
@@ -910,9 +895,9 @@ function collectEquipsFromSave(data) {
             if (!EQUIP_DATA.equipment[String(id)]) continue;
             if (raw.CZSeed == null && raw.S == null && !raw.EnExts && raw.Color == null) continue;
             const inst = toEquipInstance(raw, src, equipped);
-            const key = inst.only_id || `${src}:${inst.id}:${inst.CZSeed}`;
-            if (seen.has(key)) continue;
-            seen.add(key);
+            const key=inst.only_id?String(inst.only_id):null;
+            if(seenObjects.has(raw)||(key!==null&&seen.has(key)))continue;
+            seenObjects.add(raw);if(key!==null)seen.add(key);
             out.push(inst);
         }
     };
