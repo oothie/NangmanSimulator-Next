@@ -281,6 +281,15 @@ const four=triplePlanner.searchStrategy([stockTarget.id],{
  mode:'cheapest',quantity:4,vip:3,periods:3,maxStates:2000
 });
 assert.equal(four.found,false,'fourth copy must exceed three-copy stock cap');
+// Candidate-policy preflight must obey the same saved purchase limits.
+for(const count of [0,1,2]){
+ const input={...stockSave,RandShop:{...stockSave.RandShop,Counts:[{One:stockTarget.id,Two:count}]}};
+ const state=api.predict(input,stockCatalog,now,{slots:6});
+ const rejected=state.findFeasibleStrategy([stockTarget.id],{quantity:3-count,vip:3,periods:3});
+ assert.equal(rejected.found,false);
+ if(count<2){assert.equal(rejected.unavailable,true);assert.equal(rejected.remaining,2-count);}
+}
+console.log('PASS: candidate policy rejects impossible remaining-stock goals');
 const catalogSnapshot=JSON.stringify(stockCatalog.shops.guishi);
 const stockEvents=api.replayKoreanClientEvents(stockSave,stockCatalog,[
  {kind:'purchase',at:now,item:stockTarget.id},
