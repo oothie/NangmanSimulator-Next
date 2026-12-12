@@ -2513,14 +2513,15 @@ function wikiKoMap(){
  wikiKoMemo={refs,map:m};return m;
 }
 function wikiHasChinese(value){return /[\u3400-\u9fff]/.test(String(value||''))}
+function wikiNormalizeKo(value){return String(value??'').normalize('NFC').replace(/[\u00a0\u3000\t]+/g,' ').replace(/ {2,}/g,' ').trim()}
 function wikiName(x,ko){
- const translated=String(ko.get(x.key)?.name||'').trim();
+ const translated=wikiNormalizeKo(ko.get(x.key)?.name);
  if(translated&&!wikiHasChinese(translated))return translated;
- const original=String(x.obj.n||'').trim();
+ const original=wikiNormalizeKo(x.obj.n);
  if(original&&!wikiHasChinese(original))return original;
  return '한국판 명칭 미확인';
 }
-function wikiCleanDescription(value){return String(value||'').replace(/#[0-9a-fA-F]{6}#/g,'').replace(/\\n/g,'\n')}
+function wikiCleanDescription(value){return wikiNormalizeKo(String(value||'').replace(/#[0-9a-fA-F]{6}#/g,'').replace(/\\n/g,'\n')).replace(/초식\s*방어/g,'막기').replace(/회피\s*파기/g,'회피파기').replace(/막기\s*파기/g,'막기파기').replace(/범위\s*피해/g,'천상').replace(/창\s*[·ㆍ]\s*곤/g,'창곤')}
 function wikiBuffMeta(x){
  const record=(window.NANGMAN_V620_BUFF_KO||{})[String(x.id)];
  return record&&record[3]&&typeof record[3]==='object'?record[3]:null;
