@@ -3,7 +3,7 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: verify final indexed quest integration at bb3fe12; then hidden pity original counters (not confirmed), further source-backed status descriptions, martial reverse links, shared save isolation, loading/mobile/theme/performance checks. Private mixed wash real-state benchmark remains open; actual deployed asset revision not independently confirmed.
+- Resume: verify final common-save and wiki retry integration at 75df45b / 7b2cb40, plus be3fe5d / 7a10a34; then continue common loading/mobile/theme/performance and source-backed status/martial links. Hidden pity original counters and private mixed wash real-state benchmark remain open; actual deployed asset revision not independently confirmed.
 - Version: keep 1.5.1 unless requested otherwise.
 
 | # | Area / task | State / evidence |
@@ -129,3 +129,11 @@ At e91909e, eight of ten workflows confirmed successful (browser layout/common s
 - 55c1059 shares 76 existing equipment-trigger descriptions with the status fallback; 18 raw V620 blank-description records match those exact effect IDs. Korean primary description remains authoritative, and the existing special 738 explanation remains authoritative. 3e373ba adds four direct passing description priority/fallback cases. Unknown effect values remain unasserted.
 - 7f286fd caches bag queries per model, indexes branch-to-catalogue and quest-to-source-grant lookups. Direct previous/current comparison across 8 fabricated complete save shapes and 6,074 rendered rows matched exactly, including counts and points. bb3fe12 activates r93 cache revision, final integration pending. No timed benchmark or actual user-save validation.
 - Public site responds with v1.5.1; exact JS asset deployment revision not verified. No personal save, private seed or account data added. Next: final CI; hidden pity source counters; status and martial original links; real-state mixed wash; common save isolation; lazy loading; duplicate code; mobile and theme; icons; measured heap/time; final privacy and deploy verification.
+
+## 2026-12-12 follow-up: retry-safe wiki loading and shared save envelopes
+
+- Confirmed prior quest r93 integration bb3fe12 10/10 successful.
+- 0e57753/395e756 track 19 buff and 6 shared craft/arts icon shards per group. Explicit retry requests only failed shards, not successful shards or concurrent duplicates; direct test and targeted 4/4 CI passed. No claim that the external icon host was restored.
+- be3fe5d/7a10a34 validate actual classic source globals on load, deduplicate in-flight requests and wait for both source loads to settle before offering retry. Direct invalid-source, concurrency, retry and ready-cache checks passed. Latest integration pending.
+- 75df45b/7b2cb40 normalize nested data/save/array envelopes for common save import and restore, preserving existing shallow precedence and ignoring unrelated account metadata. 16 direct synthetic checks passed, including a circular object. Current full CI pending. No save contents uploaded.
+- Public home page v1.5.1 accessible; exact deployed quest JS asset could not be retrieved independently. Hidden pity source counters and real-state wash benchmark remain unverified. Korean status catalogue raw audit found 95 IDs absent from newer source, none with a valid Korean name in that raw table; no speculative rows added. Next: final CI, common save isolation, initial lazy loading, UI mobile/theme, source-backed status/martial links, hidden pity, private mixed wash, measured heap/time, privacy and deployment. v1.5.1 unchanged.
