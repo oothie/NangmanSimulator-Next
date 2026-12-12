@@ -705,6 +705,20 @@ executed++;
 if(executed!==1||diagnostics.protectedUnlocks!==1||combined.length!==2||combined.some(x=>x.kind!=='wash_to'||x.wash_no!==9||x.pills_after!==7)||!state.talents[0].locked)throw Error('protected unlock measured checkpoint');`)();
 console.log('PASS skipped protected and missing unlocks retain native counters');
 
+const mixedRecordStart=anchorMixedSource.indexOf(' const recordRoute=route=>{'),mixedRecordEnd=anchorMixedSource.indexOf(' const diagnostics=',mixedRecordStart);
+if(mixedRecordStart<0||mixedRecordEnd<0)throw Error('mixed final replay gate source');
+new Function(`const clone=x=>JSON.parse(JSON.stringify(x)),number=Number,count=(s,k)=>Number(s[k]??0),desiredIds=[1,2],topN=2,initial={total_wash:0,total_pills:0},hasAll=(s,ids)=>ids.every(id=>s.talents.some(t=>t.id===id)),guard={statesEqual:(a,b)=>JSON.stringify(a)===JSON.stringify(b)},routes=[],recordedRouteKeys=new Set(),diagnostics={};
+let bestCompletedPills=Infinity,branch={total_wash:9,total_pills:27,talents:[{id:1},{id:2}]},state=clone(branch),mode='bad',calls=0;
+const getState=()=>clone(state),restore=s=>{state=clone(s)},replay=r=>{calls++;state={total_wash:r.washes,total_pills:r.pills+(mode==='bad'?1:0),talents:clone(r.final_slots)};if(mode==='throw')throw Error('replay error');if(mode==='flags')state.talents[0].locked=true;return {state:clone(state),actions:r.actions.map(a=>({...a,pills_after:r.pills}))};},retainCheapestMixedRoute=(routes,keys,r)=>{routes.push(r);return true;};`+
+anchorMixedSource.slice(mixedRecordStart,mixedRecordEnd)+
+`const route=(p,w)=>({pills:p,washes:w,final_slots:[{id:1},{id:2}],actions:[{kind:'wash_to',wash_no:w}],native_verified:true});
+if(recordRoute(route(1,1))||bestCompletedPills!==Infinity||routes.length||!guard.statesEqual(state,branch))throw Error('invalid lower bound');
+mode='ok';if(!recordRoute(route(5,2))||bestCompletedPills!==5||routes[0].actions[0].pills_after!==5||!guard.statesEqual(state,branch))throw Error('valid route');
+for(const kind of ['bad','throw','flags']){mode=kind;if(recordRoute(route(2,1))||bestCompletedPills!==5||routes.length!==1||!guard.statesEqual(state,branch))throw Error('invalid improvement '+kind);}
+if(recordRoute(route(6,3))||recordRoute(route(2,1.5))||calls!==5||diagnostics.completedReplayRejected!==4||diagnostics.completedReplayVerified!==1)throw Error('replay counters');
+`)();
+console.log('PASS independent mixed candidate replay gates pruning and restores branch on mismatch/error');
+
 const strictMixedWindow={};
 new Function('window','setTimeout',anchorMixedSource)(strictMixedWindow,fn=>fn());
 const strictMixedClone=x=>JSON.parse(JSON.stringify(x));
