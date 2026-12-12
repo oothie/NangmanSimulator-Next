@@ -432,6 +432,11 @@ let total=0;for(const id of ids){
 const upgradeKeys=new Set([...Object.keys(wikiOriginalMoveUpgradeRefs),...Object.keys(wikiOriginalAdditionalMoveUpgradeRefs)]);
 let upgradeTotal=0;for(const key of upgradeKeys){const refs=wikiMoveUpgradeRefs(...key.split(':'));if(refs.length!==new Set(refs.map(r=>r[0])).size)throw Error('duplicate upgrade');upgradeTotal+=refs.length;}
 if(ids.size!==371||total!==470||upgradeTotal!==77)throw Error('combined source link counts');
+const proc=Object.entries(wikiOriginalMoveProcSettings).sort(([a],[b])=>a<b?-1:a>b?1:0);
+if(proc.length!==21||checksum(proc)!=='faa5f8e2')throw Error('fractional status-grant source checksum');
+for(const [key,p] of proc){const [kind,mid,buff]=key.split(':').map(Number);if(!wikiStatusMoveRefs(buff).some(x=>x[0]===kind&&x[1]===mid)||!wikiMoveProcMarkup(kind,mid,buff).includes(Number((p*100).toFixed(3))+'%')||wikiMoveProcMarkup(kind,mid,99999))throw Error('fractional grant identity '+key);}
+if(!wikiStatusMoveMarkup({source:'buff',id:891}).includes('상태 부여 설정 30% (초식 발동·대상 조건 별도)'))throw Error('conditional grant display');
+
 if(!wikiStatusMoveMarkup({source:'buff',id:251}).includes('경공 · 과부추일 (#24262)'))throw Error('light martial');
 if(!wikiStatusMoveMarkup({source:'buff',id:335}).includes('230702'))throw Error('inner upgrade');
 if(wikiStatusMoveRefs(99999).length||wikiMoveUpgradeRefs(3,23074).length)throw Error('category contamination');
