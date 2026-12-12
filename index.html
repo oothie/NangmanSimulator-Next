@@ -2366,9 +2366,17 @@ function finishWikiComposition(){
  wikiSearchComposing=false;
  if(wikiRenderDeferred){wikiRenderDeferred=false;scheduleWikiRedraw();}
 }
+const wikiClassicPending=new Map();
 function loadWikiClassic(path,ready){
  if(ready())return Promise.resolve();
- return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=path;script.onload=resolve;script.onerror=()=>{script.remove();reject(Error('백과 자료 로드 실패'));};document.head.append(script);});
+ if(wikiClassicPending.has(path))return wikiClassicPending.get(path);
+ const promise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src=path;
+  const fail=message=>{script.remove();reject(Error(message));};
+  script.onload=()=>ready()?resolve():fail('백과 자료 형식 오류');
+  script.onerror=()=>fail('백과 자료 로드 실패');document.head.append(script);
+ }).finally(()=>wikiClassicPending.delete(path));
+ wikiClassicPending.set(path,promise);return promise;
 }
 function retryWikiReferences(){if(featureLoads.get('referenceNames')?.status==='error')featureLoads.delete('referenceNames');if(wikiReferenceState.error){wikiLoadPromise=null;wikiReferenceState.error='';wikiReferenceState.attempt++;}}
 function ensureWikiData(){
@@ -2387,9 +2395,9 @@ function ensureWikiData(){
   wikiRowsMemo=null;wikiKoMemo=null;wikiFilterMemo=null;wikiSearchIndexMemo=null;
   if(v==='wiki')scheduleWikiRedraw();
  });
- if(!wikiOriginalLoad)wikiOriginalLoad=Promise.all([loadWikiClassic('./vendor/yysim/wiki_data.js',()=>!!window.WIKI_DATA),loadWikiClassic('./vendor/yysim/wiki_buff.js',()=>!!window.WIKI_BUFF)]).then(()=>{
-  if(!Array.isArray(window.WIKI_DATA?.items))throw Error('백과 데이터 형식 오류');
-  window.WIKI_DATA.buff=Array.isArray(window.WIKI_BUFF)?window.WIKI_BUFF:[];
+ if(!wikiOriginalLoad)wikiOriginalLoad=Promise.allSettled([loadWikiClassic('./vendor/yysim/wiki_data.js',()=>Array.isArray(window.WIKI_DATA?.items)),loadWikiClassic('./vendor/yysim/wiki_buff.js',()=>Array.isArray(window.WIKI_BUFF))]).then(results=>{
+  if(results.some(r=>r.status==='rejected'))throw Error('백과 데이터 로드 실패');
+  window.WIKI_DATA.buff=window.WIKI_BUFF;
   window.dispatchEvent(new CustomEvent('nangman-wiki-source-ready',{detail:window.WIKI_DATA}));
  }).catch(()=>window.dispatchEvent(new Event('nangman-wiki-source-error')));
 }
