@@ -4843,6 +4843,18 @@ function regionSeedSignature352(maker,cfg){
  const id=String(cfg.id),type=String(cfg.type),tier=String(Math.floor(Number(cfg.lv)/10));
  return [maker.Seeds?.[type]?.[tier],maker.IDSeeds?.[id],maker.LuckySeeds?.[id],maker.LuckySeeds?.[type]?.[tier],maker.MakeLucky?.[id]];
 }
+// LRU with a row budget as well as an entry budget. A 1,000-row preview
+// must not occupy the same cache weight as a 20-row preview.
+function boundedRegionMemo352(cache,key,columns,maxRows=12000){
+ boundedRefineMemo233(cache,key,columns,12);
+ const weight=cols=>cols.reduce((n,c)=>n+(c.normal?.length||0)+(c.pity?.length||0),0);
+ let rows=0;for(const cols of cache.values())rows+=weight(cols);
+ while(cache.size>1&&rows>maxRows){
+  const oldest=cache.keys().next().value;
+  rows-=weight(cache.get(oldest));cache.delete(oldest);
+ }
+ return columns;
+}
 function regionReplayReader352(preview){
  const cache=new WeakMap();
  return (column,req,signature,index)=>{
@@ -4931,10 +4943,10 @@ function paintRegionSeq(h,id){
   routes.map(rt=>[Number(rt.npc.id),Number(rt.p.selectId),regionStaticSig226(rt)])
  ]);
  const cached=S.cache.get(cacheKey);
- if(cached){columns.push(...cached);renderRows();return}
+ if(cached){boundedRegionMemo352(S.cache,cacheKey,cached);columns.push(...cached);renderRows();return}
  function calcNext(){
   if(token!==S.renderToken)return;
-  if(ri>=routes.length){if(columns.every(c=>!c.error))boundedRefineMemo233(S.cache,cacheKey,columns,12);renderRows();return}
+  if(ri>=routes.length){if(columns.every(c=>!c.error))boundedRegionMemo352(S.cache,cacheKey,columns);renderRows();return}
   const rt=routes[ri++];
   if(info)info.textContent=`제작처 ${ri}/${routes.length}곳 계산 중…`;
   setTimeout(()=>{
