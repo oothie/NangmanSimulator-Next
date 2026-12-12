@@ -88,8 +88,17 @@ window.NANGMAN_STATUS_EFFECTS_KO=(function buildWikiStatusEffects(){
   }).join('').replace(/ㅢ/g,'ㅡㅣ').replace(/ㅘ/g,'ㅗㅏ').replace(/ㅙ/g,'ㅗㅐ').replace(/ㅚ/g,'ㅗㅣ').replace(/ㅝ/g,'ㅜㅓ').replace(/ㅞ/g,'ㅜㅔ').replace(/ㅟ/g,'ㅜㅣ');
  }
  function matches(haystack,query){
-  const h=String(haystack||'').normalize('NFC').toLowerCase(),q=String(query||'').normalize('NFC').toLowerCase();
-  return h.includes(q)||(/[ㄱ-ㅎㅏ-ㅣ]/.test(q)&&jamo(h).includes(jamo(q)));
+  const normalize=s=>String(s||'').normalize('NFC').toLowerCase().trim();
+  const h=normalize(haystack),q=normalize(query),compact=s=>s.replace(/[\s·ㆍ_-]+/g,'');
+  if(!q||h.includes(q)||compact(h).includes(compact(q)))return true;
+  const c=compact(q);
+  if(/[ㄱ-ㅎㅏ-ㅣ]/.test(c)&&compact(jamo(h)).includes(jamo(c)))return true;
+  if(/^[ㄱ-ㅎ]+$/.test(c)){
+   const initial='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+   const initials=Array.from(compact(h),ch=>{const n=ch.charCodeAt(0)-0xac00;return n>=0&&n<=11171?initial[Math.floor(n/588)]:ch}).join('');
+   return initials.includes(c);
+  }
+  return false;
  }
  return {details,duration,resolve,matches,label,valueInfo,effectPairs,special};
 })();
