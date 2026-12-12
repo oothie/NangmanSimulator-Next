@@ -101,7 +101,7 @@ export function replayLiuManor(save,clears=1,keyMode='auto'){
   if(win>6){
    const r=rng('윤무 한정보상 5020',1000);
    flag('윤무',5020,'drop_5020_35260',r-win<=50&&!gv.drop_5020_35260);
-  }
+  }else delete gv.drop_5020_35260;
   // 35271_1 source command 6, unconditional and AFTER the 5020 branch:
   // SetP('drop_35260_rarematerial',1). This consumes NO seed_lsby draw.
   // Its reward consumer checks get_8801 in the 'temp' scope, not
@@ -113,10 +113,11 @@ export function replayLiuManor(save,clears=1,keyMode='auto'){
 
   // Steps 9-11: 고리, including the separate *numeric* GetP(8915) ownership guard.
   if(win>12)accumulated('고리',8913,'drop_8913_35264','roll_8913_35264',40,-60,40);
+  else {gv.roll_8913_35264=number(gv.roll_8913_35264)+40;delete gv.drop_8913_35264;}
   if(win>8){
    const r=rng('고리 한정보상 5628',1000);
    flag('고리',5628,'drop_5628_35264',r-win<=50&&!gv.drop_5628_35264);
-  }
+  }else delete gv.drop_5628_35264;
   let newKey=false;
   if(win>10&&!keyHeld){
    newKey=accumulated('고리',8915,'drop_8915_35264','roll_8915_35264',20,-80,20);
@@ -138,7 +139,9 @@ export function replayLiuManor(save,clears=1,keyMode='auto'){
 
   // Steps 29-33: 이뢰운 special counters, no-key nested material RNG, equipment.
   if(win>20)accumulated('이뢰운',8914,'drop_8914_35268','roll_8914_35268',45,-55,45);
+  else {gv.roll_8914_35268=number(gv.roll_8914_35268)+45;delete gv.drop_8914_35268;}
   if(win>12)accumulated('이뢰운',8917,'drop_8917_35268','roll_8917_35268',30,-70,30);
+  else {gv.roll_8917_35268=number(gv.roll_8917_35268)+30;delete gv.drop_8917_35268;}
   const previousMaterial=number(gv.roll_35268);
   if(previousMaterial<0||previousMaterial>120)
    throw Error('이뢰운 재료 누적치가 원본 재생 범위를 벗어났습니다.');

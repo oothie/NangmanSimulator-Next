@@ -2,10 +2,10 @@
  * rules exclusively: NO player save, measured seed, account, or fixture.
  * Browser imports only the user's local save. No battle-loss/exit replay.
  */
-import {replayLiuManor} from './dungeon-replay-liu.js';
-import {replayYanwangfu} from './dungeon-replay-yan.js';
+import {replayLiuManor} from './dungeon-replay-liu.js?rev=20261212-gate-source-audit';
+import {replayYanwangfu} from './dungeon-replay-yan.js?rev=20261212-gate-source-audit';
 import {replayChangok} from './dungeon-replay-dcy.js';
-import {replayByeokyu} from './dungeon-replay-byj.js?rev=20261212-source-key-counter';
+import {replayByeokyu} from './dungeon-replay-byj.js?rev=20261212-gate-source-audit';
 import {forecastInterleavedSpecials} from './dungeon-special.js?rev=20261212-save-formats';
 export const GATES=['연왕부','창옥','벽유교','유씨별원'];
 const PRODUCERS={

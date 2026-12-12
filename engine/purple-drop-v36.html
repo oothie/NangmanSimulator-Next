@@ -12435,7 +12435,7 @@ function model(save){let sds={...(save.Rnds?.Sds||{})},gv={...(save.globalVariab
  const draw=(key,bound)=>{const [s,v]=next(raw(sds[key]),bound);sds[key]=s;return v};
  const wt=(key,pairs)=>{const total=pairs.reduce((n,p)=>n+p[0],0);if(total<1)throw Error('가중치 소진');let v=draw(key,total);for(const [w,id] of pairs){v-=w;if(v<=0)return id}throw Error('가중치 순회 실패')};
  const flag=(id,npc,yes)=>{const k='drop_'+id+'_'+npc;if(yes)gv[k]=1;else delete gv[k]};
- const rare=(id,npc,key,bound,condition,test)=>{if(!condition)return;const hit=test(draw(key,bound))&&!Number(gv['drop_'+id+'_'+npc]||0);flag(id,npc,hit)};
+ const rare=(id,npc,key,bound,condition,test)=>{if(!condition){flag(id,npc,false);return;}const hit=test(draw(key,bound))&&!Number(gv['drop_'+id+'_'+npc]||0);flag(id,npc,hit)};
  const accum=(id,npc,key,bound,limit,hitDelta,missDelta)=>{const k='roll_'+id+'_'+npc,old=Number(gv[k]||0),hit=draw(key,bound)-old<limit;gv[k]=old+(hit?hitDelta:missDelta);flag(id,npc,hit);return hit};
  const equip=(gate,boss,npc,pool,key,color,includeMissColor=false,mode='default')=>{const hit=wt(key,mode==='special'?[[50,true],[10,false],[40,false]]:[[50,true],[50,false]]);const slot=hit?draw(key,gate==='벽유교'?4:pool.length):0;const grade=(slot||includeMissColor)?wt(key,color):0;const id=slot?pool[slot-1]:null;return {gate,boss,npc,id,grade,color:COLORS[grade]||'',name:id?name(id):'미드랍'}};
  function playYan(){const out=[],win=Number(gv.win_ywf||0),key=n=>'seed_'+n;
@@ -12459,7 +12459,7 @@ function model(save){let sds={...(save.Rnds?.Sds||{})},gv={...(save.globalVariab
  for(const [id,offset,t] of [[5218,win*2,51],[9072,win,41],[8295,win,41],[7165,win,21]])rareD(40374,id,offset,t);
  accum(2925,40374,key(40374),1000,400,-600,400);out.push(equip('창옥','장정',40374,D_POOLS[40374],key(40374),GC));if(Number(gv.drop_3523_40372||0)===1)gv.drop_3523_40372=0;gv.win_dcy=win+1;return out}
  function playByj(){const out=[],win=Number(gv.win_byj||0),key='seed_byj';
- const unique=(npc,id,t,condition=true)=>{if(condition)rare(id,npc,key,1000,true,v=>v-win<=t)};
+ const unique=(npc,id,t,condition=true)=>rare(id,npc,key,1000,condition,v=>v-win<=t);
  unique(35219,7264,70,win>2);unique(35219,7265,70);out.push(equip('벽유교','독선생',35219,B_POOLS[35219],key,GC,true));
  accum(2922,35214,key,100,45,-55,45);unique(35214,7262,50,win>10);unique(35214,7263,50,win>10);out.push(equip('벽유교','미',35214,B_POOLS[35214],key,GC,true));
  accum(2923,35221,key,100,45,-55,45);unique(35221,7267,50,win>5);unique(35221,7266,100);
@@ -12472,10 +12472,10 @@ function model(save){let sds={...(save.Rnds?.Sds||{})},gv={...(save.globalVariab
  gv.fuben_lsby=1;gv.num_fuben=Number(gv.num_fuben||0)-1;gv.search_lsby=0;gv.open_mishilsby=0;
  for(const k of ['lsby_2001','lsby_2002','lsby_2003'])gv[k]=0;
  for(const k of ['lsby_boss1','lsby_boss2','lsby_boss3','round_lsby','quick_fuben','ambush_lsby'])delete gv[k];
- if(win>6)rare(5020,35260,key,1000,true,v=>v-win<=50);gv.drop_35260_rarematerial=1;
+ rare(5020,35260,key,1000,win>6,v=>v-win<=50);gv.drop_35260_rarematerial=1;
  out.push(equip('유씨별원','윤무',35260,L_POOLS.윤무,key,YC,true));
- if(win>12)accum(8913,35264,key,100,40,-60,40);
- if(win>8)rare(5628,35264,key,1000,true,v=>v-win<=50);
+ if(win>12)accum(8913,35264,key,100,40,-60,40);else{gv.roll_8913_35264=Number(gv.roll_8913_35264||0)+40;flag(8913,35264,false);}
+ rare(5628,35264,key,1000,win>8,v=>v-win<=50);
  const hasKey=keyQty>0;
  let keyHit=false;if(win>10&&!hasKey)keyHit=accum(8915,35264,key,100,20,-80,20);
  for(let i=0;i<lm.length;i++)gv['drop_lsby_'+(i+1)]=Number(gv['num_'+lm[i][0]+'_lsby']||0)>=lm[i][1]?0:lm[i][2];
@@ -12484,8 +12484,8 @@ function model(save){let sds={...(save.Rnds?.Sds||{})},gv={...(save.globalVariab
  const c=wt(key,[[200,3029],[200,3028],[201,3025],[200,3035],[200,3030]]);gv.name_drop_c=c;
  gv.name_drop_mishiloc=draw(key,3)+2000;
  out.push(equip('유씨별원','고리',35264,L_POOLS.고리,key,LC,true));
- if(win>20)accum(8914,35268,key,100,45,-55,45);
- if(win>12)accum(8917,35268,key,100,30,-70,30);
+ if(win>20)accum(8914,35268,key,100,45,-55,45);else{gv.roll_8914_35268=Number(gv.roll_8914_35268||0)+45;flag(8914,35268,false);}
+ if(win>12)accum(8917,35268,key,100,30,-70,30);else{gv.roll_8917_35268=Number(gv.roll_8917_35268||0)+30;flag(8917,35268,false);}
  const prior=Number(gv.roll_35268||0);if(prior<0||prior>120)throw Error('유씨별원 재료 누적값 범위 초과');
  const hit=wt(key,[[prior,true],[120-prior,false]]);gv.roll_35268=hit?0:prior+40;
  out.push(equip('유씨별원','이뢰운',35268,L_POOLS.이뢰운,key,LC,true));gv.win_lsby=win+1;

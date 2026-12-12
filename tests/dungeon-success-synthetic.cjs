@@ -99,3 +99,22 @@ for(const gate of Object.keys(gateProducer)){
 assert.equal(comparisons,960);
 console.log('PASS: 960 synthetic gate plans; purple and regular equipment IDs/grades agree');
 console.log('PASS: four released gates, 2 ownership scenarios, no personal data or save mutation');
+
+ // 35271_1: conditions are short-circuit ANDs with unconditional failure branches.
+ // Before eligibility, counters advance without consuming the seeded draw.
+ for(const win of [0,6,8,10,12,20]){
+  const sv={...sample,globalVariable:{win_lsby:win,roll_35268:0,roll_8913_35264:1000,roll_8914_35268:1000,roll_8917_35268:1000,drop_8913_35264:1,drop_8914_35268:1,drop_8917_35268:1,drop_5020_35260:1,drop_5628_35264:1}};
+  const before=JSON.stringify(sv),out=replay.replayLiuManor(sv,1),g=out.nextState.globalVariable;
+  for(const [id,npc,threshold,hit,miss] of [[8913,35264,12,-60,40],[8914,35268,20,-55,45],[8917,35268,12,-70,30]]){
+   assert.equal(g['roll_'+id+'_'+npc],1000+(win>threshold?hit:miss));
+   assert.equal(g['drop_'+id+'_'+npc],win>threshold?1:undefined);
+  }
+  if(win<=6)assert.equal(g.drop_5020_35260,undefined);
+  if(win<=8)assert.equal(g.drop_5628_35264,undefined);
+  assert.equal(JSON.stringify(sv),before);
+ }
+ const lowYan=replay.replayYanwangfu({...sample,globalVariable:{win_ywf:0,drop_2364_33654:1}},1);
+ assert.equal(lowYan.nextState.globalVariable.drop_2364_33654,undefined);
+ const lowByj=replay.replayByeokyu({...sample,globalVariable:{win_byj:0,drop_7264_35219:1}},1);
+ assert.equal(lowByj.nextState.globalVariable.drop_7264_35219,undefined);
+ console.log('PASS: 60014 gated failure branches, early Liu counters, rare flags and no input mutation');

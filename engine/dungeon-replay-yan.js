@@ -44,8 +44,9 @@ export function replayYanwangfu(save,clears=1){
    else delete gv[field];
   };
   const rare=(boss,id,npc,bound,gate,condition)=>{
-   if(!gate)return;
-   const field='drop_'+id+'_'+npc,val=r(npc,bound);
+   const field='drop_'+id+'_'+npc;
+   if(!gate){delete gv[field];return;}
+   const val=r(npc,bound);
    flag(boss,id,condition(val)&&!n(gv[field]),field);
   };
   const accum=(boss,id,npc,bound,limit,onYes,onNo)=>{

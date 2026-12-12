@@ -32,8 +32,9 @@ export function replayByeokyu(save,clears=1){
    if(success){gv[flag]=1;specials[npc].push(id);}else delete gv[flag];
   };
   const unique=(npc,id,threshold,gate=true)=>{
-   if(!gate)return;
-   const flag='drop_'+id+'_'+npc, x=roll(1000);
+   const flag='drop_'+id+'_'+npc;
+   if(!gate){delete gv[flag];return;}
+   const x=roll(1000);
    special(npc,id,flag,x-win<=threshold&&!n(gv[flag]));
   };
   const accumulated=(npc,id,limit,onHit,onMiss)=>{
@@ -74,7 +75,7 @@ export function replayByeokyu(save,clears=1){
   if(keyEnabled){
    const flag='drop_3970_35221',counter='roll_3970_35221',previous=n(gv[counter]);
    keyHit=roll(100)-previous<10;
-   gv[counter]=previous+(keyHit?-50:10);
+   gv[counter]=previous+(keyHit?-70:10);
    special(35221,3970,flag,keyHit);
   }
   equipment(35221,'불로선인');

@@ -33,8 +33,9 @@ export function replayByeokyu(save,clears=1){
    if(success){gv[flag]=1;specials[npc].push(id);}else delete gv[flag];
   };
   const unique=(npc,id,threshold,gate=true)=>{
-   if(!gate)return;
-   const flag='drop_'+id+'_'+npc, x=roll(1000);
+   const flag='drop_'+id+'_'+npc;
+   if(!gate){delete gv[flag];return;}
+   const x=roll(1000);
    special(npc,id,flag,x-win<=threshold&&!n(gv[flag]));
   };
   const accumulated=(npc,id,limit,onHit,onMiss)=>{
