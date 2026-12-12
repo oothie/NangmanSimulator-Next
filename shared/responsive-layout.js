@@ -81,7 +81,7 @@ function attachFrame(frame){
   try{
    const doc=frame.contentDocument;if(!doc?.head||!doc.body||doc.URL==='about:blank')return;
    if(!doc.getElementById('nangman-responsive-legacy')){
-    const link=doc.createElement('link');link.id='nangman-responsive-legacy';link.rel='stylesheet';link.href=new URL('./shared/responsive-layout.css?rev=3',document.baseURI).href;doc.head.append(link);
+    const link=doc.createElement('link');link.id='nangman-responsive-legacy';link.rel='stylesheet';link.href=new URL('./shared/responsive-layout.css?rev=20261212-page-scroll',document.baseURI).href;doc.head.append(link);
    }
    if(entry.body!==doc.body){if(entry.body)unobserve(entry.body);entry.body=doc.body;}
    observe(doc.body);
