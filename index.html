@@ -2956,6 +2956,28 @@ function wikiStatusReverse(relations){
  }
  wikiStatusReverseMemo.set(relations,index);return index;
 }
+// Scoped Korean 60014 direct buff references from named/described move rows.
+// These are references, not proof of parent ownership or activation.
+// Upgrade links use explicit zs_source only; do not interpret buff tuple flags.
+const wikiOriginalStatusMoveRefs={"203":[[1,20133,"개산장경"]],"204":[[1,20062,"화독"]],"218":[[2,22075,"혈살 비술"]],"223":[[1,21134,"포잔식"]],"244":[[2,22335,"조원결"]],"254":[[2,22076,"혈살 비술"]],"256":[[1,20293,"탄음환양"]],"271":[[1,20434,"혈독"]],"277":[[1,20435,"극락혈해"]],"284":[[1,20462,"오내구분"],[2,22223,"화살"]],"286":[[1,20211,"질전풍뇌"],[1,20231,"천둥 번개"],[1,20235,"만뢰파공"],[1,20421,"천둥 번개"],[1,20425,"만뢰파공"]],"288":[[2,22226,"화살"]],"296":[[1,20466,"이화요원"]],"297":[[1,20466,"이화요원"]],"301":[[2,23045,"금강세"]],"304":[[1,21146,"천화요원"]],"309":[[1,20303,"풍질전체"]],"313":[[1,20152,"식심장"]],"314":[[1,21054,"반추장"]],"321":[[1,21111,"거대 암석"],[1,21161,"사대개공"],[1,21165,"금강좌선"]],"324":[[1,21174,"지계식"]],"326":[[1,21121,"무아지옥"],[1,21127,"무아지옥"]],"328":[[1,21135,"나운식"]],"329":[[1,20074,"지반검"]],"334":[[1,21127,"무아지옥"]],"339":[[1,21211,"인연따라 가리"]],"342":[[1,21235,"칠성집회"]],"345":[[2,22203,"화혈"]],"411":[[2,22094,"최심"],[2,22095,"삼음의 몸"]],"419":[[2,22296,"현명내기"]],"471":[[1,21574,"침상"]],"494":[[1,21505,"만도일"]],"500":[[2,23144,"오귀축두"]],"506":[[1,21383,"자양열"]],"600":[[1,21543,"소풍도경"]],"602":[[1,21567,"잔열"]],"606":[[1,21544,"극식·열"]],"607":[[2,23344,"오소"]],"613":[[1,21568,"쾌인"]],"702":[[1,21462,"현월식"]],"709":[[2,23254,"접월"]],"712":[[2,23255,"무쌍"]],"780":[[2,22435,"분신"]],"782":[[2,22433,"진시"]],"809":[[1,20516,"쉬독"]],"831":[[1,20512,"청주전혼"]],"832":[[1,20517,"섬여난심"]],"872":[[2,22268,"천일둔기"]],"919":[[2,22135,"태현경"]],"920":[[2,22135,"태현경"]],"921":[[2,22136,"태현경2"]],"945":[[1,20534,"무지무각"]],"990":[[1,20633,"혈기어체"],[1,20636,"능지처참"],[1,20637,"혈기어체"]],"992":[[1,20665,"일륜인"]],"1003":[[1,21645,"파풍"]],"1005":[[1,21665,"관운"]],"1008":[[1,21676,"노소파풍"]],"1020":[[1,20675,"도처낙"]],"1109":[[1,121665,"관운"]],"1125":[[1,20418,"혼장현음"]],"1201":[[1,20412,"현음장경"]],"1216":[[1,20415,"혼장현음"]],"1402":[[1,20636,"능지처참"]],"1504":[[1,21842,"기린검기"]],"1512":[[2,23545,"용장연"],[2,54464,"용장연"]],"1558":[[1,20468,"오내구분"],[2,22228,"화살"],[2,122221,"열양강기"]],"1559":[[2,22229,"염살"]],"1560":[[1,20469,"이화요원"]],"1596":[[1,20469,"이화요원"]],"1716":[[1,40871,"화수소혼"],[1,40873,"사상필로"]],"1813":[[2,53062,"혼원태"]],"1818":[[2,53063,"혼원일기"],[2,53065,"음양병체"]],"1820":[[2,53063,"혼원일기"],[2,53065,"음양병체"]],"1821":[[2,53065,"음양병체"],[2,53068,"고음호한"]],"1822":[[2,53065,"음양병체"],[2,53069,"일승월항"]],"2063":[[1,45178,"참수!"]],"2092":[[2,22206,"혈마도법"]],"2096":[[1,20561,"도음팔황혈"]],"2150":[[1,40731,"검지구소"],[1,40733,"오옥 검세"],[1,40734,"첩첩산중"]],"2316":[[1,20651,"일월경천"]],"2335":[[1,30152,"진소경"],[1,47212,"경뢰경"]],"2541":[[1,43101,"하루살이 종"],[1,43102,"방충망"]],"2543":[[1,43103,"꿈의 휴식처"]],"2574":[[1,43148,"천지무심"],[1,43179,"천지무심"]],"2594":[[1,43191,"충독"],[1,43192,"하루살이 종"],[1,43193,"방충망"]],"2603":[[1,21683,"십면매복"]],"2604":[[1,21686,"십면매복"]],"2607":[[1,21683,"십면매복"]],"2612":[[1,21686,"십면매복"]],"2808":[[1,21725,"강정종사"]],"2816":[[2,23625,"도심종마"]],"2823":[[1,21735,"차음조절"]],"3212":[[2,54186,"후이위안"]],"4042":[[1,47114,"검장동출"]]};
+const wikiOriginalMoveUpgradeRefs={"1:20636":[[206302,"통원"]],"1:20651":[[206501,"신점"],[206502,"승명"],[206503,"역복"]],"1:20675":[[206701,"전세"],[206702,"뇌음"],[206703,"참해"]],"1:21121":[[211201,"복마도액"],[211202,"금강노목"],[211203,"선심청명"]],"1:21127":[[211201,"복마도액"],[211202,"금강노목"],[211203,"선심청명"]],"1:21211":[[212101,"자재여의"],[212102,"귀래거왕"],[212103,"제호관정"]],"1:21676":[[216701,"고개를 쳐들다"],[216702,"용양"],[216703,"노린"]],"1:21505":[[215001,"홍진"],[215002,"적멸"],[215003,"고영"]],"2:22335":[[223302,"유춘"]]};
+function wikiStatusMoveMarkup(x,otherNames=[]){
+ if(x.source!=='buff')return '';
+ const refs=wikiOriginalStatusMoveRefs[String(x.id)]||[];
+ const seen=new Set();
+ const kinds={1:'외공',2:'내공',3:'경공'};
+ const rows=[];
+ for(const [kind,id,name] of refs){
+  const key=kind+':'+id;if(seen.has(key))continue;seen.add(key);
+  const upgrades=wikiOriginalMoveUpgradeRefs[key]||[];
+  const upgradeHtml=upgrades.length?' <small>연계 승급: '+upgrades.map(([uid,un])=>escape(un)+' (#'+escape(String(uid))+')').join(' · ')+'</small>':'';
+  rows.push('<li>'+escape(kinds[kind]||'초식')+' · '+escape(name)+' (#'+escape(String(id))+')'+upgradeHtml+'</li>');
+ }
+ const exactNames=new Set(refs.map(r=>r[2]));
+ const remaining=[...new Set(otherNames)].filter(n=>!exactNames.has(n));
+ return (rows.length?'<details><summary>원본 초식 참조 ('+rows.length+'건)</summary><ul>'+rows.join('')+'</ul></details>':'')+
+  (remaining.length?'<p>연결 초식: '+remaining.map(escape).join(' · ')+'</p>':'');
+}
 function wikiStatusRelations(x,ko,src){
  if(x.source==='martial'){
   const html=wikiMartialStatusMarkup(x,ko,src);
@@ -2971,7 +2993,7 @@ function wikiStatusRelations(x,ko,src){
  const equipment=wikiEquipmentReverse(src).get(String(x.id))||[];
  const equipmentHtml=equipment.length?'<p>연결 장비 '+equipment.map(r=>'<button type="button" class="btn" data-wiki-link="'+escape(r.key)+'">'+escape(wikiName(r,ko))+'</button>').join(' ')+'</p>':'';
  const direct=new Set([...(relation.related||[]),...(relation.next||[])].map(String));
- const html=buttons('연동 상태',relation.related)+buttons('후속 상태',relation.next)+buttons('이 상태를 참조하는 효과',(reverse?.related||[]).filter(id=>!direct.has(id)))+buttons('선행 상태',reverse?.previous)+(skills.length?'<p>연결 초식: '+skills.map(escape).join(' · ')+'</p>':'')+equipmentHtml+wikiMartialStatusMarkup(x,ko,src);
+ const html=buttons('연동 상태',relation.related)+buttons('후속 상태',relation.next)+buttons('이 상태를 참조하는 효과',(reverse?.related||[]).filter(id=>!direct.has(id)))+buttons('선행 상태',reverse?.previous)+wikiStatusMoveMarkup(x,skills)+equipmentHtml+wikiMartialStatusMarkup(x,ko,src);
  return html?'<section class="wiki-equip-section"><h3>연동 효과</h3>'+html+'</section>':'';
 }
 function wikiCategoryLabel(){return wikiCategories.find(x=>x[0]===wikiSelectedCategory)?.[1]||'백과'}
