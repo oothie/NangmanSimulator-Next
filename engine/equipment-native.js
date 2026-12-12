@@ -4518,13 +4518,23 @@ function searchRawScore264(layers,r){
  return n?s/n:1
 }
 function yield264(){return new Promise(resolve=>setTimeout(resolve,0))}
-function nativeLockControls(root,cancel){const states=[...root.querySelectorAll('input,select,button')].filter(x=>x!==cancel).map(x=>[x,x.disabled]);for(const [x] of states)x.disabled=true;if(cancel)cancel.hidden=false;return ()=>{for(const [x,disabled] of states)x.disabled=disabled;if(cancel)cancel.hidden=true;};}
+// Cached search results include the complete input item, not just one RNG stream.
+function equipmentSearchCacheKey264(kind,e,r,budget){return JSON.stringify([kind,budget,e,r.reqs||[]]);}
+function equipmentSearchCachePut264(cache,key,value,limit=48){if(!cache)return;cache.delete(key);cache.set(key,value);while(cache.size>limit)cache.delete(cache.keys().next().value);}
+const nativeControlLocks=new WeakMap();
+function nativeLockControls(root,cancel){
+ const previous=nativeControlLocks.get(root);if(previous)previous();
+ const states=[...root.querySelectorAll('input,select,button')].filter(x=>x!==cancel).map(x=>[x,x.disabled]);
+ for(const [x] of states)x.disabled=true;if(cancel)cancel.hidden=false;
+ const release=()=>{if(nativeControlLocks.get(root)!==release)return;nativeControlLocks.delete(root);for(const [x,disabled] of states)x.disabled=disabled;if(cancel)cancel.hidden=true;};
+ nativeControlLocks.set(root,release);return release;
+}
 function setSearchProgress264(stage,done,total,craftDone,craftTotal,xl,mj,res){
  const p=q('#rprog264');if(!p)return;p.hidden=false;const pct=total?Math.max(1,Math.min(99,Math.round(done/total*100))):1;const bar=p.querySelector('i');if(bar)bar.style.width=pct+'%';const st=q('#rstage264');if(st)st.textContent=stage||'';const a=q('#rpcraft264'),b=q('#rpxl264'),c=q('#rpmj264'),d=q('#rpres264');if(a)a.textContent=`${craftDone||0}/${craftTotal||0}`;if(b)b.textContent=String(xl||0);if(c)c.textContent=String(mj||0);if(d)d.textContent=String(res||0)
 }
 async function xilianTry264(e,r,cache,progress,active=()=>true){
  if(!r.reqs.some(x=>['ext1','ext2','ext3','exts','total'].includes(x.where))||R.bud.mud<=0)return{equip:e,flags:[],items:[],mud:0,base:clone(e),lastAccept:-1,stopIndex:-1,scanned:0};
- const ck=`MAX269|${e.id}|${e.CZSeed}|${R.bud.mud}|REG:${JSON.stringify(e._make_region||[])}|${searchReqSig263(r,'xl')}`;if(cache?.has(ck))return clone(cache.get(ck));
+ const ck=equipmentSearchCacheKey264('xl',e,r,R.bud.mud);if(cache?.has(ck))return clone(cache.get(ck));
  const budget=Math.max(0,Math.floor(Number(R.bud.mud)||0)),n=Math.min(1000,Math.max(20,budget)),base=clone(e),seq=rkXilianSequence233(toWasmEquip(base),n),BEAM=96;
  const fixedRegion=clone(base._make_region||[]),fixedSpecial=clone(base._make_special||base.specials||[]);
  const evalExts=exts=>{const z={exts,_make_region:fixedRegion,_make_special:fixedSpecial,specials:fixedSpecial};const L=layersOfEquip(z);return{score:searchRawScore264(L,r),ok:meets(L,r)}};
@@ -4588,7 +4598,7 @@ async function xilianTry264(e,r,cache,progress,active=()=>true){
  plan=rkXilianPlanNative233(base,finalFlags);const items=plan.items||[];last=finalFlags.lastIndexOf(true);const stop=last;
  let actualMud=0;for(let i=0;i<=stop&&i<items.length;i++)actualMud+=Number(items[i]?.cost_mult||1);
  const out={equip:plan.equip,flags:finalFlags,items,mud:actualMud,lastAccept:last,stopIndex:stop,base,scanned:items.length,maxScore:best.score,budget,meets:best.ok};
- cache?.set(ck,clone(out));return out
+ equipmentSearchCachePut264(cache,ck,clone(out));return out
 }
 
 /* v2.75 Roboking 망정 규칙: 90급은 1회 9개, 100급은 1회 10개.
@@ -4643,7 +4653,7 @@ function rkMjSequence273(e,mat,count){
 
 async function mangTry264(e,r,cache,progress,active=()=>true){
  const needs=r.reqs.filter(x=>['spec','total'].includes(x.where));if(!needs.length||R.bud.mj<=0)return null;
- const info=rkMjLevelInfo273(e),ck=`${e.id}|${e.MJSeed}|${R.bud.mj}|REG:${JSON.stringify(e._make_region||[])}|${info.fromLv}>${info.toLv}|${searchReqSig263(r,'mj')}`;
+ const info=rkMjLevelInfo273(e),ck=equipmentSearchCacheKey264('mj',e,r,R.bud.mj);
  if(cache?.has(ck))return clone(cache.get(ck));
  let best=null,bestScore=-Infinity,matNo=0;const mats=specialMaterialsForEquip(e);
  for(const mat of mats){if(!active())return null;matNo++;let seq;try{seq=rkMjSequence273(e,mat,R.bud.mj)}catch(_){continue}
@@ -4664,7 +4674,7 @@ async function mangTry264(e,r,cache,progress,active=()=>true){
   }
  }
  if(!active())return null;
- cache?.set(ck,best?clone(best):null);return best
+ equipmentSearchCachePut264(cache,ck,best?clone(best):null);return best
 }
 function xlCostSummary263(xl){if(!xl||!xl.items?.length)return'';const end=Number.isInteger(xl.stopIndex)?xl.stopIndex:(xl.lastAccept==null?-1:xl.lastAccept);if(end<0)return'';try{return formatXilianCostText(sumXilianCosts(xl.base||xl.equip,xl.items,end))}catch(_){return xl.mud?`연금니×${xl.mud}`:''}}
 function mangCostSummary263(mj){
@@ -4697,6 +4707,7 @@ function searchCostParts269(x){
 }
 function searchCostText269(x){return searchCostParts269(x).join(' · ')||'추가 소모 없음'}
 async function runSearch(){
+ if(nativeSearchBusy)return;
  const msg=q('#rmsg'),pg=q('#rprog264');R.results=[];R.findPage=1;paintResults();if(!ensureRngLoaded()){msg.innerHTML='<span class="bad218">세이브 RNG를 먼저 불러오세요.</span>';return}
  refreshFindSpecial361();const recipes=R.recipes.filter(r=>R.use.includes(r.id));if(!recipes.length){msg.textContent='검색 조건 · 소모 예산에서 저장된 조건을 하나 이상 선택하세요.';return}
  if(!R.craftSpecialId||!EQUIP_DATA.special?.[String(R.craftSpecialId)]){msg.textContent='최초 특수재료를 선택해야 장비 찾기가 가능합니다.';if(pg)pg.hidden=true;return}
@@ -4707,7 +4718,7 @@ async function runSearch(){
  try{
  const total=jobs.length,craftTotal=jobs.length*R.bud.crafts;setSearchProgress264('제작 준비',0,total,0,craftTotal,0,0,0);
  for(const job of jobs){if(token!==R.searchToken)return;const {r,baseCfg,rt}=job,tier=recipeTier256(r),targetCfg=targetCfgForRecipe256(baseCfg,r),ckey=`${baseCfg.id}|${rt.npc.id}|${rt.p.selectId}|${R.bud.crafts}|MAT:${craftSpecialFor361(baseCfg)}`;let resp=craftCache.get(ckey);
-  if(!resp){const req={npc_id:Number(rt.npc.id),select_id:Number(rt.p.selectId),equip_id:Number(baseCfg.id),special_id:craftSpecialFor361(baseCfg),min_color:Number(rt.p.paper?.min_color||1),max_color:Number(rt.p.paper?.max_color||4)};try{resp=rkMakePreviewNative233(req,R.bud.crafts)}catch(_){work++;continue}craftCache.set(ckey,resp)}
+  if(!resp){const req={npc_id:Number(rt.npc.id),select_id:Number(rt.p.selectId),equip_id:Number(baseCfg.id),special_id:craftSpecialFor361(baseCfg),min_color:Number(rt.p.paper?.min_color||1),max_color:Number(rt.p.paper?.max_color||4)};try{resp=rkMakePreviewNative233(req,R.bud.crafts)}catch(_){work++;continue}equipmentSearchCachePut264(craftCache,ckey,resp,16)}
   const items=resp.items||[];for(let zi=0;zi<items.length;zi++){if(token!==R.searchToken)return;const z=items[zi];craftDone++;if((craftDone%8)===0){setSearchProgress264(`제작 ${craftDone}/${craftTotal}`,work,total,craftDone,craftTotal,xlDone,mjDone,all.length);await yield264();if(!active())return;}
    if(r.colors.length&&!r.colors.includes(Number(z.color)))continue;const crafted=virtualFromMake(z,rt.p.selectId);
    if(tier===90){const L=layersOfEquip(crafted);if(meets(L,r))all.push({recipe:r,cfg:targetCfg,baseCfg,rt,make:z,equip:crafted,xl:null,mj:null});continue}
@@ -5929,6 +5940,7 @@ function paintOwnedDetailPage(m,e,nav){showDetailTop233(e,'owned',undefined,nav)
    res.querySelectorAll('[data-a339]').forEach(el=>{el.tabIndex=0;el.setAttribute('role','button');const open=()=>{const o=top[Number(el.dataset.a339)];if(!o)return;try{A.parentScroll=(window.parent&&window.parent!==window)?window.parent.scrollY:window.scrollY}catch(_){A.parentScroll=0}showDetailTop233(o,'auto','xl',detailListNav233(sorted,p.from+Number(el.dataset.a339),n=>{A.page=Math.floor(n/12)+1},n=>$('#a339res [data-a339="'+(n%12)+'"]')))};el.onclick=open;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}};});
  }
  async function run339(){
+   if(nativeAutoBusy)return;
    const job=++generation;
    if(!ensureRngLoaded()){const p=$('#a339prog');if(p)p.textContent='세이브 데이터를 먼저 불러와 주세요.';return}
    const cfg=selectedCfg339(),routes=routeList339();if(!cfg||!routes.length||!A.prop)return;
@@ -5939,7 +5951,7 @@ function paintOwnedDetailPage(m,e,nav){showDetailTop233(e,'owned',undefined,nav)
      const paper=rt.p?.paper||EQUIP_DATA.papers[String(rt.p?.selectId)]||{},req={equip_id:Number(cfg.id),select_id:Number(rt.p?.selectId||paper.id),npc_id:Number(rt.npc.id),min_color:Number(paper.min_color||1),max_color:Number(paper.max_color||4),special_id:Number(A.specialId||0)};
      const pre=rkMakePreviewNative233(req,A.count);for(const z of (pre.items||[])){
        if(job!==generation)return;
-       done++;if(Number(z.color)!==autoColor339()){if(done%20===0)await new Promise(r=>setTimeout(r,0));continue}
+       done++;if(Number(z.color)!==autoColor339()){if(done%20===0)await yield264();continue}
        if(prog&&done%10===0)prog.textContent=`${autoColorName339()} 제작·정련·망정 분석 중 ${done}/${routes.length*A.count}`;
        let base=virtualFromMake(z,req.select_id),xl=null,finalEq=base,mj=null;
        if(Number(z.color)===3||Number(z.color)===4){base=rkAscendForRefine218(base);finalEq=base;if(canXilian(base)&&A.mud>0){xl=makeFlags339(base,A.prop);if(xl)finalEq=xl.equip}}
@@ -5948,7 +5960,7 @@ function paintOwnedDetailPage(m,e,nav){showDetailTop233(e,'owned',undefined,nav)
        mj=bestMang339(mjBase);if(mj)finalEq=mj.equip;
        finalEq._make_region=clone(z.region||[]); // Keep the exact craft-region bonus through refinement and mangjing.
        const obj={equip:finalEq,base:clone(base),make:z,rt,recipe:{lvs:[90],parts:[Number(cfg.type)],equipIds:[Number(cfg.id)],colors:[Number(z.color)],reqs:[{where:'exts',prop:A.prop,min:0,label:propLabel218(A.prop)}]},xl,mj,searchBudget264:{mud:A.mud,mj:A.mj},_rkXlFlags:xl?.flags?.slice()||[],_rkXlN:Math.max(100,xl?.items?.length||xl?.flags?.length||0),_rkMjN:Math.max(20,A.mj)};
-       results.push(obj);if(done%10===0)await new Promise(r=>setTimeout(r,0));
+       results.push(obj);await yield264();
      }
    }
    if(job!==generation)return;
@@ -6018,7 +6030,7 @@ window.nangman350FocusEquipment=function(snapshot,initialTab){
  return {ok:true,source:'owned'};
 };
 window.restoreEquipmentListPosition=()=>{const entry=R.detailReturn;R.detailReturn=null;if(!entry||entry.view!==R.view||entry.nav.valid?.()===false)return false;const el=entry.nav.anchor?.(entry.nav.index);if(!el?.isConnected)return false;el.scrollIntoView({block:'center',inline:'nearest'});return true;};
-window.rk218Open=open;window.mountEquipment=mount;window.cancelEquipment=()=>{jwAutoView?.cancel();R.searchToken++;R.region.renderToken++;generation++;if(nativeSearchBusy){const msg=q('#rmsg'),pg=q('#rprog264');if(msg)msg.textContent='탐색 중단 · 미완료 결과는 표시하지 않습니다.';if(pg)pg.hidden=true;}if(nativeAutoBusy){const p=q('#a339prog');if(p)p.textContent='계산 중단 · 미완료 결과는 표시하지 않습니다.';}};
+window.rk218Open=open;window.mountEquipment=mount;window.cancelEquipment=()=>{jwAutoView?.cancel();R.searchToken++;R.region.renderToken++;generation++;nativeControlLocks.get(q('#rmain'))?.();if(nativeSearchBusy){const msg=q('#rmsg'),pg=q('#rprog264');if(msg)msg.textContent='탐색 중단 · 미완료 결과는 표시하지 않습니다.';if(pg)pg.hidden=true;}if(nativeAutoBusy){const p=q('#a339prog');if(p)p.textContent='계산 중단 · 미완료 결과는 표시하지 않습니다.';}};
 })();
 
  await initApp();
