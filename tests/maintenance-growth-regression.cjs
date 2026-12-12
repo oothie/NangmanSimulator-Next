@@ -47,3 +47,10 @@ const loadout=new Function('characterEntries','characterSkillActive','characterS
 assert.ok(loadout({raw:{Taolus:[{ID:5,Active:true,Chong:3,Level:1}],Neis:{0:{ID:5,Active:1,Chong:2,Level:4}}}}).includes('외공 번역 이름'));
 assert.ok(loadout({raw:{Taolus:[{ID:5,Active:0}]}}).includes('현재 장착 기록 없음'));
 console.log('PASS: '+shapes+' independent global/drug collection combinations, missing counters and translated active loadout');
+
+const propRows=new Function('characterEntries','characterEquipPercent','characterEquipProps','escape',extract('function characterEquipPropRows(','// 검증 가능한 세이브 장착 장비')+'return characterEquipPropRows;')(x=>Object.values(x||{}),new Set(['def_ign']),{def_ign:'방어 관통',atk_add:'공격'},String);
+const options=propRows([{Key:'def_ign',Value:.045},{prop:'atk_add',value:12},{key:'atk_add',value:null},{Key:'atk_add',Value:-2}],'옵션');
+assert.ok(options.includes('방어 관통 +4.5%')&&options.includes('공격 +12')&&options.includes('공격 미확인')&&options.includes('공격 -2'));
+const names=new Function('window','koreanWiki','wikiHasChinese','let characterSkillNameMemo=null;'+extract('function characterSkillNameIndex(','function characterSkillActive(')+'return characterSkillNameIndex;')({NANGMAN_54506_MARTIAL_KO:{5:['검증 이름','','외공'],6:['원문','','내공']}},[{category:'외공',id:5,name:'中文'},{category:'내공',id:6,name:''}],v=>v==='中文');
+assert.equal(names('외공').get('5'),'검증 이름');assert.equal(names('내공').get('6'),'원문');
+console.log('PASS saved affix aliases, missing and negative values, Korean martial fallback');
