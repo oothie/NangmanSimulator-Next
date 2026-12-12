@@ -13,3 +13,37 @@ new Function(...Object.keys(env),'let generation=0,nativeAutoBusy=false;'+probe)
 (async()=>{const t=win.__test;assert.equal(t.autoColor339(),4);t.A.equipId=4009;t.A.prop='atk';t.A.count=4;t.A.mud=25;t.A.color=3;await t.run339();assert.deepEqual(t.A.results.map(o=>o.make.index),[2,4]);assert.ok(t.A.results.every(o=>o.equip.id===4010&&o.equip.exts.length===2));assert.deepEqual(calls,[[3,2,25],[3,2,25]]);assert.ok(!t.resultCard339(t.A.results[0],0).includes('3옵션'));t.A.color=4;await t.run339();assert.deepEqual(t.A.results.map(o=>o.make.index),[3]);assert.ok(t.resultCard339(t.A.results[0],0).includes('3옵션'));t.A.color=3;t.A.mud=0;await t.run339();assert.ok(t.A.results.every(o=>o.equip.id===4010&&o.xl===null));console.log('PASS: blue/purple exact filters, unchanged craft range, two/three slots and zero-budget ascension');})().catch(e=>{console.error(e);process.exitCode=1});
 
 assert.ok(src.includes('id="a339equip"></select></div><div class="auto339-color-picks"'));assert.ok(!src.includes('<select class="rinput" id="a339color"'));console.log('PASS: grade buttons immediately below equipment picker');
+
+function sliceCode(a,b){const i=src.indexOf(a),j=src.indexOf(b,i);assert.ok(i>=0&&j>i,a);return src.slice(i,j);}
+const constants=src.split('\n').filter(l=>/^const RK_(RNG_MUL228|MAKE_PROP_ORDER233|MAKE_TIER_W233)=/.test(l)).join('\n');
+const actual=new Function('EQUIP_DATA',constants+'\n'+sliceCode('function rkWhale228(','function rkAdvanceUniqueSeed228(')+sliceCode('function rkIntBetween233(','function rkXilianMudPct233(')+sliceCode('function rkMakeExts233(','function rkMakePreviewNative233(')+sliceCode('const RK_GRADE256=','function rkGradeBadge256(')+'return {make:rkMakeExts233,grade:rkRefineGrade256,max:rkRefineTheoreticalMax256};')({equipment:{100:{lv:100,exts:{atk_add:[180,40],def_ign:[.04,30]}}}});
+const syntheticCfg={lv:100,exts:{atk_add:[180,40],def_ign:[.04,30]}};
+let gradeCases=0;
+for(let n=1;n<=128;n++)for(const color of [3,4]){
+ const result=actual.make(n*397+1,syntheticCfg,color);
+ assert.equal(result.exts.length,color-1);
+ for(const prop of ['atk_add','def_ign']){
+  const max=actual.max(syntheticCfg,prop,color-1),base=syntheticCfg.exts[prop][0],want=[1,.75,.5].slice(0,color-1).reduce((a,m)=>a+(base>=1?Math.floor(base*1.25*m):base*1.25*m),0);
+  assert.equal(max,want);
+  const grade=actual.grade({id:100,color,exts:result.exts},prop);
+  assert.equal(grade.max,want);assert.ok(grade.rounded>=0&&grade.rounded<=100);
+  gradeCases++;
+ }
+}
+console.log('PASS: '+gradeCases+' actual craft slot and refinement maximum denominator cases');
+let replayCalls=0;
+const fakePreview=(req,n)=>{replayCalls++;return {items:Array.from({length:n},(_,i)=>({index:i+1,pity:(i+1)%11===0,pity_order:Math.floor((i+1)/11),S:req.base+i,exts:[]}))};};
+const region=new Function('rkMakePreviewNative233',sliceCode('function regionReplayReader352(','function findSpecialMaterials361(')+'return {split:regionSplitPity352,reader:regionReplayReader352};')(fakePreview);
+for(const n of [20,50,100,200,500,1000]){
+ const req={base:n*3},col=region.split(req,n),read=region.reader(fakePreview);
+ assert.equal(col.normal.length,n);
+ const before=replayCalls;
+ for(const [kind,rows] of [['normal',col.normal],['pity',col.pity]])for(const [i,x] of rows.entries()){
+  const actual=read(col,req,'original',x.index);
+  assert.equal(actual.S,x.S);assert.equal(actual.pity,kind==='pity');assert.equal(x._regionOrdinal352,i+1);
+ }
+ assert.equal(replayCalls,before+1);
+ assert.equal(read(col,{base:req.base+1},'changed',1).S,req.base+1);
+ assert.equal(replayCalls,before+2);
+}
+console.log('PASS: regional normal/pity ordinals and replay invalidation at six list sizes');
