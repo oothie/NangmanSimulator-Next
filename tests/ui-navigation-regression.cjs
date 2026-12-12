@@ -279,6 +279,12 @@ wikiMobileListY=380;wikiMobileDetailOpen=true;closeWikiMobileDetail();if(moves.a
 const before=wikiDetail;openWikiLinkedRow('missing');if(wikiDetail!==before)throw Error('missing target navigation');
 `)();
 console.log('PASS linked wiki page offsets (600 cases) and mobile return navigation');
+
+new Function(take('function wikiResizeOffset(','wikiCompactMedia.addEventListener(')+
+`const rows=Array.from({length:300},(_,i)=>({key:'buff:'+i}));
+let n=0;for(let i=0;i<rows.length;i++)for(const [oldSize,newSize] of [[120,24],[24,120]]){const start=Math.floor(i/oldSize)*oldSize,off=wikiResizeOffset(rows,rows[i].key,start,oldSize,newSize);if(i<off||i>=off+newSize)throw Error('resize selected');n++;}
+if(n!==600||wikiResizeOffset(rows,'buff:1',240,120,24)!==240||wikiResizeOffset(rows,'missing',999,120,24)!==288||wikiResizeOffset([],'missing',0,120,24)!==0)throw Error('resize browsing anchor');`)();
+console.log('PASS 600 wiki responsive page selection transitions and browsing anchor');
 new Function(
 `const window={NANGMAN_STATUS_RELATIONS_KO:{}},escape=String,wikiName=x=>x.obj.n;`+
 take('const wikiOriginalEquipLinks=','function wikiEquipmentInfo(')+
