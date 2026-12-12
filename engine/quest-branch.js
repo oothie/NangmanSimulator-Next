@@ -260,7 +260,8 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // JHTaskBranchNote.isOneCondOK type 4 calls getItemCountNoColor,
  // which sums matching item IDs in getItems (bag), not all storage.
  const dbVersion=scalar(s?.DBVersion);
- const bagCount=id=>{
+ const bagCountMemo=new Map();
+ const computeBagCount=id=>{
   const items=s?.Items;
   if(!items||typeof items!=='object')return null;
   const target=scalar(id);
@@ -275,6 +276,10 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    n+=amount;
   }
   return n;
+ };
+ const bagCount=id=>{
+  const key=scalar(id);if(!bagCountMemo.has(key))bagCountMemo.set(key,computeBagCount(key));
+  return bagCountMemo.get(key);
  };
  // JHDataCenter.getDepotItemCount -> JHDepotData.getDepotItemCount
  // (60014 proto 439 -> proto 7): first matching ID's Num, not DepotCount
@@ -2411,7 +2416,13 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // original IDs and parent relationships. Do not merge alternate outcomes.
  const catalogueRows=allRows.filter(x=>x.type!==null&&x.conditions.length);
  const points=catalogueRows.filter(x=>x.finished).reduce((n,x)=>n+x.point,0);
- const journalRows=[];
+ const journalRows=[],catalogueByBranch=new Map();
+ for(const row of catalogueRows){
+  for(const key of new Set(row.conditions.filter(c=>c.type===2).map(c=>c.key))){
+   if(!catalogueByBranch.has(key))catalogueByBranch.set(key,[]);
+   catalogueByBranch.get(key).push(row);
+  }
+ }
  // General task list is separate from the review catalogue. A visible
  // journal record is not proof that any linked catalogue milestone is done.
  if(hasSave&&task!==null&&task!==9999999){
@@ -2419,7 +2430,7 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   journalRows.push({id:'game:main',type:1,type2:next?.type2??null,type2name:null,name:next?.name||'주요 이야기',detail:'저장된 주요 이야기 진행 기록입니다.',conditions:[],parents:next?[next.id]:[],children:[],reward:[],state:'active',evidence:'인게임 주요 임무 기록',journal:true});
  }
  if(hasSave)for(const x of model(s).rows.filter(x=>x.listed)){
-  const related=catalogueRows.filter(y=>y.conditions.some(c=>c.type===2&&c.key===x.id));
+  const related=catalogueByBranch.get(x.id)||[];
   const phase=journalStage(x.id,x.step);
   journalRows.push({id:'game:branch:'+x.id,type:related[0]?.type??0,type2:related[0]?.type2??null,type2name:related[0]?.type2name??null,name:phase?.name||related[0]?.name||x.name,detail:phase?.detail||x.detail,conditions:[],parents:related.map(y=>y.id),children:[],reward:[],state:'active',evidence:'인게임 임무 목록 표시 기록',journal:true,journalRecord:x,sourceStage:phase?{label:phase.name,next:phase.detail}:null});
  }
@@ -2457,8 +2468,13 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   const attachStage=(row,guide)=>{
    if(guide?.sourceStage)row.sourceStage={label:guide.sourceStage.label,next:guide.sourceStage.next||''};
   };
-  const attachRewards=(row,id,guide)=>{
-   const grants=restored.sourceGrants.filter(g=>g.quest===id);
+  const grantsByQuest=new Map();
+  for(const grant of restored.sourceGrants){
+   if(!grantsByQuest.has(grant.quest))grantsByQuest.set(grant.quest,[]);
+   grantsByQuest.get(grant.quest).push(grant);
+  }
+  const attachRewards=(row,id)=>{
+   const grants=grantsByQuest.get(id)||[];
    if(grants.length)row.sourceGrants=grants.map(g=>({...g}));
    const exact=restored.rewardById.get(id);
    if(exact){
@@ -2483,7 +2499,7 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    // event proves historical completion. Treat that observation as
    // separate guidance, not as the catalogue state.
    attachStage(row,guide);
-   attachRewards(row,row.id,guide);
+   attachRewards(row,row.id);
    if(guide?.completionOverride?.length)row.sourceNote=guide.completionOverride.join(' · ');
   }
   for(const row of journalRows){
