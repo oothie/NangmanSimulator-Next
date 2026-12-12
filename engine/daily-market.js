@@ -90,13 +90,17 @@ function marketPool(source,shop,save,now,extraPurchases){
  }
  return {available,soldOut};
 }
-function draw(rng,pool,gold,rare,slots){
+function prepareDrawPool(pool){
+ const rarePool=pool.filter(x=>x.rare===1);
+ return {freeWeights:pool.map(x=>n(x.weight)),paidWeights:pool.map(x=>n(x.weightGold)),rarePool,rareWeights:rarePool.map(x=>n(x.weightGold))};
+}
+function draw(rng,pool,gold,rare,slots,prepared=null){
  const used=new Set,result=[];let attempts=0,i=0;
  // All item rolls in this shelf share the same fixed catalog weights.
- const weights=pool.map(x=>n(gold?x.weightGold:x.weight));
+ const weights=prepared?(gold?prepared.paidWeights:prepared.freeWeights):pool.map(x=>n(gold?x.weightGold:x.weight));
  const hasWeights=weights.some(x=>x>0);
- const rarePool=rare?pool.filter(x=>x.rare===1):[];
- const rareWeights=rarePool.map(x=>n(x.weightGold));
+ const rarePool=rare?(prepared?.rarePool||pool.filter(x=>x.rare===1)):[];
+ const rareWeights=rare?(prepared?.rareWeights||rarePool.map(x=>n(x.weightGold))):[];
  for(let rareNext=rare;i<6&&attempts++<8000&&pool.length&&used.size<pool.length;){
   if(rareNext){
    if(!rarePool.length){rareNext=false;continue}
@@ -537,8 +541,9 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
    const cap=Math.max(500,Math.min(500000,Math.trunc(n(options.maxStates,300000))));
    const costPerRefresh=20;
    const target=items=>(items||[]).find(x=>ids.has(x.id))||null;
-   const poolFor=qty=>chosen.stock!=null&&bought+qty>=chosen.stock?
-    available.filter(x=>x.id!==chosen.id):available;
+   const withoutTarget=available.filter(x=>x.id!==chosen.id);
+   const poolFor=qty=>chosen.stock!=null&&bought+qty>=chosen.stock?withoutTarget:available;
+   const preparedPools=new Map([[available,prepareDrawPool(available)],[withoutTarget,prepareDrawPool(withoutTarget)]]);
    // Cache deterministic next draws across equivalent search states only.
    // No imported save data is persisted or exported.
    const shelfMemo=new Map();
@@ -546,12 +551,12 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
      const exhausted=chosen.stock!=null&&bought+node.purchased>=chosen.stock;
      const key=[paid?1:0,node.seed,paid?node.lucky:0,exhausted?1:0].join('|');
      let outcome=shelfMemo.get(key);
-     if(outcome)return outcome;
+     if(outcome)return paid?outcome:{...outcome,lucky:node.lucky};
      const rr=new KeyRng({guishishop:node.seed});
      const threshold=paid?16.666666666666668+node.lucky:0;
      const rareHit=paid?rr.chance('guishishop',threshold):false;
      const nextLucky=paid?(rareHit?threshold-100:threshold):node.lucky;
-     const items=draw(rr,poolFor(node.purchased),paid,rareHit,slots);
+     const pool=poolFor(node.purchased),items=draw(rr,pool,paid,rareHit,slots,preparedPools.get(pool));
      outcome={seed:rr.seeds.guishishop,lucky:nextLucky,items,rareHit};
      if(shelfMemo.size>=40000)shelfMemo.clear();
      shelfMemo.set(key,outcome);
@@ -602,7 +607,7 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
      let got=purchases,found=initial.lastItem;
      for(let i=1;i<=periodLimit&&got<goal;i++){
        const when=nextAuto+(i-1)*43200;
-       const items=draw(rr,poolFor(got),false,false,slots);
+       const pool=poolFor(got),items=draw(rr,pool,false,false,slots,preparedPools.get(pool));
        const match=target(items),acquired=match?1:0;
        got+=acquired;
        if(match)found=match;
@@ -621,19 +626,23 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
    }
    // Admissible A*: every future refresh can buy at most one target.
    // This is an optimistic LOWER bound on the completion timestamp.
+   const boundMemo=new Map();
    const optimisticTime=node=>{
      let missing=goal-node.purchased;
      if(missing<=0)return node.time;
      const left=Math.max(0,vipAllowance.max-node.used);
      if(left>=missing)return node.time;
      missing-=left;
+     const key=[missing,node.nextAuto,node.nextDaily].join('|');
+     if(boundMemo.has(key))return boundMemo.get(key);
      let auto=node.nextAuto,daily=node.nextDaily,t=node.time;
      while(missing>0){
        t=Math.min(auto,daily);
-       if(t>deadline)return Infinity;
+       if(t>deadline){t=Infinity;break;}
        if(auto<=daily){missing--;auto+=43200}
        else{missing-=vipAllowance.max;daily=nextDaily(t)}
      }
+     if(boundMemo.size>=20000)boundMemo.clear();boundMemo.set(key,t);
      return t;
    };
    const cmp=(a,b)=>mode==='fastest'?
@@ -893,5 +902,5 @@ function assumeAllFreeVisits(save,source,now=Math.floor(Date.now()/1000),options
 }
 
 root.NangmanMarket={predict,assumeAllFreeVisits,replayKoreanClientEvents,verifyKoreanMarketContinuity,vipLevel,halfDay,nextHalfDay,resetDay,paidRefreshPhase,orderPool,countsMap,VIP_REFRESH,
- __test:{nextSeed,KeyRng,draw}};
+ __test:{nextSeed,KeyRng,draw,prepareDrawPool}};
 })(typeof window!=='undefined'?window:globalThis);
