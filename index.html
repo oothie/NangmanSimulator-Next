@@ -2532,10 +2532,12 @@ function wikiDescription(x,ko){
  if(x.source==='buff'){
   const api=window.NANGMAN_STATUS_EFFECTS_KO,meta=wikiBuffMeta(x);
   const base=translated&&!wikiHasChinese(translated)?translated:original&&!wikiHasChinese(original)?original:'';
-  const resolved=api.resolve(x.id,base,meta,x.obj);
+  const resolved=api?.resolve?.(x.id,base,meta,x.obj)||base;
   if(resolved&&!wikiHasChinese(resolved))return resolved;
-  const parts=api.details(x.id,meta,x.obj);
+  const parts=api?.details?.(x.id,meta,x.obj)||[];
   if(parts.length)return parts.join(' · ')+'.';
+  const fallback=meta?(api?.details?.(x.id,null,x.obj)||[]):[];
+  if(fallback.length)return '다른 버전의 참고 효과: '+fallback.join(' · ')+'. 한국판 동일 수치 미확인.';
   const rel=(window.NANGMAN_STATUS_RELATIONS_KO||{})[String(x.id)];
   if(meta&&rel){
    const title=id=>{
@@ -2543,9 +2545,9 @@ function wikiDescription(x,ko){
     return name&&!wikiHasChinese(name)&&!/^\d+$/.test(name)?name+'(#'+id+')':'상태효과 #'+id;
    };
    const lines=[];
-   if(rel.related.length)lines.push('연동 상태: '+rel.related.map(title).join(', '));
-   if(rel.next.length)lines.push('후속 상태: '+rel.next.map(title).join(', '));
-   const skills=rel.skills.filter(n=>!wikiHasChinese(n)&&/[가-힣]/.test(n));
+   if(rel.related?.length)lines.push('연동 상태: '+rel.related.map(title).join(', '));
+   if(rel.next?.length)lines.push('후속 상태: '+rel.next.map(title).join(', '));
+   const skills=(rel.skills||[]).filter(n=>!wikiHasChinese(n)&&/[가-힣]/.test(n));
    if(skills.length)lines.push('연결 초식: '+skills.join(', '));
    if(lines.length)return lines.join(' · ')+'. 세부 발동 조건과 수치는 아직 확인되지 않았습니다.';
   }
@@ -2659,8 +2661,8 @@ window.nangmanWikiIconFallback=function(img){
 function wikiEffectDescription(x,description=''){
  if(x.source!=='buff')return '';
  const api=window.NANGMAN_STATUS_EFFECTS_KO,meta=wikiBuffMeta(x);
- const parts=api.details(x.id,meta,x.obj);
- const dur=api.duration(meta,x.obj);
+ const parts=api?.details?.(x.id,meta,x.obj)||[];
+ const dur=api?.duration?.(meta,x.obj)||'';
  const text=parts.join(' · ');
  const rows=[];
  if(text&&description!==text+'.')rows.push('<p>'+escape(text)+'</p>');
