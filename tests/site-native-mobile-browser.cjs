@@ -279,7 +279,7 @@ const server=http.createServer((req,res)=>{
  console.log('PASS original yy-sim worker state, preview, wash, constraints and automatic search parity');
  await page.locator('[data-view="quest"]').click();
  assert.equal(questRequests,1,'returning to quest must use cached catalogue');
- const second={...fake,MainRole:{...fake.MainRole,Name:'SYNTHETIC_SECOND_UI',EatDrugs:{2617:7}},globalVariable:{...fake.globalVariable,'2633_10044':2}};
+ const second={...fake,MainRole:{...fake.MainRole,Name:'SYNTHETIC_SECOND_UI',EatDrugs:{2617:7}},Leavers:[{ID:10099,Name:'SYNTHETIC_DEPARTED_UI',Level:100,EatDrugs:{2617:3}}],globalVariable:{...fake.globalVariable,'2633_10044':2,'2633_10099':5,'seahit10099':42}};
  const switchTime=time();await page.locator('#file').setInputFiles({name:'synthetic-second.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(second))});
  await page.locator('[data-view="character"]').click();await page.locator('[data-module-tab="character:consumable"]').click();
  await page.locator('.wr-name').filter({hasText:'SYNTHETIC_SECOND_UI'}).waitFor();
@@ -287,6 +287,21 @@ const server=http.createServer((req,res)=>{
  assert.equal(await page.locator('.growth-record-tile').filter({hasText:'용호단'}).locator('.account-count').innerText(),'2 / 5');
 
  metrics.replacementToCharacterMs=Math.round(time()-switchTime);
+
+ await page.locator('[data-view="account"]').click();
+ await page.locator('[data-account-growth="consumable"]').click();
+ await page.locator('[data-growth-scope="departed"]').click();
+ const departed=page.locator('.growth-role-card').filter({hasText:'SYNTHETIC_DEPARTED_UI'});
+ await departed.waitFor();
+ assert.equal(await departed.locator('.growth-record-tile').filter({hasText:'대력환'}).locator('.account-count').innerText(),'3 / 300');
+ assert.equal(await departed.locator('.growth-record-tile').filter({hasText:'용호단'}).locator('.account-count').innerText(),'5 / 5');
+ await page.locator('[data-account-growth="training"]').click();
+ await page.locator('[data-growth-scope="departed"]').click();
+ assert.equal(await departed.locator('.growth-record-tile').filter({hasText:'해도 파도 수련'}).locator('.account-count').innerText(),'42 / 100');
+ await departed.locator('[data-growth-detail]').click();
+ await page.locator('.wr-name').filter({hasText:'SYNTHETIC_DEPARTED_UI'}).waitFor();
+ console.log('PASS actual departed character pill, training and detail navigation');
+
  // A fresh generated equipment fixture, never imported player values.
  const third={...second,MakeRnd:{...second.MakeRnd,Seeds:Object.fromEntries(Array.from({length:9},(_,i)=>[i+1,{9:12345,10:23456}])),MakeLucky:{4009:{count:10},4019:{count:10},4020:{count:10},4021:{count:10}},LuckySeeds:{4009:1234,4019:2345,4020:3456,4021:4567}},
  Equips:Array.from({length:32},(_,i)=>({ID:4022,OnlyID:i+1,Color:3+(i%2),S:101+i,CZSeed:201+i,MJSeed:301+i,EnExts:Array.from({length:2+(i%2)},()=>({Key:'atk_add',Value:20+i}))}))};
@@ -623,6 +638,29 @@ const server=http.createServer((req,res)=>{
  await page.locator('.wiki-browser-detail p').filter({hasText:'정화 선행 참조'}).locator('[data-wiki-link="buff:1727"]').click();
  assert.match(await page.locator('.wiki-detail-head').innerText(),/#1727/);
  console.log('PASS real Korean expanded light martial status, fractional setting and normal/cleanse successors');
+
+ await page.locator('#wikiMobileBack').click();
+ await page.locator('[data-wiki-cat="martial"]').click();
+ await page.locator('#wikiSearch').fill('22221');
+ await page.locator('[data-wiki-detail="martial:20460"]').waitFor({state:'visible'});
+ await page.locator('[data-wiki-detail="martial:20460"]').click();
+ const related=page.locator('.wiki-move-links').filter({hasText:'원본 조건 관련 초식'}).locator('[data-wiki-link="martial:22220"]').first();
+ assert.match(await related.innerText(),/이화결.*양혈/);
+ await related.click();
+ assert.match(await page.locator('.wiki-detail-head').innerText(),/#22220/);
+ const reverse=page.locator('.wiki-equip-section').filter({hasText:'이 무학의 초식을 참조하는 무학'}).locator('[data-wiki-link="martial:20460"]').first();
+ await reverse.click();assert.match(await page.locator('.wiki-detail-head').innerText(),/#20460/);
+ await page.locator('#wikiMobileBack').click();
+ await page.locator('#wikiSearch').fill('24410');
+ await page.locator('[data-wiki-detail="martial:24410"]').click();
+ const resistance=page.locator('.wiki-move-card').filter({hasText:'정창란'}).locator('.wiki-field').filter({hasText:'기절 저항 설정'});
+ assert.match(await resistance.innerText(),/8%/);
+ for(const theme of ['paper','ink']){
+  await page.locator('#'+theme).click();
+  await checkRemaining('wiki-detail','martial-resistance',theme,390);
+ }
+ console.log('PASS actual cross-martial search, two-way navigation and resistance display');
+
 
  metrics.finalHeapBytes=await heap();
  console.log('BROWSER_METRICS '+JSON.stringify(metrics));
