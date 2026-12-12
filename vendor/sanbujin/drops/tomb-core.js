@@ -1,4 +1,4 @@
-/* Diling ordinary outdoor-field encounter projection. Reward traversal follows the cloned event path and saved-state continuity; grade order remains unverified. NPC 35255 is the ordinary field trigger; only special NPC 35256 conditionally rolls level-90 equipment. Read only, no save mutation. */
+/* Diling ordinary outdoor-field encounter projection. Reward and grade traversal follow the post-JSON string-key order of the battle event; checked against available saved-state records. NPC 35255 is the ordinary field trigger; only special NPC 35256 conditionally rolls level-90 equipment. Read only, no save mutation. */
 (function(root){
 'use strict';
 const source={encounterNpc:35255,specialNpc:35256,level:100,dropLevel:90,
