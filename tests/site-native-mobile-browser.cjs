@@ -593,6 +593,29 @@ const server=http.createServer((req,res)=>{
  await page.locator('[data-wiki-link="buff:738"]').click();
  assert.match(await page.locator('.wiki-detail-head').innerText(),/#738/);
  console.log('PASS live Korean catalogue equipment/status reverse search and mobile navigation');
+ // Source-backed expanded move and status transitions in the real catalogue.
+ await page.locator('#wikiMobileBack').click();
+ await page.locator('#wikiSearch').fill('24274');
+ await page.locator('[data-wiki-detail="buff:891"]').waitFor({state:'visible'});
+ await page.locator('[data-wiki-detail="buff:891"]').click();
+ const move=page.locator('.wiki-browser-detail details').filter({hasText:'원본 초식 참조'});
+ await move.locator('summary').click();
+ assert.match(await move.innerText(),/경공 · 영유보/);
+ assert.match(await move.innerText(),/상태 부여 설정 30%/);
+ await page.locator('[data-wiki-link="buff:892"]').first().click();
+ assert.match(await page.locator('.wiki-detail-head').innerText(),/#892/);
+ await page.locator('[data-wiki-link="buff:891"]').first().click();
+ assert.match(await page.locator('.wiki-detail-head').innerText(),/#891/);
+ await page.locator('#wikiMobileBack').click();
+ await page.locator('#wikiSearch').fill('1727');
+ await page.locator('[data-wiki-detail="buff:1727"]').click();
+ const cleansed=page.locator('.wiki-browser-detail p').filter({hasText:'정화 후속 참조'}).locator('[data-wiki-link="buff:1728"]');
+ await cleansed.click();
+ assert.match(await page.locator('.wiki-detail-head').innerText(),/#1728/);
+ await page.locator('.wiki-browser-detail p').filter({hasText:'정화 선행 참조'}).locator('[data-wiki-link="buff:1727"]').click();
+ assert.match(await page.locator('.wiki-detail-head').innerText(),/#1727/);
+ console.log('PASS real Korean expanded light martial status, fractional setting and normal/cleanse successors');
+
  metrics.finalHeapBytes=await heap();
  console.log('BROWSER_METRICS '+JSON.stringify(metrics));
  assert.deepEqual(leaks,[]);
