@@ -381,3 +381,5 @@ At e91909e, eight of ten workflows confirmed successful (browser layout/common s
 
 ## Account growth completed filter (2026-12-13)
 - Added explicit 상한 도달 filter in both account consumable and training record modes, per-character completed count, separate unknown records and empty result labels. Retains default remaining filter and existing source-based caps, faction rules and save identity state. Group filters keep only matching individual metrics. Soft cap plus values are counted as reaching the recorded cap, without treating them as a hard maximum. Browser fixture tests completed and partial pills, completed and partial faction training metrics, plus responsive width. No wash changes. CI/live pending.
+
+- User immediately clarified: no status filter at all. Remove filter state, controls and handler; render every source-defined group and value (zero, partial, complete, uncertain) simultaneously by character. Preserve protagonist/companion switch and completed count. Browser test now asserts no filter and simultaneous completed and partial values. Supersedes preceding filter design.

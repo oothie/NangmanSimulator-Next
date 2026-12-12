@@ -91,34 +91,26 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('.growth-role-card').count(),2);
   assert.deepEqual(await page.locator('.growth-role-card h3').allTextContents(),['합성 동료 A','합성 동료 B']);
   assert.equal(await page.locator('.account-workspace .account-paged-table').count(),0);
+  assert.equal(await page.locator('[data-growth-filter]').count(),0,'no growth status filter');
   if(mode==='consumable'){
-   assert.equal(await page.locator('[data-growth-filter="remaining"]').getAttribute('class').then(x=>x.includes('active')),true);
-   await page.locator('[data-growth-filter="all"]').click();
-   const tile=page.locator('.growth-role-card').first().locator('.growth-record-tile').filter({has:page.locator('.growth-record-name',{hasText:'용호단'})});
-   assert.match(await tile.innerText(),/5 \/ 5/);
-   assert.match(await tile.innerText(),/팔힘 \+1/);
-   assert.equal(await tile.locator('.account-meter').getAttribute('aria-valuenow'),'5');
-   assert.equal(await tile.locator('.account-meter').getAttribute('aria-valuemax'),'5');
-   await page.locator('[data-growth-filter="remaining"]').click();
-   assert.equal(await tile.count(),0);
-   await page.locator('[data-growth-filter="complete"]').click();
-   assert.equal(await tile.count(),1);
-   assert.match(await tile.innerText(),/5 \/ 5/);
-   assert.equal(await page.locator('.growth-role-card').nth(1).locator('.growth-record-tile').filter({hasText:'용호단'}).count(),0);
+   const tiles=page.locator('.growth-role-card .growth-record-tile').filter({has:page.locator('.growth-record-name',{hasText:'용호단'})});
+   assert.equal(await tiles.count(),2);
+   assert.match(await tiles.nth(0).innerText(),/5 \/ 5/);
+   assert.match(await tiles.nth(1).innerText(),/2 \/ 5/);
+   assert.match(await tiles.nth(0).innerText(),/팔힘 \+1/);
+   assert.equal(await tiles.nth(0).locator('.account-meter').getAttribute('aria-valuenow'),'5');
+   assert.equal(await tiles.nth(0).locator('.account-meter').getAttribute('aria-valuemax'),'5');
    assert.match(await page.locator('.growth-role-card').first().locator('.growth-role-summary').innerText(),/상한 도달 [1-9]/);
-   await page.locator('[data-growth-filter="all"]').click();
+   assert.ok(await page.locator('.growth-role-card').first().locator('.account-count.is-zero').count()>0,'zero records visible');
   }
   if(mode==='training'){
    assert.equal(await page.locator('.growth-role-card').getByText('육선문 용두 정련',{exact:true}).count(),0);
    assert.equal(await page.locator('.growth-role-card').getByText('육선문 기문 연마',{exact:true}).count(),2);
    assert.equal(await page.locator('.growth-role-card').getByText('구혼각 혈지 정련',{exact:true}).count(),0);
-   assert.match(await page.locator('.growth-role-card').first().locator('.growth-record-group').filter({hasText:'육선문 기문 연마'}).innerText(),/30 \/ 50/);
-   await page.locator('[data-growth-filter="complete"]').click();
-   const full=page.locator('.growth-role-card').first().locator('.growth-record-group').filter({hasText:'육선문 기문 연마'});
-   assert.match(await full.innerText(),/방어[\s\S]*100 \/ 100/);
-   assert.doesNotMatch(await full.innerText(),/30 \/ 50/);
-   assert.equal(await page.locator('.growth-role-card').nth(1).locator('.growth-record-group').filter({hasText:'육선문 기문 연마'}).count(),0);
-   await page.locator('[data-growth-filter="remaining"]').click();
+   const group=page.locator('.growth-role-card').first().locator('.growth-record-group').filter({hasText:'육선문 기문 연마'});
+   assert.match(await group.innerText(),/30 \/ 50/);
+   assert.match(await group.innerText(),/방어[\s\S]*100 \/ 100/);
+   assert.ok(await group.locator('.account-count.is-complete').count()>0);
   }
   await page.locator('[data-growth-scope="main"]').click();
   assert.equal(await page.locator('.growth-role-card').count(),1);
