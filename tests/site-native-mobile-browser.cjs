@@ -94,14 +94,28 @@ const server=http.createServer((req,res)=>{
  assert.equal(await page.locator('.tiger-table-section tbody tr').count(),16);
  await page.locator('[data-view="equip"]').click();
  await page.locator('[data-module-tab="equip:max"]').click();
- await page.locator('#maxTable tbody tr').first().waitFor({timeout:15000});
+ const maxSheet=page.locator('.native-max-sheet');
+ await maxSheet.locator('table tbody tr').first().waitFor({timeout:15000});
  assert.equal(await page.locator('#equipmentWorkspace iframe:visible').count(),0);
- for(const width of [360,390,768]){
- await page.setViewportSize({width,height:844});await page.waitForTimeout(150);
- const size=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth}));
- assert.ok(size.sw<=size.cw+2,'max page width '+width+': '+JSON.stringify(size));
+ for(const kind of ['craft','refine']){
+  await maxSheet.locator('[data-kind="'+kind+'"]').click();
+  for(const width of [360,390,768]){
+   await page.setViewportSize({width,height:844});await page.waitForTimeout(150);
+   const size=await maxSheet.evaluate(el=>{
+    const root=el.shadowRoot,doc=document.documentElement;
+    return {sw:doc.scrollWidth,cw:doc.clientWidth,host:el.clientWidth,
+     tables:[...root.querySelectorAll('table')].map(t=>({width:t.clientWidth,parent:t.parentElement.clientWidth})),
+     clipped:[...root.querySelectorAll('td')].filter(td=>td.scrollWidth>td.clientWidth+2).length};
+   });
+   assert.ok(size.sw<=size.cw+2,'max page width '+width+': '+JSON.stringify(size));
+   assert.ok(size.tables.length&&size.tables.every(t=>t.width<=t.parent+2),'max table fit '+width+': '+JSON.stringify(size));
+   assert.equal(size.clipped,0,'max values clipped '+width+': '+JSON.stringify(size));
+  }
+  await maxSheet.locator('#filter').fill('청운 추');
+  assert.equal(await maxSheet.locator('.item').count(),1);
+  await maxSheet.locator('#filter').fill('');
+  assert.ok(await maxSheet.locator('table tbody tr').count()>0);
  }
- assert.ok(await page.locator('#maxTable tbody tr').count()>0);
 
  await page.locator('[data-view="drop"]').click();
  await page.locator('[data-drop-mode="wild"]').click();
