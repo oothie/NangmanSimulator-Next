@@ -101,6 +101,14 @@ function sourceStatusReference(m){
 // Do not infer a strict threshold from 0 (death/revival), .99 or vague
 // missing-health descriptions. One row explicitly uses 이하 instead of 미만.
 const literalHealthConditions={20354:[0.4,'미만'],20355:[0.4,'미만'],20575:[0.5,'미만'],20585:[0.5,'미만'],20643:[0.8,'미만'],20644:[0.6,'미만'],20645:[0.3,'미만'],21685:[0.6,'미만'],22196:[0.5,'미만'],22205:[0.5,'미만'],22315:[0.4,'미만'],22364:[0.4,'미만'],24334:[0.4,'미만'],54185:[0.3,'이하'],54945:[0.4,'미만']};
+// Source kang_type codes 2 and 998 agree with these exact Korean descriptions.
+// Code 3 on 삼음최심공 is not interpreted from an ambiguous poison description.
+const verifiedResistanceFields={22334:[998,0.5,'제어 효과 저항 설정'],24355:[2,0.1,'기절 저항 설정'],24395:[998,0.1,'제어 효과 저항 설정'],24414:[2,0.08,'기절 저항 설정'],26625:[2,0.15,'기절 저항 설정']};
+function sourceResistance(m){
+ const v=m.fields?.kang_type,e=verifiedResistanceFields[m.id];
+ if(!e||!Array.isArray(v)||v.length!==2||v[0]!==e[0]||v[1]!==e[1])return null;
+ return [e[2],number(v[1]*100)+'%'];
+}
 function sourceHealthCondition(m){
  const raw=m.fields?.req2,desc=String(m.desc||''),placeholder=moveConditionText('req2',raw,desc);
  if(placeholder)return '기혈 '+placeholder+' 미만';
@@ -219,6 +227,7 @@ function render(row,opts={}){
  const moveCard=m=>{
   const f=moveDisplayFields(m),desc=cleanDesc(m.desc,f,kind,clean,inputs),entries=stats(f,kind,moveNames,inputs),links=buffs(f.buff),conditionLinks=buffs(sourceStatusReference(m));
   const condition=sourceHealthCondition(m);if(condition)entries.push(['발동 조건',condition]);
+  const resistance=sourceResistance(m);if(resistance)entries.push(resistance);
   const reference=sourceMoveReference(m,moveNames);if(reference)entries.push(['연결 초식',reference]);
   const relatedId=sourceRelatedMoveReference(m),related=relatedId!=null?opts.moveLookup?.(relatedId):null;
   const relatedMarkup=related?'<div class="wiki-move-links"><small>원본 조건 관련 초식</small><button type="button" class="wiki-link" data-wiki-link="'+e(related.key)+'">'+e(related.parent+' · '+related.name)+'</button></div>':'';
@@ -281,5 +290,5 @@ function innerMarkup(r,escape=esc,neij=null){
  const formula=(r.effects||[]).some(([,v])=>Array.isArray(v))||Array.isArray(r.pro)||Array.isArray(r.enter);
  return '<div class="wiki-inner-details">'+(lines.length?'<div class="wiki-move-effect-grid">'+lines.map(s=>'<div class="wiki-field"><span>'+e(s)+'</span></div>').join('')+'</div>':'')+(formula?'<p class="micro">내경 연동: 기본값 × [1 + (계수−1) × 3 × 내경 ÷ (4000+내경)] · 원본 정리 자료 기준</p>':'')+(r.uncertain&&lines.length?'<p class="micro">원본 수치는 확인되지만 정확한 발동 조건 및 해석은 미확인입니다.</p>':'')+'</div>';
 }
-root.NangmanWikiMartial={render,searchText,value,refs,stats,kindLabel,attrCalc,skillNames,skillLinked,skillCalc,skillInputs,sourceMoveReference,sourceRelatedMoveReference,sourceStatusReference,sourceHealthCondition,upgradeDescription,upgradeValues,innerCalc,innerValue,innerDetails,innerDescription,innerMarkup};
+root.NangmanWikiMartial={render,searchText,value,refs,stats,kindLabel,attrCalc,skillNames,skillLinked,skillCalc,skillInputs,sourceMoveReference,sourceRelatedMoveReference,sourceStatusReference,sourceHealthCondition,sourceResistance,upgradeDescription,upgradeValues,innerCalc,innerValue,innerDetails,innerDescription,innerMarkup};
 })(typeof window!=='undefined'?window:globalThis);
