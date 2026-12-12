@@ -68,7 +68,7 @@ const b={...a,LuckySeeds:{...a.LuckySeeds,1:{8:401}}};
 assert.notDeepEqual(sig(a,cfgLow),sig(b,cfgLow));
 assert.notDeepEqual(sig(a,cfgLow),sig({...a,MakeLucky:{100:{count:10}}},cfgLow));
 assert.ok(src.includes('columns.every(c=>!c.error)'));
-assert.ok(src.includes('boundedRefineMemo233(S.cache,cacheKey,columns,12)'));
+assert.ok(src.includes('boundedRegionMemo352(S.cache,cacheKey,columns)'));
 assert.ok(src.includes('total=isPity?pityCount:normalCount'));
 console.log('PASS: regional nested lucky seed and pity counter invalidation; failure rows and bounded cache guards');
 
@@ -82,3 +82,12 @@ const first={ID:4022,OnlyID:4,CZSeed:7},alias={...first,OnlyID:'4'},unkeyed={ID:
 const rows=collect({MainRole:{Equips:[first]},Equips:[alias,unkeyed,{...unkeyed},unkeyed]});
 assert.equal(rows.length,3);
 console.log('PASS: array/object affix parity and unique owned equipment identity');
+
+const boundedRegion=new Function(sliceCode('function boundedRefineMemo233(','function rkXilianSequence233(')+sliceCode('function boundedRegionMemo352(','function regionReplayReader352(')+'return boundedRegionMemo352;')();
+const cache=new Map(),column=n=>[{normal:Array(n).fill(null),pity:[]}];
+boundedRegion(cache,'a',column(4000));boundedRegion(cache,'b',column(4000));boundedRegion(cache,'c',column(4000));boundedRegion(cache,'a',cache.get('a'));boundedRegion(cache,'d',column(4000));
+assert.deepEqual([...cache.keys()],['c','a','d']);
+for(let i=0;i<20;i++)boundedRegion(cache,String(i),column(20));
+assert.ok(cache.size<=12);
+assert.ok([...cache.values()].reduce((sum,c)=>sum+c[0].normal.length,0)<=12000);
+console.log('PASS regional cache row and LRU entry bounds');
