@@ -431,17 +431,19 @@ let total=0;for(const id of ids){
 }
 const upgradeKeys=new Set([...Object.keys(wikiOriginalMoveUpgradeRefs),...Object.keys(wikiOriginalAdditionalMoveUpgradeRefs)]);
 let upgradeTotal=0;for(const key of upgradeKeys){const refs=wikiMoveUpgradeRefs(...key.split(':'));if(refs.length!==new Set(refs.map(r=>r[0])).size)throw Error('duplicate upgrade');upgradeTotal+=refs.length;}
-if(ids.size!==371||total!==470||upgradeTotal!==77)throw Error('combined source link counts');
+if(ids.size!==371||[...ids].filter(id=>wikiStatusMoveRefs(id).length).length!==347||total!==444||upgradeTotal!==76)throw Error('combined source link counts');
+if(wikiHeldMoveKeys.size!==26||wikiOriginalScalarMoveRefs.filter(r=>wikiHeldMoveKeys.has(r[1]+':'+r[2])).length!==26)throw Error('release hold count');
+for(const [buff,kind,mid] of wikiOriginalScalarMoveRefs.filter(r=>wikiHeldMoveKeys.has(r[1]+':'+r[2])))if(wikiStatusMoveRefs(buff).some(r=>r[0]===kind&&r[1]===mid)||wikiMoveUpgradeRefs(kind,mid).length||wikiMoveProcMarkup(kind,mid,buff))throw Error('held move exposed');
 const proc=Object.entries(wikiOriginalMoveProcSettings).sort(([a],[b])=>a<b?-1:a>b?1:0);
 if(proc.length!==21||checksum(proc)!=='faa5f8e2')throw Error('fractional status-grant source checksum');
-for(const [key,p] of proc){const [kind,mid,buff]=key.split(':').map(Number);if(!wikiStatusMoveRefs(buff).some(x=>x[0]===kind&&x[1]===mid)||!wikiMoveProcMarkup(kind,mid,buff).includes(Number((p*100).toFixed(3))+'%')||wikiMoveProcMarkup(kind,mid,99999))throw Error('fractional grant identity '+key);}
+for(const [key,p] of proc){const [kind,mid,buff]=key.split(':').map(Number);if(wikiHeldMoveKeys.has(kind+':'+mid))continue;if(!wikiStatusMoveRefs(buff).some(x=>x[0]===kind&&x[1]===mid)||!wikiMoveProcMarkup(kind,mid,buff).includes(Number((p*100).toFixed(3))+'%')||wikiMoveProcMarkup(kind,mid,99999))throw Error('fractional grant identity '+key);}
 if(!wikiStatusMoveMarkup({source:'buff',id:891}).includes('상태 부여 설정 30% (초식 발동·대상 조건 별도)'))throw Error('conditional grant display');
 
 if(!wikiStatusMoveMarkup({source:'buff',id:251}).includes('경공 · 과부추일 (#24262)'))throw Error('light martial');
 if(!wikiStatusMoveMarkup({source:'buff',id:335}).includes('230702'))throw Error('inner upgrade');
 if(wikiStatusMoveRefs(99999).length||wikiMoveUpgradeRefs(3,23074).length)throw Error('category contamination');
 `)();
-console.log('PASS 434 exact scalar moves, 470 combined move references, 77 explicit upgrade references and category isolation');
+console.log('PASS 434 extracted scalar moves, 444 public move references, 76 upgrade references and 26 held rows');
 
 new Function(
 `const window={},escape=String,wikiName=x=>x.obj.n,wikiEquipmentReverse=()=>new Map();`+
