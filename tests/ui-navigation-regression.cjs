@@ -5,6 +5,43 @@ const fs=require('node:fs'),path=require('node:path');
 const index=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 function take(a,b){const i=index.indexOf(a),j=index.indexOf(b,i);if(i<0||j<0)throw Error('Missing source: '+a);return index.slice(i,j);}
 async function main(){
+{
+ const sandbox={};
+ for(const file of ['data/wiki-martial-player-ko.js','engine/wiki-martial.js','data/item-icon-manifest.js']){
+  new Function('window',fs.readFileSync(path.join(__dirname,'..',file),'utf8'))(sandbox);
+ }
+ const data=sandbox.NANGMAN_MARTIAL_PLAYER_KO,api=sandbox.NangmanWikiMartial,rows=Object.values(data);
+ const assert=(condition,message)=>{if(!condition)throw Error(message)};
+ assert(rows.length===280,'original player martial count');
+ assert(rows.filter(r=>r.kind==='외공').length===149&&rows.filter(r=>r.kind==='내공').length===78&&rows.filter(r=>r.kind==='경공').length===53,'original player martial categories');
+ assert(rows.every(r=>['문파','세력','강호'].includes(r.group)&&r.clan!=='항산파'),'no NPC or unreleased school');
+ assert(rows.reduce((s,r)=>s+r.moves.length,0)===1280&&rows.reduce((s,r)=>s+r.variants.length,0)===90&&rows.reduce((s,r)=>s+r.upgrades.length,0)===300,'original move and upgrade record counts');
+ let icons=0,moveIcons=0;
+ for(const row of rows){
+  const ids=[...row.moves,...row.variants].filter(m=>m.icon!=null).map(m=>m.icon);
+  assert(row.icons.every(i=>ids.includes(i)),'parent icon derived from original move');
+  const icon=row.icons.find(i=>sandbox.NANGMAN_HOSTED_MARTIAL_ICONS.has(Number(i)));
+  if(icon){icons++;assert(fs.existsSync(path.join(__dirname,'../icons/martial/'+icon+'.png')),'original PNG exists');}
+  moveIcons+=ids.filter(i=>sandbox.NANGMAN_HOSTED_MARTIAL_ICONS.has(Number(i))).length;
+  const html=api.render(row);
+  assert(!html.includes('undefined')&&!html.includes('NaN')&&html.includes('초식 ('+row.moves.length+')'),'render every original player martial');
+ }
+ assert(icons===247&&moveIcons===1151,'original martial icon coverage');
+ assert(api.searchText(data['20650']).includes('일월경천'),'move-name search');
+ const fuxi=api.render(data['20650'],{buffLookup:id=>id===2316?{key:'buff:2316',name:'연결 상태'}:null});
+ assert(fuxi.includes('회피파기')&&fuxi.includes('20%')&&fuxi.includes('방어 관통')&&fuxi.includes('1280 × [1 + (3−1)')&&fuxi.includes('data-wiki-link="buff:2316"'),'source Fuxi moves and exact buffs');
+ new Function('window','take',`let wikiSource={martial:[{id:999999,n:'NPC 전용'}]},wikiFallbackSource=null,wikiRowsMemo=null;
+ const equalWikiRefs=(a,b)=>!!a&&a.length===b.length&&a.every((x,i)=>x===b[i]),wikiValidBuffName=()=>true;
+ `+take('function wikiRows(','function wikiKoMap(')+`
+ const rows=wikiRows().filter(r=>r.source==='martial');
+ if(rows.length!==280||rows.some(r=>r.id==='999999'))throw Error('player-only catalogue enforcement');
+ delete window.NANGMAN_MARTIAL_PLAYER_KO;
+ if(wikiRows().some(r=>r.source==='martial'))throw Error('must not fall back to NPC source during loading');
+ `)({...sandbox},take);
+ assert(index.includes('wikiMartialInfo(selected,ko,src)')&&index.includes("NangmanWikiMartial?.searchText(x.obj)")&&index.includes("x.source==='martial'?[]:[String(x.id)]"),'integrated wiki renderer, search and no guessed icon');
+ console.log('PASS Korean player-only martial list, all move/upgrade cards, exact original icon paths and source effects');
+}
+
 const feature=take('const featureScripts=','function equalWikiRefs');
 await new Function('return (async()=>{'+
 "const window={},requests=[],pending=[],document={createElement:()=>({remove(){}}),head:{append(script){requests.push(script.src);pending.push(script)}}};"+feature+
