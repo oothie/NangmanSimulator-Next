@@ -29,6 +29,23 @@ async function main(){
  }
  assert(icons===247&&moveIcons===1151,'original martial icon coverage');
  assert(api.searchText(data['20650']).includes('일월경천'),'move-name search');
+ new Function('window',fs.readFileSync(path.join(__dirname,'../data/wiki-inner-energy-ko.js'),'utf8'))(sandbox);
+ const inner=Object.values(sandbox.NANGMAN_INNER_ENERGY_KO);
+ assert(inner.length===53&&new Set(inner.map(r=>r.icon)).size===34,'original inner effect and sprite counts');
+ const projection=JSON.stringify(inner.map(r=>[r.id,r.parent,r.n,r.icon,r.round,r.target,r.stack,r.effects,r.pro,r.enter]));
+ let h=2166136261;for(let i=0;i<projection.length;i++)h=Math.imul(h^projection.charCodeAt(i),16777619)>>>0;
+ assert(h.toString(16)==='ab5c0a15','exact original inner effect projection');
+ for(const r of inner){
+  assert(sandbox.NANGMAN_HOSTED_BUFF_ICONS.has(Number(r.icon.slice(10)))&&fs.existsSync(path.join(__dirname,'../icons/buff/'+r.icon+'.png')),'exact original inner sprite');
+  const html=api.innerMarkup(r);
+  assert(!/undefined|NaN/.test(html),'render every inner effect');
+ }
+ assert(api.innerCalc([-5,'neij',2],1000)===-8&&api.innerCalc([0.3,'neij',2],1000)===0.48,'source inner curve');
+ assert(api.innerDetails(sandbox.NANGMAN_INNER_ENERGY_KO[122220]).join(' ').includes('-1.6%'),'Ihwa mana damage scaling');
+ assert(api.kindLabel('외공')==='무공'&&api.render(data['20650']).includes('<b>무공</b>')&&api.searchText(data['20650']).includes('무공'),'martial Korean display label');
+ const linkHtml=api.render(data['20650'],{buffLookup:id=>id===2316?{key:'buff:2316',name:'효과',description:'효과 설명',effect:'수치 20%',icon:'<img src="original.png">'}:null});
+ assert(linkHtml.includes('wiki-effect-head')&&linkHtml.includes('wiki-linked-desc')&&linkHtml.includes('효과 설명')&&linkHtml.includes('수치 20%'),'linked effect description below button');
+
  const known=id=>[207,217,241,2886,4010,4011].includes(id)?{key:'buff:'+id,name:'검증 효과'}:null;
  assert(JSON.stringify(api.refs([207,999999,217],known))==='[207,217]','known move buffs survive unavailable sibling');
  assert(JSON.stringify(api.refs([2886,1,0],known,true))==='[2886]','single upgrade tuple links only its buff ID');
