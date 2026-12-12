@@ -297,5 +297,14 @@ const sorted=sortedCraftsmen();if(sorted.map(x=>x.id).join(',')!=='1,2,3')throw 
 EQUIP_DATA.papers={9:{id:9,dz_equip:40,min_color:1,max_color:4}};EQUIP_DATA.craftsman={4:{id:4,place:'다',pf:[9]}};if(realPaperForEquip218(40).id!==9||realPaperForEquip218(10)!==null||sortedCraftsmen()[0].id!==4)throw Error('catalogue replacement');`)();
 console.log('PASS equipment catalogue paper priority, sorted list isolation and replacement');
 
+const responsiveSource=fs.readFileSync(path.join(__dirname,'../shared/responsive-layout.js'),'utf8');
+new Function(`let created=0,disconnected=0,added=0,removed=0,scans=0;const media={matches:false,addEventListener(){added++},removeEventListener(){removed++}},win={matchMedia:()=>media,MutationObserver:class{constructor(fn){created++;this.fn=fn}observe(){}disconnect(){disconnected++}}};
+const body=()=>({ownerDocument:{defaultView:win},querySelectorAll(){scans++;return[]}}),document={baseURI:'https://example.invalid/'},window=win;
+const frame={contentDocument:null,listener:null,addEventListener(type,fn){this.listener=fn},removeEventListener(type,fn){if(this.listener===fn)this.listener=null}};
+const doc=b=>({body:b,head:{},URL:'https://example.invalid/frame',readyState:'complete',getElementById:()=>({})});`+
+responsiveSource+
+`const api=win.NangmanResponsive,a=body(),b=body();frame.contentDocument=doc(a);api.attachFrame(frame);api.attachFrame(frame);if(created!==1||added!==1)throw Error('duplicate frame observer');frame.contentDocument=doc(b);frame.listener();if(created!==2||disconnected!==1||removed!==1)throw Error('frame navigation cleanup');api.detachFrame(frame);api.detachFrame(frame);if(disconnected!==2||removed!==2||frame.listener!==null)throw Error('frame removal cleanup');api.observe(b);api.unobserve(b);if(created!==3||disconnected!==3||removed!==3)throw Error('direct scope cleanup');`)();
+console.log('PASS responsive frame reload and observer lifecycle cleanup');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
