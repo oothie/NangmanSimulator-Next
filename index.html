@@ -1402,7 +1402,7 @@ html[data-theme="ink"] :is(
 <script src="./data/battle-talent-names-ko.js?rev=v082"></script>
 <script src="./vendor/yysim/life_hedao_data.js"></script>
 <script src="./data/item-icon-manifest.js?rev=1.3.0"></script>
-<script src="./shared/responsive-layout.js?rev=4"></script>
+<script src="./shared/responsive-layout.js?rev=5"></script>
 <script src="./engine/wash-path-model.js"></script>
 <script src="./engine/wash-preview-model.js"></script>
 <script src="./engine/wash-conflict-model.js"></script>
@@ -6387,7 +6387,7 @@ function sendSaveToEquipment(frame,force=false){
  catch(err){equipmentStatus[equipTab]='공통 세이브 전송 실패: '+err.message}
 }
 function releaseLegacyEquipmentFrames(){
- for(const frame of equipmentFrames.values()){try{frame.parentElement.remove()}catch(e){}}
+ for(const frame of equipmentFrames.values()){try{window.NangmanResponsive?.detachFrame?.(frame);frame.parentElement.remove()}catch(e){}}
  equipmentFrames.clear();
  for(const key of Object.keys(equipmentStatus))delete equipmentStatus[key];
  equipmentLastOriginalTab=null;
