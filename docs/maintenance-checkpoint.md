@@ -3,7 +3,7 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: item 25 (whole-site browser checks). Item 18 hidden pity source verification and source-less status effects in item 20 remain open.
+- Resume: check final integration CI at 8cb7d73, then item 18 (hidden pity original counters/thresholds), item 20 (185 source-less status descriptions), item 21 (full martial reverse links), item 23 (visual icon coverage). All 29 ordered tasks have been addressed at least in part; do not equate scoped verification with complete game parity.
 - Version: keep 1.5.1 unless requested otherwise.
 
 | # | Area / task | State / evidence |
@@ -22,7 +22,7 @@ This is an ordered engineering work queue, not a list of completed items. All va
 | 12 | 인물·계정 — 현재 문파별 수련 조건 | VERIFIED (existing 60014 mapping, synthetic): 16 faction/rank/unlock/level cases; b57aee5. Live-game conditions not independently verified. |
 | 13 | 인물·계정 — 장착 장비·무학 표시 간결화 | VERIFIED (synthetic): compact expandable equipment cards retain data, 9 martial active flag forms; 35d974c, b57aee5. Browser visual check pending. |
 | 14 | 인물·계정 — 중복 정보 제거 | VERIFIED (synthetic): remaining-first account overview, full-data filter retained, individual detail navigation; 39be6ed, b57aee5. Browser navigation pending. |
-| 15 | 임무 — 완료 임무 진행 중 오판 | VERIFIED (synthetic): stale closed journal suppressed for exact source evidence; 4 positive/negative journal cases; 553a1d0, 2437619. |
+| 15 | 임무 — 완료 임무 진행 중 오판 | VERIFIED (scoped): stale reward journal suppression with explicit proof; story-complete technique exchange remains visible in original live journal; four positive/negative cases rerun; 553a1d0, 8127a64, fdeea9b, 8cb7d73. Final CI pending. |
 | 16 | 임무 — 메인·차선 도감 완료 판정 | VERIFIED (synthetic): 714 catalogue predicates × 6 inputs = 4,284 independent comparisons; 2437619. Real in-game comparison pending. |
 | 17 | 임무 — 시작 조건·선행 임무 | VERIFIED (synthetic): preserve source opening status, conservative prerequisite filter with separate cached key; 2de3f02, 689ac16. Actual acceptance not asserted. |
 | 18 | 임무 — 미획득 특수 보상·숨겨진 천장 | PARTIAL: exact reward status, former owners, incomplete records distinguished; 1,476 row checks; 3f33b5f, 0d62b59. Hidden pity original counters and thresholds NOT verified. |
@@ -32,14 +32,16 @@ This is an ordered engineering work queue, not a list of completed items. All va
 | 22 | 백과 — 한국판 용어·띄어쓰기 | VERIFIED (scoped): NFC, whitespace, Korean combat terminology; f31aa6f. |
 | 23 | 백과 — 누락·오연결 아이콘 | PARTIAL: remove incorrect martial→item icon fallback, exact sprite preference; 28561a1. External host restoration and full visual icon audit pending. |
 | 24 | 백과 — 유사 명칭·초성 검색 | VERIFIED (synthetic): Hangul initials, compatibility jamo, NFD and spacing search; d8d0c27, 2e9bf71. |
-| 25 | 공통 — 360·390·768px 전체 메뉴 | TODO |
-| 26 | 공통 — 밝은·어두운 테마 대비 | TODO |
-| 27 | 공통 — 중복 함수·구형 코드 정리 | TODO |
-| 28 | 공통 — 장시간 계산 워커·중단 | TODO |
-| 29 | 공통 — 메모리·화면 전환 성능 | TODO |
+| 25 | 공통 — 360·390·768px 전체 메뉴 | VERIFIED (browser): eight primary menus × three viewports × two themes; workflow 48935140847 passed at ed63c43 and 48935389241 passed at e91909e. Does not cover every subtab or device. |
+| 26 | 공통 — 밝은·어두운 테마 대비 | VERIFIED (scoped browser): base text and secondary text against panel at WCAG 4.5:1 threshold in both themes; same browser runs as 25. Individual component contrast audit remains open. |
+| 27 | 공통 — 중복 함수·구형 코드 정리 | VERIFIED (static): removed five unreferenced legacy quest render entrypoints (6,223 characters); e125df4. Full engine duplicate audit remains open. |
+| 28 | 공통 — 장시간 계산 워커·중단 | VERIFIED (scoped synthetic): market worker generation guard, transport error cleanup, startup catch termination; e91909e; ghost-market browser smoke 48935389306 passed. No claim that all long-running calculations moved to workers. |
+| 29 | 공통 — 메모리·화면 전환 성능 | VERIFIED (synthetic): revision-scoped WeakMap caches lazy wiki descriptions, no per-query accumulation; identical results for six queries on 100 rows, description generation 589 → 100 calls; data revision invalidation checked. e91909e. Whole-site memory and actual screen timings not measured. |
 
 Earlier CI at 3b1ca33: engine regression, privacy audits, nine workflows passed; remaining browser suite failed at obsolete maximum-sheet selector, not a confirmed wash engine failure. Retest after 83da7e8.
 
 Browser mobile suite passed at f8ecc75; AWASH integration import query harness fixed at 0a02a57; recheck latest full CI.
 
 At 6f31296, all four triggered workflows completed successfully: synthetic engine regression 48933531254, AWASH adapter 48933531234, deployment privacy audit 48933531246, artifact privacy guard 48933531240.
+
+At e91909e, eight of ten workflows confirmed successful (browser layout/common save, wash visibility, AWASH production and adapter, ghost-market smoke, treasure, two privacy checks). Two quest-containing suites encountered the old step-4 live-journal conflict; fixed in 8127a64 and fdeea9b, script revision updated in 8cb7d73. Recheck final CI and deployed site; no claim of final deployment verification. No private save, account data or personal seed values added.
