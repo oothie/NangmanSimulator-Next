@@ -612,6 +612,15 @@ take('function applyTigerState(','function updateTigerVisibility()')+
 `applyTigerState();applyTigerState();if(calls.length!==1)throw Error('duplicate update');applyTigerState('ink');if(calls.length!==2)throw Error('theme change');save={};dropSaveVersion++;applyTigerState('ink');if(calls.length!==3||calls[2][0]!==save)throw Error('save change');save=null;dropSaveVersion++;applyTigerState('ink');if(calls.length!==4||calls[3][0]!==null)throw Error('clear');`)();
 console.log('PASS tiger state revision and theme invalidation');
 
+new Function(eqTake('function activeFindSignature264()','function paintFind(m)')+
+`let R={recipes:[{id:'a'},{id:'b'}],use:['a'],results:[1,2],findPage:2,searchToken:0,bud:{crafts:100},detailReturn:{view:'find'}};let draws=0,notes={},paintResults=()=>draws++,q=()=>notes,paintFind=()=>draws++;
+if(changeFindBudget264('crafts',100)||draws||R.results.length!==2)throw Error('same input invalidation');
+if(!changeFindBudget264('crafts',101)||draws!==1||R.results.length||R.findPage!==1||R.searchToken!==1||R.detailReturn)throw Error('stale result');
+R.results=[3];const prev=activeFindSignature264();R.recipes[1].name='edit unused';repaintFindAfterChange264(prev);if(R.results.length!==1)throw Error('unused recipe invalidation');
+R.recipes[0].name='edit selected';repaintFindAfterChange264(prev);if(R.results.length||R.searchToken!==2||!notes.textContent)throw Error('selected recipe not invalidated');
+R.detailReturn={view:'owned'};invalidateFindResults264();if(R.detailReturn?.view!=='owned')throw Error('unrelated detail return lost');`)();
+console.log('PASS find active input changes, stale result/anchor invalidation and unrelated detail isolation');
+
 new Function(eqTake('function equipmentSearchCacheKey264(','function setSearchProgress264(')+
 `const base={id:1,CZSeed:2,MJSeed:3,S:4,exts:[{prop:'atk',value:5}],specials:[{prop:'hit',value:6}],XLLevel:0,xilian_marks:[]},r={reqs:[{where:'total',prop:'atk',min:1}]};
 for(const kind of ['xl','mj']){
