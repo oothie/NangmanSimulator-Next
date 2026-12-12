@@ -242,7 +242,41 @@ const server=http.createServer((req,res)=>{
  await page.locator('.wr-name').filter({hasText:'SYNTHETIC_SECOND_UI'}).waitFor();
  assert.equal(await page.locator('.growth-record-tile').filter({hasText:'대력환'}).locator('.account-count').innerText(),'7 / 300');
  assert.equal(await page.locator('.growth-record-tile').filter({hasText:'용호단'}).locator('.account-count').innerText(),'2 / 5');
- metrics.replacementToCharacterMs=Math.round(time()-switchTime);metrics.finalHeapBytes=await heap();
+
+ metrics.replacementToCharacterMs=Math.round(time()-switchTime);
+ // A fresh generated equipment fixture, never imported player values.
+ const third={...second,MakeRnd:{...second.MakeRnd,Seeds:Object.fromEntries(Array.from({length:9},(_,i)=>[i+1,{9:12345,10:23456}])),MakeLucky:{4009:{count:10},4019:{count:10},4020:{count:10},4021:{count:10}},LuckySeeds:{4009:1234,4019:2345,4020:3456,4021:4567}},
+ Equips:Array.from({length:32},(_,i)=>({ID:4010,OnlyID:i+1,Color:3+(i%2),S:101+i,CZSeed:201+i,MJSeed:301+i,EnExts:Array.from({length:2+(i%2)},()=>({Key:'atk_add',Value:20+i}))}))};
+ await page.locator('#file').setInputFiles({name:'synthetic-equipment.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(third))});
+ await page.waitForFunction(async()=> (await window.NangmanPrivateSave.read())?.filename==='synthetic-equipment.json');
+ await page.locator('[data-view="equip"]').click();await page.locator('[data-module-tab="equip:owned"]').click();
+ await page.locator('#oq').waitFor();await page.locator('#oq').fill('4010');
+ await page.locator('[data-owned-nav="29"]').waitFor();await page.locator('[data-owned-nav="29"]').click();
+ const pos=()=>page.locator('nav[aria-label="목록 장비 이동"] b').innerText();
+ assert.equal(await pos(),'30 / 32');
+ await page.locator('#detailNext233').click();assert.equal(await pos(),'31 / 32');
+ await page.locator('#detailNext233').click();assert.equal(await pos(),'32 / 32');
+ assert.equal(await page.locator('#detailNext233').isDisabled(),true);
+ await page.locator('#detailPrev233').click();assert.equal(await pos(),'31 / 32');
+ await page.locator('#dback233').click();await page.locator('[data-owned-nav="30"]').waitFor();
+ assert.equal(await page.locator('[data-owned-nav="0"]').count(),0);
+ await page.locator('[data-module-tab="equip:region"]').click();
+ await page.locator('#elv button').filter({hasText:/^90급$/}).click();
+ await page.locator('#eline button').filter({hasText:'단조 재료'}).click();
+ await page.locator('#epart button').first().click();await page.locator('#eeq button').first().click();
+ await page.locator('#regionBody225 .region-click231').first().waitFor({timeout:30000});
+ await page.locator('[data-region-kind="normal"][data-region-at="9"].region-click231').first().click();
+ assert.ok((await pos()).startsWith('10 /'));
+ await page.locator('#detailNext233').click();assert.ok((await pos()).startsWith('11 /'));
+ await page.locator('#detailPrev233').click();assert.ok((await pos()).startsWith('10 /'));
+ await page.locator('#dback233').click();await page.locator('[data-region-kind="normal"][data-region-at="9"].region-click231').first().waitFor();
+ await page.locator('#regionPityBody352 .region-click231').first().waitFor();
+ await page.locator('#regionPityBody352 .region-click231').first().click();
+ assert.equal(await page.locator('#detailPrev233').isDisabled(),true);
+ assert.ok((await page.locator('.rk-detail-head233').innerText()).includes('천장'));
+ await page.locator('#dback233').click();
+ console.log('PASS owned and regional normal/pity detail navigation, list restoration and boundary controls');
+ metrics.finalHeapBytes=await heap();
  console.log('BROWSER_METRICS '+JSON.stringify(metrics));
  assert.deepEqual(leaks,[]);
  assert.deepEqual(errors.filter(e=>/SyntaxError|ReferenceError|TypeError/.test(e)),[]);
