@@ -71,3 +71,14 @@ assert.ok(src.includes('columns.every(c=>!c.error)'));
 assert.ok(src.includes('boundedRefineMemo233(S.cache,cacheKey,columns,12)'));
 assert.ok(src.includes('total=isPity?pityCount:normalCount'));
 console.log('PASS: regional nested lucky seed and pity counter invalidation; failure rows and bounded cache guards');
+
+const normalize=new Function(sliceCode('function normalizeExts(raw)','function parseXilianMarks(')+'return {regular:normalizeExts,jianwang:normalizeJianwangExts};')();
+const entries=[{Key:'atk_add',Value:12,S:44},{prop:'def_ign',value:.045,s:55},{key:'mp_back',value:0}];
+assert.deepEqual(normalize.regular(entries),normalize.regular({0:entries[0],1:entries[1],2:entries[2]}));
+assert.deepEqual(normalize.jianwang(entries),normalize.regular(entries));
+assert.equal(normalize.regular(entries)[2].value,0);
+const collect=new Function('EQUIP_DATA','toEquipInstance',sliceCode('function collectEquipsFromSave(','function runtimeKey(')+'return collectEquipsFromSave;')({equipment:{4022:{}}},(r,src)=>({id:r.ID,only_id:r.OnlyID,CZSeed:r.CZSeed,source:src}));
+const first={ID:4022,OnlyID:4,CZSeed:7},alias={...first,OnlyID:'4'},unkeyed={ID:4022,CZSeed:7};
+const rows=collect({MainRole:{Equips:[first]},Equips:[alias,unkeyed,{...unkeyed},unkeyed]});
+assert.equal(rows.length,3);
+console.log('PASS: array/object affix parity and unique owned equipment identity');
