@@ -246,12 +246,13 @@ const server=http.createServer((req,res)=>{
  metrics.replacementToCharacterMs=Math.round(time()-switchTime);
  // A fresh generated equipment fixture, never imported player values.
  const third={...second,MakeRnd:{...second.MakeRnd,Seeds:Object.fromEntries(Array.from({length:9},(_,i)=>[i+1,{9:12345,10:23456}])),MakeLucky:{4009:{count:10},4019:{count:10},4020:{count:10},4021:{count:10}},LuckySeeds:{4009:1234,4019:2345,4020:3456,4021:4567}},
- Equips:Array.from({length:32},(_,i)=>({ID:4010,OnlyID:i+1,Color:3+(i%2),S:101+i,CZSeed:201+i,MJSeed:301+i,EnExts:Array.from({length:2+(i%2)},()=>({Key:'atk_add',Value:20+i}))}))};
+ Equips:Array.from({length:32},(_,i)=>({ID:4022,OnlyID:i+1,Color:3+(i%2),S:101+i,CZSeed:201+i,MJSeed:301+i,EnExts:Array.from({length:2+(i%2)},()=>({Key:'atk_add',Value:20+i}))}))};
  await page.locator('#file').setInputFiles({name:'synthetic-equipment.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(third))});
  await page.waitForFunction(async()=> (await window.NangmanPrivateSave.read())?.filename==='synthetic-equipment.json');
  await page.locator('[data-view="equip"]').click();await page.locator('[data-module-tab="equip:owned"]').click();
- await page.locator('#oq').waitFor();await page.locator('#oq').fill('4010');
- await page.locator('[data-owned-nav="29"]').waitFor();await page.locator('[data-owned-nav="29"]').click();
+ await page.locator('#oq').waitFor();await page.locator('#oq').fill('4022');
+ console.log('OWNED_NAV_FIXTURE '+JSON.stringify(await page.locator('#olist').evaluate(el=>({rows:el.querySelectorAll('[data-owned-nav]').length,text:el.textContent.slice(0,160),groups:[...el.querySelectorAll('details')].map(x=>({open:x.open,summary:x.querySelector('summary')?.textContent}))}))));
+ await page.locator('[data-owned-nav="29"]').waitFor({timeout:10000});await page.locator('[data-owned-nav="29"]').click();
  const pos=()=>page.locator('nav[aria-label="목록 장비 이동"] b').innerText();
  assert.equal(await pos(),'30 / 32');
  await page.locator('#detailNext233').click();assert.equal(await pos(),'31 / 32');
