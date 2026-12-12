@@ -226,9 +226,9 @@ function shifangTraining(role,equipment,remaining){
   if(training>0)notes.push('십방집: 파랑창 수련 '+Math.min(training,count)+'회는 장착 무학·무기와 공력 유지, 승리를 전제로 장비 추첨을 생략합니다.');
   const snapshots=trackStates?[{turn:0,enc:state.enc,gear:state.gear,score:state.score}]:null;
   const events=[],audit={name,source:'public wild-core/tomb-core rules, independently reimplemented',hunts:count,spawns:0,gear:0,white:0,green:0,blue:0,purple:0,missingEds:[],lastEncounterSeed:0,lastRewardSeed:0};
-  // 60014 native hash slots including fight_outtomb record 6280.
-  const colors=[{color:2,weight:3000},{color:1,weight:6490},{color:4,weight:10},{color:3,weight:500}];
-  const other=[{weight:200},{weight:900},{weight:900},{weight:6000},{weight:2000}];
+  // FightTo -> CloneTable -> cjson round-trip: native string-key grade order [500,10,3000,6490].
+  const colors=[{color:3,weight:500},{color:4,weight:10},{color:2,weight:3000},{color:1,weight:6490}];
+  const other=[{weight:6000},{weight:900},{weight:900},{weight:2000},{weight:200}];
   for(let turn=1;turn<=count;turn++){
    // Normal hunts are assumed to consume stamina; current 3007 does not cap forecasts.
    const hit=draw(state.enc,1000);state.enc=hit.seed;
