@@ -94,6 +94,16 @@ async function main(){
   assert(!api.render({kind:'내공',moves:[m]}).includes('원본 조건 관련 초식'),'missing related target omitted '+id);
  }
  assert(rows.flatMap(r=>[...r.moves,...r.variants]).filter(m=>api.sourceRelatedMoveReference(m)!=null).length===10,'ten exact related moves');
+ for(const [id,code,value,label] of [[22334,998,0.5,'제어 효과 저항 설정'],[24355,2,0.1,'기절 저항 설정'],[24395,998,0.1,'제어 효과 저항 설정'],[24414,2,0.08,'기절 저항 설정'],[26625,2,0.15,'기절 저항 설정']]){
+  const m=sourceRecords.get(id),expected=[label,value*100+'%'];
+  assert(JSON.stringify(m.fields.kang_type)===JSON.stringify([code,value]),'resistance source tuple '+id);
+  assert(JSON.stringify(api.sourceResistance(m))===JSON.stringify(expected),'resistance value '+id);
+  assert(api.render({kind:'내공',moves:[m]}).includes('<span>'+label+'</span><b>'+expected[1]+'</b>'),'resistance markup '+id);
+  assert(api.sourceResistance({...m,fields:{...m.fields,kang_type:[code,value+0.01]}})===null,'changed resistance tuple rejected '+id);
+ }
+ assert(api.sourceResistance(sourceRecords.get(22095))===null,'unconfirmed poison resistance not inferred');
+ assert(rows.flatMap(r=>[...r.moves,...r.variants]).filter(m=>api.sourceResistance(m)).length===5,'five exact resistance fields');
+
 
  assert(api.render(data['20020'],{attrs:input}).includes('<span>연결 초식</span><b>허중유실</b>'),'linked original move rendered');
  assert(!api.sourceMoveReference({id:1,fields:{req1:[9,0]}},new Map([['0','unconfirmed']])),'no unsupported condition mapping');
