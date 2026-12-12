@@ -118,6 +118,20 @@ function retainCheapestMixedRoute(routes,keys,route,topN){
  if(routes.length>limit){const removed=routes.pop();keys.delete(JSON.stringify([removed.final_slots,removed.actions]));}
  return true;
 }
+// Preserve exact native lock transitions in replay, freeing fillers first.
+function mixedGoalLockIds(state,priority,expanded){
+ const present=new Set((state.talents||[]).map(t=>number(t.id)));
+ return new Set(expanded?priority.filter(id=>present.has(id)).slice(0,3):priority);
+}
+function mixedLockSteps(state,lockedIds,talents){
+ const steps=[];
+ for(const want of [false,true])for(const t of state.talents){
+  const id=number(t.id);
+  if(Boolean(t.locked)===want||lockedIds.has(id)!==want)continue;
+  steps.push({kind:want?'lock':'unlock',talent:talents[String(id)]?.name||String(id),wash_no:count(state,'total_wash')});
+ }
+ return steps;
+}
 function actionsToRoute(actions,final,base,original,desiredIds,window='last-purple-after'){
  const washes=count(final,'total_wash')-count(base,'total_wash');
  const pills=count(final,'total_pills')-count(base,'total_pills');
@@ -383,11 +397,7 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
    locked:shape.purple.includes(number(t.id))}));
   if(!setState({...start,talents:anchored}))return;
   const opened=clone(getState());
-  const unlockSteps=start.talents.filter(t=>t.locked&&
-   !shape.purple.includes(number(t.id))).map(t=>({
-    kind:'unlock',talent:talents[String(t.id)]?.name||String(t.id),
-    wash_no:mark.wash
-   }));
+  const unlockSteps=mixedLockSteps(start,new Set(shape.purple),talents);
   const boundary=Math.min(nextScheduled-1,mark.wash+horizon);
   if(boundary<=mark.wash)return;
   // First enumerate the ORIGINAL WASM events only once, leaving the
@@ -611,18 +621,11 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
         if(!hasAll(getState(),shape.purple))
          throw Error('재탐색 후 기존 자맥과 마지막 자맥을 동시에 보유하지 못했습니다');
         const beforeFinalize=getState();
-        const retained=new Set([...shape.purple,...shape.colors]);
+        const retained=mixedGoalLockIds(beforeFinalize,[...shape.purple,...shape.colors],expanded);
         if(!setState({...beforeFinalize,talents:beforeFinalize.talents.map(t=>({
          ...t,locked:retained.has(number(t.id))
         }))}))throw Error('원본 WASM 최종 목표 잠금 설정 실패');
-        for(const talent of beforeFinalize.talents){
-         const id=number(talent.id),want=retained.has(id);
-         if(talent.locked!==want)combined.push({
-          kind:want?'lock':'unlock',
-          talent:talents[String(id)]?.name||String(id),
-          wash_no:count(beforeFinalize,'total_wash')
-         });
-        }
+        combined.push(...mixedLockSteps(beforeFinalize,retained,talents));
         const held=new Set(shape.colors.filter(id=>idsOf(getState()).includes(id)));
         for(let extra=0;extra<=horizon;extra++){
    if(timeExpired())break;
@@ -648,13 +651,11 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
          diagnostics.scannedWashes++;
          for(const colorId of shape.colors){
           if(held.has(colorId)||!idsOf(getState()).includes(colorId))continue;
-          lockId(colorId,true);held.add(colorId);
+          const locked=retainColorIfFinal(colorId);held.add(colorId);
           const here=count(getState(),'total_wash');
           combined.push({kind:'wash_to',wash_no:here,
            note:'재탐색 마지막 자맥 이후 녹·파맥 후보'});
-          combined.push({kind:'lock',
-           talent:talents[String(colorId)]?.name||String(colorId),
-           wash_no:here});
+          if(locked)combined.push({kind:'lock',talent:talents[String(colorId)]?.name||String(colorId),wash_no:here});
          }
          if(extra%50===49){
           progress({phase:'anchor-between',scannedWashes:diagnostics.scannedWashes,
@@ -690,18 +691,12 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
     if(!hasAll(getState(),shape.purple))
      throw Error('자맥 사이 삽입 이후 마지막 자맥 유실');
     const afterPurple=getState();
-    const allowed=new Set([...shape.purple,...shape.colors]);
+    const allowed=mixedGoalLockIds(afterPurple,[...shape.purple,...shape.colors],expanded);
     const adjusted=afterPurple.talents.map(t=>({...t,
      locked:allowed.has(number(t.id))}));
     if(!setState({...afterPurple,talents:adjusted}))
      throw Error('자맥 사이 보존 슬롯 설정 실패');
-    for(const t of afterPurple.talents){
-     const id=number(t.id),shouldLock=allowed.has(id);
-     if(t.locked!==shouldLock)actions.push({
-      kind:shouldLock?'lock':'unlock',
-      talent:talents[String(id)]?.name||String(id),
-      wash_no:count(afterPurple,'total_wash')});
-    }
+    actions.push(...mixedLockSteps(afterPurple,allowed,talents));
     // If one target appeared before the final purple, find the second
     // after it; no target is counted unless it remains in the final state.
     const held=new Set(shape.colors.filter(id=>idsOf(getState()).includes(id)));
@@ -719,12 +714,11 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
      diagnostics.scannedWashes++;
      for(const id of shape.colors){
       if(held.has(id)||!idsOf(getState()).includes(id))continue;
-      lockId(id,true);held.add(id);
+      const locked=retainColorIfFinal(id);held.add(id);
       const washNo=count(getState(),'total_wash');
       actions.push({kind:'wash_to',wash_no:washNo,
        note:'마지막 자맥 이후 나머지 녹·파맥 탐색'});
-      actions.push({kind:'lock',talent:talents[String(id)]?.name||String(id),
-       wash_no:washNo});
+      if(locked)actions.push({kind:'lock',talent:talents[String(id)]?.name||String(id),wash_no:washNo});
      }
      if(offset%50===0){
       progress({phase:'anchor-between',scannedWashes:diagnostics.scannedWashes,
@@ -1170,28 +1164,14 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
    }
    // Freeze all purple anchors. Free only nonselected, replaceable slots.
    const fixed=getState();
-   const retainedTargets=new Set([...shape.purple,...shape.colors]);
    const priority=[...shape.purple,...shape.colors];
-   const retainedLockIds=expanded?
-    new Set(priority.filter(id=>fixed.talents.some(t=>number(t.id)===id)).slice(0,3)):
-    retainedTargets;
+   const retainedLockIds=mixedGoalLockIds(fixed,priority,expanded);
    const slots=fixed.talents.map(t=>({...t,
     locked:retainedLockIds.has(number(t.id))}));
    if(!setState({...fixed,talents:slots})){
     diagnostics.failures.push('자맥 확정 후 자유 슬롯 생성 실패');continue;
    }
-   for(const slot of fixed.talents){
-    const id=number(slot.id);
-    if(slot.locked&&!retainedLockIds.has(id))
-     tailActions.push({kind:'unlock',talent:talents[String(id)]?.name||String(id),
-      wash_no:count(fixed,'total_wash')});
-   }
-   for(const id of retainedLockIds){
-    const existing=fixed.talents.find(t=>number(t.id)===id);
-    if(existing&&!existing.locked)
-     tailActions.push({kind:'lock',talent:talents[String(id)]?.name||String(id),
-      wash_no:count(fixed,'total_wash')});
-   }
+   tailActions.push(...mixedLockSteps(fixed,retainedLockIds,talents));
    const deferredStart=clone(getState());
    const deferredActions=clone(tailActions);
    let seen=new Set(shape.colors.filter(id=>idsOf(getState()).includes(id))),
