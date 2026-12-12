@@ -16,7 +16,7 @@ assert.ok(src.includes('id="a339equip"></select></div><div class="auto339-color-
 
 function sliceCode(a,b){const i=src.indexOf(a),j=src.indexOf(b,i);assert.ok(i>=0&&j>i,a);return src.slice(i,j);}
 const constants=src.split('\n').filter(l=>/^const RK_(RNG_MUL228|MAKE_PROP_ORDER233|MAKE_TIER_W233)=/.test(l)).join('\n');
-const actual=new Function('EQUIP_DATA',constants+'\n'+sliceCode('function rkWhale228(','function rkAdvanceUniqueSeed228(')+sliceCode('function rkIntBetween233(','function rkXilianMudPct233(')+sliceCode('function rkMakeExts233(','function rkMakePreviewNative233(')+sliceCode('const RK_GRADE256=','function rkGradeBadge256(')+'return {make:rkMakeExts233,grade:rkRefineGrade256,max:rkRefineTheoreticalMax256};')({equipment:{100:{lv:100,exts:{atk_add:[180,40],def_ign:[.04,30]}}}});
+const actual=new Function('EQUIP_DATA',constants+'\n'+sliceCode('function rkWhale228(','function rkAdvanceUniqueSeed228(')+sliceCode('function rkIntBetween233(','function rkXilianMudPct233(')+sliceCode('function rkMakeExts233(','function rkMakePreviewNative233(')+src.match(/^const RK_XL_SLOT_PCT233=.*$/m)[0]+sliceCode('function rkXilianValue233(','function rkXilianPool233(')+sliceCode('const RK_GRADE256=','function rkGradeBadge256(')+'return {make:rkMakeExts233,grade:rkRefineGrade256,max:rkRefineTheoreticalMax256,value:rkXilianValue233};')({equipment:{100:{lv:100,exts:{atk_add:[180,40],def_ign:[.04,30]}}}});
 const syntheticCfg={lv:100,exts:{atk_add:[180,40],def_ign:[.04,30]}};
 let gradeCases=0;
 for(let n=1;n<=128;n++)for(const color of [3,4]){
@@ -47,3 +47,16 @@ for(const n of [20,50,100,200,500,1000]){
  assert.equal(replayCalls,before+2);
 }
 console.log('PASS: regional normal/pity ordinals and replay invalidation at six list sizes');
+
+const allEquipment=new Function(fs.readFileSync(path.join(__dirname,'../vendor/yysim/equip_data.js'),'utf8')+';return EQUIP_DATA;')().equipment;
+let maxChecks=0;
+for(const cfg of Object.values(allEquipment))for(const [prop,a] of Object.entries(cfg.exts||{}))for(const slots of [2,3]){
+ const base=Number(a[0]);if(!(base>0))continue;
+ const expected=Array.from({length:slots},(_,i)=>actual.value(base,prop,125,i+1,100)).reduce((x,y)=>x+y,0);
+ assert.equal(actual.max(cfg,prop,slots),expected,'exact roll maximum '+cfg.id+'/'+prop+'/'+slots);
+ maxChecks++;
+}
+assert.ok(maxChecks>=4634);
+assert.equal(actual.max({exts:{mp_back:[1,1]}},'mp_back',2),2);
+assert.equal(actual.max({exts:{mp_back:[1,1]}},'mp_back',3),3);
+console.log('PASS: '+maxChecks+' catalogue refinement maxima using real roll rounding and integer floor');
