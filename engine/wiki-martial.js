@@ -1,8 +1,8 @@
 /* Korean 60014 original player martial records: presentation only. */
 (function(root){
 'use strict';
-const labels={atk:'공격력',def:'방어력',hp:'기혈',hp_back:'기혈 회복',mp_back:'집기',mp_f:'진원',hit:'명중',speed:'속도',dodge:'회피',parry:'막기',atk_rate:'피해 배율',pro:'발동 확률 설정',buff_pro:'상태효과 발동 확률 설정',dmg_transfer:'천상',ngj_rate:'내기 피해 보정',ngj_times:'내기 횟수',dmg_off:'피해면역',dmg_off80:'피해면역 보정',dmg_ref:'피해 반사',cost:'소모 진원',cool:'재사용 대기',def_ign:'방어 관통',po_dodge:'회피파기',po_parry:'막기파기',renxing:'인내',blood:'기혈 비율',map_move:'이동 보정',distance:'이동 거리',xx:'배율',xx_prob:'발동 확률 설정',unarmed_add:'권각 피해 보정',sword_add:'검법 피해 보정',blade_add:'도법 피해 보정',stick_add:'창곤 피해 보정',lj_add:'연격 보정',fj_add:'반격 보정',zj_dmg:'추격 피해 보정',otherfj_dmg:'반격 피해 보정',roledmgoff:'피해 감소',rolehit:'명중 보정',roledodge:'회피 보정',red_cool:'재사용 대기 감소',dex:'신법',atk_monster2:'몬스터 대상 공격 보정',gangqi:'강기',gangqiper:'강기 보정',neij:'내경',kang_debuff:'상태이상 저항',cure:'치료',cure_sj:'치료 보정'};
-const ratios=new Set(['atk_rate','pro','buff_pro','ngj_rate','dmg_off','dmg_off80','dmg_ref','def_ign','po_dodge','po_parry','blood','map_move','xx_prob','unarmed_add','sword_add','blade_add','stick_add','lj_add','fj_add','zj_dmg','otherfj_dmg','roledmgoff','rolehit','roledodge','atk_monster2','gangqiper','kang_debuff','cure_sj']);
+const labels={weapon:'무기 피해 보정',xineinum:'진원 탈취',ref_buff:'상태효과 반사 확률',str:'팔힘',int:'내식',con:'근골',mp:'진원',atk:'공격력',def:'방어력',hp:'기혈',hp_back:'기혈 회복',mp_back:'집기',mp_f:'진원',hit:'명중',speed:'속도',dodge:'회피',parry:'막기',atk_rate:'피해 배율',pro:'발동 확률 설정',buff_pro:'상태효과 발동 확률 설정',dmg_transfer:'천상',ngj_rate:'내기 피해 보정',ngj_times:'내기 횟수',dmg_off:'피해면역',dmg_off80:'피해면역 보정',dmg_ref:'피해 반사',cost:'소모 진원',cool:'재사용 대기',def_ign:'방어 관통',po_dodge:'회피파기',po_parry:'막기파기',renxing:'인내',blood:'기혈 비율',map_move:'이동 보정',distance:'이동 거리',xx:'배율',xx_prob:'발동 확률 설정',unarmed_add:'권각 피해 보정',sword_add:'검법 피해 보정',blade_add:'도법 피해 보정',stick_add:'창곤 피해 보정',lj_add:'연격 보정',fj_add:'반격 보정',zj_dmg:'추격 피해 보정',otherfj_dmg:'반격 피해 보정',roledmgoff:'피해 감소',rolehit:'명중 보정',roledodge:'회피 보정',red_cool:'재사용 대기 감소',dex:'신법',atk_monster2:'몬스터 대상 공격 보정',gangqi:'강기',gangqiper:'강기 보정',neij:'내경',kang_debuff:'상태이상 저항',cure:'치료',cure_sj:'치료 보정'};
+const ratios=new Set(['weapon','ref_buff','atk_rate','pro','buff_pro','ngj_rate','dmg_off','dmg_off80','dmg_ref','def_ign','po_dodge','po_parry','blood','map_move','xx_prob','unarmed_add','sword_add','blade_add','stick_add','lj_add','fj_add','zj_dmg','otherfj_dmg','roledmgoff','rolehit','roledodge','atk_monster2','gangqiper','kang_debuff','cure_sj']);
 const attrs={str:'팔힘',dex:'신법',con:'근골',int:'내식'};
 const number=n=>Number.isFinite(n)?String(Math.round(n*1000000)/1000000):'';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -48,7 +48,7 @@ function cleanDesc(text,fields,kind,clean,inputs=null){
    if(n!=null){const s=attrText(key,n);return /[%배턴]$/.test(s)?s:s+(unit||'');}
    return attrs[fields[key][1]]?attrs[fields[key][1]]+' 연동 수치':'조건에 따른 수치';
   }
-  return v?(v.endsWith('%')||v.endsWith('배')||v.endsWith('턴')?v:v+(unit||'')):'조건에 따른 수치';
+  return v?(v.endsWith('%')||v.endsWith('배')||v.endsWith('턴')?v:v+(unit||'')):'수치 미확인';
  });
 }
 function refs(raw,lookup,upgrade=false){
@@ -74,6 +74,60 @@ const kindLabel=kind=>kind==='외공'?'무공':kind;
 function searchText(row){
  return [row.n,row.desc,row.kind,kindLabel(row.kind),row.clan,row.group,...[...(row.moves||[]),...(row.variants||[]),...(row.upgrades||[])].flatMap(m=>[m.name,m.desc])].filter(Boolean).join(' ');
 }
+
+const upLabels={...labels,hpmax:'최대 기혈',hprec_boost:'받는 치료 효과',hpback_boost:'기혈 회복량',zhenqi:'집기',fj_damage:'반격 피해',blue_cool:'상대 조식 보정',dmg_ref_ign:'피해 반사 무시',replace_proadd:'변초 발동 보정',gangqi_ign:'강기 무시',killmore_cond:'처단 상한 보정'};
+const upPct=new Set(['lj_add','hpmax','renxing','speed','dodge','hit','map_move','po_parry','po_dodge','atk','def','dmg_off','dmg_ref','hprec_boost','zhenqi','ngj_rate','fj_damage','fj_add','zj_dmg','otherfj_dmg','buff_pro','pro','parry','def_ign','dmg_ref_ign','replace_proadd','gangqi_ign','killmore_cond','blood','cure']);
+function upFormat(k,v){
+ return upPct.has(k)&&Math.abs(v)<=10?number(v*100)+'%':number(v);
+}
+function upBoostPairs(raw){
+ if(!Array.isArray(raw))return [];
+ const pairs=typeof raw[0]==='string'?[raw]:raw;
+ return pairs.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&Number.isFinite(x[1]));
+}
+function upScalar(raw,p){
+ if(Number.isFinite(raw))return raw;
+ if(Array.isArray(raw)&&raw.length===2&&raw.every(Number.isFinite))return raw[0]+raw[1]*p;
+ return null;
+}
+function upSetting(k,v,p,names=new Map()){
+ if(k==='red_cool'&&Array.isArray(v)&&v.every(a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite))){
+  return v.map(([id,n])=>(names.get(String(id))||'초식 #'+id)+' '+number(n)+'턴').join(' · ');
+ }
+ const n=upScalar(v,p);
+ if(n!==null)return upFormat(k,n);
+ if(k==='buff_pro'&&Array.isArray(v)&&v.length&&v.every(a=>upScalar(a,p)!==null))return v.map(a=>upFormat(k,upScalar(a,p))).join(' / ')+' (조건별 설정)';
+ return '';
+}
+function upBoostText(u,p){
+ const pairs=upBoostPairs(u.fields?.boost);
+ return pairs.map(([k,step])=>{
+  // Several generic internal keys (parry/map_move/dex) are reused for unrelated effects.
+  // Keep the source Korean description as the semantic authority.
+  if(k==='map_move'&&u.id===218603)return number(step*p);
+  if(k==='map_move'||k==='parry')return number(step*p*100)+'%';
+  return upFormat(k,step*p);
+ }).filter(Boolean).join(' / ');
+}
+function upgradeDescription(u,p,clean=String,names=new Map()){
+ const f=u.fields||{};
+ return clean(String(u.desc||'')).replace(/\{(\w+)\}(%|배|점|턴)?/g,(_,k,unit)=>{
+  const v=k==='boost'?upBoostText(u,p):upSetting(k,f[k],p,names);
+  return v?(/[%배턴]$/.test(v)||v.includes('조건별 설정')||k==='red_cool'&&Array.isArray(f[k])?v:v+(unit||'')):'수치 미확인';
+ });
+}
+function upgradeValues(u,p,names){
+ const f=u.fields||{},out=[];
+ for(const [k,v] of Object.entries(f)){
+  if(k==='boost'){
+   const text=upBoostText(u,p);
+   if(text)out.push(['승급 보정 (설명 기준)',text]);
+  }else if(upLabels[k]&&!['ngj_open','hit_focus'].includes(k)){
+   const text=upSetting(k,v,p,names);if(text)out.push([upLabels[k],text]);
+  }
+ }
+ return out;
+}
 function render(row,opts={}){
  const e=opts.escape||esc, clean=opts.clean||String, lookup=opts.buffLookup||(()=>null), icon=opts.icon||(()=>''), kind=row.kind,inputs=opts.attrs||null;
  const grid=entries=>entries.length?'<div class="wiki-move-effect-grid">'+entries.map(([k,v])=>'<div class="wiki-field"><span>'+e(k)+'</span><b>'+e(v)+'</b></div>').join('')+'</div>':'';
@@ -90,25 +144,11 @@ function render(row,opts={}){
  const baseLabels={atk:'공격력',parry:'막기',hp:'기혈',mp_back:'집기',dodge:'회피',speed:'속도',distance:'이동 거리',wxxw:'무학 수양',atk_monster2:'몬스터 대상 공격 보정'};
  const base=baseKeys.filter(k=>typeof row[k]==='number'&&row[k]!==0).map(k=>[baseLabels[k],k==='atk_monster2'?number(row[k]*100)+'%':number(row[k])]);
  const moves=sortMoves(row.moves),variants=sortMoves(row.variants);
- const upLabels={...labels,hpmax:'최대 기혈',hprec_boost:'받는 치료 효과',hpback_boost:'기혈 회복량',zhenqi:'진기',fj_damage:'경공 피해',blue_cool:'청색 재사용 대기 감소'};
- const upPct=new Set(['lj_add','hpmax','renxing','speed','dodge','hit','map_move','po_parry','po_dodge','atk','def','dmg_off','dmg_ref','hprec_boost','zhenqi','ngj_rate','fj_damage','fj_add','zj_dmg','otherfj_dmg','buff_pro','pro']);
- const upFmt=(k,v)=>upPct.has(k)&&Math.abs(v)<=10?number(v*100)+'%':number(v);
- const upValues=(f,p)=>{
-  const out=[];
-  for(const [k,v] of Object.entries(f)){
-   if(k==='boost'&&Array.isArray(v)){
-    const pairs=typeof v[0]==='string'?[v]:v;
-    for(const [a,b] of pairs)if(upLabels[a]&&typeof b==='number')out.push([upLabels[a],upFmt(a,b*p)]);
-   }else if(upLabels[k]&&Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'))out.push([upLabels[k],upFmt(k,v[0]+v[1]*p)]);
-   else if(upLabels[k]&&typeof v==='number')out.push([upLabels[k],upFmt(k,v)]);
-  }
-  return out;
- };
  const moveNames=new Map([...moves,...variants].map(m=>[String(m.id),m.name]));
  const upgrade=(row.upgrades||[]).map(u=>{
   const f=u.fields||{},applied=(Array.isArray(u.moveIds)?u.moveIds:[u.moveIds]).map(id=>moveNames.get(String(id))).filter(Boolean);
-  const desc=clean(String(u.desc||'')).replace(/\{[a-zA-Z0-9_]+\}/g,'투자에 따른 수치');
-  const pointRows=[1,5,10].map(p=>[p+'점',upValues(f,p).map(([k,v])=>k+' '+v).join(' · ')]).filter(([,v])=>v);
+  const desc=upgradeDescription(u,1,clean,moveNames);
+  const pointRows=[1,5,10].map(p=>[p+'점',upgradeDescription(u,p,clean,moveNames)+(upgradeValues(u,p,moveNames).length?' · '+upgradeValues(u,p,moveNames).map(([k,v])=>k+' '+v).join(' · '):'')]).filter(([,v])=>v);
   const links=buffs(u.buff,true);
   return '<article class="wiki-move-card"><strong>'+e(u.name||'승급 효과')+'</strong>'+(applied.length?'<p class="micro">적용 초식: '+e(applied.join(' · '))+'</p>':'')+(desc?'<p class="wiki-move-desc">'+e(desc)+'</p>':'')+grid(pointRows)+(links?'<div class="wiki-move-links"><small>연결 상태효과</small>'+links+'</div>':'')+'</article>';
  }).join('');
@@ -154,5 +194,5 @@ function innerMarkup(r,escape=esc,neij=null){
  const formula=(r.effects||[]).some(([,v])=>Array.isArray(v))||Array.isArray(r.pro)||Array.isArray(r.enter);
  return '<div class="wiki-inner-details">'+(lines.length?'<div class="wiki-move-effect-grid">'+lines.map(s=>'<div class="wiki-field"><span>'+e(s)+'</span></div>').join('')+'</div>':'')+(formula?'<p class="micro">내경 연동: 기본값 × [1 + (계수−1) × 3 × 내경 ÷ (4000+내경)] · 원본 정리 자료 기준</p>':'')+(r.uncertain&&lines.length?'<p class="micro">원본 수치는 확인되지만 정확한 발동 조건 및 해석은 미확인입니다.</p>':'')+'</div>';
 }
-root.NangmanWikiMartial={render,searchText,value,refs,stats,kindLabel,attrCalc,innerCalc,innerValue,innerDetails,innerDescription,innerMarkup};
+root.NangmanWikiMartial={render,searchText,value,refs,stats,kindLabel,attrCalc,upgradeDescription,upgradeValues,innerCalc,innerValue,innerDetails,innerDescription,innerMarkup};
 })(typeof window!=='undefined'?window:globalThis);
