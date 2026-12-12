@@ -48,17 +48,22 @@ function orderPool(pool,ids){
 }
 function countsMap(items){
  const result={};
- // New Korean-server accounts can store RandShop.Counts as {} rather
- // than the older array of {One,Two}. An empty object must not throw.
+ // Support the two client collection shapes and their scalar wrappers.
+ const scalar=(value,depth=0)=>{
+  if(value==null||depth>5||value==='')return null;
+  if(typeof value==='object')return scalar(value.Value??value.value??value.Count??value.count??value.Two??value.two??value.Val??value.val??value.N??value.n??value.Num??value.num??value[1]??value[0],depth+1);
+  const num=Number(value);return Number.isSafeInteger(num)&&num>=0?num:null;
+ };
+ const add=(key,value)=>{
+  const id=scalar(key),count=scalar(value);
+  if(id!=null&&id>0&&count!=null)result[id]=count;
+ };
  if(Array.isArray(items)){
-  for(const item of items){
-   const id=n(item?.One??item?.one??item?.ID??item?.id);
-   if(id)result[id]=n(item?.Two??item?.two??item?.Count??item?.count);
-  }
+  for(const item of items)add(item?.One??item?.one??item?.ID??item?.id,item?.Two??item?.two??item?.Count??item?.count??item?.Value??item?.value);
  }else if(items&&typeof items==='object'){
   for(const [key,value] of Object.entries(items)){
-   const id=Number(key);
-   if(Number.isSafeInteger(id)&&id>0)result[id]=decoded(value);
+   const recordId=value&&typeof value==='object'?(value.One??value.one??value.ID??value.id):null;
+   add(recordId??key,value);
   }
  }
  return result;
