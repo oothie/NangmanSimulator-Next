@@ -40,6 +40,23 @@ async function main(){
  assert(api.upgradeValues(sourceRecords.get(205802),5,new Map()).some(([k,v])=>v.includes('#20581 2턴')&&v.includes('#20585 2턴')),'explicit cooldown targets separately');
  assert(api.render(data['20190'],{attrs:{str:200,dex:200,con:200,int:200}}).includes('8%'),'weapon coefficient restored');
  const input={str:200,dex:200,con:200,int:200};
+ let skillCount=0,skillParents=0;
+ for(const row of rows){
+  if(api.skillInputs(row).length)skillParents++;
+  for(const m of [...row.moves,...row.variants,...row.upgrades])for(const [key,v] of Object.entries(m.fields)){
+   if(!api.skillLinked(key,v))continue;skillCount++;
+   for(const level of [0,100,200,300,320]){
+    const x=v[0]*(1+(v[2]-1)*level/320),want=x<-1||x>1?Math.floor(x+0.000001):x;
+    assert(api.skillCalc(key,v,{['skill'+v[1]]:level})===want,'source skill formula '+m.id);
+   }
+  }
+ }
+ assert(skillCount===76&&skillParents===61,'skill links across player martial list');
+ assert(api.skillCalc('buff',[1,305,40],input)===null&&api.skillCalc('req2',[1,305,40],input)===null,'do not confuse buff/condition tuples');
+ assert(api.skillCalc('parry',[1,306,32],{skill306:320})===32&&api.skillCalc('parry',[1,306,32],{skill306:0})===1,'skill calculator endpoints');
+ assert(api.render(data['20090'],{attrs:{...input,skill306:320}}).includes('막기가 32점 증가'),'skill linked desc');
+ assert(api.render(data['20090'],{attrs:{...input,skill306:0}}).includes('도학 0 기준'),'skill linked zero');
+
  let moveLinks=0;for(const row of rows){const names=new Map([...row.moves,...row.variants].map(m=>[String(m.id),m.name]));for(const m of [...row.moves,...row.variants]){const ref=api.sourceMoveReference(m,names);if(ref){moveLinks++;assert(m.fields.req1[0]===1&&ref===names.get(String(m.fields.req1[1])),'exact local move reference');}}}
  assert(moveLinks===64,'source move reference count');
  assert(api.render(data['20020'],{attrs:input}).includes('<span>연결 초식</span><b>허중유실</b>'),'linked original move rendered');

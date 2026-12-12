@@ -4,6 +4,26 @@
 const labels={hitFlat:'명중',defProbability:'발동 확률 설정',weapon:'무기 피해 보정',xineinum:'진원 탈취',ref_buff:'상태효과 반사 확률',str:'팔힘',int:'내식',con:'근골',mp:'진원',atk:'공격력',def:'방어력',hp:'기혈',hp_back:'기혈 회복',mp_back:'집기',mp_f:'진원',hit:'명중',speed:'속도',dodge:'회피',parry:'막기',atk_rate:'피해 배율',pro:'발동 확률 설정',buff_pro:'상태효과 발동 확률 설정',dmg_transfer:'천상',ngj_rate:'내기 피해 보정',ngj_times:'내기 횟수',dmg_off:'피해면역',dmg_off80:'피해면역 보정',dmg_ref:'피해 반사',cost:'소모 진원',cool:'재사용 대기',def_ign:'방어 관통',po_dodge:'회피파기',po_parry:'막기파기',renxing:'인내',blood:'기혈 비율',map_move:'이동 보정',distance:'이동 거리',xx:'배율',xx_prob:'발동 확률 설정',unarmed_add:'권각 피해 보정',sword_add:'검법 피해 보정',blade_add:'도법 피해 보정',stick_add:'창곤 피해 보정',lj_add:'연격 보정',fj_add:'반격 보정',zj_dmg:'추격 피해 보정',otherfj_dmg:'반격 피해 보정',roledmgoff:'피해 감소',rolehit:'명중 보정',roledodge:'회피 보정',red_cool:'재사용 대기 감소',dex:'신법',atk_monster2:'몬스터 대상 공격 보정',gangqi:'강기',gangqiper:'강기 보정',neij:'내경',kang_debuff:'상태이상 저항',cure:'치료',cure_sj:'치료 보정'};
 const ratios=new Set(['defProbability','weapon','ref_buff','atk_rate','pro','buff_pro','ngj_rate','dmg_off','dmg_off80','dmg_ref','def_ign','po_dodge','po_parry','blood','map_move','xx_prob','unarmed_add','sword_add','blade_add','stick_add','lj_add','fj_add','zj_dmg','otherfj_dmg','roledmgoff','rolehit','roledodge','atk_monster2','gangqiper','kang_debuff','cure_sj']);
 const attrs={str:'팔힘',dex:'신법',con:'근골',int:'내식'};
+// Exact skill table names and v615-martial-semantic formula in the Korean V6.24 reference.
+const skillNames=Object.freeze({303:'서법',305:'불법',306:'도학',307:'유학',325:'빙심결',331:'경락학',353:'한인술',394:'쉬독술',600:'음혈제흉'});
+const skillFields=new Set(['atk','def','dodge','hit','parry','renxing','buff_pro']);
+function skillLinked(key,v){
+ return skillFields.has(key)&&Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)&&Object.prototype.hasOwnProperty.call(skillNames,v[1]);
+}
+function skillLevel(v,inputs){
+ const n=Number(inputs?.['skill'+v[1]]??300);
+ return Number.isFinite(n)&&n>=0?n:0;
+}
+function skillCalc(key,v,inputs){
+ if(!skillLinked(key,v))return null;
+ const x=v[0]*(1+(v[2]-1)*skillLevel(v,inputs)/320);
+ return x<-1||x>1?Math.floor(x+0.000001):x;
+}
+function skillInputs(row){
+ const ids=new Set();
+ for(const m of [...(row?.moves||[]),...(row?.variants||[]),...(row?.upgrades||[])])for(const [k,v] of Object.entries(m.fields||{}))if(skillLinked(k,v))ids.add(v[1]);
+ return [...ids].sort((a,b)=>a-b).map(id=>['skill'+id,skillNames[id]]);
+}
 const number=n=>Number.isFinite(n)?String(Math.round(n*1000000)/1000000):'';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function attrCalc(v,inputs){
@@ -29,6 +49,10 @@ function value(key,v,kind,moveNames=new Map(),inputs=null){
    return target+' · '+number(v[1])+'턴 감소';
   }
   if(key==='dmg_transfer'&&typeof v[1]==='number')return number(v[1]*100)+'% (대상 조건은 설명 참조)';
+  if(skillLinked(key,v)){
+   const n=skillCalc(key,v,inputs);
+   return attrText(key,n)+' ('+skillNames[v[1]]+' '+number(skillLevel(v,inputs))+' 기준)';
+  }
   if(typeof v[0]==='number'&&attrs[v[1]]&&typeof v[2]==='number'){
    if(inputs){const n=attrCalc(v,inputs);if(n!=null)return attrText(key,n)+' ('+attrs[v[1]]+' '+number(Number(inputs[v[1]]??200))+' 기준)';}
    const a=attrs[v[1]],base=ratios.has(key)?number(v[0]*100)+'%':number(v[0]);
@@ -66,7 +90,7 @@ function cleanDesc(text,fields,kind,clean,inputs=null){
   if(key==='red_cool'&&Array.isArray(raw)&&raw.length===2&&raw.every(Number.isFinite))return number(raw[1])+(unit||'');
   const v=Object.prototype.hasOwnProperty.call(fields,key)?value(key,raw,kind):'';
   if(Array.isArray(raw)){
-   const n=inputs?attrCalc(fields[key],inputs):null;
+   const n=skillLinked(key,raw)?skillCalc(key,raw,inputs):inputs?attrCalc(raw,inputs):null;
    if(n!=null){const s=attrText(key,n);return /[%배턴]$/.test(s)?s:s+(unit||'');}
    if((key==='pro'||key==='buff_pro')&&raw.every(n=>typeof n==='number'&&Math.abs(n)<=1))return raw.map(n=>number(n*100)+'%').join(' / ')+' (조건별 설정)';
    return attrs[raw[1]]?attrs[raw[1]]+' 연동 수치':'조건에 따른 수치';
@@ -225,5 +249,5 @@ function innerMarkup(r,escape=esc,neij=null){
  const formula=(r.effects||[]).some(([,v])=>Array.isArray(v))||Array.isArray(r.pro)||Array.isArray(r.enter);
  return '<div class="wiki-inner-details">'+(lines.length?'<div class="wiki-move-effect-grid">'+lines.map(s=>'<div class="wiki-field"><span>'+e(s)+'</span></div>').join('')+'</div>':'')+(formula?'<p class="micro">내경 연동: 기본값 × [1 + (계수−1) × 3 × 내경 ÷ (4000+내경)] · 원본 정리 자료 기준</p>':'')+(r.uncertain&&lines.length?'<p class="micro">원본 수치는 확인되지만 정확한 발동 조건 및 해석은 미확인입니다.</p>':'')+'</div>';
 }
-root.NangmanWikiMartial={render,searchText,value,refs,stats,kindLabel,attrCalc,sourceMoveReference,upgradeDescription,upgradeValues,innerCalc,innerValue,innerDetails,innerDescription,innerMarkup};
+root.NangmanWikiMartial={render,searchText,value,refs,stats,kindLabel,attrCalc,skillNames,skillLinked,skillCalc,skillInputs,sourceMoveReference,upgradeDescription,upgradeValues,innerCalc,innerValue,innerDetails,innerDescription,innerMarkup};
 })(typeof window!=='undefined'?window:globalThis);

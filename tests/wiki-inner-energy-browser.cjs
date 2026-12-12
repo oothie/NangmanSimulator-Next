@@ -97,6 +97,15 @@ const server=http.createServer((req,res)=>{
    assert.match(await page.locator('.wiki-inner-details').innerText(),/내경 1000: -1.6%/);
    await page.locator('[data-wiki-link="martial:22220"]').click();
    assert.match(await page.locator('.wiki-detail-head').innerText(),/#22220/);
+   await select('martial',20090);
+   const skill=page.locator('[data-wiki-calc="skill306"]');
+   assert.equal(await skill.inputValue(),'300');
+   await skill.fill('320');
+   assert.match(await page.locator('.wiki-martial-calculated').innerText(),/막기가 32점 증가/);
+   await skill.fill('0');
+   assert.match(await page.locator('.wiki-martial-calculated').innerText(),/막기가 1점 증가/);
+   await skill.fill('300');
+   await layout();
    await select('martial',20010);
    await page.locator('[data-wiki-calc="str"]').fill('400');
    assert.match(await page.locator('.wiki-martial-calculated').innerText(),/179점의 피해/);
