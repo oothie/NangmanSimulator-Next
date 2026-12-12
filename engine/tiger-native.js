@@ -6,6 +6,19 @@ function create(){
  const node=document.createElement('section');node.className='tiger-native-host';
  const view=node.attachShadow({mode:'open'});view.innerHTML='<style>'+STYLE+'</style>'+TEMPLATE;
  const $=id=>view.getElementById(id);let saveState=null,version=-1,worker=null,request=0,busy=false;
+ const pageSize=30;
+ function mountPages(host,rows,markup){
+  let page=0;const pages=Math.max(1,Math.ceil(rows.length/pageSize));
+  const content=document.createElement('div'),nav=document.createElement('div');
+  nav.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0';
+  const prev=document.createElement('button'),next=document.createElement('button'),status=document.createElement('span');
+  for(const button of [prev,next]){button.type='button';button.className='btn';button.style.minHeight='42px';}
+  prev.textContent='이전';next.textContent='다음';status.setAttribute('aria-live','polite');nav.append(prev,status,next);
+  function paint(){content.innerHTML=markup(rows.slice(page*pageSize,(page+1)*pageSize));status.textContent=(page+1)+' / '+pages+' 페이지 · '+rows.length+'회';prev.disabled=page===0;next.disabled=page===pages-1;}
+  prev.onclick=()=>{if(page>0){page--;paint();}};next.onclick=()=>{if(page+1<pages){page++;paint();}};
+  host.replaceChildren(content);if(pages>1)host.append(nav);paint();
+ }
+ function releaseWorker(){if(worker){worker.terminate();worker=null;}}
     function root(data) { const seen=new Set();while(data&&typeof data==='object'&&!seen.has(data)){seen.add(data);if(Array.isArray(data)){data=data[0];continue;}if(data.Rnds)return data;if(data.data&&typeof data.data==='object'){data=data.data;continue;}break;}return data; }
     function escapeHtml(value) {
         return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
@@ -93,7 +106,7 @@ function create(){
         }).join('');
         $('routeOverview').textContent = routeOverview(route);
         var cumulative = 0;
-        $('resultList').innerHTML = route.map(function (node, index) {
+        const cards = route.map(function (node, index) {
             var run = node.run;
             var gained = itemQuantity(run.items, function (item) { return Number(item.id) === BONE_ID; });
             cumulative += gained;
@@ -111,7 +124,8 @@ function create(){
                 '<div class="drop-items">' + items + '</div>' +
                 '<div class="bone-total">누적 <strong>' + cumulative + '</strong>개 호골</div>' +
                 '</article>';
-        }).join('');
+        });
+        mountPages($('resultList'),cards,rows=>'<div class="result-list">'+rows.join('')+'</div>');
         $('resultTitle').textContent = exact ? '최소 먹이 경로' : '추천 절약 경로';
         $('resultMeta').textContent = (exact ? '전체 경로 최적화 · ' : '구간별 최적화 · ') + '검사 상태 ' + explored.toLocaleString() + '개';
         $('resultEmpty').hidden = true;
@@ -131,7 +145,7 @@ function create(){
 
  function setBusy(value){busy=value;$('btnSearch').disabled=value||!saveState;$('btnPreview').disabled=value||!saveState;$('btnSearch').textContent=value?'계산 중…':'최적 경로 찾기';}
  function reset(){
-  if(worker){worker.terminate();worker=null;}request++;setBusy(false);
+  releaseWorker();request++;setBusy(false);
   $('resultContent').hidden=true;$('resultEmpty').hidden=false;$('resultEmpty').textContent='목표 호골 수량을 입력해 경로를 계산해 주세요.';$('resultMeta').textContent='계산 전';$('resultList').replaceChildren();$('summaryGrid').replaceChildren();$('routeOverview').textContent='';$('previewResults').replaceChildren();
   $('searchMessage').textContent=saveState?'형산 호랑이 유인 상태를 읽었습니다.':'형산 호랑이 유인 계산에 필요한 상태가 없습니다. JSON 세이브를 불러오세요.';
   $('previewNotice').textContent=saveState?'고기별 드랍표를 계산할 수 있습니다.':'세이브를 불러오면 드랍표를 확인할 수 있습니다.';
@@ -141,8 +155,8 @@ function create(){
   for(const {bait,runs} of tables){
    const label=bait==='raw_meat'?'일반 생고기':'호랑이 고기';let bones=0;
    const labels=['회차','등장','드랍 아이템','호골 천장','호골 누적'];
-   const rows=runs.map((run,i)=>{bones+=itemQuantity(run.items,item=>Number(item.id)===BONE_ID);const audit=run.audit||{};const values=[i+1,tigerName(run.encounter?.tiger),(run.items||[]).map(item=>localName(item)+(Number(item.quantity)>1?' ×'+item.quantity:'')).join(' · ')||'드랍 없음',integer(audit.boneMissesBefore,0)+' → '+integer(audit.boneMissesAfter,0),bones];return '<tr>'+values.map((v,j)=>'<td data-label="'+labels[j]+'">'+escapeHtml(v)+'</td>').join('')+'</tr>'}).join('');
-   const section=document.createElement('section');section.className='tiger-table-section';section.innerHTML='<h3>'+label+' · '+runs.length+'회 · 호골 '+bones+'개</h3><div class="tiger-table-scroll"><table><thead><tr>'+labels.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>';$('previewResults').append(section);
+   const rows=runs.map((run,i)=>{bones+=itemQuantity(run.items,item=>Number(item.id)===BONE_ID);const audit=run.audit||{};const values=[i+1,tigerName(run.encounter?.tiger),(run.items||[]).map(item=>localName(item)+(Number(item.quantity)>1?' ×'+item.quantity:'')).join(' · ')||'드랍 없음',integer(audit.boneMissesBefore,0)+' → '+integer(audit.boneMissesAfter,0),bones];return '<tr>'+values.map((v,j)=>'<td data-label="'+labels[j]+'">'+escapeHtml(v)+'</td>').join('')+'</tr>'});
+   const section=document.createElement('section');section.className='tiger-table-section';const heading=document.createElement('h3'),pages=document.createElement('div');heading.textContent=label+' · '+runs.length+'회 · 호골 '+bones+'개';section.append(heading,pages);mountPages(pages,rows,items=>'<div class="tiger-table-scroll"><table><thead><tr>'+labels.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+items.join('')+'</tbody></table></div>');$('previewResults').append(section);
   }
   $('previewNotice').textContent='각 고기 종류만 연속 사용했을 때의 독립된 드랍표입니다. 실제로 섞어 사용하면 이후 결과가 달라집니다.';
  }
@@ -152,10 +166,10 @@ function create(){
   $('targetBones').value=target;$('previewCount').value=count;
   setBusy(true);const notice=$(op==='route'?'searchMessage':'previewNotice');notice.textContent='계산 중입니다.';
   if(op==='route'){$('resultContent').hidden=true;$('resultEmpty').hidden=false;$('resultEmpty').textContent='최소 먹이 경로를 탐색하고 있습니다.';$('resultMeta').textContent='계산 중';}
-  const fail=message=>{if(id!==request)return;notice.textContent=message;setBusy(false);if(op==='route'){$('resultMeta').textContent='탐색 실패';$('resultEmpty').textContent=message;}};
+  const fail=message=>{if(id!==request)return;notice.textContent=message;releaseWorker();setBusy(false);if(op==='route'){$('resultMeta').textContent='탐색 실패';$('resultEmpty').textContent=message;}};
   try{
    if(!worker)worker=new Worker(new URL('./engine/tiger-native-worker.js?rev=1',document.baseURI));
-   worker.onmessage=e=>{if(id!==request||e.data?.id!==id)return;if(e.data.progress){notice.textContent=e.data.progress;return;}if(e.data.error){fail(e.data.error);return;}try{const result=e.data.result;if(op==='route')render(result.route,target,result.explored,result.exact);else renderTables(result);}catch{fail('계산 결과 표시 오류');}finally{setBusy(false);}};
+   worker.onmessage=e=>{if(id!==request||e.data?.id!==id)return;if(e.data.progress){notice.textContent=e.data.progress;return;}if(e.data.error){fail(e.data.error);return;}try{const result=e.data.result;if(op==='route')render(result.route,target,result.explored,result.exact);else renderTables(result);}catch{fail('계산 결과 표시 오류');}finally{releaseWorker();setBusy(false);}};
    const currentWorker=worker;
    worker.onerror=()=>{if(id!==request||worker!==currentWorker)return;currentWorker.terminate();worker=null;fail('호골 계산 엔진을 불러오지 못했습니다.');};
    worker.postMessage({id,op,state:saveState,target,count});
