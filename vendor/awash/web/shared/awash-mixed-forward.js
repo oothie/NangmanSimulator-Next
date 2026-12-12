@@ -5,25 +5,35 @@
  */
 (function(root){
 'use strict';
-function forwardOne(raw,ids,options,excluded){
+function forwardOne(raw,ids,options,excluded,prefix=null,checkpoints=null){
  const core=root.WashSearchV2,adapter=core.createRuleAdapter(raw);
- let state=adapter.start.state,washes=0,pills=0,steps=[];
+ let state=prefix?{...prefix.state,talents:prefix.state.talents.slice()}:adapter.start.state,washes=prefix?.washes||0,pills=prefix?.pills||0,steps=prefix?prefix.steps.slice():[];
  const budget=Number(options?.budget)||1000000;
  const horizon=Math.max(1,Math.min(7000,Number(options?.mixedHorizon||options?.horizon)||2000));
  const held=()=>ids.filter(id=>state.talents.includes(id));
  const selected=()=>held().filter(id=>id!==excluded);
  let locks=selected(),count=0,cost=0,segmentLocks=locks.slice();
+ // Preserve grouping when deferring a newly held goal leaves locks unchanged.
+ const previous=steps.at(-1);
+ if(previous&&previous.keepIds.length===locks.length&&previous.keepIds.every(id=>locks.includes(id))){steps.pop();count=previous.count;cost=previous.cost;segmentLocks=previous.keepIds.slice();}
  const flush=()=>{
   if(!count)return;
   steps.push({op:'wash',keepIds:segmentLocks.slice(),count,cost});
   count=0;cost=0;
  };
- for(let i=0;i<horizon;i++){
+ for(let i=washes;i<horizon;i++){
   if(ids.every(id=>state.talents.includes(id)))break;
   if(pills>=budget)break;
+  // Defer-one policies share the exact source history until the first
+  // excluded goal would be locked. Snapshot only those divergence points.
+  if(checkpoints)for(const id of locks)if(!checkpoints.has(id)){
+   const prior=count?steps.concat({op:'wash',keepIds:segmentLocks.slice(),count,cost}):steps.slice();
+   checkpoints.set(id,{state:{...state,talents:state.talents.slice()},washes,pills,steps:prior});
+  }
   let r;
   try{r=adapter.wash(state,locks)}catch{return null}
   if(!r?.state||!Number.isFinite(Number(r.cost))||Number(r.cost)<0)return null;
+  if(pills+Number(r.cost)>budget)break;
   state=r.state;
   count++;cost+=Number(r.cost);washes++;pills+=Number(r.cost);
   const next=selected();
@@ -32,7 +42,7 @@ function forwardOne(raw,ids,options,excluded){
   }
  }
  flush();
- if(!ids.every(id=>state.talents.includes(id)))return null;
+ if(pills>budget||!ids.every(id=>state.talents.includes(id)))return null;
  let replay;
  try{replay=core.replay(raw,ids,steps,true)}catch{return null}
  if(!replay.ok||replay.pills!==pills||replay.washes!==washes||
@@ -54,20 +64,24 @@ function forward(raw,targets,options){
  // A successful baseline is retained; each deferred-goal run tests a
  // different genuine source stream because target locks change future rolls.
  // Strict final coexistence and the original replay reject transient matches.
- let best=null,attempts=0;
- const priorities=[null,...ids];
- for(const excluded of priorities){
-  const result=forwardOne(raw,ids,
-   {...options,budget:best?Math.min(Number(options?.budget)||1000000,
-      best.route.pills+1):options?.budget},excluded);
-  attempts++;
+ const checkpoints=new Map();
+ let best=forwardOne(raw,ids,options,null,null,checkpoints),attempts=1,reused=0;
+ for(const excluded of ids){
+  if(best?.route.pills===0)break;
+  const prefix=checkpoints.get(excluded);
+  // If the baseline never locks this goal, deferring it cannot alter a roll.
+  if(!prefix)continue;
+  const cap=best?Math.min(Number(options?.budget)||1000000,best.route.pills):options?.budget;
+  if(cap!=null&&prefix.pills>cap)continue;
+  const result=forwardOne(raw,ids,{...options,budget:cap},excluded,prefix);
+  attempts++;reused+=prefix.washes;
   if(!result)continue;
   if(!best||result.route.pills<best.route.pills||
      (result.route.pills===best.route.pills&&result.route.washes<best.route.washes))
    best=result;
   if(best.route.pills===0)break;
  }
- if(best)best.metrics={...best.metrics,forwardPoliciesTried:attempts};
+ if(best)best.metrics={...best.metrics,forwardPoliciesTried:attempts,forwardPrefixWashesReused:reused};
  return best;
 }
 root.NangmanMixedForward={forward};
