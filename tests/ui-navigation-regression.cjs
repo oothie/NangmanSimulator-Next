@@ -31,6 +31,17 @@ const failed=loadFeatureScript(...featureScripts.wikiEquip[0]);resolvers.shift()
 const retry=loadFeatureScript(...featureScripts.wikiEquip[0]);resolvers.shift()({ok:true,text:async()=>rawEquip});await retry;
 if(!window.NANGMAN_YY_EQUIP_DATA.equipment||!window.EQUIP_DATA.local)throw Error('retry alias isolation');})()`)(rawKungfu,rawEquip);
 console.log('PASS deferred original reference data, shared fetch, safe parsing and retry');
+await new Function('return (async()=>{'+
+`const window={},requests=[],pending=[],document={createElement:()=>({remove(){}}),head:{append(script){requests.push(script.src);pending.push(script)}}};`+feature+
+`const state=ensureFeatureScripts('referenceNames',()=>{});if(pending.length!==6)throw Error('independent tables serialized');
+const failed=pending.shift();failed.onerror();await Promise.resolve();if(state.status!=='loading')throw Error('premature retry state');
+for(const script of pending.splice(0)){const entry=featureScripts.referenceNames.find(x=>x[0]===script.src);window[entry[1]]={};script.onload();}
+await new Promise(r=>setTimeout(r,0));if(state.status!=='error')throw Error('missing error state');
+featureLoads.delete('referenceNames');const retry=ensureFeatureScripts('referenceNames',()=>{});if(pending.length!==1||pending[0].src!==failed.src)throw Error('retry reloaded good references');
+window[featureScripts.referenceNames[0][1]]={};pending.shift().onload();await new Promise(r=>setTimeout(r,0));
+if(retry.status!=='ready'||requests.length!==7)throw Error('retry not ready');})()`)();
+console.log('PASS independent reference parallel loading and isolated retries');
+
 
 new Function(
 "let v='wash',equipDetail=null,equipTab='find',equipPrevious='auto',equipPreviousView='drop',equipmentLastOriginalTab='auto',equipmentReturnScroll=250,renders=0;"+
