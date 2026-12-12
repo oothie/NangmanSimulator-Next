@@ -59,7 +59,8 @@ function projectTreasure(raw){
 function createTreasure(){
  const {node,$}=shell('<section class="panel"><h2>보물지도</h2><div class="summary" aria-live="polite"><div><span>보물찾기 상태</span><strong id="treasureState">세이브 불러오기</strong></div><div><span>보물 종류</span><strong id="treasureType">—</strong></div><div><span>오늘 생성 판정</span><strong id="treasureChecks">—</strong></div></div><p id="treasureStateDetail" class="note"></p><p id="treasureTombGate" class="note"></p><form id="treasureForm"><div class="fields"><label>당일 추가 사냥 횟수<input id="treasureToday" type="number" min="0" max="10000" step="1" value="100" required></label><label>다음날부터 하루 사냥 횟수<input id="treasureDaily" type="number" min="1" max="10000" step="1" value="100" required></label></div><p class="note">60일 연속 예측 · 지역별 단독 사냥 · 단서 획득 당일 보물찾기 완료 가정. 신규 생성 판정은 하루 10회(05시 초기화), 특수몹 판정은 이후에도 계속됩니다. 곰·호랑이 및 다른 지역 혼합 사냥은 결과에 영향을 줄 수 있습니다.</p><p id="treasureHint" class="note"></p><button type="submit" id="treasureRun" class="primary" disabled>계산</button></form><section id="treasureOutput" hidden><p id="treasureResult" role="status"></p><div id="treasureResults"></div></section></section>');
  let state=null,version=-1,worker=null,request=0;
- const cancel=()=>{request++;worker?.terminate();worker=null;$('treasureRun').disabled=!state;$('treasureRun').textContent='계산';};
+ const release=()=>{const previous=worker;worker=null;if(previous){previous.onmessage=previous.onerror=previous.onmessageerror=null;previous.terminate();}$('treasureRun').disabled=!state;$('treasureRun').textContent='계산';};
+ const cancel=()=>{request++;release();};
  function clear(){cancel();$('treasureOutput').hidden=true;$('treasureResults').replaceChildren();$('treasureResult').textContent='';}
  function refresh(data){
   state=null;clear();$('treasureState').textContent='세이브 불러오기';$('treasureType').textContent='—';$('treasureChecks').textContent='—';$('treasureStateDetail').textContent='';$('treasureTombGate').textContent='';
@@ -80,13 +81,21 @@ function createTreasure(){
  $('treasureForm').onsubmit=e=>{
   e.preventDefault();clear();if(!state)return;const id=++request;
   $('treasureOutput').hidden=false;$('treasureRun').disabled=true;$('treasureRun').textContent='계산 중…';$('treasureResult').textContent='60일 예측을 계산하고 있습니다.';
-  const finish=()=>{if(id!==request)return;worker?.terminate();worker=null;$('treasureRun').disabled=!state;$('treasureRun').textContent='계산';};
+  let current=null;
+  const active=()=>id===request&&worker===current;
+  const finish=()=>{if(active())release();};
+  const fail=message=>{if(!active())return;$('treasureResults').replaceChildren();$('treasureResult').textContent=message;finish();};
   try{
-   worker=new Worker(new URL('./engine/treasure-native-worker.js?rev=1',document.baseURI));
-   worker.onmessage=e=>{if(id!==request||e.data?.id!==id)return;try{if(e.data.error)throw Error(e.data.error);const r=e.data.result;$('treasureResult').textContent='당일 추가 '+r.today+'회 · 이후 하루 '+r.daily+'회 · 60일 예측';for(const [name,p] of Object.entries(r.results))renderRegion(name,p);}catch(error){$('treasureResult').textContent=String(error?.message||'계산 오류');}finally{finish();}};
-   worker.onerror=()=>{if(id!==request)return;$('treasureResult').textContent='보물지도 계산 엔진을 불러오지 못했습니다.';finish();};
-   worker.postMessage({id,save:state,today:Number($('treasureToday').value),daily:Number($('treasureDaily').value)});
-  }catch{$('treasureResult').textContent='보물지도 계산을 시작하지 못했습니다.';finish();}
+   current=new Worker(new URL('./engine/treasure-native-worker.js?rev=1',document.baseURI));worker=current;
+   current.onmessage=e=>{if(!active()||e.data?.id!==id)return;try{
+    if(e.data.error)throw Error(e.data.error);
+    const r=e.data.result;if(!r||!r.results||typeof r.results!=='object')throw Error('보물지도 계산 결과 형식 오류');
+    $('treasureResult').textContent='당일 추가 '+r.today+'회 · 이후 하루 '+r.daily+'회 · 60일 예측';for(const [name,p] of Object.entries(r.results))renderRegion(name,p);
+   }catch(error){fail(String(error?.message||'계산 오류'));}finally{finish();}};
+   current.onerror=()=>fail('보물지도 계산 엔진을 불러오지 못했습니다.');
+   current.onmessageerror=()=>fail('보물지도 계산 결과를 읽지 못했습니다.');
+   current.postMessage({id,save:state,today:Number($('treasureToday').value),daily:Number($('treasureDaily').value)});
+  }catch{fail('보물지도 계산을 시작하지 못했습니다.');}
  };
  for(const id of ['treasureToday','treasureDaily'])$(id).oninput=clear;
  refresh(null);
