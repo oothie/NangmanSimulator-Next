@@ -4921,6 +4921,10 @@ function regionCell226(z){
  return `<div class="r239-cell"><div class="r225q r239-head">${qualityHtml226(z.color)}${pity}</div>${ext?`<div class="r225ext r239-line"><span class="r239-label">일반</span>${ext}</div>`:''}${reg?`<div class="r225reg r239-line"><span class="r239-label">지역</span>${reg}</div>`:'<div class="r225reg none r239-line"><span class="r239-label">지역</span>없음</div>'}</div>`;
 }
 // One replay per route while its input signature stays unchanged.
+function regionSeedSignature352(maker,cfg){
+ const id=String(cfg.id),type=String(cfg.type),tier=String(Math.floor(Number(cfg.lv)/10));
+ return [maker.Seeds?.[type]?.[tier],maker.IDSeeds?.[id],maker.LuckySeeds?.[id],maker.LuckySeeds?.[type]?.[tier],maker.MakeLucky?.[id]];
+}
 function regionReplayReader352(preview){
  const cache=new WeakMap();
  return (column,req,signature,index)=>{
@@ -5005,29 +5009,28 @@ function paintRegionSeq(h,id){
  const maker=makeRndSnapshot||extractMakeRnd(window.__EQUIP_SAVE_ROOT__)||{};
  const cacheKey=JSON.stringify([
   'region-split-pity-v363',Number(id),count,regionImplicitSpecial361(cfg),
-  maker.Seeds?.[String(cfg.type)]?.[String(Math.floor(Number(cfg.lv)/10))],
-  maker.IDSeeds?.[String(id)],maker.LuckySeeds?.[String(id)],
-  maker.MakeLucky?.[String(id)],
+  ...regionSeedSignature352(maker,cfg),
   routes.map(rt=>[Number(rt.npc.id),Number(rt.p.selectId),regionStaticSig226(rt)])
  ]);
  const cached=S.cache.get(cacheKey);
  if(cached){columns.push(...cached);renderRows();return}
  function calcNext(){
   if(token!==S.renderToken)return;
-  if(ri>=routes.length){S.cache.set(cacheKey,columns);renderRows();return}
+  if(ri>=routes.length){if(columns.every(c=>!c.error))boundedRefineMemo233(S.cache,cacheKey,columns,12);renderRows();return}
   const rt=routes[ri++];
   if(info)info.textContent=`제작처 ${ri}/${routes.length}곳 계산 중…`;
   setTimeout(()=>{
    if(token!==S.renderToken)return;
    const req={npc_id:rt.npc.id,select_id:rt.p.selectId,equip_id:id,special_id:regionImplicitSpecial361(cfg),min_color:rt.p.paper?.min_color||1,max_color:rt.p.paper?.max_color||4};
-   let seq={normal:[],pity:[]};try{seq=regionSplitPity352(req,count)}catch(error){console.warn('지역 제작 시드 계산 오류',error)}
+   let seq={normal:[],pity:[]};try{seq=regionSplitPity352(req,count)}catch(error){seq.error='제작 결과 계산 실패';console.warn('지역 제작 시드 계산 오류',error)}
    columns.push({rt,...seq});calcNext();
   },0);
  }
  function renderRows(){
   if(token!==S.renderToken)return;
   const pityCount=Math.max(0,...columns.map(c=>c.pity?.length||0));
-  if(info)info.textContent=`제작처 ${columns.length}곳 · 일반 제작 ${count}회 · 천장 ${pityCount}개`
+  const failed=columns.filter(c=>c.error).length,normalCount=Math.max(0,...columns.map(c=>c.normal?.length||0));
+  if(info)info.textContent=`제작처 ${columns.length}곳 · 일반 제작 ${normalCount}회 · 천장 ${pityCount}개${failed?' · '+failed+'곳 계산 실패 (다시 열어 재시도)':''}`
   pb.innerHTML='';bd.innerHTML='';
   if(S.pageKey!==cacheKey){S.pageKey=cacheKey;S.pityPage=1;S.normalPage=1;}let pityPage=S.pityPage||1,normalPage=S.normalPage||1;
   const addRows=(body,kind,from,to)=>{let html='';
@@ -5035,7 +5038,7 @@ function paintRegionSeq(h,id){
     const heading=kind==='pity'?`${i+1}천장`:`${i+1}`;
     html+=`<tr><td class="sticky225">${heading}</td>${columns.map((col,ci)=>{
      const entry=kind==='pity'?col.pity?.[i]:col.normal?.[i];
-     return `<td class="region-click231" data-route-label="${esc(regionRouteLabel226(col.rt))}" data-region-kind="${kind}" data-region-at="${i}" data-region-col="${ci}">${regionCell226(entry)}</td>`
+     return `<td class="region-click231" data-route-label="${esc(regionRouteLabel226(col.rt))}" data-region-kind="${kind}" data-region-at="${i}" data-region-col="${ci}">${col.error?'<span class="bad218">계산 실패</span>':regionCell226(entry)}</td>`
     }).join('')}</tr>`;
    }
    body.insertAdjacentHTML('beforeend',html)
@@ -5048,7 +5051,7 @@ function paintRegionSeq(h,id){
    const req={npc_id:col.rt.npc.id,select_id:col.rt.p.selectId,equip_id:id,special_id:regionImplicitSpecial361(cfg),
      min_color:col.rt.p.paper?.min_color||1,max_color:col.rt.p.paper?.max_color||4};
    const current=makeRndSnapshot||extractMakeRnd(window.__EQUIP_SAVE_ROOT__)||{};
-   const signature=JSON.stringify([req,current.Seeds?.[String(cfg.type)]?.[String(Math.floor(Number(cfg.lv)/10))],current.IDSeeds?.[String(id)],current.LuckySeeds?.[String(id)],current.LuckySeeds?.[String(cfg.type)]?.[String(Math.floor(Number(cfg.lv)/10))],current.MakeLucky?.[String(id)]]);
+   const signature=JSON.stringify([req,...regionSeedSignature352(current,cfg)]);
    const actual=readReplay(col,req,signature,rawIndex);
    if(!actual||Boolean(actual.pity)!==(kind==='pity')||
        (kind==='pity'&&Number(actual.pity_order)!==Number(chosen.pity_order))||
@@ -5071,7 +5074,7 @@ function paintRegionSeq(h,id){
   });
   const drawPage=(kind)=>{
    if(token!==S.renderToken)return;
-   const isPity=kind==='pity',body=isPity?pb:bd,total=isPity?pityCount:count,host=q(isPity?'#regionPityPager':'#regionNormalPager');
+   const isPity=kind==='pity',body=isPity?pb:bd,total=isPity?pityCount:normalCount,host=q(isPity?'#regionPityPager':'#regionNormalPager');
    const p=eqPageBounds(isPity?pityPage:normalPage,total,isPity?5:10);
    if(isPity)S.pityPage=pityPage=p.page;else S.normalPage=normalPage=p.page;
    body.innerHTML='';
