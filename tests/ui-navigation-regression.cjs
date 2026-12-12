@@ -162,7 +162,7 @@ const purple=fs.readFileSync(path.join(__dirname,'../engine/purple-view-native.j
 const purpleStart=purple.indexOf('let forecastDirty=false;');
 if(purpleStart<0)throw Error('Missing deferred forecast state');
 new Function(
-`let disposed=false,saveRef=null,runs=0,clears=0,sets=[],node={remove(){}},status={};const engine={setSave(s){sets.push(s)},clear(){}},clearResult=()=>clears++,run=()=>runs++,$=()=>status;const api=(()=>{`+
+`let disposed=false,saveRef=null,runs=0,clears=0,sets=[],node={remove(){}},status={};const engine={setSave(s){sets.push(s)},clear(){}},clearResult=()=>clears++,run=()=>runs++,$=()=>status,restoreListPosition=()=>false;const api=(()=>{`+
 purple.slice(purpleStart,purple.lastIndexOf('\n}'))+
 `})();const a={},b={};api.apply(a,false);if(runs||sets[0]!==a||clears!==1)throw Error('hidden computation');api.apply(a,true);api.apply(a,true);if(runs!==1)throw Error('repeat calculation');api.apply(b,false);api.apply(null,false);if(runs!==1||sets[2]!==null)throw Error('stale save');api.apply(null,true);if(runs!==2)throw Error('activate');api.dispose();api.apply(a,true);if(runs!==2)throw Error('disposed');`)();
 console.log('PASS hidden purple forecast invalidation, deferred calculation and save isolation');
