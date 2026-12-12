@@ -3295,14 +3295,15 @@ function characterSkillNameIndex(type){
  }
  return characterSkillNameMemo.groups.get(type)||new Map();
 }
+function characterSkillActive(item){return item?.Active===true||item?.Active===1||item?.Active==='1'||item?.Active==='true'}
 function characterSkillRows(raw,key,type){
  const entries=characterEntries(raw?.[key]).filter(x=>x&&typeof x==='object'&&Number(x.ID)>0);
  const named=characterSkillNameIndex(type);
- const active=entries.filter(x=>x.Active===true),ordered=[...active,...entries.filter(x=>x.Active!==true)];
+ const active=entries.filter(characterSkillActive),ordered=[...active,...entries.filter(x=>!characterSkillActive(x))];
  const levelZero=entries.filter(x=>Number(x.Level)===0).length;
  return '<section class="card"><h3>'+escape({Taolus:'외공',Neis:'내공',Qings:'경공'}[key]||type)+' · 습득 '+entries.length+'개 · 사용 '+active.length+'개'+(levelZero?' · 수련 0 '+levelZero+'개 포함':'')+'</h3>'+
  (entries.length?'<table class="module-table"><thead><tr><th>무학 / ID</th><th>수련</th><th>정진</th><th>장착</th></tr></thead><tbody>'+
- ordered.map(item=>'<tr><td>'+escape(named.get(String(item.ID))||'#'+item.ID)+' <small>#'+escape(item.ID)+'</small></td><td>'+escape(characterNumber(item,'Level'))+'</td><td>'+escape(characterNumber(item,'Chong'))+'</td><td>'+(item.Active===true?'<strong>사용 중</strong>':'—')+'</td></tr>').join('')+'</tbody></table>':'<p class="micro">습득한 무학 기록이 없습니다.</p>')+'</section>';
+ ordered.map(item=>'<tr><td>'+escape(named.get(String(item.ID))||'#'+item.ID)+' <small>#'+escape(item.ID)+'</small></td><td>'+escape(characterNumber(item,'Level'))+'</td><td>'+escape(characterNumber(item,'Chong'))+'</td><td>'+(characterSkillActive(item)?'<strong>사용 중</strong>':'—')+'</td></tr>').join('')+'</tbody></table>':'<p class="micro">습득한 무학 기록이 없습니다.</p>')+'</section>';
 }
 //  LIFE_HEDAO_DATA 단계별 성장 효과. 최종 전투 능력치로 오인하지 않는다.
 const characterLifeEffectNames={
@@ -3475,8 +3476,8 @@ function characterEquipView(raw){
    characterEquipPropRows(eq.EnMans,'망정')+
    characterEquipPropRows(eq.EnNoXLExts,'기타 추가 옵션')+
    characterEquipPropRows(eq.EnSpecials,'특수 옵션');
-  return '<div class="character-equip-row"><div><b>'+escape(name)+'</b><span class="micro"> '+escape(characterEquipTypes[type]||'장비')+' · ID '+escape(eq.ID)+
-   (isFashion?' · 의상':(' · '+escape(characterEquipColors[Number(eq.Color)]||'등급 미확인')+' · 강화 +'+escape(eq.Level||0)))+'</span></div>'+attrs+'</div>';
+  return '<details class="character-equip-row"><summary><b>'+escape(name)+'</b><span class="micro"> '+escape(characterEquipTypes[type]||'장비')+
+   (isFashion?' · 의상':(' · '+escape(characterEquipColors[Number(eq.Color)]||'등급 미확인')+' · 강화 +'+escape(eq.Level||0)))+'</span></summary><div class="character-equip-details"><p class="micro">장비 ID '+escape(eq.ID)+'</p>'+attrs+'</div></details>';
  }).join('')+'</div></section>';
 }
 function characterMeridianEffect(id,progress,order,index){
@@ -3813,7 +3814,7 @@ function yyRoleActiveLoadout(role){
  const martial=(window.NANGMAN_54506_MARTIAL_KO||{});
  const lines=groups.map(([kind,key])=>{
   const all=characterEntries(raw[key]).filter(x=>x&&Number(x.ID)>0);
-  const active=all.filter(x=>x.Active===true);
+  const active=all.filter(characterSkillActive);
   const names=active.map(x=>{
    const data=martial[String(x.ID)],ko=Array.isArray(data)?data[0]:null;
    const name=ko&&!wikiHasChinese(ko)?ko:'무학 #'+x.ID;
