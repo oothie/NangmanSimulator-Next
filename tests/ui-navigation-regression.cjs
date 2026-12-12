@@ -1237,7 +1237,9 @@ const accountGrowthCardsSource=take('function accountCharacterGrowthCards(','fun
 if(/상한 미달|상한 도달|미확인|data-growth-filter/.test(accountGrowthCardsSource)||!accountGrowthCardsSource.includes('전체 <b>')||!accountGrowthCardsSource.includes('groups.map(g=>yyGrowthRecordCard(g,mode))'))throw Error('account growth must render all records and only the total summary');
 console.log('PASS account growth all-record total-only summary');
 
-new Function("const assert=(v,m)=>{if(!v)throw Error(m)};"+eqTake('function eqPageBounds(','function paintResults()')+`for(const total of [0,1,99,100,101,199,200,201,1000]){const pages=Math.max(1,Math.ceil(total/100));let rows=[];for(let page=1;page<=pages;page++){const p=eqPageBounds(page,total,100);assert(p.to-p.from<=100,'page size');for(let n=p.from;n<p.to;n++)rows.push(n);}assert(rows.length===total&&rows.every((n,i)=>n===i),'no loss or duplicate');assert(eqPageBounds(pages+1,total,100).page===pages,'last clamp');} `)();
+const page100Equipment=fs.readFileSync(path.join(__dirname,'../engine/equipment-native.js'),'utf8');
+const page100Bounds=page100Equipment.slice(page100Equipment.indexOf('function eqPageBounds('),page100Equipment.indexOf('function paintResults()'));
+new Function("const assert=(v,m)=>{if(!v)throw Error(m)};"+page100Bounds+`for(const total of [0,1,99,100,101,199,200,201,1000]){const pages=Math.max(1,Math.ceil(total/100));let rows=[];for(let page=1;page<=pages;page++){const p=eqPageBounds(page,total,100);assert(p.to-p.from<=100,'page size');for(let n=p.from;n<p.to;n++)rows.push(n);}assert(rows.length===total&&rows.every((n,i)=>n===i),'no loss or duplicate');assert(eqPageBounds(pages+1,total,100).page===pages,'last clamp');} `)();
 console.log('PASS equipment 100-row pagination boundary coverage');
 
 
@@ -1257,7 +1259,7 @@ console.log('PASS equipment 100-row pagination boundary coverage');
 }
 {
  const innerSandbox={};new Function('window',fs.readFileSync(path.join(__dirname,'../data/wiki-inner-energy-ko.js'),'utf8'))(innerSandbox);const src=Object.values(innerSandbox.NANGMAN_INNER_ENERGY_KO||{}),refs=src.filter(r=>r.statusRef!=null).map(r=>[r.id,r.statusRef]);
- assert(JSON.stringify(refs)===JSON.stringify([[122540,1671],[123440,1013],[155160,7565]]),'three exact inner status references');
+ if(JSON.stringify(refs)!==JSON.stringify([[122540,1671],[123440,1013],[155160,7565]]))throw Error('three exact inner status references');
  const code=take('const wikiCatalogueIndexes=','function wikiFilterRows(');
  new Function('refs',code+`const inner=refs.map(([id,statusRef])=>({id:String(id),key:'inner:'+id,source:'inner',cat:'buff',obj:{statusRef}}));
  const buffs=refs.map(([,id])=>({id:String(id),key:'buff:'+id,source:'buff',cat:'buff',obj:{}})),rows=[...inner,...buffs],idx=wikiCatalogueIndex(rows);
