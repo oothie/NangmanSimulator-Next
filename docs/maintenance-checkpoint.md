@@ -3,7 +3,7 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: verify newest IndexedDB cleanup integration a654b71 and targeted 92ce7f9; continue mobile/theme and duplicate event cleanup, source-backed status/martial links, hidden pity counters and private mixed wash benchmark. Actual deployed asset revision and timed performance remain unverified.
+- Resume: verify compact quest pagination CI 0756558/7ce75f0 and status reverse links 5b2dafd/435e79c; then source-backed missing descriptions and martial links, hidden pity counters and private mixed wash benchmark, further mobile/theme and measured performance. Actual deployment revision remains unverified.
 - Version: keep 1.5.1 unless requested otherwise.
 
 | # | Area / task | State / evidence |
@@ -146,3 +146,11 @@ At e91909e, eight of ten workflows confirmed successful (browser layout/common s
 - Initial browser regression found two native equipment bootstrap timeouts because the deferred equipment alias was not ready. 7482ac1 waits for shared reference data before native equipment creation; corrected integration 10/10 passed. 8a1797b adds actual browser checks that home has no full reference tables, character loads them without overwriting globals, and direct/reload equipment still works; targeted 4/4 passed. No elapsed-time or memory benchmark claim.
 - 45d983f closes late IndexedDB success after blocked open and on version changes. 92ce7f9 adds synthetic connection cleanup test; direct checks passed. a654b71 activates cache revision; latest CI pending at checkpoint. No personal save values or private data added.
 - Next: confirm latest CI and actual production deployment; remaining mobile/theme and duplicate-event work; source-supported status and martial links; hidden pity counters (not restored); mixed wash real-state performance/replay (not completed); measured heap/time; final privacy check. v1.5.1 unchanged.
+
+## 2026-12-12 follow-up: responsive table metadata, theme deduplication, quest pages and status reverse links
+
+- Confirmed IndexedDB integration a654b71 10/10 and targeted 92ce7f9 4/4 successful.
+- 4725044/efc8d24 fix mobile table metadata when a decorated table moves into another table or switches to desktop; re-decorate on mobile return. Real browser regression covers header text, spans, opt-out, nested reparenting and viewport transitions. e743d30 activates responsive revision and skips duplicate theme propagation to drop/tiger/equipment/manual engines and localStorage, sets aria-pressed. Full integration 10/10 and cf34251 targeted 4/4 passed.
+- 50a15a5/0756558 use 24 rows per page at <=760px and 60 on desktop, keeping the previous first row within the resized page. Remove two unreachable old quest branch handlers and unused variables (no matching markup). 7ce75f0 adds page-size/resize test. Latest full and targeted CI pending at checkpoint.
+- 5b2dafd/435e79c index reverse exact source status links: 109 source entries, 83 reverse target IDs, 84 related and 11 previous edges. Display only links resolvable in current catalogue; avoid duplicate related links; no new mechanics inferred. Direct synthetic navigation/deduplication/cache test passed; newest full and targeted CI pending. Martial parent links not yet restored.
+- No user saves or private values added. v1.5.1 unchanged. Next: final CI, deployment verification, source-supported missing status descriptions, martial parent IDs, hidden pity original counters, mixed wash real-state benchmark, remaining mobile/theme/performance and privacy. No measured production load-time or heap claim.
