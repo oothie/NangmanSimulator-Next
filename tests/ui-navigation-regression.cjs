@@ -223,6 +223,18 @@ if(!wikiReferenceState.names||wikiReferenceState.reference||!wikiReferenceState.
 ensureWikiData();if(refCalls!==1)throw Error('automatic retry loop');fail=false;retryWikiReferences();ensureWikiData();await wikiLoadPromise;
 if(namesCalls!==1||refCalls!==2||wikiReferenceState.error||!wikiReferenceState.reference||wikiReferenceState.attempt!==1)throw Error('retry successful references unnecessarily');})()`)();
 console.log('PASS explicit retry of failed wiki reference only');
+await new Function('return (async()=>{'+
+`let wikiSelectedCategory='buff',v='wiki',redraw=0,fail=true;const window={},requests=[],scheduleWikiRedraw=()=>redraw++,document={createElement:()=>({remove(){}}),head:{appendChild(script){requests.push(script.src);if(fail&&script.src.includes('icons-03'))script.onerror();else script.onload();}}};`+
+take('const wikiIconGroups=','// One immutable catalogue revision')+
+`ensureWikiOriginalBuffIcons();ensureWikiOriginalBuffIcons();await Promise.resolve();await Promise.resolve();
+if(requests.length!==19||window.__nangmanBuffIconsLoaded!==18||!wikiIconLoadError())throw Error('partial icon failure');
+ensureWikiOriginalBuffIcons();if(requests.length!==19)throw Error('automatic retry loop');
+fail=false;retryWikiIcons();ensureWikiOriginalBuffIcons();await Promise.resolve();await Promise.resolve();
+if(requests.length!==20||!requests.at(-1).includes('icons-03')||window.__nangmanBuffIconsLoaded!==19||wikiIconLoadError())throw Error('retry only failed shard');
+wikiSelectedCategory='craft';ensureWikiOriginalBuffIcons();await Promise.resolve();await Promise.resolve();
+wikiSelectedCategory='arts';ensureWikiOriginalBuffIcons();if(requests.length!==26||window.__nangmanSkillIconsLoaded!==6)throw Error('shared skill icon group');})()`)();
+console.log('PASS wiki icon partial failure, explicit retry and shared skill group');
+
 
 new Function(
 `let calls=0;const RK237={clMode:'all',clScan:100,clCostMode:false},rkClSeq237=(seed,n)=>{calls++;return Array.from({length:n},(_,i)=>i%4+1)},nativeDetailCards=()=>{},chips=()=>{},esc=String;
