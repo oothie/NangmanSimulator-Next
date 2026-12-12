@@ -87,7 +87,7 @@ function normalizeDropSave(input){
       trainingRemaining:step('cl_plq')===3?Math.max(0,3-(asNumber(flags?.plq_sfj)||0)):0,
       trainingRole:step('cl_plq')===3?top?.MainRole:null
     }:null;
-    return {shifang,seed: asNumber(sds[target.seedKey]), tigerSeed: asNumber(sds[target.tigerTypeSeedKey]),
+    return {shifang,roleLevel:asNumber(top?.MainRole?.Level??top?.MainRole?.level),seed: asNumber(sds[target.seedKey]), tigerSeed: asNumber(sds[target.tigerTypeSeedKey]),
       encounterSeed: encounter ? asNumber(sds[encounter.seedKey]) : null,
       encounterScore: encounter ? asNumber(flags?.[encounter.counterKey]) : null,
       // An absent eat_2659 flag means no encounter-boost medicine was used.
@@ -136,8 +136,7 @@ function normalizeDropSave(input){
 
   // A normal field battle is NOT a special-NPC reward invocation.
   // Only a successful encounter advances the special NPC's seed lane.
-  // The Mobei route comes from the preserved V160 normal-hunt replay.
-  // The Shifang encounter formula is provisional until source holdout verifies it.
+  // Korean 60014 event source: normal stamina-consuming hunts. Nanyang has two role-level branches; other fields use their own saved counter and RNG lane.
   function encounterRoll(state, target) {
     const rule = target.encounter;
     if (!rule || !usable(state.encounterSeed) ||
@@ -145,9 +144,11 @@ function normalizeDropSave(input){
       throw Error('일반 사냥 조우 시드 또는 누적 판정값이 없습니다.');
     const rolled = draw(state.encounterSeed, 1000);
     state.encounterSeed = rolled.seed;
-    const encounter = rolled.value - state.encounterBoost * 10 <= state.encounterScore;
+    // nyz_enemy record 2528: >=14 uses no medicine boost and -750/+250.
+    const highNanyang=rule.levelSplit!=null&&state.roleLevel>=rule.levelSplit;
+    const encounter = rolled.value - (highNanyang?0:state.encounterBoost*10) <= state.encounterScore;
     const scoreBefore = state.encounterScore;
-    state.encounterScore += encounter ? -750 : 250;
+    state.encounterScore += encounter ? (highNanyang?-750:rule.hit??-750) : (highNanyang?250:rule.miss??250);
     return {encounter, encounterRoll: rolled.value, scoreBefore, scoreAfter: state.encounterScore};
   }
 
@@ -195,6 +196,7 @@ function normalizeDropSave(input){
       target.encounter && (!usable(input.encounterSeed) || !Number.isFinite(input.encounterScore) ||
         !Number.isFinite(input.encounterBoost)))
       throw Error('현재 세이브에 해당 대상의 드랍 또는 특수몹 조우 순서가 없습니다');
+    if(target.encounter?.levelSplit!=null&&!Number.isFinite(input.roleLevel))throw Error('남양도 등장 판정에 주인공 레벨 정보가 필요합니다.');
     const state = {...input, sds: {...input.sds}, eds: {...input.eds}};
     if(state.shifang?.bypass)throw Error('십방집 특수 임무 전투가 진행 중입니다. 일반 사냥으로 복귀한 최신 세이브가 필요합니다.');
     let training=shifangTraining(state.shifang?.trainingRole,equipment,state.shifang?.trainingRemaining||0);

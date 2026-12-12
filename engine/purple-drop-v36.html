@@ -13066,8 +13066,6 @@ function shifangTraining(role,equipment,remaining){
  function forecast(name,save,count,trackStates=false){const target=catalog[name];if(!target)throw Error('지원하지 않는 필드');if(!Number.isInteger(count)||count<0||count>2000)throw Error('필드 회차 0~2000 범위');
   const sds=save?.Rnds?.Sds||{},global=flags(save),state={gear:readNumber(sds[target.gear]),enc:readNumber(sds[target.enc]),score:readNumber(global[target.score]),boost:global.eat_2659==null?0:readNumber(global.eat_2659)};
   const notes=[];for(const key of ['gear','enc','score','boost'])if(!Number.isFinite(state[key])||(['gear','enc'].includes(key)&&!Number.isSafeInteger(state[key])))throw Error(name+' 원본 필드 변수 '+key+' 누락 또는 값 이상');
-  // The tomb model requires a stored eat_2659 flag. Other outdoor fields default absent medicine to zero.
-  if(name==='제릉'&&global.eat_2659==null)throw Error('제릉 eat_2659 필수 변수 누락');
   const step=key=>readNumber(save?.Branch?.[key]?.step??save?.Branch?.[key]?.Step);
   const shifang=name==='십방집',substitute=shifang&&step('sfj_byjpre')===20;
   const mayAdvance=(readNumber(global.get_reward_byj)||0)===0;
@@ -13081,7 +13079,7 @@ function shifangTraining(role,equipment,remaining){
   const colors=[{color:2,weight:3000},{color:1,weight:6490},{color:4,weight:10},{color:3,weight:500}];
   const other=[{weight:200},{weight:900},{weight:900},{weight:6000},{weight:2000}];
   for(let turn=1;turn<=count;turn++){
-   if(name==='제릉'&&Number.isFinite(readNumber(global[3007]))&&readNumber(global[3007])<6){if(snapshots)snapshots.push({turn,enc:state.enc,gear:state.gear,score:state.score});continue;}
+   // Normal hunts are assumed to consume stamina; current 3007 does not cap forecasts.
    const hit=draw(state.enc,1000);state.enc=hit.seed;
    const spawn=hit.value-state.boost*10<=state.score;
    state.score+=spawn?(name==='제릉'?-200:-750):(name==='제릉'?100:250);

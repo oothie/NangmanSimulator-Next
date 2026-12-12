@@ -23,7 +23,7 @@ for(const target of targets){
   }
   if(target.kind==='tigerbone')sds[target.tigerTypeSeedKey]=300000+target.npcId;
 }
-const save={Rnds:{Sds:sds,Eds:{}},globalVariable:vars};
+const save={MainRole:{Level:100},Rnds:{Sds:sds,Eds:{}},globalVariable:vars};
 assert.equal(Object.hasOwn(vars,'eat_2659'),false);
 let valid=0,blocked=0;
 for(const target of targets){
@@ -194,13 +194,12 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
  console.log('PASS: 60014 outdoor traversal orders and 6,400 synthetic hunt comparisons');
  console.log('PASS: synthetic field seed coverage; predictable='+valid+', missing='+blocked);
 
- // Diling 60014 record 6280: independent native-order regression, synthetic states only.
+ // Diling 60014 record 6280: independent native-order regression. Each projected battle spends stamina, even when current stamina is low.
  vm.runInContext(fs.readFileSync(path.join(root,'vendor/sanbujin/drops/tomb-core.js'),'utf8'),sandbox);
  const tomb=sandbox.window.SBJTombDrop;
  function expectedTomb(seed,enc,score,boost,gate,count){
    const pool=[4009,4209,4409,4609,4809,5009,5409,5609],gear=[],rows=[];
    for(let turn=1;turn<=count;turn++){
-     if(gate<6){rows.push({spawn:false});continue;}
      const e=originalDraw(enc,1000);enc=e.seed;const spawn=e.value-boost*10<=score;
      score+=spawn?-200:100;const row={spawn};rows.push(row);if(!spawn)continue;
      const r=originalDraw(seed,100);seed=r.seed;row.kind=r.value<=25?'other':r.value<=60?'none':'equipment';
@@ -232,3 +231,36 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
    }
  }
  assert.ok(tombGear>0);console.log('PASS: '+tombPlans+' Diling source-derived plans, three save representations, reward/grade/item and RNG parity');
+
+ // Source event-specific score transitions and shared encounter lanes.
+ const sourceRules=[
+ [30234,'rollenemy_nyz','rollenemy_nyz2',-650,350,13,true],
+ [30234,'rollenemy_nyz','rollenemy_nyz2',-750,250,14,false],
+ [30824,'rollenemy_taz','rollenemy_taz2',-650,350,100,true],
+ [30884,'rollenemy_gs','rollenemy_gs2',-650,350,100,true],
+ [30764,'rollenemy_hua','rollenemy_hua2',-700,300,100,true],
+ [34114,'rollenemy_nl','rollenemy_nl2',-725,275,100,true],
+ [32769,'rollenemy_qc','rollenemy_qz2',-750,250,100,true],
+ [32954,'rollenemy_qc','rollenemy_qc2',-750,250,100,true],
+ [32554,'rollenemy_dxs','rollenemy_dxs2',-750,250,100,true],
+ [41786,'rollenemy_mobei','rollenemy_mobei2',-750,250,100,true],
+ [51180,'rollenemy_mobei','rollenemy_cmgd',-750,250,100,true],
+ [32224,'rollenemy_sfj','rollenemy_sfj2',-750,250,100,true],
+ [32299,'rollenemy_mobei','rollenemy_mobei2',-750,250,100,true]];
+ let sourcePlans=0;
+ for(const [npc,lane,counter,hit,miss,lv,boostApplies] of sourceRules){
+   const target=targets.find(t=>t.npcId===npc);
+   assert.equal(target.encounter.seedKey,lane);assert.equal(target.encounter.counterKey,counter);
+   for(const stamina of [0,5,6,999])for(const boost of [0,5])for(let k=1;k<=16;k++){
+    let seed=k*713+1,score=250;
+    const save={MainRole:{Level:lv},Rnds:{Sds:{[lane]:seed,[target.seedKey]:k*139+1}},globalVariable:{[counter]:score,eat_2659:boost,'3007':stamina}};
+    const actual=engine.predictWithState(engine.open(save,target),target,{pad:0,count:100},{});
+    for(const row of actual.rows){const r=originalDraw(seed,1000);seed=r.seed;const spawn=r.value-(boostApplies?boost*10:0)<=score;assert.equal(row.spawn,spawn);score+=spawn?hit:miss;assert.equal(row.encounterScoreAfter,score);}
+    assert.equal(actual.final.sds[lane],seed);assert.equal(actual.final.encounterScore,score);sourcePlans++;
+   }
+ }
+ console.log('PASS: '+sourcePlans+' regional normal-hunt source plans, 100 hunts each, independent encounter RNG and low-stamina invariance');
+ const noMedicine={Rnds:{Sds:{seed_35256:123,rollenemy_tomb:456}},globalVariable:{rollenemy_tomb2:250}};
+ const zeroMedicine={...noMedicine,globalVariable:{...noMedicine.globalVariable,eat_2659:0}};
+ assert.equal(JSON.stringify(tomb.predict(tomb.open(noMedicine),{count:100})),JSON.stringify(tomb.predict(tomb.open(zeroMedicine),{count:100})));
+ native.setSave(noMedicine);const m=JSON.stringify(native.forecast({'제릉':100},1).all);native.setSave(zeroMedicine);assert.equal(JSON.stringify(native.forecast({'제릉':100},1).all),m);

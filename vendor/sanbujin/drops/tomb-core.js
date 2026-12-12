@@ -10,10 +10,8 @@ const source={encounterNpc:35255,specialNpc:35256,level:100,dropLevel:90,
         {itemId:'history',weight:6000},{itemId:8802,weight:2000}]};
 const draw=root.SBJWildDrop.draw,usable=root.SBJWildDrop.usable;
 const number=value=>value==null||value===''?NaN:Number(value?.Value??value?.value??value?.V??value?.v??value?.Num??value?.num??value);
-// 3007 is an optional story/progression condition, not a mandatory RNG key.
-// Optional progression flags must not block the entire simulator.
-// Do not invent a value for absent 3007 or block the entire simulator.
-const required=['eat_2659','rollenemy_tomb2'];
+// 3007 is stamina, not a progression condition. Normal hunt forecasts assume stamina is spent on every battle.
+const required=['rollenemy_tomb2'];
 /* Normalize only known save representations, without inventing RNG state.
  * Keep the caller's object and nested collections unchanged. */
 function normalizeDropSave(input){
@@ -46,6 +44,7 @@ function open(archive){
  const flags=new Map(Array.isArray(global)?
   global.map(x=>[String(x?.Key??x?.key??x?.Name??x?.name),number(x)]) :
   Object.entries(global).map(([key,value])=>[String(key),number(value)]));
+ if(!flags.has('eat_2659'))flags.set('eat_2659',0);
  return {equipmentSeed:number(seeds.seed_35256),encounterSeed:number(seeds.rollenemy_tomb),eds,
   flags,gate3007Unknown:!flags.has('3007') || !Number.isFinite(flags.get('3007')),
   missingFlags:required.filter(key=>!flags.has(key)||!Number.isFinite(flags.get(key)))};
@@ -93,11 +92,7 @@ function simulate(input,options={}){
  for(let i=0;i<pad+count;i++){
   const row={serial:i+1,padding:i<pad,kind:'tomb',spawn:false,encounterNpc:source.encounterNpc,
    unit:'35255_event_call'};
-  // Preserve the original level gate only when that flag is explicitly saved.
-  // An absent flag must never be silently coerced into a made-up value.
-  if(vars.has('3007') && vars.get('3007')<6){
-   row.reason='제릉 조건 3007 미충족 · 일반 전투';rows.push(row);continue;
-  }
+  // Each projected hunt is a stamina-consuming successful battle, regardless of current inventory stamina.
   const encounter=draw(encounterSeed,1000);encounterSeed=encounter.seed;
   row.encounterRoll=encounter.value;
   row.rollenemyTomb2Before=vars.get('rollenemy_tomb2');
@@ -108,6 +103,7 @@ function simulate(input,options={}){
   row.rollenemyTomb2After=vars.get('rollenemy_tomb2');
   if(row.spawn){
    row.npcId=source.specialNpc;
+   vars.set('dlcapbd',(Number.isFinite(vars.get('dlcapbd'))?vars.get('dlcapbd'):0)+1);
    const reward=select(rewardEntries);row.rewardKind=reward.kind;
    if(reward.kind==='equipment'){
     const quality=select(colorEntries),id=draw(equipmentSeed,source.pool.length);
@@ -140,7 +136,7 @@ function simulate(input,options={}){
      }else row.reason='기록 보상 · 진행 변수 미확인 또는 수집 완료';
     }else{
      row.itemId=other.itemId;
-     if(other.itemId===8802)row.itemName='청선익';
+     // 8802 is not 3036 (청선익); leave the label to the item catalog.
      // Source v29: these flags are game progression, never additional RNG draws.
      if(other.itemId===3026 && Number.isFinite(vars.get('get3026_fdepot'))){
       vars.set('get3026_fdepot',vars.get('get3026_fdepot')+1);
