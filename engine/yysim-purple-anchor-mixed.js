@@ -576,11 +576,14 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
          if(['lock','unlock','keep'].includes(step.kind)){
           // The original purple-only native plan would erase a previously
           // confirmed purple/green objective. That is never allowed.
-          if(step.kind==='unlock'&&protectedIds.has(id)){
-           diagnostics.protectedUnlocks=(diagnostics.protectedUnlocks||0)+1;
+          if(step.kind==='unlock'&&(protectedIds.has(id)||!idsOf(getState()).includes(id))){
+           if(protectedIds.has(id))diagnostics.protectedUnlocks=(diagnostics.protectedUnlocks||0)+1;
+           // washTo already advanced the original stream; preserve its
+           // measured checkpoint even when the unlock itself is omitted.
+           combined.push({kind:'wash_to',wash_no:count(getState(),'total_wash'),
+            pills_after:count(getState(),'total_pills')-count(initial,'total_pills')});
            continue;
           }
-          if(step.kind==='unlock'&&!idsOf(getState()).includes(id))continue;
           if(!id)throw Error('원본 재탐색 잠금 단계 ID 누락');
           if(step.kind!=='unlock')resyncTo(id);
           lockId(id,step.kind!=='unlock');
