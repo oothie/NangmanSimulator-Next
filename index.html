@@ -2997,9 +2997,10 @@ function marketStrategyMarkup(state,ko){
   const status=result.found?'<div class="market-plan-date">'+escape(timeText(result.when))+
    ' <small>전량 획득</small></div>':
    '<p class="market-plan-result">'+escape(result.error||'기간 내 전량 획득 미확정')+'</p>';
-  const caveat=preliminary?'최단 경로 탐색 중':result.proven===false?'실행 가능 · 최적성 미확정':!result.found?'부분 경로':'';
+  const caveat=preliminary?'최단 경로 탐색 중':!result.found?'부분 경로':result.proven===false?(mode==='fastest'?'실행 가능 · 최단 미확정':'실행 가능 · 최적성 미확정'):'';
+  const proofNote=mode==='fastest'&&result.found&&(preliminary||result.proven===false)?'<p class="micro">실행 가능한 구매 경로이지만, 최단 경로임은 증명되지 않았습니다.</p>':'';
   return '<article class="market-plan-card"><div class="market-plan-heading"><strong>'+title+
-   '</strong><small>'+escape(caveat||subtitle)+'</small></div>'+status+
+   '</strong><small>'+escape(caveat||subtitle)+'</small></div>'+status+proofNote+
    '<div class="market-plan-meta market-compact-meta"><span><b>'+escape(totalAcquired)+'/'+escape(goal.quantity)+'개</b></span>'+
    '<span>원보 갱신 <b>'+escape(result.paid||0)+'회</b></span>'+
    '<span>갱신비 <b>'+escape(result.cost||0)+'원보</b></span></div>'+
