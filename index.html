@@ -2357,7 +2357,7 @@ function restoreEquipmentReturn(){const position=equipmentReturnScroll;requestAn
 // Load the large reference assets only for views that consume catalogue names.
 const wikiDataViews=new Set(['wiki','quest','daily','character','account']);
 let wikiLoadPromise=null,wikiOriginalLoad=null,wikiRedrawQueued=false,wikiRowsMemo=null,wikiKoMemo=null;
-const wikiReferenceState={names:false,reference:false,error:''};
+const wikiReferenceState={names:false,reference:false,error:'',attempt:0};
 function scheduleWikiRedraw(){
  if(wikiRedrawQueued)return;wikiRedrawQueued=true;
  requestAnimationFrame(()=>{wikiRedrawQueued=false;if(wikiDataViews.has(v))render();});
@@ -2370,14 +2370,14 @@ function loadWikiClassic(path,ready){
  if(ready())return Promise.resolve();
  return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=path;script.onload=resolve;script.onerror=()=>{script.remove();reject(Error('백과 자료 로드 실패'));};document.head.append(script);});
 }
-function retryWikiReferences(){if(featureLoads.get('referenceNames')?.status==='error')featureLoads.delete('referenceNames');if(wikiReferenceState.error){wikiLoadPromise=null;wikiReferenceState.error='';}}
+function retryWikiReferences(){if(featureLoads.get('referenceNames')?.status==='error')featureLoads.delete('referenceNames');if(wikiReferenceState.error){wikiLoadPromise=null;wikiReferenceState.error='';wikiReferenceState.attempt++;}}
 function ensureWikiData(){
  if(!wikiDataViews.has(v))return;
  ensureFeatureScripts('referenceNames',()=>{wikiRowsMemo=null;wikiKoMemo=null;scheduleWikiRedraw();});
  if(!wikiLoadPromise&&(!wikiReferenceState.names||!wikiReferenceState.reference)){
   const jobs=[];
-  if(!wikiReferenceState.names)jobs.push(import('./data/korean-wiki-index.js').then(m=>m.loadKoreanWikiNames()).then(rows=>{window.dispatchEvent(new CustomEvent('nangman-wiki-loaded',{detail:rows}));wikiReferenceState.names=true;}));
-  if(!wikiReferenceState.reference)jobs.push(import('./data/v620-korean-reference.js').then(m=>m.loadV620KoreanReference()).then(ref=>{window.dispatchEvent(new CustomEvent('nangman-v620-wiki-loaded',{detail:ref}));wikiReferenceState.reference=true;}));
+  if(!wikiReferenceState.names)jobs.push(import('./data/korean-wiki-index.js'+(wikiReferenceState.attempt?'?retry='+wikiReferenceState.attempt:'')).then(m=>m.loadKoreanWikiNames()).then(rows=>{window.dispatchEvent(new CustomEvent('nangman-wiki-loaded',{detail:rows}));wikiReferenceState.names=true;}));
+  if(!wikiReferenceState.reference)jobs.push(import('./data/v620-korean-reference.js'+(wikiReferenceState.attempt?'?retry='+wikiReferenceState.attempt:'')).then(m=>m.loadV620KoreanReference()).then(ref=>{window.dispatchEvent(new CustomEvent('nangman-v620-wiki-loaded',{detail:ref}));wikiReferenceState.reference=true;}));
   // A failed reference must not be silently treated as permanently loaded.
   // Retry is explicit to avoid a render/retry loop on a broken connection.
   wikiLoadPromise=Promise.allSettled(jobs).then(results=>{wikiReferenceState.error=results.some(r=>r.status==='rejected')?'한국어 백과 자료 일부를 불러오지 못했습니다.':'';scheduleWikiRedraw();});
