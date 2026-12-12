@@ -16,6 +16,9 @@ export class NativeWorkerEngine {
   return worker;
  }
  stop(error){
+  // A ready worker failure invalidates every queued command for that state.
+  // Initial bootstrap retries may continue in the same epoch, since no save was applied.
+  if(this.ready){this.epoch++;this.tail=Promise.resolve();}
   this.worker?.terminate();this.worker=null;this.ready=false;this.boot=null;
   for(const p of this.pending.values()){clearTimeout(p.timer);p.reject(error);}this.pending.clear();
  }
@@ -65,6 +68,6 @@ export class NativeWorkerEngine {
   };
   const next=this.tail.then(run,run);this.tail=next.catch(()=>{});return next;
  }
- cancel(){this.epoch++;this.stop(Error('탐색 중단'));this.tail=Promise.resolve();}
+ cancel(){if(!this.ready)this.epoch++;this.stop(Error('탐색 중단'));this.tail=Promise.resolve();}
  close(){this.cancel();}
 }
