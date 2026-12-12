@@ -326,7 +326,7 @@ if(wikiStatusReverse({}).size)throw Error('relation cache isolation');`)();
 console.log('PASS exact status reverse links, deduplication and relation revision isolation');
 
 new Function(
-`let wikiFilterMemo=null,wikiSearchIndexMemo=null,wikiSelectedCategory='buff',wikiQuery='';const window={},escape=String,wikiName=x=>x.obj.n,wikiDescription=()=>'',wikiBuffMeta=()=>({}),equalWikiRefs=(a,b)=>!!a&&a.length===b.length&&a.every((v,i)=>v===b[i]);`+
+`let wikiFilterMemo=null,wikiSearchIndexMemo=null,wikiSelectedCategory='buff',wikiQuery='';const window={},escape=String,wikiHasChinese=x=>/[\u3400-\u9fff]/.test(x),wikiName=x=>x.obj.n,wikiDescription=()=>'',wikiBuffMeta=()=>({}),equalWikiRefs=(a,b)=>!!a&&a.length===b.length&&a.every((v,i)=>v===b[i]);`+
 take('const wikiOriginalEquipLinks=','function wikiEquipmentInfo(')+
 take('const wikiCatalogueIndexes=','function wikiCategoryLabel(')+
 `const row=(source,id,n)=>({source,id:String(id),key:source+':'+id,cat:source==='equips'?'equip':source,obj:{n}});
