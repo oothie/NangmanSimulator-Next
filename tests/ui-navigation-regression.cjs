@@ -15,6 +15,23 @@ await new Function('return (async()=>{'+
 "const quest=ensureFeatureScripts('quest',refresh);pending.shift().onerror();await tick();assert(quest.status==='error','failed load');featureLoads.delete('quest');const retry=ensureFeatureScripts('quest',refresh);window.NangmanQuest={};pending.shift().onload();await tick();assert(retry.status==='ready','retry');"+
 "})()")();
 console.log('PASS deferred dependency order, deduplication, failure and retry');
+const rawKungfu=fs.readFileSync(path.join(__dirname,'../vendor/yysim/kongfu_data.js'),'utf8'),rawEquip=fs.readFileSync(path.join(__dirname,'../vendor/yysim/equip_data.js'),'utf8');
+await new Function('rawKungfu','rawEquip','return (async()=>{'+
+`const window={KONGFU_DATA:{local:true},EQUIP_DATA:{local:true}},requests=[],resolvers=[],fetch=(path)=>{requests.push(path);return new Promise(r=>resolvers.push(r))},document={createElement(){throw Error('reference script execution forbidden')}};`+
+feature+
+`if(requests.length||window.NANGMAN_YY_KONGFU_DATA||window.NANGMAN_YY_EQUIP_DATA)throw Error('eager reference load');
+const a=loadFeatureScript(...featureScripts.wikiEquip[0]),b=loadFeatureScript(...featureScripts.combat[1]);if(a!==b||requests.length!==1)throw Error('shared reference request');
+resolvers.shift()({ok:true,text:async()=>rawEquip});await a;
+if(!window.NANGMAN_YY_EQUIP_DATA.equipment||!window.EQUIP_DATA.local)throw Error('equipment alias isolation');
+const k=loadFeatureScript(...featureScripts.combat[0]);resolvers.shift()({ok:true,text:async()=>rawKungfu});await k;
+if(!window.NANGMAN_YY_KONGFU_DATA.taolu||!window.KONGFU_DATA.local)throw Error('kungfu alias isolation');
+for(const invalid of ['var KONGFU_DATA = {};','var KONGFU_DATA = {"nei":{},"taolu":{}};alert(1);','var EQUIP_DATA = {"equipment":{}};']){let rejected=false;try{parseFeatureReference(invalid,'KONGFU_DATA')}catch(e){rejected=true}if(!rejected)throw Error('invalid reference accepted');}
+delete window.NANGMAN_YY_EQUIP_DATA;featureScriptPromises.delete(featureScripts.wikiEquip[0][0]);
+const failed=loadFeatureScript(...featureScripts.wikiEquip[0]);resolvers.shift()({ok:false});let rejected=false;try{await failed}catch(e){rejected=true}if(!rejected)throw Error('network failure accepted');
+const retry=loadFeatureScript(...featureScripts.wikiEquip[0]);resolvers.shift()({ok:true,text:async()=>rawEquip});await retry;
+if(!window.NANGMAN_YY_EQUIP_DATA.equipment||!window.EQUIP_DATA.local)throw Error('retry alias isolation');})()`)(rawKungfu,rawEquip);
+console.log('PASS deferred original reference data, shared fetch, safe parsing and retry');
+
 new Function(
 "let v='wash',equipDetail=null,equipTab='find',equipPrevious='auto',equipPreviousView='drop',equipmentLastOriginalTab='auto',equipmentReturnScroll=250,renders=0;"+
 "const tabs=[['wash'],['equip'],['drop'],['account']],window={scrollY:150,scrollTo(_,y){this.scrollY=y},addEventListener(){}},location={hash:'#wash'},history={pushState(_,__,hash){location.hash=hash},replaceState(_,__,hash){location.hash=hash}},render=()=>renders++,requestAnimationFrame=f=>f();"+
