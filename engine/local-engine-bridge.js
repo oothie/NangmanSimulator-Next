@@ -1,10 +1,10 @@
-import {NativeWorkerEngine} from './native-worker-engine.js?rev=1';
+import {NativeWorkerEngine} from './native-worker-engine.js?rev=2';
 // Same-origin isolated native engines. A failed WASM bootstrap gets one clean
 // iframe reload; mutating operations are never replayed automatically.
 export class LocalEngine {
  constructor(source,kind){
   this.source=source;this.kind=kind;this.seq=0;this.pending=new Map();
-  this.frame=null;this.mountPromise=null;this.mountReject=null;this.bootAttempt=0;
+  this.frame=null;this.mountPromise=null;this.mountReject=null;this.bootAttempt=0;this.epoch=0;
   this.bound=e=>{
    if(e.origin!==location.origin||e.source!==this.frame?.contentWindow||
       e.data?.kind!==this.kind)return;
@@ -39,15 +39,15 @@ export class LocalEngine {
   catch(error){
    if(this.frame===frame){frame.remove();this.frame=null}
    throw error;
-  }finally{if(this.frame===frame)this.mountPromise=null;
-   this.mountReject=null}
+  }finally{if(this.frame===frame){this.mountPromise=null;this.mountReject=null;}}
  }
  async call(op,payload,onProgress){
-  const isBoot=op==='init';
+  const isBoot=op==='init',epoch=this.epoch;
   // Searches can take longer when the actual WASM enumerates locked branches.
   const timeLimit=op==='inspect-route'?180000:op==='auto-search'?(payload?.searchMode==='expanded'?615000:300000):60000;
   const callOnce=async()=>{
    await this.mount();
+   if(epoch!==this.epoch||!this.frame?.contentWindow)throw Error('탐색 중단');
    const requestId=++this.seq;
    return new Promise((resolve,reject)=>{
     const timeout=setTimeout(()=>{
@@ -69,7 +69,7 @@ export class LocalEngine {
   if(!isBoot)return callOnce();
   try{return await callOnce()}
   catch(firstError){
-   if(String(firstError?.message||'').includes('탐색 중단'))throw firstError;
+   if(epoch!==this.epoch||String(firstError?.message||'').includes('탐색 중단'))throw firstError;
    // A fresh iframe clears a partial WASM instance and bypasses cached
    // engine HTML; only initialization is safe to retry automatically.
    this.bootAttempt++;
@@ -84,6 +84,7 @@ export class LocalEngine {
  cancel(){
   // Destroy only this engine's isolated iframe and workers. Keep the
   // message listener so a new search can remount cleanly afterwards.
+  this.epoch++;
   this.mountReject?.(Error('탐색 중단'));
   this.mountReject=null;
   this.frame?.remove();this.frame=null;this.mountPromise=null;
