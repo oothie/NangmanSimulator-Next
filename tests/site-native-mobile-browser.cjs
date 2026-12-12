@@ -255,6 +255,8 @@ const server=http.createServer((req,res)=>{
  await page.locator('[data-owned-nav="29"]').waitFor({timeout:10000});await page.locator('[data-owned-nav="29"]').click();
  const pos=()=>page.locator('nav[aria-label="목록 장비 이동"] b').innerText();
  assert.equal(await pos(),'30 / 32');
+ assert.equal(await page.locator('#dxlp .chip.on').innerText(),'전체 옵션');
+ assert.equal(await page.locator('#dxlm .chip.on').innerText(),'예산 내 최고');
  await page.locator('#detailNext233').click();assert.equal(await pos(),'31 / 32');
  await page.locator('#detailNext233').click();assert.equal(await pos(),'32 / 32');
  assert.equal(await page.locator('#detailNext233').isDisabled(),true);
@@ -277,6 +279,60 @@ const server=http.createServer((req,res)=>{
  assert.ok((await page.locator('.rk-detail-head233').innerText()).includes('천장'));
  await page.locator('#dback233').click();
  console.log('PASS owned and regional normal/pity detail navigation, list restoration and boundary controls');
+ await page.locator('[data-module-tab="equip:auto"]').click();
+ await page.locator('#a339equip').selectOption('4009');
+ await page.locator('#a339regions button[data-rid]:not([data-rid="all"])').first().click();
+ await page.locator('#a339prop').selectOption('def_add');
+ await page.locator('#a339count').fill('100');await page.locator('#a339mud').fill('0');await page.locator('#a339mj').fill('1');
+ await page.locator('#a339go').click();
+ await page.locator('#a339prog').filter({hasText:'완료 ·'}).waitFor({timeout:30000});
+ const autoRows=page.locator('#a339res [data-a339]');
+ assert.ok(await autoRows.count()>=2,'synthetic automatic route must give multiple results');
+ const autoFirst=await autoRows.first().innerText(),autoSecond=await autoRows.nth(1).innerText();
+ await autoRows.first().click();assert.ok((await pos()).startsWith('1 /'));
+ assert.equal(await page.locator('#detailPrev233').isDisabled(),true);
+ assert.equal(await page.locator('#dxlp .chip.on').innerText(),'방어');
+ await page.locator('#detailNext233').click();assert.ok((await pos()).startsWith('2 /'));
+ await page.locator('#detailPrev233').click();assert.ok((await pos()).startsWith('1 /'));
+ await page.locator('#dback233').click();
+ assert.equal(await autoRows.first().innerText(),autoFirst);assert.equal(await autoRows.nth(1).innerText(),autoSecond);
+ console.log('PASS automatic equipment detail navigation and selected property retention');
+
+ // Additional actual subview geometry; no wash engine changes.
+ const matrices=[
+ ['character','[data-module-tab^="character:"]'],
+ ['account','[data-account-tab]'],
+ ['quest','[data-module-tab^="quest:"]'],
+ ['daily','[data-module-tab^="daily:"]']
+ ];
+ const overflow=[];let checked=0;
+ for(const theme of ['paper','ink'])for(const width of [360,390,768]){
+  await page.setViewportSize({width,height:844});await page.locator('#'+theme).click();
+  for(const [main,selector] of matrices){
+   await page.locator('[data-view="'+main+'"]').click();
+   await page.locator(selector).first().waitFor();
+   const buttons=await page.locator(selector).evaluateAll(nodes=>nodes.map(x=>x.getAttribute('data-module-tab')||x.getAttribute('data-account-tab')));
+   for(const id of buttons){
+    const attr=main==='account'?'data-account-tab':'data-module-tab';
+    await page.locator('['+attr+'="'+id+'"]').first().click();
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    const geometry=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth}));
+    if(geometry.sw>geometry.cw+2)overflow.push({main,id,theme,width,...geometry});
+    checked++;
+   }
+  }
+ }
+ console.log('SUBVIEW_LAYOUT_AUDIT '+JSON.stringify({checked,overflow}));
+ assert.deepEqual(overflow,[],'subview document overflow');
+ // Compare retained heap after forced GC on repeated identical tab cycles.
+ await page.locator('#paper').click();await page.setViewportSize({width:390,height:844});
+ const cdp=await page.context().newCDPSession(page);
+ const afterGC=async()=>{await cdp.send('HeapProfiler.collectGarbage');const m=await cdp.send('Runtime.getHeapUsage');return Math.round(m.usedSize);};
+ const cycle=async()=>{const start=time();for(const tab of ['character','account','quest','daily','equip'])await page.locator('[data-view="'+tab+'"]').click();return Math.round(time()-start);};
+ await cycle();const gcBaseline=await afterGC(),cycleMs=[],gcSamples=[];
+ for(let i=0;i<6;i++){cycleMs.push(await cycle());gcSamples.push(await afterGC());}
+ await cdp.detach();metrics.repeatedNavigation={gcBaseline,cycleMs,gcSamples};
+ console.log('REPEATED_NAVIGATION '+JSON.stringify(metrics.repeatedNavigation));
  metrics.finalHeapBytes=await heap();
  console.log('BROWSER_METRICS '+JSON.stringify(metrics));
  assert.deepEqual(leaks,[]);
