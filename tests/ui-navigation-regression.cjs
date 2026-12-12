@@ -40,6 +40,19 @@ new Function(take('function normalizeSaveRoot(','function queueSaveCache(')+
 for(const input of [root,{data:root},{save:root},[{meta:true},root],{data:[{},root]},{data:{save:[{},root]}},[{data:{save:{data:root}}}],{save:[[root]]}])assert(normalizeSaveRoot(input)===root,'valid wrapped save');
 for(const input of [null,{},[],{MainRole:{}},{MainRole:[]},{account:root},{data:[{account:root}]}]){let failed=false;try{normalizeSaveRoot(input)}catch{failed=true}assert(failed,'invalid JSON rejected');}`)();
 console.log('PASS shared save normalization and invalid JSON rejection');
+new Function(
+`let save={},filename='old',roles=[{}],selected=2,questModelMemo={},questIndexMemo={},questPage=5,questFocusedId='old',accountMapPage=6,accountGrowthPage=3,filter='old',characterFilter='old',equipDetail={},equipmentLastOriginalTab='old',marketStrategyResults={},marketSimActions=[1],marketSimStep=5,marketAutoStep=6,dropSaveVersion=4,v='equip';
+const calls=[],events=[],location={hash:'#equip-detail',origin:'https://example.invalid'},history={replaceState(a,b,hash){location.hash=hash}},window={dispatchEvent(e){events.push(e.detail)}},$=()=>null;
+class CustomEvent{constructor(type,options){this.detail=options.detail}}
+const invalidateWashLink=()=>calls.push('wash'),releaseManualWash=()=>calls.push('manual'),broadcastEquipmentSave=()=>calls.push('equipment'),clearEquipmentSessions=()=>calls.push('clearEquipment'),stopMarketStrategy=()=>calls.push('market'),clearNativeDropViews=()=>calls.push('drop'),releasePurpleView=()=>calls.push('purple'),applyTigerState=()=>calls.push('tiger');`+
+take('function replaceCommonSave(','async function clearHomeSave(')+
+`const next={MainRole:{ID:1}},nextRoles=[{id:1}];replaceCommonSave(next,'next',nextRoles);
+if(save!==next||roles!==nextRoles||filename!=='next'||selected||questModelMemo||questIndexMemo||questPage!==1||questFocusedId||accountMapPage!==1||accountGrowthPage!==1||filter||characterFilter||equipDetail||equipmentLastOriginalTab||marketStrategyResults||marketSimActions.length||marketSimStep||marketAutoStep||dropSaveVersion!==5||location.hash!=='#equip')throw Error('replacement retained old account state');
+if(calls.join(',')!=='wash,manual,equipment,market,drop,purple,tiger'||events.length!==1||events[0]!==next)throw Error('replacement invalidation');
+calls.length=0;replaceCommonSave(null,'',[]);
+if(save||roles.length||filename||dropSaveVersion!==6||calls.join(',')!=='wash,manual,clearEquipment,market,drop,purple,tiger'||events.length!==2||events[1]!==null)throw Error('clear invalidation');`)();
+console.log('PASS shared save replacement and clear invalidate every derived view once');
+
 await new Function("return (async()=>{"+
 `let v='home',harRequestEpoch=0,harBusy=false,harDownloadBlob=null,homeNotice='',renders=0,resolveBlob;const render=()=>renders++,loadHarEngine=()=>Promise.resolve(),window={NangmanHarOffline:{convert:()=>new Promise(r=>resolveBlob=r)}};`+
 take('async function convertHomeHar(','function getRoles(')+
