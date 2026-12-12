@@ -6336,10 +6336,10 @@ function releaseNativeEquipment(){
  nativeEquipmentView?.dispose();nativeEquipmentView=null;nativeEquipmentSave=null;nativeEquipmentVisible=false;nativeEquipmentFailed=false;
  nativeEquipmentHost?.remove();nativeEquipmentHost=null;
 }
-function nativeEquipmentOpenDetail(request,initialTab){
+function nativeEquipmentOpenDetail(request,initialTab,originScroll){
  const id=Number(request?.ID);
  if(!Number.isInteger(id)||!equipCatalog()[String(id)])return;
- if(!equipDetail){equipPrevious=equipTab;equipPreviousView=v;rememberEquipmentReturn();history.pushState({equipmentDetail:true,previousView:v,previousTab:equipTab},'','#equip-detail');}
+ if(!equipDetail){equipPrevious=equipTab;equipPreviousView=v;rememberEquipmentReturn();if(Number.isFinite(originScroll))equipmentReturnScroll=originScroll;history.pushState({equipmentDetail:true,previousView:v,previousTab:equipTab},'','#equip-detail');}
  equipDetail={eq:request,source:'장비 시뮬레이션 계산 결과',count:20,mode:initialTab==='xl'?'refine':initialTab==='mj'?'mangjing':initialTab==='cl'?'strong':'route'};
  equipmentLastOriginalTab=null;v='equip';render();window.scrollTo(0,0);
 }
@@ -6378,7 +6378,7 @@ function updateNativeEquipment(area){
  if(nativeEquipmentView){apply();return;}
  if(nativeEquipmentPending)return;
  nativeEquipmentHost.textContent='장비 계산 화면 준비 중…';
- nativeEquipmentPending=import('./engine/equipment-native.js?rev=20261212-refine-cache').then(async module=>{
+ nativeEquipmentPending=import('./engine/equipment-native.js?rev=20261212-refine-cache-restore').then(async module=>{
   if(nativeEquipmentDisabled||v!=='equip'||!nativeEquipmentVisible)return;
   const instance=await module.createEquipmentView({onOpen:nativeEquipmentOpenDetail,onClose:nativeEquipmentCloseDetail,onTabChange:tab=>{if(equipDetail)equipDetail.mode=({xl:'refine',mj:'mangjing',cl:'strong',route:'route'})[tab]||'route';}});
   if(nativeEquipmentDisabled||v!=='equip'||!nativeEquipmentVisible||!nativeEquipmentHost){instance.dispose();return;}
