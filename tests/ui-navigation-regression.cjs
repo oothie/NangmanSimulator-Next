@@ -234,6 +234,17 @@ if(requests.length!==20||!requests.at(-1).includes('icons-03')||window.__nangman
 wikiSelectedCategory='craft';ensureWikiOriginalBuffIcons();await Promise.resolve();await Promise.resolve();
 wikiSelectedCategory='arts';ensureWikiOriginalBuffIcons();if(requests.length!==26||window.__nangmanSkillIconsLoaded!==6)throw Error('shared skill icon group');})()`)();
 console.log('PASS wiki icon partial failure, explicit retry and shared skill group');
+await new Function('return (async()=>{'+
+`let ready=false,removed=0;const requests=[],document={createElement:()=>({remove(){removed++}}),head:{append(script){requests.push(script)}}};`+
+take('const wikiClassicPending=','function retryWikiReferences(')+
+`const first=loadWikiClassic('data.js',()=>ready),second=loadWikiClassic('data.js',()=>ready);
+if(first!==second||requests.length!==1)throw Error('duplicate in-flight source');
+requests[0].onload();let rejected=false;try{await first}catch(e){rejected=true}
+if(!rejected||removed!==1)throw Error('invalid loaded source accepted');
+const retry=loadWikiClassic('data.js',()=>ready);ready=true;requests[1].onload();await retry;
+await loadWikiClassic('data.js',()=>ready);if(requests.length!==2)throw Error('reload ready source');})()`)();
+console.log('PASS wiki classic source validation and in-flight deduplication');
+
 
 
 new Function(
