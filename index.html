@@ -6556,7 +6556,7 @@ function updatePurpleVisibility(){
  if(!active)return;
  if(purpleNativePending)return;
  host.textContent='자색 드랍 계산 화면 준비 중…';
- purpleNativePending=import('./engine/purple-view-native.js?rev=20261212-route-page-cache').then(module=>{
+ purpleNativePending=import('./engine/purple-view-native.js?rev=20261212-count-cache').then(module=>{
   if(v!=='drop'||dropSelectedMode!=='purple')return;
   const data=window.EQUIP_DATA;if(!data?.equipment)throw Error('장비 데이터 로드 실패');
   purpleNativeView=module.createPurpleView(data,openPurpleEquipmentDetail);
