@@ -1888,7 +1888,7 @@ if(sub==='auto'){
   const recordedOpening=Math.max(initialOpen,...(x.actions||[]).filter(a=>a.kind==='open_slot')
    .map(a=>Number(String(a.note||'').match(/15[1-4]/)?.[0]||150)-150));
   const missingOpening=Array.isArray(x.finalSlots)&&x.finalSlots.length>recordedOpening;
-  return '<section class="wash-guide-route">'+
+  return '<section class="wash-guide-route" data-wash-route-key="'+sourceKey+':'+i+'">'+
    '<div class="wash-guide-heading"><div><span class="wash-guide-eyebrow">'+(displayIndex===0?'발견 경로 중 세수단 최소':'추가 경로 '+(displayIndex+1))+ (x.source?.engine_source==='awash'?' · 관성 개선 탐색':'')+'</span>'+
    '<h4>'+escape(Number(x.estimatedPills??0).toLocaleString())+'개 <small>세수단</small></h4></div>'+
    '<div class="wash-guide-summary"><span>출발 재능 슬롯 '+escape(initialOpen)+'칸</span>'+
@@ -5730,7 +5730,19 @@ function updateManualWash(){
   const retry=document.createElement('button');retry.type='button';retry.className='btn';retry.textContent='다시 불러오기';retry.onclick=()=>updateManualWash();target.append(p,retry);
  }).finally(()=>{manualWashPending=null;});
 }
+let washRenderedReports=null;
+function preserveWashAlternatives(oldWork,nextWork,previous,current){
+ if(!previous||!current)return;
+ const opened=new Set();
+ for(const detail of oldWork.querySelectorAll('.wash-guide-alternative[open]')){
+  const key=detail.closest('[data-wash-route-key]')?.dataset.washRouteKey,source=key?.split(':')[0];
+  if(key&&previous[source]&&previous[source]===current[source])opened.add(key);
+ }
+ for(const detail of nextWork.querySelectorAll('.wash-guide-alternative'))if(opened.has(detail.closest('[data-wash-route-key]')?.dataset.washRouteKey))detail.open=true;
+}
 function renderMainView(html){
+ const runtime=window.__washRuntime||{},previous=washRenderedReports;
+ washRenderedReports=v==='wash'&&sub==='auto'?{quick:runtime.autoResult,extended:runtime.autoExpandedResult}:null;
  const host=$('view'),frame=$('manualWashHost');
  const old=v==='wash'?host.firstElementChild:null;
  if(old?.classList.contains('wash-role-layout')&&host.children.length===1){
@@ -5746,7 +5758,7 @@ function renderMainView(html){
    if(sub==='sim'&&save&&frame?.isConnected&&wrap?.parentElement===oldWork){
     for(const child of Array.from(oldWork.children))if(child!==wrap)child.remove();
     for(const child of Array.from(nextWork.children))if(!child.classList.contains('nangman-v350-wrap'))oldWork.insertBefore(child,wrap);
-   }else oldWork.replaceWith(nextWork);
+   }else{preserveWashAlternatives(oldWork,nextWork,previous,washRenderedReports);oldWork.replaceWith(nextWork);}
    return;
   }
  }
