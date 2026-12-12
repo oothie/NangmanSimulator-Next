@@ -272,7 +272,7 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
    for(let i=0;i<Math.min(allowance.left,Math.max(0,Math.floor(count)));i++){
     const chance=16.666666666666668+l,hit=r.chance('guishishop',chance);
     l=hit?chance-100:chance;
-    out.push({step:i+1,used:allowance.used+i+1,items:draw(r,available,true,hit,slots),
+    out.push({step:i+1,used:allowance.used+i+1,items:draw(r,available,true,hit,slots,preparedFor(available)),
       rareHit:hit,lucky:l});
    }
    return out;
@@ -288,7 +288,7 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
    for(let i=0;i<paidSteps;i++){
      const chance=16.666666666666668+l,hit=r.chance('guishishop',chance);
      l=hit?chance-100:chance;
-     draw(r,available,true,hit,slots);
+     draw(r,available,true,hit,slots,preparedFor(available));
    }
    for(let i=1;i<=Math.min(90,Math.max(0,Math.floor(limit)));i++){
     const time=nextHalfDay(now)+(i-1)*43200;
@@ -342,7 +342,7 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
    if(!plan?.found)return plan;
    const id=Number(options.target),goal=Math.trunc(n(options.quantity,1));
    const allowance=this.paidAllowance(options.vip),rr=rng.clone();
-   let luck=lucky,used=allowance.used,paid=0,got=0;
+   let luck=lucky,used=allowance.known?allowance.used:allowance.max,paid=0,got=0;
    let t=now,auto=nextHalfDay(now),daily=(resetDay(now)+1)*86400-14400;
    const fail=reason=>({mode:plan.mode,found:false,proven:false,modelReplayChecked:false,
     required:goal,error:'암시장 경로 재검증 실패: '+reason+' · 제시된 갱신 경로를 사용하지 마세요.'});
@@ -432,7 +432,7 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
        resetDay(before.time)===resetDay(steps[index].time))continue;
     let lastReset=-1;
     for(let p=index-1;p>=0;p--)if(steps[p].kind==='reset'){lastReset=p;break}
-    let used=lastReset<0?allowance.used:0;
+    let used=lastReset<0?(allowance.known?allowance.used:allowance.max):0;
     for(let p=lastReset+1;p<index;p++)if(steps[p].kind==='paid')used++;
     // Only the directly following paid sequence can be moved. No free
     // replacement or other non-paid event may be crossed.
@@ -446,7 +446,7 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
     }
    }
    if(!changed)return plan;
-   let used=allowance.used,acquired=0,completion=-1;
+   let used=allowance.known?allowance.used:allowance.max,acquired=0,completion=-1;
    for(let i=0;i<steps.length;i++){
     const step=steps[i];
     if(step.kind==='reset')used=0;
@@ -505,7 +505,7 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
    const progress=typeof options.onProgress==='function'?options.onProgress:null;
    for(const policy of policies){
     const r=rng.clone(),steps=[],purchases=[];
-    let luck=lucky,used=allowance.used,paid=0,got=current?1:0,
+    let luck=lucky,used=allowance.known?allowance.used:allowance.max,paid=0,got=current?1:0,
       time=now,auto=nextHalfDay(now),daily=nextDaily(now),tick=0;
     if(current){const e={kind:'current',time,items:today,acquired:1,totalAcquired:1};
       steps.push(e);purchases.push(e)}
@@ -618,7 +618,7 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
    const nextDaily=t=>(resetDay(t)+1)*86400-14400;
    const nextAuto=nextHalfDay(now),deadline=nextAuto+(periodLimit-1)*43200;
    const initial={seed:n(rng.seeds.guishishop),lucky,time:now,
-     nextAuto,nextDaily:nextDaily(now),period:0,used:vipAllowance.used,
+     nextAuto,nextDaily:nextDaily(now),period:0,used:vipAllowance.known?vipAllowance.used:vipAllowance.max,
      cost:0,paid:0,purchased:initialQty,lastItem:currentAvailable,
      steps:currentAvailable?[{kind:'current',time:now,items:today,
        acquired:1,totalAcquired:1}]:[],
