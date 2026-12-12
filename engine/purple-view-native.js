@@ -1,5 +1,6 @@
 /* Native purple drop view: only the selected target and ordinal page are rendered. */
-import {createPurpleForecast} from './purple-forecast-native.js?rev=20261212-field-json-order';
+import {createPurpleForecast} from './purple-forecast-native.js?rev=20261212-shared-gate';
+import {forecastGateEquipment} from './dungeon-test.js?rev=20261212-shared-gate';
 const gates=['연왕부','창옥','벽유교','유씨별원'],fields=['제릉','새북','십방집'],places=[...gates,...fields];
 const colors=['백색','녹색','청색','자색'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -44,7 +45,7 @@ function createRoutePageReader(engine,target,items,min,pageSize){
 }
 export function createPurpleView(equipmentData,onDetail){
  const node=document.createElement('section');node.className='native-purple-view';
- const shadow=node.attachShadow({mode:'open'}),engine=createPurpleForecast(equipmentData);
+ const shadow=node.attachShadow({mode:'open'}),engine=createPurpleForecast(equipmentData,forecastGateEquipment);
  shadow.innerHTML=`<style>
  :host{display:block;min-width:0;max-width:100%;color:var(--text);font:inherit;container-type:inline-size;container-name:purple}
  :host([hidden]),[hidden]{display:none!important}*{box-sizing:border-box}
