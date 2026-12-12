@@ -19,3 +19,31 @@ const html=render([{r:role}],'training');assert.ok(html.includes('상한 미달 
 state.filter='uncertain';const unknown=render([{r:role}],'training');assert.ok(unknown.includes('[null/5]')&&unknown.includes('[3/null]')&&!unknown.includes('[0/5]'));
 const active=new Function(extract('function characterSkillActive(','function characterSkillRows(')+'return characterSkillActive')();for(const value of [true,1,'1','true',false,0,'0','false',null])assert.equal(active({Active:value}),[true,1,'1','true'].includes(value));
 console.log('PASS growth filters, detail link, '+checks+' faction/rank/level combinations, 9 active flag formats');
+
+const values=(model,title)=>model.items.find(g=>g.title===title)?.values[0]?.current;
+let shapes=0;
+for(const globalVariable of [
+ {'2633_2':3,'join_LiuShanMen':1,'lv_LiuShanMen':5,'lv100_lsm':1,'2660_atk_2':12},
+ [{Key:'2633_2',Value:3},{Key:'join_LiuShanMen',Value:1},{Key:'lv_LiuShanMen',Value:5},{Key:'lv100_lsm',Value:1},{Key:'2660_atk_2',Value:12}],
+ [{One:'2633_2',Two:{Value:3}},{One:'join_LiuShanMen',Two:1},{One:'lv_LiuShanMen',Two:5},{One:'lv100_lsm',Two:1},{One:'2660_atk_2',Two:12}]
+])for(const EatDrugs of [
+ {2617:7},{2617:{Count:7}},[{ID:2617,Value:7}],[{One:2617,Two:{Value:7}}]
+]){
+ const sv={globalVariable},role={type:'동료',id:2,raw:{ID:2,Level:100,EatDrugs}};
+ const model=build(sv,role,'consumable');
+ assert.equal(values(model,'용호단'),3);
+ assert.equal(values(model,'대력환'),7);
+ assert.equal(values(model,'영허단'),0);
+ assert.equal(values(build(sv,role,'training'),'육선문 기문 연마'),12);
+ assert.equal(values(build({},role,'consumable'),'대력환'),7);
+ assert.equal(values(build({},role,'consumable'),'용호단'),null);
+ shapes++;
+}
+const missing={type:'동료',id:2,raw:{ID:2}};
+assert.equal(values(build({globalVariable:{}},missing,'consumable'),'대력환'),null);
+assert.equal(values(build({globalVariable:{'2633_2':null}},missing,'consumable'),'용호단'),null);
+assert.equal(build({},missing,'consumable').available,false);
+const loadout=new Function('characterEntries','characterSkillActive','characterSkillNameIndex','wikiHasChinese','yyRoleSlot','yyRoleSection',extract('function yyRoleActiveLoadout(','// Exact yy-sim u0()')+'return yyRoleActiveLoadout;')(x=>Object.values(x||{}),active,k=>new Map([['5',k+' 번역 이름']]),()=>false,(...args)=>args.join(' '),(...args)=>args.join(' '));
+assert.ok(loadout({raw:{Taolus:[{ID:5,Active:true,Chong:3,Level:1}],Neis:{0:{ID:5,Active:1,Chong:2,Level:4}}}}).includes('외공 번역 이름'));
+assert.ok(loadout({raw:{Taolus:[{ID:5,Active:0}]}}).includes('현재 장착 기록 없음'));
+console.log('PASS: '+shapes+' independent global/drug collection combinations, missing counters and translated active loadout');
