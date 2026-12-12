@@ -1425,12 +1425,7 @@ html[data-theme="ink"] :is(
 <script src="./shared/sanbujin_role_status_data.js"></script>
 <!-- Original yy-sim complete calculation sources; keep sanbujin cultivation data intact. -->
 <script src="./vendor/yysim/data.js"></script>
-<script>window.NANGMAN_PREVIOUS_KONGFU=window.KONGFU_DATA;</script>
-<script src="./vendor/yysim/kongfu_data.js"></script>
-<script>window.NANGMAN_YY_KONGFU_DATA=window.KONGFU_DATA;window.KONGFU_DATA=window.NANGMAN_PREVIOUS_KONGFU;</script>
-<script>window.NANGMAN_PREVIOUS_EQUIP_DATA=window.EQUIP_DATA;</script>
-<script src="./vendor/yysim/equip_data.js"></script>
-<script>window.NANGMAN_YY_EQUIP_DATA=window.EQUIP_DATA;window.EQUIP_DATA=window.NANGMAN_PREVIOUS_EQUIP_DATA;</script>
+<!-- Full yy-sim combat reference data loads on demand, without replacing sanbujin globals. -->
 <script>
 (()=>{'use strict';const tabs=[['wash','세수'],['equip','장비'],['character','인물'],['account','계정'],['wiki','백과'],['daily','일일'],['drop','드랍'],['quest','임무']];let v=(['home','wash','character','account','wiki','daily','drop','quest','save','equip'].includes(location.hash.slice(1))?location.hash.slice(1):'home'),sub='sim',save=null,filename='',roles=[],selected=0,filter='',harDownloadBlob=null,homeNotice='',harBusy=false;
 const $=id=>document.getElementById(id),escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]));const card=(t,x)=>'<section class="card"><h3>'+t+'</h3>'+x+'</section>';
@@ -2421,22 +2416,35 @@ function ensureWikiData(){
  }).catch(()=>window.dispatchEvent(new Event('nangman-wiki-source-error')));
 }
 // Feature-only classic scripts are loaded once, in dependency order.
-const featureScripts={"referenceNames":[["./data/wiki-martial-54506-ko.js","NANGMAN_54506_MARTIAL_KO"],["./data/wiki-skills-54506-ko.js","NANGMAN_54506_SKILLS_KO"],["./data/wiki-craft-ko.js","NANGMAN_WIKI_CRAFT_KO"],["./data/wiki-arts-ko.js","NANGMAN_WIKI_ARTS_KO"],["./data/wiki-craft-id-ko.js","NANGMAN_CRAFT_ID_KO"],["./data/wiki-arts-id-ko.js","NANGMAN_ARTS_ID_KO"]],"combat":[["./vendor/yysim/extra_attr_data.js","EXTRA_ATTR_DATA"],["./engine/yysim-combat-original.js?rev=v0102","NangmanYYCombat"]],"wikiStatus":[["./data/wiki-status-effects-ko.js?rev=20261212-search-ko","NANGMAN_STATUS_EFFECTS_KO"],["./data/wiki-status-dictionary-ko.js","NANGMAN_STATUS_DICTIONARY_KO"],["./data/wiki-status-ko.js","NANGMAN_STATUS_KO"],["./data/wiki-status-ko-256-315.js","NANGMAN_STATUS_KO_BATCH_2"],["./data/wiki-status-ko-316-374.js","NANGMAN_STATUS_KO_BATCH_3"],["./data/wiki-status-54506-ko.js","NANGMAN_54506_BUFF_KO"],["./data/wiki-status-v620.js","NANGMAN_V620_BUFF_KO"],["./data/wiki-status-v620-additional.js?rev=1.5.1",null],["./data/wiki-status-relations-ko.js?rev=1.5.1","NANGMAN_STATUS_RELATIONS_KO"]],"quest":[["./engine/quest-branch.js?rev=20261212-quest-index-r93","NangmanQuest"]],"market":[["./vendor/yysim/daily_data.js","DAILY_DATA"],["./data/market-item-ko.js?rev=20261121a","NANGMAN_MARKET_ITEM_KO"],["./engine/daily-market.js?rev=market-server-window-20261212","NangmanMarket"]],"tiger":[["./engine/tiger-native.js?rev=20261212-pages-worker","NangmanTigerNative"]],"drop":[["./vendor/sanbujin/drops/wild-data.js?rev=20261212-field-json-branch-order","SBJWildCatalog"],["./vendor/sanbujin/drops/wild-core.js?rev=20261212-field-view-lite","SBJWildDrop"],["./vendor/sanbujin/drops/tomb-core.js?rev=20261212-field-view-lite","SBJTombDrop"],["./vendor/sanbujin/drops/treasure-v7-core.js?rev=20261211-server-restricted","SBJTreasureV7"],["./engine/drop-native.js?rev=20261212-field-view-lite","NangmanNativeDrop"]],"max":[["./engine/equipment-max-native.js?rev=20261212-responsive-container","NangmanNativeMaxSheet"]],"map":[["./data/map-loot-60014.js?rev=60014a",null]]};
+const featureScripts={"referenceNames":[["./data/wiki-martial-54506-ko.js","NANGMAN_54506_MARTIAL_KO"],["./data/wiki-skills-54506-ko.js","NANGMAN_54506_SKILLS_KO"],["./data/wiki-craft-ko.js","NANGMAN_WIKI_CRAFT_KO"],["./data/wiki-arts-ko.js","NANGMAN_WIKI_ARTS_KO"],["./data/wiki-craft-id-ko.js","NANGMAN_CRAFT_ID_KO"],["./data/wiki-arts-id-ko.js","NANGMAN_ARTS_ID_KO"]],"wikiEquip":[["./vendor/yysim/equip_data.js","NANGMAN_YY_EQUIP_DATA","EQUIP_DATA"]],"combat":[["./vendor/yysim/kongfu_data.js","NANGMAN_YY_KONGFU_DATA","KONGFU_DATA"],["./vendor/yysim/equip_data.js","NANGMAN_YY_EQUIP_DATA","EQUIP_DATA"],["./vendor/yysim/extra_attr_data.js","EXTRA_ATTR_DATA"],["./engine/yysim-combat-original.js?rev=v0102","NangmanYYCombat"]],"wikiStatus":[["./data/wiki-status-effects-ko.js?rev=20261212-search-ko","NANGMAN_STATUS_EFFECTS_KO"],["./data/wiki-status-dictionary-ko.js","NANGMAN_STATUS_DICTIONARY_KO"],["./data/wiki-status-ko.js","NANGMAN_STATUS_KO"],["./data/wiki-status-ko-256-315.js","NANGMAN_STATUS_KO_BATCH_2"],["./data/wiki-status-ko-316-374.js","NANGMAN_STATUS_KO_BATCH_3"],["./data/wiki-status-54506-ko.js","NANGMAN_54506_BUFF_KO"],["./data/wiki-status-v620.js","NANGMAN_V620_BUFF_KO"],["./data/wiki-status-v620-additional.js?rev=1.5.1",null],["./data/wiki-status-relations-ko.js?rev=1.5.1","NANGMAN_STATUS_RELATIONS_KO"]],"quest":[["./engine/quest-branch.js?rev=20261212-quest-index-r93","NangmanQuest"]],"market":[["./vendor/yysim/daily_data.js","DAILY_DATA"],["./data/market-item-ko.js?rev=20261121a","NANGMAN_MARKET_ITEM_KO"],["./engine/daily-market.js?rev=market-server-window-20261212","NangmanMarket"]],"tiger":[["./engine/tiger-native.js?rev=20261212-pages-worker","NangmanTigerNative"]],"drop":[["./vendor/sanbujin/drops/wild-data.js?rev=20261212-field-json-branch-order","SBJWildCatalog"],["./vendor/sanbujin/drops/wild-core.js?rev=20261212-field-view-lite","SBJWildDrop"],["./vendor/sanbujin/drops/tomb-core.js?rev=20261212-field-view-lite","SBJTombDrop"],["./vendor/sanbujin/drops/treasure-v7-core.js?rev=20261211-server-restricted","SBJTreasureV7"],["./engine/drop-native.js?rev=20261212-field-view-lite","NangmanNativeDrop"]],"max":[["./engine/equipment-max-native.js?rev=20261212-responsive-container","NangmanNativeMaxSheet"]],"map":[["./data/map-loot-60014.js?rev=60014a",null]]};
 const featureLoads=new Map(),featureScriptPromises=new Map();
-function loadFeatureScript(path,globalName){
+function parseFeatureReference(text,sourceVariable){
+ // These two upstream assets are pure var declarations of JSON objects.
+ // Parse as data, never execute them or temporarily overwrite shared globals.
+ if(!['KONGFU_DATA','EQUIP_DATA'].includes(sourceVariable))throw Error('계산 자료 종류 오류');
+ const header=new RegExp('^\\s*(?:/\\*[\\s\\S]*?\\*/\\s*)?var\\s+'+sourceVariable+'\\s*=\\s*');
+ if(!header.test(text)||! /;\\s*$/.test(text))throw Error('계산 자료 형식 오류');
+ const data=JSON.parse(text.replace(header,'').replace(/;\\s*$/,''));
+ if(!data||typeof data!=='object'||Array.isArray(data)||!(sourceVariable==='KONGFU_DATA'?data.nei&&data.taolu:data.equipment))throw Error('계산 자료 초기화 실패');
+ return data;
+}
+function loadFeatureScript(path,globalName,sourceVariable){
  if(globalName&&window[globalName])return Promise.resolve();
  if(featureScriptPromises.has(path))return featureScriptPromises.get(path);
- const promise=new Promise((resolve,reject)=>{
+ const work=sourceVariable?fetch(path,{credentials:'same-origin'}).then(response=>{
+  if(!response.ok)throw Error('계산 자료 로드 실패');return response.text();
+ }).then(text=>{window[globalName]=parseFeatureReference(text,sourceVariable);}):new Promise((resolve,reject)=>{
   const script=document.createElement('script');script.src=path;
   script.onload=()=>{if(globalName&&!window[globalName]){script.remove();reject(Error('계산 자료 초기화 실패'));}else resolve();};
   script.onerror=()=>{script.remove();reject(Error('계산 자료 로드 실패'));};document.head.append(script);
- }).catch(error=>{featureScriptPromises.delete(path);throw error;});
+ });
+ const promise=work.catch(error=>{featureScriptPromises.delete(path);throw error;});
  featureScriptPromises.set(path,promise);return promise;
 }
 function ensureFeatureScripts(key,refresh){
  let state=featureLoads.get(key);if(state)return state;
  state={status:'loading',error:''};featureLoads.set(key,state);
- (async()=>{for(const [path,globalName] of featureScripts[key])await loadFeatureScript(path,globalName);state.status='ready';})()
+ (async()=>{for(const [path,globalName,sourceVariable] of featureScripts[key])await loadFeatureScript(path,globalName,sourceVariable);state.status='ready';})()
  .catch(error=>{state.status='error';state.error=String(error?.message||error);})
  .finally(refresh);
  return state;
@@ -2930,6 +2938,7 @@ function refreshWikiList(){
  bindWikiList();
 }
 function wikiView(){
+ if(wikiSelectedCategory==='equip')ensureFeatureScripts('wikiEquip',()=>{if(v==='wiki'&&wikiSelectedCategory==='equip')scheduleWikiRedraw();});
  ensureWikiOriginalBuffIcons();
  const ko=wikiKoMap(),src=wikiRows(),rows=wikiFilterRows(src,ko);
  wikiOffset=Math.min(wikiOffset,Math.max(0,Math.floor((rows.length-1)/wikiPageSize())*wikiPageSize()));
@@ -2952,7 +2961,7 @@ function wikiView(){
  }
  return '<div class="module-wrap wiki-module">'+
  '<div class="wiki-main-heading"><strong>백과</strong><span>'+escape(catLabel)+' '+rows.length+'건</span></div>'+
- ((wikiSourceError||wikiReferenceState.error||featureLoads.get('wikiStatus')?.error||featureLoads.get('referenceNames')?.error||wikiIconLoadError())?'<p class="notice">'+escape(wikiSourceError||wikiReferenceState.error||featureLoads.get('wikiStatus')?.error||featureLoads.get('referenceNames')?.error||'일부 아이콘을 불러오지 못했습니다.')+' <button class="btn" id="wikiRetrySource">다시 불러오기</button></p>':(!wikiSource||featureLoads.get('wikiStatus')?.status==='loading'||featureLoads.get('referenceNames')?.status==='loading')?'<p class="micro" role="status">백과 자료 불러오는 중…</p>':'')+catbar+'<div class="wiki-browser">'+(showList?'<aside class="wiki-list-column">'+search+list+'</aside>':'')+(showDetail?detail:'')+'</div>'+
+ ((wikiSourceError||wikiReferenceState.error||featureLoads.get('wikiStatus')?.error||featureLoads.get('referenceNames')?.error||(wikiSelectedCategory==='equip'&&featureLoads.get('wikiEquip')?.error)||wikiIconLoadError())?'<p class="notice">'+escape(wikiSourceError||wikiReferenceState.error||featureLoads.get('wikiStatus')?.error||featureLoads.get('referenceNames')?.error||(wikiSelectedCategory==='equip'&&featureLoads.get('wikiEquip')?.error)||'일부 아이콘을 불러오지 못했습니다.')+' <button class="btn" id="wikiRetrySource">다시 불러오기</button></p>':(!wikiSource||featureLoads.get('wikiStatus')?.status==='loading'||featureLoads.get('referenceNames')?.status==='loading'||(wikiSelectedCategory==='equip'&&featureLoads.get('wikiEquip')?.status==='loading'))?'<p class="micro" role="status">백과 자료 불러오는 중…</p>':'')+catbar+'<div class="wiki-browser">'+(showList?'<aside class="wiki-list-column">'+search+list+'</aside>':'')+(showDetail?detail:'')+'</div>'+
  '</div>';
 }
 
@@ -4153,7 +4162,7 @@ function koreanCombatPartName(key,local,section){
 }
 
 function characterCombatFinal(role){
- if(!window.NangmanYYCombat||!window.EXTRA_ATTR_DATA){
+ if(!window.NangmanYYCombat||!window.EXTRA_ATTR_DATA||!window.NANGMAN_YY_KONGFU_DATA||!window.NANGMAN_YY_EQUIP_DATA){
   const state=ensureFeatureScripts('combat',()=>{if(v==='character'&&characterTab==='panel')render();});
   return yyRoleSection('최종 전투 능력치','<p class="role-status-note" role="status">'+escape(state.error||'능력치 계산 자료 불러오는 중…')+'</p>'+(state.status==='error'?'<button class="btn" id="retryCombatEngine">다시 불러오기</button>':''));
  }
@@ -5865,7 +5874,7 @@ if($('retryCombatEngine'))$('retryCombatEngine').onclick=()=>{featureLoads.delet
  if(v==='account'&&accountTab==='jianghu')bindAccountJianghuLists();
  if(v==='account'&&accountTab==='growth')bindAccountGrowthCards();
  if(v==='account'&&accountTab==='map')document.querySelectorAll('[data-map-detail]').forEach(el=>el.addEventListener('toggle',()=>{if(!el.isConnected||!el.open||el.querySelector('.account-map-detail')||!save)return;const root=Array.isArray(save)?save[0]:save,original=window.NangmanMapLoot60014;if(!root||!Array.isArray(original))return;const m=accountMapModel(root,original,yyAccountMapName).byMap.get(el.dataset.mapDetail);if(m)el.insertAdjacentHTML('beforeend',accountMapDetail(m));}));
-if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{retryWikiIcons();retryWikiReferences();if(wikiSourceError){wikiOriginalLoad=null;wikiSourceError='';}if(featureLoads.get('wikiStatus')?.status==='error')featureLoads.delete('wikiStatus');ensureWikiData();render()};
+if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{retryWikiIcons();retryWikiReferences();if(wikiSourceError){wikiOriginalLoad=null;wikiSourceError='';}if(featureLoads.get('wikiStatus')?.status==='error')featureLoads.delete('wikiStatus');if(featureLoads.get('wikiEquip')?.status==='error')featureLoads.delete('wikiEquip');ensureWikiData();render()};
 if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
 if($('homeClearJson'))$('homeClearJson').onclick=clearHomeSave;
 if($('harFile'))$('harFile').onchange=e=>{const file=e.target.files?.[0];if(file)convertHomeHar(file)};
