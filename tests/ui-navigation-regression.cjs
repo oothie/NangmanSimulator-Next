@@ -12,8 +12,9 @@ async function main(){
  }
  const data=sandbox.NANGMAN_MARTIAL_PLAYER_KO,api=sandbox.NangmanWikiMartial,rows=Object.values(data);
  const assert=(condition,message)=>{if(!condition)throw Error(message)};
- assert(rows.length===280,'original player martial count');
- assert(rows.filter(r=>r.kind==='외공').length===149&&rows.filter(r=>r.kind==='내공').length===78&&rows.filter(r=>r.kind==='경공').length===53,'original player martial categories');
+ assert(rows.length===274,'original player martial count');
+ assert([20520,20550,20600,21180,21240,21260].every(id=>!data[id])&&rows.every(r=>r.moves.length>0),'unconfirmed empty martial definitions excluded');
+ assert(rows.filter(r=>r.kind==='외공').length===143&&rows.filter(r=>r.kind==='내공').length===78&&rows.filter(r=>r.kind==='경공').length===53,'original player martial categories');
  assert(rows.every(r=>['문파','세력','강호'].includes(r.group)&&r.clan!=='항산파'),'no NPC or unreleased school');
  assert(rows.reduce((s,r)=>s+r.moves.length,0)===1280&&rows.reduce((s,r)=>s+r.variants.length,0)===90&&rows.reduce((s,r)=>s+r.upgrades.length,0)===300,'original move and upgrade record counts');
  let icons=0,moveIcons=0;
@@ -72,7 +73,7 @@ async function main(){
  const equalWikiRefs=(a,b)=>!!a&&a.length===b.length&&a.every((x,i)=>x===b[i]),wikiValidBuffName=()=>true;
  `+take('function wikiRows(','function wikiKoMap(')+`
  const rows=wikiRows().filter(r=>r.source==='martial');
- if(rows.length!==280||rows.some(r=>r.id==='999999'))throw Error('player-only catalogue enforcement');
+ if(rows.length!==274||rows.some(r=>r.id==='999999'))throw Error('player-only catalogue enforcement');
  delete window.NANGMAN_MARTIAL_PLAYER_KO;
  if(wikiRows().some(r=>r.source==='martial'))throw Error('must not fall back to NPC source during loading');
  `)({...sandbox},take);
