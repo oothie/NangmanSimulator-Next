@@ -121,6 +121,39 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
   const next=raw%2047483645+1;
   return {seed:next,value:next%bound+1};
  };
+ // Independently replay every story-field grade roll after the battle JSON round-trip.
+ // Test only fabricated saves; no player seeds or account-specific calibration.
+ const jsonGrade=value=>value<=500?3:value<=510?4:value<=3510?2:1;
+ const gradeCounts=[0,0,0,0,0];
+ for(let v=1;v<=10000;v++)gradeCounts[jsonGrade(v)]++;
+ assert.deepEqual(gradeCounts,[0,6490,3000,500,10]);
+ let fieldGradeHunts=0;
+ for(const target of targets.filter(t=>t.kind==='story')){
+  for(const branch of target.branches.filter(b=>b.equipIds.length))
+   assert.deepEqual(Array.from(branch.colors,x=>Array.from(x)),[[3,500],[4,10],[2,3000],[1,6490]]);
+  for(let k=1;k<=64;k++){
+   let seed=k*98761+3,enc=k*123457+17,score=750;
+   const save={MainRole:{Level:100},Rnds:{Sds:{[target.seedKey]:seed,[target.encounter.seedKey]:enc},Eds:{}},globalVariable:{[target.encounter.counterKey]:score}};
+   const actual=engine.predictWithState(engine.open(save,target),target,{pad:0,count:100},{});
+   const expected=[];
+   for(let turn=1;turn<=100;turn++){
+    let r=originalDraw(enc,1000);enc=r.seed;const spawn=r.value<=score;
+    score+=spawn?(target.encounter.levelSplit!=null?-750:target.encounter.hit??-750):(target.encounter.levelSplit!=null?250:target.encounter.miss??250);
+    if(!spawn)continue;
+    r=originalDraw(seed,100);seed=r.seed;let v=r.value;
+    const branch=target.branches.find(b=>(v-=b.weight)<=0);
+    if(!branch.equipIds.length)continue;
+    r=originalDraw(seed,10000);seed=r.seed;const color=jsonGrade(r.value);
+    r=originalDraw(seed,branch.equipIds.length);seed=r.seed;
+    expected.push([turn,branch.equipIds[r.value-1],color]);
+   }
+   assert.equal(JSON.stringify(actual.rows.filter(r=>r.color).map(r=>[r.serial,r.itemId,r.color])),JSON.stringify(expected));
+   assert.equal(actual.final.seed,seed);
+   assert.equal(actual.final.sds[target.encounter.seedKey],enc);
+   fieldGradeHunts+=100;
+  }
+ }
+ console.log('PASS: '+fieldGradeHunts+' regional post-JSON grade hunts and all 10000 grade boundaries');
  const bounds=[1,4,5,8,100,1000,10000,99999999];
  let checks=0;
  for(const seed of [1,2,65534,65535,65536,65537,2047483644,2047483645,2147483646,2147483647,...Array.from({length:1024},(_,i)=>(i*1989763+17)%2047483645+1)])
