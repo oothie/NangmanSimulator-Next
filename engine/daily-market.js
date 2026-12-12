@@ -90,28 +90,41 @@ function marketPool(source,shop,save,now,extraPurchases){
  }
  return {available,soldOut};
 }
+function prepareWeights(weights){
+ let total=0;const cumulative=[];let ordered=true;
+ for(const w of weights){if(!Number.isFinite(w)||w<0)ordered=false;total+=w;cumulative.push(total);}
+ return {weights,total,cumulative,ordered};
+}
+function weightedPrepared(rng,key,prepared){
+ if(!prepared?.ordered||!Number.isFinite(prepared.total))return rng.weighted(key,prepared.weights);
+ if(!(prepared.total>0))return 1;
+ const next=nextSeed(n(rng.seeds[key]),prepared.total);rng.seeds[key]=next.seed;
+ let lo=0,hi=prepared.cumulative.length-1;
+ while(lo<hi){const mid=(lo+hi)>>1;if(next.roll<=prepared.cumulative[mid])hi=mid;else lo=mid+1;}
+ return lo+1;
+}
 function prepareDrawPool(pool){
- const rarePool=pool.filter(x=>x.rare===1);
- return {freeWeights:pool.map(x=>n(x.weight)),paidWeights:pool.map(x=>n(x.weightGold)),rarePool,rareWeights:rarePool.map(x=>n(x.weightGold))};
+ const rarePool=pool.filter(x=>x.rare===1),freeWeights=pool.map(x=>n(x.weight)),paidWeights=pool.map(x=>n(x.weightGold)),rareWeights=rarePool.map(x=>n(x.weightGold));
+ return {freeWeights,paidWeights,rarePool,rareWeights,free:prepareWeights(freeWeights),paid:prepareWeights(paidWeights),rare:prepareWeights(rareWeights)};
 }
 function draw(rng,pool,gold,rare,slots,prepared=null){
  const used=new Set,result=[];let attempts=0,i=0;
  // All item rolls in this shelf share the same fixed catalog weights.
  const weights=prepared?(gold?prepared.paidWeights:prepared.freeWeights):pool.map(x=>n(gold?x.weightGold:x.weight));
- const hasWeights=weights.some(x=>x>0);
+ const hasWeights=weights.some(x=>x>0),preparedNormal=gold?prepared?.paid:prepared?.free;
  const rarePool=rare?(prepared?.rarePool||pool.filter(x=>x.rare===1)):[];
  const rareWeights=rare?(prepared?.rareWeights||rarePool.map(x=>n(x.weightGold))):[];
  for(let rareNext=rare;i<6&&attempts++<8000&&pool.length&&used.size<pool.length;){
   if(rareNext){
    if(!rarePool.length){rareNext=false;continue}
-   const found=rarePool[rng.weighted('guishishop',rareWeights)-1];
+   const found=rarePool[(prepared?.rare?weightedPrepared(rng,'guishishop',prepared.rare):rng.weighted('guishishop',rareWeights))-1];
    if(!found||used.has(found.id))continue;
    rareNext=false;
    if(i<slots){used.add(found.id);result.push(found)}
    i++;
   }else{
    if(!hasWeights)break;
-   const found=pool[rng.weighted('guishishop',weights)-1];
+   const found=pool[(preparedNormal?weightedPrepared(rng,'guishishop',preparedNormal):rng.weighted('guishishop',weights))-1];
    if(!found||used.has(found.id))continue;
    if(i<slots){used.add(found.id);result.push(found)}
    i++;
