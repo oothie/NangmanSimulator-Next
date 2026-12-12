@@ -336,5 +336,11 @@ const retry=engine.mount();frames[3].onload();await retry;engine.cancel();
 })()`)();
 console.log('PASS legacy engine canceled mount ownership and failed-mount retry');
 
+new Function(`let v='wash',sub='auto',washSnapshotPaintTimer=null,washPaintTimer=null,washPaintedStructure=null,paints=0,seq=0;const jobs=new Map(),setTimeout=fn=>{jobs.set(++seq,fn);return seq;},clearTimeout=id=>jobs.delete(id),render=()=>{paints++;recordWashAutoPaint()},window={__washRuntime:{generation:1}},flush=()=>{const pending=[...jobs.values()];jobs.clear();pending.forEach(fn=>fn())};`+
+take('function washAutoStructure(state){','function updateWashProgressOnly(')+
+take('function scheduleWashSnapshotPaint(){',"window.addEventListener('nangman-wash-snapshots-updated'")+
+`for(let i=0;i<20;i++)scheduleWashSnapshotPaint();if(jobs.size!==1||paints!==0)throw Error('snapshot burst');flush();if(paints!==1)throw Error('coalesced render');scheduleWashSnapshotPaint();render();flush();if(paints!==2)throw Error('duplicate render after full paint');scheduleWashSnapshotPaint();v='home';flush();if(paints!==2)throw Error('off-tab render');`)();
+console.log('PASS burst snapshot paint coalescing and navigation cancellation');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
