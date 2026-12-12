@@ -9,14 +9,22 @@ function format(key,v){if(!Number.isFinite(v))return String(v);if(pct.has(String
 // schedule; do not infer dates from total hunt counts.
 function forecastTimeline(model,gateNames,fieldNames){
  const days=Array.from({length:model.days},(_,i)=>({day:i+1,places:[]}));
- const fields=[];
- for(const d of days)for(const place of gateNames){
-  const rows=model.all.filter(e=>e.kind==='gate'&&e.day===d.day&&e.place===place).sort((a,b)=>a.dayTurn-b.dayTurn||a._seq-b._seq);
-  if(rows.length)d.places.push({place,rows});
+ const gatesByDay=days.map(()=>new Map()),fieldsByPlace=new Map(),gateSet=new Set(gateNames),fieldSet=new Set(fieldNames);
+ for(const e of model.all){
+  const bucket=e.kind==='gate'&&gateSet.has(e.place)&&Number.isInteger(e.day)?gatesByDay[e.day-1]:
+   e.kind==='field'&&fieldSet.has(e.place)?fieldsByPlace:null;
+  if(!bucket)continue;
+  if(!bucket.has(e.place))bucket.set(e.place,[]);
+  bucket.get(e.place).push(e);
  }
+ for(const d of days)for(const place of gateNames){
+  const rows=gatesByDay[d.day-1].get(place);
+  if(rows?.length)d.places.push({place,rows:rows.sort((a,b)=>a.dayTurn-b.dayTurn||a._seq-b._seq)});
+ }
+ const fields=[];
  for(const place of fieldNames){
-  const rows=model.all.filter(e=>e.kind==='field'&&e.place===place).sort((a,b)=>a.turn-b.turn||a._seq-b._seq);
-  if(rows.length)fields.push({place,rows});
+  const rows=fieldsByPlace.get(place);
+  if(rows?.length)fields.push({place,rows:rows.sort((a,b)=>a.turn-b.turn||a._seq-b._seq)});
  }
  return {days,fields};
 }
@@ -94,7 +102,7 @@ export function createPurpleView(equipmentData,onDetail){
        row.append(el('td','',e.kind==='gate'?e.dayTurn:e.turn));
        if(e.grade===4&&model.groups.has(e.id)){
         const button=el('button','grade4',engine.itemName(e.id));button.type='button';button.style.cssText='min-height:36px;padding:4px;width:100%;text-align:left';
-        button.onclick=()=>{if(model!==snapshot)return;selectGroup(e.id);targetIndex=model.groups.get(e.id).indexOf(e);renderTargets();$('routesPanel').scrollIntoView({block:'start'});};
+        button.onclick=()=>{if(model!==snapshot)return;const index=model.groups.get(e.id).indexOf(e);if(index<0)return;selectGroup(e.id,index);$('routesPanel').scrollIntoView({block:'start'});};
         name.append(button);
        }else name.textContent=engine.itemName(e.id);
        if(e.boss)name.append(el('small','muted',' · '+e.boss));
@@ -114,7 +122,7 @@ export function createPurpleView(equipmentData,onDetail){
   }
   $('timelinePanel').hidden=!gateSelected&&!fields.some(g=>cfg[g]>0);
  }
- function selectGroup(id){groupId=id;targetIndex=0;page=1;renderGroups();renderTargets();}
+ function selectGroup(id,index=0){groupId=id;targetIndex=index;page=1;renderGroups();renderTargets();}
  function renderGroups(){
   $('groupsPanel').hidden=!model.groups.size;
   $('groups').innerHTML=[...model.groups].map(([id,targets])=>`<button type="button" class="${id===groupId?'active':''}" data-group="${id}" aria-pressed="${id===groupId}"><b>${esc(engine.itemName(id))}</b><small>자색 ${targets.length}개 · 동일 ID ${model.allById.get(id).length}개</small></button>`).join('');
