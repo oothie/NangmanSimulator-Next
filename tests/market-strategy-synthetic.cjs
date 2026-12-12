@@ -832,3 +832,22 @@ assert.equal(allActions.autoCount,60,'interactive free redraws cap at 60');
 assert(page.includes('[3,6,9,12,30,60].map(x=>'),
  'free-refresh forecast range must offer 30 and 60 entries');
 console.log('PASS synthetic market RNG, stale-save safeguards, and aligned cache keys');
+
+const limitedRows=catalog.shops.guishi.filter(x=>Number.isSafeInteger(x.stock)&&x.stock>0&&!x.serverP);
+let capChecks=0;
+for(const item of limitedRows)for(const count of [item.stock-1,item.stock,item.stock+1])for(const shape of [
+ [{One:item.id,Two:count}],{[item.id]:count},{[item.id]:{Value:count}},
+ {0:{One:item.id,Two:{Value:count}}},[{ID:{Value:item.id},Count:{Value:count}}]
+]){
+ const sv={...fixture,RandShop:{...fixture.RandShop,Counts:shape,Items:[]}};
+ const state=api.predict(sv,catalog,now,{slots:6});
+ assert.equal(state.available.some(x=>x.id===item.id),count<item.stock);
+ assert.equal(state.soldOut.some(x=>x.id===item.id),count>=item.stock);
+ if(count>=item.stock){
+  assert(!state.getPaid(3,{vip:0}).some(r=>r.items.some(x=>x.id===item.id)));
+  assert(!state.timed(3).some(r=>r.items.some(x=>x.id===item.id)));
+ }
+ capChecks++;
+}
+assert.equal(Object.keys(api.countsMap([{One:225,Two:-1}])).length,0);
+console.log('PASS: '+capChecks+' purchase-cap boundaries and collection encodings');
