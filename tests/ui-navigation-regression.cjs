@@ -28,6 +28,25 @@ async function main(){
  }
  assert(icons===247&&moveIcons===1151,'original martial icon coverage');
  assert(api.searchText(data['20650']).includes('일월경천'),'move-name search');
+ const known=id=>[207,217,241,2886,4010,4011].includes(id)?{key:'buff:'+id,name:'검증 효과'}:null;
+ assert(JSON.stringify(api.refs([207,999999,217],known))==='[207,217]','known move buffs survive unavailable sibling');
+ assert(JSON.stringify(api.refs([2886,1,0],known,true))==='[2886]','single upgrade tuple links only its buff ID');
+ assert(JSON.stringify(api.refs([[217,1,0],[241,1,0]],known,true))==='[217,241]','multiple upgrade tuples');
+ assert(JSON.stringify(api.refs([[4010,1,0],4011],known,true))==='[4010,4011]','mixed upgrade tuple and scalar');
+ assert(JSON.stringify(api.refs([[217,1,0],[217,1,0]],known,true))==='[217]','duplicate upgrade effect deduplication');
+ assert(api.refs([999999,1,0],known,true).length===0,'unavailable upgrade ID not invented');
+ const cooldownRows=rows.flatMap(r=>[...r.moves,...r.variants].filter(m=>Array.isArray(m.fields.red_cool)).map(m=>({r,m})));
+ assert(cooldownRows.length===22,'source cooldown tuple coverage');
+ for(const {r,m} of cooldownRows){
+  const [id,n]=m.fields.red_cool,target=[...r.moves,...r.variants].find(x=>x.id===id);
+  assert(id===0||target,'original cooldown target within martial');
+  const html=api.render(r);
+  assert(html.includes((target?target.name:'대상 미지정')+' · '+n+'턴 감소'),'source cooldown target and turns');
+  assert(!html.includes('기본 '+id+'턴 · 포인트당 '+n+'턴'),'cooldown ID not displayed as duration');
+ }
+ const sourceUpgrade=rows.find(r=>r.upgrades.some(u=>Array.isArray(u.buff)&&u.buff[0]===2886));
+ assert(api.render(sourceUpgrade,{buffLookup:known}).includes('data-wiki-link="buff:2886"'),'actual source upgrade tuple appears in rendered link');
+
  const fuxi=api.render(data['20650'],{buffLookup:id=>id===2316?{key:'buff:2316',name:'연결 상태'}:null});
  assert(fuxi.includes('회피파기')&&fuxi.includes('20%')&&fuxi.includes('방어 관통')&&fuxi.includes('1280 × [1 + (3−1)')&&fuxi.includes('data-wiki-link="buff:2316"'),'source Fuxi moves and exact buffs');
  new Function('window','take',`let wikiSource={martial:[{id:999999,n:'NPC 전용'}]},wikiFallbackSource=null,wikiRowsMemo=null;

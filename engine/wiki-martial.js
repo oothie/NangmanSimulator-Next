@@ -6,7 +6,7 @@ const ratios=new Set(['atk_rate','pro','buff_pro','ngj_rate','dmg_off','dmg_off8
 const attrs={str:'팔힘',dex:'신법',con:'근골',int:'내식'};
 const number=n=>Number.isFinite(n)?String(Math.round(n*1000000)/1000000):'';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function value(key,v,kind){
+function value(key,v,kind,moveNames=new Map()){
  if(typeof v==='number'&&Number.isFinite(v)){
   if((key==='hit'||key==='speed')&&(kind==='외공'||kind==='경공'))return v===-9999999?'특수 판정':number(v/10000)+'%';
   if(ratios.has(key)&&Math.abs(v)<=10)return number(v*100)+'%';
@@ -14,6 +14,10 @@ function value(key,v,kind){
   return number(v)+(key==='cool'||key==='red_cool'?'턴':'');
  }
  if(Array.isArray(v)){
+  if(key==='red_cool'&&v.length===2&&v.every(Number.isFinite)){
+   const target=v[0]===0?'대상 미지정':(moveNames.get(String(v[0]))||'연결 초식 #'+v[0]);
+   return target+' · '+number(v[1])+'턴 감소';
+  }
   if(key==='dmg_transfer'&&typeof v[1]==='number')return number(v[1]*100)+'% (대상 조건은 설명 참조)';
   if(typeof v[0]==='number'&&attrs[v[1]]&&typeof v[2]==='number'){
    const a=attrs[v[1]],base=ratios.has(key)?number(v[0]*100)+'%':number(v[0]);
@@ -32,21 +36,23 @@ function cleanDesc(text,fields,kind,clean){
   return v?(v.endsWith('%')||v.endsWith('배')||v.endsWith('턴')?v:v+(unit||'')):'조건에 따른 수치';
  });
 }
-function refs(raw,lookup){
+function refs(raw,lookup,upgrade=false){
  const ids=[];
  const add=n=>{if(Number.isInteger(n)&&n>=100&&lookup(n)&&!ids.includes(n))ids.push(n);};
  if(Number.isInteger(raw))add(raw);
  else if(Array.isArray(raw)){
-  if(raw.every(v=>Number.isInteger(v)&&v>=100&&lookup(v)))raw.forEach(add);
-  else raw.filter(Array.isArray).forEach(v=>add(v[0]));
+  // Move buffs are flat ID lists; upgrade buffs are ID/parameter tuples or mixed tuple/ID lists.
+  if(upgrade&&raw.length===3&&raw.every(Number.isInteger))add(raw[0]);
+  else if(upgrade)raw.forEach(v=>add(Array.isArray(v)?v[0]:v));
+  else raw.forEach(add);
  }
  return ids;
 }
-function stats(fields,kind){
+function stats(fields,kind,moveNames){
  return Object.entries(fields||{}).filter(([k,v])=>labels[k]&&v!==null&&v!==undefined&&v!==0).map(([k,v])=>{
   const pen=(kind==='외공'||kind==='경공')&&typeof v==='number';
   const label=pen&&k==='hit'?'회피파기':pen&&k==='speed'?'막기파기':labels[k];
-  return [label,value(k,v,kind)];
+  return [label,value(k,v,kind,moveNames)];
  }).filter(([,v])=>v);
 }
 function searchText(row){
@@ -55,12 +61,12 @@ function searchText(row){
 function render(row,opts={}){
  const e=opts.escape||esc, clean=opts.clean||String, lookup=opts.buffLookup||(()=>null), icon=opts.icon||(()=>''), kind=row.kind;
  const grid=entries=>entries.length?'<div class="wiki-move-effect-grid">'+entries.map(([k,v])=>'<div class="wiki-field"><span>'+e(k)+'</span><b>'+e(v)+'</b></div>').join('')+'</div>':'';
- const buffs=raw=>refs(raw,lookup).map(id=>{
+ const buffs=(raw,upgrade=false)=>refs(raw,lookup,upgrade).map(id=>{
   const b=lookup(id);
   return '<div class="wiki-move-buff"><button type="button" class="wiki-link" data-wiki-link="'+e(b.key)+'">'+e(b.name)+'</button>'+(b.effect?'<span>'+e(b.effect)+'</span>':'')+'</div>';
  }).join('');
  const moveCard=m=>{
-  const f=m.fields||{},desc=cleanDesc(m.desc,f,kind,clean),entries=stats(f,kind),links=buffs(f.buff);
+  const f=m.fields||{},desc=cleanDesc(m.desc,f,kind,clean),entries=stats(f,kind,moveNames),links=buffs(f.buff);
   return '<article class="wiki-move-card"><div class="wiki-move-head">'+icon(m)+'<div><strong>'+e(m.name||'이름 미확인')+'</strong>'+(m.layer>0?'<small>'+e(m.layer)+'중</small>':'')+'</div></div>'+(desc?'<p class="wiki-move-desc">'+e(desc)+'</p>':'')+grid(entries)+(links?'<div class="wiki-move-links"><small>연결 상태효과</small>'+links+'</div>':'')+'</article>';
  };
  const sortMoves=arr=>[...(arr||[])].sort((a,b)=>(Number(a.layer)||0)-(Number(b.layer)||0)||a.id-b.id);
@@ -87,7 +93,7 @@ function render(row,opts={}){
   const f=u.fields||{},applied=(Array.isArray(u.moveIds)?u.moveIds:[u.moveIds]).map(id=>moveNames.get(String(id))).filter(Boolean);
   const desc=clean(String(u.desc||'')).replace(/\{[a-zA-Z0-9_]+\}/g,'투자에 따른 수치');
   const pointRows=[1,5,10].map(p=>[p+'점',upValues(f,p).map(([k,v])=>k+' '+v).join(' · ')]).filter(([,v])=>v);
-  const links=buffs(u.buff);
+  const links=buffs(u.buff,true);
   return '<article class="wiki-move-card"><strong>'+e(u.name||'승급 효과')+'</strong>'+(applied.length?'<p class="micro">적용 초식: '+e(applied.join(' · '))+'</p>':'')+(desc?'<p class="wiki-move-desc">'+e(desc)+'</p>':'')+grid(pointRows)+(links?'<div class="wiki-move-links"><small>연결 상태효과</small>'+links+'</div>':'')+'</article>';
  }).join('');
  return '<section class="wiki-equip-section"><h3>무학 정보</h3>'+grid([['분류',kind],['등급',({1:'기초',2:'일반',3:'진급',4:'상승',5:'진파'})[row.grade]],['소속',row.clan||row.group],...base].filter(([,v])=>v))+'</section><section class="wiki-equip-section"><h3>초식 ('+moves.length+')</h3>'+(moves.map(moveCard).join('')||'<p class="micro">원본에 확인 가능한 초식 설명이 없습니다.</p>')+(variants.length?'<details class="wiki-move-more"><summary>추가·변형 초식 ('+variants.length+')</summary>'+variants.map(moveCard).join('')+'</details>':'')+'</section>'+(upgrade?'<section class="wiki-equip-section"><details class="wiki-move-more"><summary>승급·정진 효과 ('+row.upgrades.length+')</summary>'+upgrade+'</details></section>':'');
