@@ -234,7 +234,7 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
     throw Error('원본 WASM 슬롯 개방 후 개방 칸 수 불일치');
   }
  }
- function replay(route,anchorProgress){
+ function replay(route,anchorProgress,strictMixed=false){
   restore(initial);
   const actions=Array.isArray(route.actions)?route.actions:[];
   if(!actions.length)throw Error('원본 자맥 경로의 실행 단계가 없습니다');
@@ -282,7 +282,7 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
   // filler locks. Do not discard an otherwise valid purple path solely
   // because native search's estimate differs from the actual WASM replay.
   const actualPills=count(state,'total_pills')-count(initial,'total_pills');
-  if(Number.isFinite(number(route.pills))&&actualPills!==number(route.pills)){
+  if(!strictMixed&&Number.isFinite(number(route.pills))&&actualPills!==number(route.pills)){
    diagnostics.purpleCostAdjusted=(diagnostics.purpleCostAdjusted||0)+1;
    if((diagnostics.purpleCostExamples||[]).length<4){
     diagnostics.purpleCostExamples=diagnostics.purpleCostExamples||[];
@@ -887,17 +887,41 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
  // supplies a final-state proof; cost is never estimated from a prefix.
  const bestCost=()=>bestCompletedPills;
  const recordRoute=route=>{
-  if(!route||!Number.isFinite(route.pills)||route.pills<0||
+  if(!route||!Number.isSafeInteger(route.pills)||route.pills<0||
+     !Number.isSafeInteger(route.washes)||route.washes<0||
+     !Array.isArray(route.actions)||!route.actions.length||
      !Array.isArray(route.final_slots)||
      !desiredIds.every(id=>route.final_slots.some(t=>number(t.id)===id)))
    return false;
   if(route.pills>bestCompletedPills)return false;
-  if(route.pills<bestCompletedPills){
-   bestCompletedPills=route.pills;
+  // Avoid replaying candidates that cannot enter the retained top-N list.
+  const limit=Math.max(1,Math.floor(Number(topN)||8)),worst=routes.at(-1);
+  if(routes.length>=limit&&worst&&route.pills===worst.pills&&route.washes>=worst.washes)return false;
+  const branch=clone(getState());
+  let verified;
+  try{
+   const check=replay(route,null,true),end=check.state;
+   if(count(end,'total_pills')-count(initial,'total_pills')!==route.pills||
+      count(end,'total_wash')-count(initial,'total_wash')!==route.washes||
+      !guard.statesEqual(end.talents,route.final_slots)||!hasAll(end,desiredIds))
+    throw Error('혼합 경로 재실행 결과 불일치');
+   verified={...route,actions:check.actions,native_verified:true};
+   diagnostics.completedReplayVerified=(diagnostics.completedReplayVerified||0)+1;
+  }catch(error){
+   diagnostics.completedReplayRejected=(diagnostics.completedReplayRejected||0)+1;
+   if((diagnostics.completedReplayErrors||[]).length<4){
+    diagnostics.completedReplayErrors=diagnostics.completedReplayErrors||[];
+    diagnostics.completedReplayErrors.push(String(error?.message||error));
+   }
+   return false;
+  }finally{restore(branch)}
+  // Only independently replayed routes can lower the pruning bound.
+  if(verified.pills<bestCompletedPills){
+   bestCompletedPills=verified.pills;
    routes.length=0;
    recordedRouteKeys.clear();
   }
-  return retainCheapestMixedRoute(routes,recordedRouteKeys,route,topN);
+  return retainCheapestMixedRoute(routes,recordedRouteKeys,verified,topN);
  };
  const diagnostics={method:'purple-anchor-nearest-native-wash',
   purpleTargets:shape.purple,colorTargets:shape.colors,
