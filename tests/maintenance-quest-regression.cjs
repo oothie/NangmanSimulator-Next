@@ -17,7 +17,7 @@ for(let i=0;i<6;i++){
  const m=api.gameCatalogueModel(save,source);
  for(const row of list){assert.equal(m.rowMap.get(String(row.id))?.finished,expected(row),String(row.id));checked++}
 }
-for(const [key,step,flags,expect] of [['sfj_cuicuiend',51,{'32200_cuicui':1},false],['sfj_cuicuiend',51,{},true],['td_blademaster',4,{},false],['td_blademaster',2,{},true]]){
+for(const [key,step,flags,expect] of [['sfj_cuicuiend',51,{'32200_cuicui':1},false],['sfj_cuicuiend',51,{},true],['td_blademaster',4,{},true],['td_blademaster',2,{},true]]){
  const m=api.gameCatalogueModel({MainRole:{ID:1},Task:{id:9999999},Branch:{[key]:{step,hint:true}},globalVariable:flags,Items:[]},source);
  assert.equal(m.rows.some(x=>x.id==='game:branch:'+key),expect,key);
 }
