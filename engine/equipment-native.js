@@ -5540,7 +5540,10 @@ function rkClPerfectMinCost259(e,cfg){
  const level0=Number(e.level||0),remain=Math.max(0,15-level0);if(!remain)return{ok:true,steps:[],attempts:0,stones:{},silver:0,rong:0,money:0,finalGain:Number(e.lv_prop||0)};
  let seed=Number(e.S||0);if(!Number.isSafeInteger(seed)||seed<1)return{ok:false,reason:'촉련 S가 없습니다.'};
  const moneyCost=c=>(RK_CL_PRICE237[c?.mat]||0)*Number(c?.num||0)+Number(c?.silver||0);
- const minAdvance=(lv)=>{let z=0;for(let L=lv+1;L<=15;L++){const c=rkCuilianCost233(cfg.lv,L);if(!c)return Infinity;z+=moneyCost(c)}return z};
+ // Cost tables depend only on item level and the target enhancement stage.
+ const costs=new Map(),lowerBounds=new Map();
+ const costAt=lv=>{if(!costs.has(lv))costs.set(lv,rkCuilianCost233(cfg.lv,lv));return costs.get(lv);};
+ const minAdvance=(lv)=>{if(lowerBounds.has(lv))return lowerBounds.get(lv);let z=0;for(let L=lv+1;L<=15;L++){const c=costAt(L);if(!c){z=Infinity;break;}z+=moneyCost(c);}lowerBounds.set(lv,z);return z;};
  const better=(a,b)=>!a||b.money<a.money||(b.money===a.money&&(b.silver>a.silver?false:(b.silver<a.silver||b.rong<a.rong)));
  let states=new Map([[level0,{level:level0,money:0,silver:0,rong:0,stones:{},steps:[],gain:0}]]),best=null,roll=0;
  const MAX=100000;
@@ -5548,7 +5551,7 @@ function rkClPerfectMinCost259(e,cfg){
   roll++;const d=rkWsel228(seed,[40,50,9,1]);seed=d.seed;const raw=d.index+1,nxt=new Map();
   for(const st of states.values()){
    if(st.level>=15){if(better(best,st))best=st;continue}
-   const c=rkCuilianCost233(cfg.lv,st.level+1);if(!c)continue;const addMoney=moneyCost(c);
+   const c=costAt(st.level+1);if(!c)continue;const addMoney=moneyCost(c);
    const base={...st,money:st.money+addMoney,silver:st.silver+Number(c.silver||0),stones:{...st.stones,[c.mat]:(st.stones[c.mat]||0)+Number(c.num||0)}};
    const oldSkip=nxt.get(st.level);if(better(oldSkip,base))nxt.set(st.level,base);
    if(raw===4||raw===3){const next=st.level+1,g=rkCuilianGain233(4,next),rongUsed=raw===3?next:0,ns={...base,level:next,gain:st.gain+g,rong:st.rong+rongUsed,steps:st.steps.concat({roll,level:next,raw,shown:4,rongs:rongUsed,cost:c,gain:g})};if(next===15){if(better(best,ns))best=ns}else{const old=nxt.get(next);if(better(old,ns))nxt.set(next,ns)}}
