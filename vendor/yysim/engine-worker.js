@@ -1,7 +1,7 @@
 /* Original native WASM command dispatcher, worker transport only. Keep command body in sync with engine-host.html until legacy host retirement. */
 'use strict';
 self.window=self;
-importScripts("./wasm_data.js?rev=0.10.21","./core_glue.js?rev=0.10.21","./data.js?rev=0.10.21","../../engine/yysim-target-catalog.js?rev=0.10.48","../../engine/yysim-native-search-guard.js?rev=0.10.61","../../engine/yysim-purple-anchor-mixed.js?rev=20261212-mixed-lock-replay");
+importScripts("./wasm_data.js?rev=0.10.21","./core_glue.js?rev=0.10.21","./data.js?rev=0.10.21","../../engine/yysim-target-catalog.js?rev=0.10.48","../../engine/yysim-native-search-guard.js?rev=0.10.61","../../engine/yysim-purple-anchor-mixed.js?rev=20261212-mixed-exact-checkpoints");
 
 let ready=false;
 const washSelectableIds=()=>new Set((window.YYWashTargetCatalog||[])
@@ -94,7 +94,7 @@ try{
    const startState=wasmGetState();
    if(!startState||typeof startState!=='object')
     throw Error('원본 자동탐색 시작 상태를 읽지 못했습니다');
-   const worker=new Worker('./native-auto-search-worker.js?rev=20261212-mixed-lock-replay');
+   const worker=new Worker('./native-auto-search-worker.js?rev=20261212-mixed-exact-checkpoints');
    const response=await new Promise((resolve,reject)=>{
     const expanded=searchMode==='expanded';
     const colorExpanded=expanded&&ids.some(id=>[2,3].includes(Number(TALENT_DATA[String(id)]?.pinzhi)));
