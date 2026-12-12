@@ -48,6 +48,8 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(await page.locator('.growth-role-card h3').allTextContents(),['합성 동료 A','합성 동료 B']);
   assert.equal(await page.locator('.account-workspace .account-paged-table').count(),0);
   if(mode==='consumable'){
+   assert.equal(await page.locator('[data-growth-filter="remaining"]').getAttribute('class').then(x=>x.includes('active')),true);
+   await page.locator('[data-growth-filter="all"]').click();
    const tile=page.locator('.growth-role-card').first().locator('.growth-record-tile').filter({has:page.locator('.growth-record-name',{hasText:'용호단'})});
    assert.match(await tile.innerText(),/5 \/ 5/);
    assert.match(await tile.innerText(),/팔힘 \+1/);
@@ -109,6 +111,29 @@ const server=http.createServer((req,res)=>{
  await page.setViewportSize({width:390,height:844});
  await page.locator('.wiki-browser-detail').waitFor({state:'detached'});
  console.log('PASS compact character, account, wash and wiki mobile layouts');
+ // All primary menus: page width and base theme contrast at the requested breakpoints.
+ for(const theme of ['paper','ink']){
+  await page.locator('#'+theme).click();
+  for(const width of [360,390,768]){
+   await page.setViewportSize({width,height:844});
+   for(const menu of ['wash','equip','character','account','wiki','daily','drop','quest']){
+    await page.locator('#nav [data-view="'+menu+'"]').click();
+    await page.waitForFunction(m=>location.hash==='#'+m,menu);
+    const metrics=await page.evaluate(()=>{
+     const root=document.documentElement,css=getComputedStyle(root);
+     const parse=x=>{const h=x.trim().replace('#','');return h.length===6?[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255):null;};
+     const luminance=x=>x.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
+     const contrast=(a,b)=>{a=parse(css.getPropertyValue(a));b=parse(css.getPropertyValue(b));if(!a||!b)return null;const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+     return {width:root.scrollWidth,client:root.clientWidth,text:contrast('--text','--panel'),sub:contrast('--sub','--panel')};
+    });
+    assert.ok(metrics.width<=metrics.client+2,theme+' '+menu+' overflow '+width+' '+JSON.stringify(metrics));
+    assert.ok(metrics.text===null||metrics.text>=4.5,theme+' text contrast');
+    assert.ok(metrics.sub===null||metrics.sub>=4.5,theme+' sub contrast');
+   }
+  }
+ }
+ await page.locator('#paper').click();
+ console.log('PASS eight primary menus in both themes at 360/390/768 and base text contrast');
 
  await tab('jianwangAuto');await autoStart.waitFor({state:'visible',timeout:30000});
  assert.equal(await autoStart.inputValue(),'__provider__');assert.equal(await run.isEnabled(),true);
