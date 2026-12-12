@@ -2444,7 +2444,17 @@ function loadFeatureScript(path,globalName,sourceVariable){
 function ensureFeatureScripts(key,refresh){
  let state=featureLoads.get(key);if(state)return state;
  state={status:'loading',error:''};featureLoads.set(key,state);
- (async()=>{for(const [path,globalName,sourceVariable] of featureScripts[key])await loadFeatureScript(path,globalName,sourceVariable);state.status='ready';})()
+ (async()=>{
+  const entries=featureScripts[key],parallelCount=key==='referenceNames'?entries.length:key==='combat'?3:0;
+  // Independent tables may load concurrently; dependent engines remain
+  // ordered. Wait for all requests to settle before exposing retry.
+  if(parallelCount){
+   const results=await Promise.allSettled(entries.slice(0,parallelCount).map(args=>loadFeatureScript(...args)));
+   const failed=results.find(r=>r.status==='rejected');if(failed)throw failed.reason;
+  }
+  for(const args of entries.slice(parallelCount))await loadFeatureScript(...args);
+  state.status='ready';
+ })()
  .catch(error=>{state.status='error';state.error=String(error?.message||error);})
  .finally(refresh);
  return state;
