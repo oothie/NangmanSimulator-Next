@@ -18,6 +18,19 @@ const server=http.createServer((req,res)=>{
  try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
  const metrics={};const time=()=>Number(process.hrtime.bigint())/1e6;const heap=()=>page.evaluate(()=>Number(performance.memory?.usedJSHeapSize)||null);
+ const workerEvents=[];
+ page.on('worker',worker=>{
+  const kind=worker.url().match(/\/(tiger-native|treasure-native)-worker\.js(?:\?|$)/)?.[1];if(!kind)return;
+  const entry={kind,started:time(),closed:null};workerEvents.push(entry);
+  worker.on('close',()=>{entry.closed=time();});
+ });
+ async function assertWorkerClosed(kind,count){
+  const deadline=time()+5000;
+  while(time()<deadline&&workerEvents.filter(x=>x.kind===kind&&x.closed!==null).length<count)await new Promise(resolve=>setTimeout(resolve,20));
+  assert.equal(workerEvents.filter(x=>x.kind===kind).length,count,'worker creation count '+kind);
+  assert.equal(workerEvents.filter(x=>x.kind===kind&&x.closed!==null).length,count,'worker closure count '+kind);
+  assert.equal(page.workers().filter(w=>w.url().includes(kind+'-worker.js')).length,0,'live worker after calculation '+kind);
+ }
  const errors=[],leaks=[];let questRequests=0;page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>{if(new URL(r.url()).pathname.endsWith('/data/quest-60014.json'))questRequests++});
  page.on('request',r=>{if((r.postData()||'').includes('SYNTHETIC_NATIVE_UI'))leaks.push(r.url())});
  page.on('dialog',d=>d.accept());
@@ -124,6 +137,7 @@ const server=http.createServer((req,res)=>{
  await page.locator('#tigerDropHost #btnSearch').click();
  await page.locator('#tigerDropHost #resultContent').waitFor({timeout:30000});
  assert.ok(await page.locator('#tigerDropHost #resultList').innerText());
+ await assertWorkerClosed('tiger-native',2);
  for(const width of [360,390,768]){
  await page.setViewportSize({width,height:844});
  await page.waitForTimeout(100);
@@ -195,6 +209,18 @@ const server=http.createServer((req,res)=>{
  await page.locator('#treasureResults .region').nth(2).waitFor({timeout:30000});
  const readTreasure=()=>page.locator('#treasureResults .region').evaluateAll(nodes=>nodes.map(x=>({name:x.querySelector('h3').textContent,rows:Array.from(x.querySelectorAll('tbody tr'),r=>Array.from(r.cells,c=>c.textContent))})));
  assert.deepEqual(await readTreasure(),expectedTreasure,'worker and original 60-day model must agree');
+ await assertWorkerClosed('treasure-native',1);
+ // Repeat the identical public synthetic calculation twice and verify each
+ // dedicated worker actually closes in Chromium, not only its JS reference.
+ for(let i=2;i<=3;i++){
+  await page.locator('#treasureRun').click();
+  await page.locator('#treasureResults .region').nth(2).waitFor({timeout:30000});
+  assert.deepEqual(await readTreasure(),expectedTreasure);
+  await assertWorkerClosed('treasure-native',i);
+ }
+ metrics.nonWashWorkerLifetimes=workerEvents.map(x=>({kind:x.kind,lifetimeMs:Math.round(x.closed-x.started)}));
+ console.log('NON_WASH_WORKER_LIFETIMES '+JSON.stringify(metrics.nonWashWorkerLifetimes));
+
  assert.equal(await page.locator('#dropWorkspace iframe').count(),0);
  for(const width of [360,390,768]){
   await page.setViewportSize({width,height:844});await page.waitForTimeout(120);
