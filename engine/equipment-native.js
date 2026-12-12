@@ -5140,7 +5140,8 @@ const RK_CL_GRADE_W233=[40,50,9,1],RK_CL_GRADE_MULT233=[600,700,800,1000],RK_CL_
 function rkIntBetween233(seed,lo,hi){const d=rkWhale228(seed,hi-lo+1);return{seed:d.seed,value:lo+d.value-1}}
 function rkXilianMudPct233(mud){return RK_XL_MUD_PCT233[Math.min(RK_XL_MUD_PCT233.length-1,Math.floor(mud/20))]}
 function rkXilianValue233(base,prop,pct,slot,mudPct){const sp=RK_XL_SLOT_PCT233[Math.min(RK_XL_SLOT_PCT233.length-1,slot-1)];let v=base*pct/100*sp/100*mudPct/100;if(base>=1||['mp_back','mp_f'].includes(prop))v=Math.max(1,Math.floor(v));return v}
-function rkXilianRoll233(seed,pool,slotCount,mud=1e6){const s1=rkWsel228(seed,new Array(slotCount).fill(100));const names=RK_XL_PROP_ORDER233.filter(p=>pool&&pool[p]);const s2=rkWsel228(s1.seed,names.map(p=>Number(pool[p][1]||0)));const prop=names[s2.index];if(!prop)return{seed:s2.seed,slot:s1.index+1,prop:'',value:0,maxValue:0,tier:0,pct:0};const base=Number(pool[prop][0]||0);const s3=rkWsel228(s2.seed,RK_XL_TIER_W233);const rg=RK_XL_TIER_RANGE233[s3.index];const s4=rkIntBetween233(s3.seed,rg[0],rg[1]);return{seed:s4.seed,slot:s1.index+1,prop,tier:s3.index,pct:s4.value,value:rkXilianValue233(base,prop,s4.value,s1.index+1,rkXilianMudPct233(mud)),maxValue:rkXilianValue233(base,prop,s4.value,s1.index+1,100)}}
+function rkXilianPool233(pool,slotCount){const names=RK_XL_PROP_ORDER233.filter(p=>pool&&pool[p]);return {names,weights:names.map(p=>Number(pool[p][1]||0)),slots:new Array(slotCount).fill(100)};}
+function rkXilianRoll233(seed,pool,slotCount,mud=1e6,prepared=null){const {names,weights,slots}=prepared||rkXilianPool233(pool,slotCount);const s1=rkWsel228(seed,slots);const s2=rkWsel228(s1.seed,weights);const prop=names[s2.index];if(!prop)return{seed:s2.seed,slot:s1.index+1,prop:'',value:0,maxValue:0,tier:0,pct:0};const base=Number(pool[prop][0]||0);const s3=rkWsel228(s2.seed,RK_XL_TIER_W233);const rg=RK_XL_TIER_RANGE233[s3.index];const s4=rkIntBetween233(s3.seed,rg[0],rg[1]);return{seed:s4.seed,slot:s1.index+1,prop,tier:s3.index,pct:s4.value,value:rkXilianValue233(base,prop,s4.value,s1.index+1,rkXilianMudPct233(mud)),maxValue:rkXilianValue233(base,prop,s4.value,s1.index+1,100)}}
 // Session-only bounded caches. Never share result objects with editable UI state.
 const refineSequenceCache233=new Map(),refineCurveCache233=new Map();
 function boundedRefineMemo233(cache,key,value,limit){
@@ -5155,7 +5156,8 @@ function rkXilianSequence233(eq,total){
  if(!Number.isFinite(count))return [];
  const key=JSON.stringify([String(eq.id),seed,slotCount]);
  let entry=refineSequenceCache233.get(key)||{rows:[],seed};
- while(entry.rows.length<count){const x=rkXilianRoll233(entry.seed,pool,slotCount,1e6);entry.seed=x.seed;entry.rows.push({at:entry.rows.length+1,...x});}
+ const prepared=entry.rows.length<count?rkXilianPool233(pool,slotCount):null;
+ while(entry.rows.length<count){const x=rkXilianRoll233(entry.seed,pool,slotCount,1e6,prepared);entry.seed=x.seed;entry.rows.push({at:entry.rows.length+1,...x});}
  boundedRefineMemo233(refineSequenceCache233,key,entry,24);
  return entry.rows.slice(0,count).map(x=>({...x}));
 }
@@ -5174,13 +5176,13 @@ function rkXilianPlanNative233(eq,accepts){
  z.exts=(z.exts||[]).map(x=>({prop:x.prop,value:x.value}));
  z.xilian_marks=Array.isArray(z.xilian_marks)?z.xilian_marks.slice():[];
  const cfg=EQUIP_DATA.equipment[String(z.id)]||{},pool=cfg.exts||{};
- let lvl=Number(z.XLLevel||0),spent=0;
+ let lvl=Number(z.XLLevel||0),spent=0;const marks=new Set(z.xilian_marks.map(Number));
  for(let i=0;i<seq.length;i++){
   const x=seq[i],slot=x.slot,old=z.exts[slot-1]?clone(z.exts[slot-1]):null;
-  const mult=[1,2,4,8][Math.min(3,new Set(z.xilian_marks.map(Number)).size)]||8;
+  const mult=[1,2,4,8][Math.min(3,marks.size)]||8;
   const value=rkXilianValue233(Number(pool[x.prop]?.[0]||0),x.prop,x.pct,slot,rkXilianMudPct233(Number(eq.XLLevel||0)+spent));
   const accepted=!!accepts[i];
-  if(accepted){z.exts[slot-1]={prop:x.prop,value};if(!z.xilian_marks.map(Number).includes(slot))z.xilian_marks.push(slot);lvl++}
+  if(accepted){z.exts[slot-1]={prop:x.prop,value};if(!marks.has(slot)){marks.add(slot);z.xilian_marks.push(slot);}lvl++}
   items.push({index:i+1,slot,old_prop:old,prop:{prop:x.prop,value},max_value:x.maxValue,cost_mult:mult,xl_level_before:lvl-(accepted?1:0),xl_level:lvl,accepted,tier:x.tier,pct:x.pct});
   spent+=mult;
  }
