@@ -4198,7 +4198,7 @@ function ensureRngLoaded(){
 function paintUnique(m){
  const es=[...uniqueCraftCfgs().filter(e=>routeFor(e.id).length),EQUIP_DATA.equipment['5021']].filter(Boolean).sort((a,b)=>Number(b.lv)-Number(a.lv)||Number(a.type)-Number(b.type));
  m.innerHTML=`<details class="box218" open><summary>유일템</summary><div class="bbody"><div class="ownedlist">${es.map(e=>`<div class="res unique218" data-uid="${e.id}"><div class="resname">${esc(ename(e))}</div><div class="meta">${esc(tname(e.type))} · ${e.lv}급 · ${qualityHtml226(5)}</div></div>`).join('')||'<p class="note218">표시할 유일 제작 장비가 없습니다.</p>'}</div></div></details><div id="useq"></div>`;
- qa('[data-uid]',m).forEach(c=>c.onclick=()=>Number(c.dataset.uid)===5021?paintLinghuFirstCraft360(q('#useq')):paintUniqueRegionSeq(q('#useq'),Number(c.dataset.uid)));
+ const choose=id=>{R.uniqueId=id;if(id===5021)paintLinghuFirstCraft360(q('#useq'));else paintUniqueRegionSeq(q('#useq'),id);};qa('[data-uid]',m).forEach(c=>c.onclick=()=>choose(Number(c.dataset.uid)));if(R.uniqueId&&es.some(e=>Number(e.id)===R.uniqueId))choose(R.uniqueId);
 }
 
 function uniqueRouteRank228(rt,mat){
@@ -4369,7 +4369,7 @@ function paintUniqueRegionSeq(h,id){
  h.querySelectorAll('[data-urow][data-ucol]').forEach(btn=>btn.onclick=()=>{
    const ri=Number(btn.dataset.urow),ci=Number(btn.dataset.ucol),col=cols[ci];
    const obj=uniqueDetailAt(col,ri);if(!obj)return;
-   showDetailTop233(obj,'unique','route',{index:ri,size:Math.min(col.items.length,col.detailItems.length),get:i=>uniqueDetailAt(col,i),valid:()=>window.__EQUIP_SAVE_ROOT__===detailSave});
+   showDetailTop233(obj,'unique','route',{index:ri,size:Math.min(col.items.length,col.detailItems.length),get:i=>uniqueDetailAt(col,i),valid:()=>window.__EQUIP_SAVE_ROOT__===detailSave,anchor:n=>q('[data-urow="'+n+'"][data-ucol="'+ci+'"]')});
  });
 }
 function paintOwnedDetailPage(m,e){
@@ -4988,7 +4988,7 @@ function paintRegionSeq(h,id){
   const pityCount=Math.max(0,...columns.map(c=>c.pity?.length||0));
   if(info)info.textContent=`제작처 ${columns.length}곳 · 일반 제작 ${count}회 · 천장 ${pityCount}개`
   pb.innerHTML='';bd.innerHTML='';
-  let pityPage=1,normalPage=1;
+  if(S.pageKey!==cacheKey){S.pageKey=cacheKey;S.pityPage=1;S.normalPage=1;}let pityPage=S.pityPage||1,normalPage=S.normalPage||1;
   const addRows=(body,kind,from,to)=>{let html='';
    for(let i=from;i<to;i++){
     const heading=kind==='pity'?`${i+1}천장`:`${i+1}`;
@@ -5023,14 +5023,14 @@ function paintRegionSeq(h,id){
    const rows=kind==='pity'?col?.pity:col?.normal;
    const obj=regionDetailAt(kind,col,idx);
    if(!obj||!rows)return;
-   const nav={index:idx,size:rows.length,get:i=>regionDetailAt(kind,col,i),valid:()=>window.__EQUIP_SAVE_ROOT__===detailSave};
+   const nav={index:idx,size:rows.length,get:i=>regionDetailAt(kind,col,i),valid:()=>window.__EQUIP_SAVE_ROOT__===detailSave,onSelect:n=>{if(kind==='pity')S.pityPage=Math.floor(n/5)+1;else S.normalPage=Math.floor(n/10)+1;},anchor:n=>q('[data-region-kind="'+kind+'"][data-region-at="'+n+'"][data-region-col="'+ci+'"]')};
    showDetailTop233(obj,'region',undefined,nav);
   });
   const drawPage=(kind)=>{
    if(token!==S.renderToken)return;
    const isPity=kind==='pity',body=isPity?pb:bd,total=isPity?pityCount:count,host=q(isPity?'#regionPityPager':'#regionNormalPager');
    const p=eqPageBounds(isPity?pityPage:normalPage,total,isPity?5:10);
-   if(isPity)pityPage=p.page;else normalPage=p.page;
+   if(isPity)S.pityPage=pityPage=p.page;else S.normalPage=normalPage=p.page;
    body.innerHTML='';
    if(!total)body.innerHTML='<tr><td colspan="'+(columns.length+1)+'">선택 범위에서 결과가 없습니다.</td></tr>';
    else{addRows(body,kind,p.from,p.to);bindClicks(body);}
@@ -5071,14 +5071,15 @@ function paintOwned(m){
    if(!es.length)continue;found+=es.length;
    const sec=E('details','box218 ownedgroup218');sec.open=!!text||R.ownedExpandedGroup===g;
    const sum=E('summary','',g+' ('+es.length+')');sec.append(sum);const body=E('div','bbody'),list=E('div','ownedlist');body.append(list);sec.append(body);h.append(sec);
-   let drawn=false,page=0;const pageSize=30;
+   let drawn=false;const pageSize=30,pageKey=JSON.stringify([g,text]);R.ownedPages??=new Map();let page=Math.max(0,Math.min(Math.ceil(es.length/pageSize)-1,R.ownedPages.get(pageKey)||0));
    const renderGroup=()=>{
     drawn=true;list.replaceChildren();
-    const first=page*pageSize;
-    for(const {e} of es.slice(first,first+pageSize)){
+    R.ownedPages.set(pageKey,page);const first=page*pageSize;
+    for(const [offset,{e}] of es.slice(first,first+pageSize).entries()){
      const c=E('button','res');c.type='button';c.style.textAlign='left';c.style.width='100%';c.style.color='inherit';
      c.innerHTML=`<div class="resname">${esc(e.name)}</div><div class="meta">${esc(tname(e.typ))} · ${esc(qname(e.color))} · ID ${e.id}</div><div class="props">${propsHtml(e)}</div>`;
-     c.onclick=()=>{R.ownedExpandedGroup=g;R.sel=e;refreshSel();paintOwnedDetailPage(q('#rmain'),e,detailListNav233(es.map(x=>x.e),es.findIndex(x=>x.e===e)))};list.append(c);
+     c.dataset.ownedNav=String(first+offset);c.dataset.ownedGroup=g;
+     c.onclick=()=>{R.ownedExpandedGroup=g;R.sel=e;refreshSel();paintOwnedDetailPage(q('#rmain'),e,detailListNav233(es.map(x=>x.e),first+offset,n=>{R.ownedPages.set(pageKey,Math.floor(n/pageSize))},n=>qa('[data-owned-nav]').find(el=>el.dataset.ownedGroup===g&&Number(el.dataset.ownedNav)===n)))};list.append(c);
     }
     if(es.length>pageSize){
      const nav=E('div','grp218');nav.style.cssText='display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px';
@@ -5092,9 +5093,9 @@ function paintOwned(m){
   }
   if(!found)h.append(E('p','note218','일치하는 보유 장비가 없습니다.'));
  };
- field.oninput=e=>{if(!e.isComposing)draw()};field.oncompositionend=draw;draw();
+ field.oninput=e=>{if(!e.isComposing){R.ownedPages?.clear();draw()}};field.oncompositionend=()=>{R.ownedPages?.clear();draw()};draw();
 }
-const oldLoad=window.loadSaveData;if(typeof oldLoad==='function')window.loadSaveData=function(j){const v=oldLoad(j);R.region.cache.clear();R.region.renderToken++;ownedSaveMemo=null;R.owned=[];R.sel=null;R.ownedExpandedGroup=null;R.ownedQuery='';refreshSel();return v};
+const oldLoad=window.loadSaveData;if(typeof oldLoad==='function')window.loadSaveData=function(j){const v=oldLoad(j);R.region.cache.clear();R.region.renderToken++;ownedSaveMemo=null;R.owned=[];R.sel=null;R.ownedExpandedGroup=null;R.ownedQuery='';R.ownedPages?.clear();R.region.pageKey=null;R.detailReturn=null;R.uniqueId=null;refreshSel();return v};
 
 /* ===== v2.64 Roboking-native equipment engine (v2.75 keeps this stable base; only budget-max search/cost display patched) =====
    No embedded ZIP/WASM engine. Formulas follow current roboking123/jianghu-helper JS:
@@ -5575,10 +5576,10 @@ function searchRoutePanel270(h,o){
  h.innerHTML=route+`<div class="mini"><b>검색 결과 실제 소모량</b><div class="meta">${esc(searchCostText269(o))}</div></div>`;
 }
 // Keep the exact list order and item object; never reuse another item's seeds.
-function detailListNav233(items,index,onSelect){
+function detailListNav233(items,index,onSelect,anchor){
  const rows=items.slice(),save=window.__EQUIP_SAVE_ROOT__;
  if(!Number.isInteger(index)||index<0||index>=rows.length)return null;
- return {index,size:rows.length,get:i=>rows[i],onSelect,valid:()=>window.__EQUIP_SAVE_ROOT__===save};
+ return {index,size:rows.length,get:i=>rows[i],onSelect,anchor,valid:()=>window.__EQUIP_SAVE_ROOT__===save};
 }
 function detailNavMove233(nav,step,open){
  if(!nav||![-1,1].includes(step)||nav.valid?.()===false)return false;
@@ -5602,12 +5603,13 @@ function initDetailRefineDefaults233(obj,backView){
  RK237.xlSlot=0;
  RK237.mode=selected&&obj.xl?'hit':'budget';
 }
-function showDetailTop233(obj,backView,initialTab,nav=null,preserveRefine=false){R.sel=obj;R.detailBack233=backView||R.view;R.detailTab=initialTab||'xl';if(!preserveRefine)initDetailRefineDefaults233(obj,R.detailBack233);const m=q('#rmain');m.innerHTML=`<button type="button" class="back218" id="dback233">← 이전 목록</button>${detailNavHtml233(nav)}<div id="dtop233"></div>`;q('#dback233').onclick=()=>{const back=R.detailBack233||'find';window.__nangman350ActiveDetail=null;open(back);if(!window.__nangman350SuppressDetailEvent)onClose?.(back);if(back==='find'&&R.results.length){requestAnimationFrame(()=>requestAnimationFrame(()=>{const rr=q('#rresults');if(!rr)return;const localY=rr.getBoundingClientRect().top+window.scrollY;try{if(window.parent&&window.parent!==window&&window.frameElement){const frameY=window.frameElement.getBoundingClientRect().top+window.parent.scrollY;window.parent.scrollTo(0,Math.max(0,frameY+localY-12))}else{window.scrollTo(0,Math.max(0,localY-12))}}catch(_){rr.scrollIntoView({block:'start'})}}))}};if(nav){const move=step=>detailNavMove233(nav,step,(next,n)=>showDetailTop233(next,R.detailBack233,R.detailTab,n));q('#detailPrev233').onclick=()=>move(-1);q('#detailNext233').onclick=()=>move(1);}paintDetail(q('#dtop233'),obj);window.scrollTo(0,0);
+function showDetailTop233(obj,backView,initialTab,nav=null,preserveRefine=false){R.sel=obj;R.detailBack233=backView||R.view;R.detailTab=initialTab||'xl';if(!preserveRefine){initDetailRefineDefaults233(obj,R.detailBack233);R.detailReturn=nav?{nav,view:R.detailBack233}:null;nav?.onSelect?.(nav.index);}const m=q('#rmain');m.innerHTML=`<button type="button" class="back218" id="dback233">← 이전 목록</button>${detailNavHtml233(nav)}<div id="dtop233"></div>`;q('#dback233').onclick=()=>{const back=R.detailBack233||'find';window.__nangman350ActiveDetail=null;if(!window.__nangman350SuppressDetailEvent)onClose?.(back);else open(back)};if(nav){const move=step=>detailNavMove233(nav,step,(next,n)=>showDetailTop233(next,R.detailBack233,R.detailTab,n));q('#detailPrev233').onclick=()=>move(-1);q('#detailNext233').onclick=()=>move(1);}paintDetail(q('#dtop233'),obj);
  if(!window.__nangman350SuppressDetailEvent){
   const eq=obj.equip||obj,token=(window.__nangman350TokenSeq=(window.__nangman350TokenSeq||0)+1);
   window.__nangman350ActiveDetail={token,obj,backView:R.detailBack233,tab:R.detailTab,nav};
   const id=Number(eq?.id??eq?.ID);
   if(Number.isInteger(id)&&id>0)onOpen?.({ID:id,Color:Number(eq.color??eq.Color??0),OnlyID:eq.only_id??eq.OnlyID??0,__nangman350DetailToken:token},R.detailTab);
+  window.scrollTo(0,0);
  }
 }
 function predictedStrengthAvailable(e){return e?._edsStrengthKnown===true&&Number.isSafeInteger(e.S)&&e.S>0&&e.S<=2047483645;}
@@ -5695,7 +5697,7 @@ function nativeDetailCards(h){
 }
 function eqPageBounds(page,total,size){const pages=Math.max(1,Math.ceil(total/size));page=Math.max(1,Math.min(pages,Number(page)||1));return {page,pages,from:(page-1)*size,to:Math.min(page*size,total),total};}
 function eqPageNav(p,kind){return `<div class="eq-pager" aria-label="결과 페이지"><button type="button" class="rbtn" data-eq-page="${kind}:prev" ${p.page===1?'disabled':''}>이전</button><span>${p.page} / ${p.pages} 페이지<small>${p.total.toLocaleString('ko-KR')}개 중 ${p.total?p.from+1:0}–${p.to}</small></span><button type="button" class="rbtn" data-eq-page="${kind}:next" ${p.page===p.pages?'disabled':''}>다음</button></div>`;}
-function paintResults(){const h=q('#rresults');if(!h)return;if(!R.results.length){h.innerHTML='';return}const p=eqPageBounds(R.findPage,R.results.length,15);R.findPage=p.page;h.innerHTML=`<section class="box218 eq-results"><h3 class="eq-results-title">검색 결과 <span>${p.total.toLocaleString('ko-KR')}개</span></h3><div class="bbody results">${R.results.slice(p.from,p.to).map((x,i)=>resultHtml(x,p.from+i)).join('')}</div>${eqPageNav(p,'find')}</section>`;qa('[data-ri]',h).forEach(x=>{x.setAttribute('role','button');x.tabIndex=0;const open=()=>{const i=Number(x.dataset.ri);showDetailTop233(R.results[i],'find',undefined,detailListNav233(R.results,i,n=>{R.findPage=Math.floor(n/15)+1}));};x.onclick=open;x.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}});qa('[data-eq-page]',h).forEach(x=>x.onclick=()=>{R.findPage+=x.dataset.eqPage.endsWith('next')?1:-1;paintResults();h.scrollIntoView({block:'start'})});}
+function paintResults(){const h=q('#rresults');if(!h)return;if(!R.results.length){h.innerHTML='';return}const p=eqPageBounds(R.findPage,R.results.length,15);R.findPage=p.page;h.innerHTML=`<section class="box218 eq-results"><h3 class="eq-results-title">검색 결과 <span>${p.total.toLocaleString('ko-KR')}개</span></h3><div class="bbody results">${R.results.slice(p.from,p.to).map((x,i)=>resultHtml(x,p.from+i)).join('')}</div>${eqPageNav(p,'find')}</section>`;qa('[data-ri]',h).forEach(x=>{x.setAttribute('role','button');x.tabIndex=0;const open=()=>{const i=Number(x.dataset.ri);showDetailTop233(R.results[i],'find',undefined,detailListNav233(R.results,i,n=>{R.findPage=Math.floor(n/15)+1},n=>q('[data-ri="'+n+'"]')));};x.onclick=open;x.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}});qa('[data-eq-page]',h).forEach(x=>x.onclick=()=>{R.findPage+=x.dataset.eqPage.endsWith('next')?1:-1;paintResults();h.scrollIntoView({block:'start'})});}
 function paintLinghuFirstCraft360(h){
  const cfg=EQUIP_DATA.equipment['5021'],internal=EQUIP_DATA.papers['9243'];
  if(!cfg||!internal){h.innerHTML='<p class="note218">영호아대 제작 자료가 없습니다.</p>';return}
@@ -5865,7 +5867,7 @@ function paintOwnedDetailPage(m,e,nav){showDetailTop233(e,'owned',undefined,nav)
    const sorted=autoSortedPage339(),p=eqPageBounds(A.page,sorted.length,12),top=sorted.slice(p.from,p.to);A.page=p.page;A.top=top;
    res.innerHTML=top.length?'<h3 class="eq-results-title">자동 시뮬레이션 결과 <span>'+p.total.toLocaleString('ko-KR')+'개</span></h3>'+top.map(resultCard339).join('')+eqPageNav(p,'auto'):'<p class="note218">선택한 지역의 '+autoColorName339()+' 제작 결과가 없습니다.</p>';
    res.querySelectorAll('[data-eq-page]').forEach(b=>b.onclick=()=>{A.page+=b.dataset.eqPage.endsWith('next')?1:-1;renderAutoResults339(false);res.scrollIntoView({block:'start'})});
-   res.querySelectorAll('[data-a339]').forEach(el=>{el.tabIndex=0;el.setAttribute('role','button');const open=()=>{const o=top[Number(el.dataset.a339)];if(!o)return;try{A.parentScroll=(window.parent&&window.parent!==window)?window.parent.scrollY:window.scrollY}catch(_){A.parentScroll=0}showDetailTop233(o,'auto','xl',detailListNav233(sorted,p.from+Number(el.dataset.a339),n=>{A.page=Math.floor(n/12)+1}))};el.onclick=open;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}};});
+   res.querySelectorAll('[data-a339]').forEach(el=>{el.tabIndex=0;el.setAttribute('role','button');const open=()=>{const o=top[Number(el.dataset.a339)];if(!o)return;try{A.parentScroll=(window.parent&&window.parent!==window)?window.parent.scrollY:window.scrollY}catch(_){A.parentScroll=0}showDetailTop233(o,'auto','xl',detailListNav233(sorted,p.from+Number(el.dataset.a339),n=>{A.page=Math.floor(n/12)+1},n=>$('#a339res [data-a339="'+(n%12)+'"]')))};el.onclick=open;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}};});
  }
  async function run339(){
    const job=++generation;
@@ -5899,7 +5901,7 @@ function paintOwnedDetailPage(m,e,nav){showDetailTop233(e,'owned',undefined,nav)
    m.innerHTML=`<details class="box218 eq-auto-conditions" ${A.results.length?'':'open'}><summary>자동 시뮬레이션 조건</summary><div class="bbody"><div class="auto339-grid"><div class="auto339-box"><b>장비</b><div class="auto339-row"><span class="auto346-base90">90급 제작 기반</span><select class="rinput" id="a339equip"></select></div><div class="auto339-color-picks" id="a339color" role="group" aria-label="장비 등급">${[3,4].map(color=>`<button type="button" data-auto-color="${color}" aria-pressed="${autoColor339()===color}" class="${autoColor339()===color?'on':''}">${color===3?'청색':'자색'}</button>`).join('')}</div></div><div class="auto339-box"><b>지역</b><div class="auto345-region-picks" id="a339regions"></div><div class="auto346-region-summary" id="a339regionSummary"><b>현재 선택 지역:</b> 전체 지역</div></div><div class="auto339-box"><b>목표 옵션</b><select class="rinput" id="a339prop"></select></div><div class="auto339-box"><b>최초 특수재료</b><select class="rinput" id="a339mat"></select></div></div><div class="budget" style="margin-top:10px"><label><b>제작</b><input class="num218" id="a339count" type="number" min="1" max="1000" value="${A.count}"> 회</label><label><b>정련</b><input class="num218" id="a339mud" type="number" min="0" max="2500" value="${A.mud}"> 연금니</label><label><b>망정</b><input class="num218" id="a339mj" type="number" min="1" max="100" value="${A.mj}"> 회</label></div><button class="rbtn primary" id="a339go">자동 시뮬레이션 시작</button><button class="rbtn" type="button" id="a339cancelNative" hidden>계산 중단</button><div class="auto339-progress" id="a339prog">조건을 선택하고 시작하세요.</div></div></details><div id="a345filter"></div><div id="a339res" class="auto339-results"></div>`;
    refresh339();
    $('#a339color').querySelectorAll('[data-auto-color]').forEach(btn=>btn.onclick=()=>{const color=Number(btn.dataset.autoColor)===3?3:4;if(color===A.color)return;generation++;A.color=color;$('#a339color').querySelectorAll('[data-auto-color]').forEach(b=>{const active=Number(b.dataset.autoColor)===color;b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));});A.results=[];A.top=[];A.filterRegionIds=[];A.page=1;autoSortMemo339=null;$('#a345filter').replaceChildren();$('#a339res').replaceChildren();$('#a339prog').textContent=autoColorName339()+' 선택 · 자동 시뮬레이션을 시작하세요.';});$('#a339equip').onchange=e=>{A.equipId=Number(e.target.value);A.regionIds=[];A.filterRegionIds=[];A.prop='';A.specialId=0;R.craftSpecialId=0;refresh339()};$('#a339prop').onchange=e=>A.prop=e.target.value;$('#a339mat').onchange=e=>{A.specialId=Number(e.target.value);R.craftSpecialId=A.specialId};$('#a339count').onchange=e=>A.count=Math.max(1,Math.min(1000,Number(e.target.value)||100));$('#a339mud').onchange=e=>A.mud=Math.max(0,Math.min(2500,Number(e.target.value)||0));$('#a339mj').onchange=e=>A.mj=Math.max(1,Math.min(100,Number(e.target.value)||20));$('#a339go').onclick=run339;$('#a339cancelNative').onclick=()=>{generation++;const p=$('#a339prog');if(p)p.textContent='계산 중단 · 미완료 결과는 표시하지 않습니다.';};
-   if(A.results.length){renderAutoResults339();const p=$('#a339prog');if(p)p.textContent=`이전 자동 시뮬레이션 결과 · ${autoColorName339()} ${A.results.length}개 · 망정 ${A.mj}회`;requestAnimationFrame(()=>{try{if(window.parent&&window.parent!==window)window.parent.scrollTo(0,A.parentScroll||0);else window.scrollTo(0,A.parentScroll||0)}catch(_){}})}
+   if(A.results.length){renderAutoResults339();const p=$('#a339prog');if(p)p.textContent=`이전 자동 시뮬레이션 결과 · ${autoColorName339()} ${A.results.length}개 · 망정 ${A.mj}회`;void 0}
  };
 })();
 
@@ -5956,6 +5958,7 @@ window.nangman350FocusEquipment=function(snapshot,initialTab){
  showDetailTop233(matches[0],'owned',initialTab||'route',detailListNav233(R.owned,R.owned.indexOf(matches[0])));
  return {ok:true,source:'owned'};
 };
+window.restoreEquipmentListPosition=()=>{const entry=R.detailReturn;R.detailReturn=null;if(!entry||entry.view!==R.view||entry.nav.valid?.()===false)return false;const el=entry.nav.anchor?.(entry.nav.index);if(!el?.isConnected)return false;el.scrollIntoView({block:'center',inline:'nearest'});return true;};
 window.rk218Open=open;window.mountEquipment=mount;window.cancelEquipment=()=>{jwAutoView?.cancel();R.searchToken++;R.region.renderToken++;generation++;if(nativeSearchBusy){const msg=q('#rmsg'),pg=q('#rprog264');if(msg)msg.textContent='탐색 중단 · 미완료 결과는 표시하지 않습니다.';if(pg)pg.hidden=true;}if(nativeAutoBusy){const p=q('#a339prog');if(p)p.textContent='계산 중단 · 미완료 결과는 표시하지 않습니다.';}};
 })();
 
@@ -5974,5 +5977,5 @@ window.rk218Open=open;window.mountEquipment=mount;window.cancelEquipment=()=>{jw
   if(!force&&live&&Number(item?.__nangman350DetailToken)===live.token&&live.tab===tab&&document.getElementById('dtop233')){const result={ok:true,source:'live-result'};lastFocus={item,tab,result};return result;}
   window.__nangman350SuppressDetailEvent=true;
   try{currentDetailTab=null;const result=window.nangman350FocusEquipment(item,tab);lastFocus={item,tab:currentDetailTab??tab,result};return result;}finally{window.__nangman350SuppressDetailEvent=false;}
- },pause(){window.cancelEquipment();},dispose(){if(disposed)return;disposed=true;window.cancelEquipment();jwAutoView?.dispose();__mo.disconnect();window.__EQUIP_SAVE_ROOT__=null;DROP_SAVE_ROOT=null;lastSave=null;lastFocus=null;host.remove();}};
+ },restoreListPosition(){return !disposed&&!!window.restoreEquipmentListPosition?.();},pause(){window.cancelEquipment();},dispose(){if(disposed)return;disposed=true;window.cancelEquipment();jwAutoView?.dispose();__mo.disconnect();window.__EQUIP_SAVE_ROOT__=null;DROP_SAVE_ROOT=null;lastSave=null;lastFocus=null;host.remove();}};
 }
