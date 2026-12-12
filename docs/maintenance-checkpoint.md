@@ -3,9 +3,38 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: continue privately recovered native mixed benchmark (three-goal verified partial, four-goal completion still open); expand temporary carrier/goal-swap search with fair frontier budgets; hidden pity original counters; remaining UI/theme/performance/production checks.
+- Resume: USER PAUSED all wash-engine development and private 3421 exploration. Resume NON-WASH queue below (quest r94 final CI, then original special reward counters/quest discrepancies, catalogue, drop/equipment/account/market validation, UI and performance/privacy/deployment). Do not resume wash-engine work until explicitly requested.
 - Version: keep 1.5.1 unless requested otherwise.
 - Maintenance workflow: treat continuation requests as a request to resume the checkpoint and execute consecutive implementation, regression, and fixes across multiple tasks, aiming for at least ten minutes of substantive work when runtime permits. Do not stop merely after one small change or wait artificially to fill time. Record verified results, outstanding limitations, and the next ordered queue before ending each batch. Never claim unmeasured duration or background execution.
+
+## Active remaining queue (user reprioritized: wash engine paused)
+
+This queue supersedes the earlier chronological resume instructions. Earlier VERIFIED rows are scoped evidence, not a claim of full live verification. Do not repeat passing synthetic work without a new reason.
+
+| Priority | Remaining work | State |
+|---|---|---|
+| 1 | 임무 r94 최신 CI·실제 화면 확인 | code and direct tests complete; CI/live check |
+| 2 | 숨겨진 천장·특수 보상 누적: exact event increment, threshold, payout/reset, saved counter | not restored; original package and decoder recovered |
+| 3 | 임무 711/1200 등 도감 완료·실제 지급·저장 기록 불일치 | unresolved; preserve source predicates, no save-specific overrides |
+| 4 | 미확인 단계/명칭/선행 조건 및 영구 보상 지급 기록 | partially restored; add only exact source-backed missing entries |
+| 5 | 백과: 누락 상태효과 설명·조건·단위 | partially restored; uncertain values remain unknown |
+| 6 | 백과: remaining explicit move, upgrade, inner-energy and equipment reverse relationships | partially restored; no ID-prefix ownership inference |
+| 7 | 필드·관문·자색 장비: multiple-save grade/sequence parity with actual observed drops | synthetic tests passed, real-game validation outstanding |
+| 8 | 보물지도: 새북·십방집 mixed hunting, after daily judgement limit and field/tiger/bear RNG interaction; 제릉 restriction | source/actual observation validation outstanding; do not enable unverified restriction |
+| 9 | 호골·관문 일일: bait branching and multi-day predictions | synthetic/browser scoped tests passed; independent in-game check |
+| 10 | 장비: 청·자색 품질, 제작/정련/촉련/망정 exact values across saves | synthetic verification passed; independent observed-game comparison |
+| 11 | 장비: 지역 천장/일반 list and detail previous/next, budget defaults, table layout | existing implementation; browser click/navigation and edge checks |
+| 12 | 암시장: saved rare stock/activation boundaries and paid/free next-day schedule | synthetic parity passed; actual purchase/refresh check and measured strategy speed |
+| 13 | 인물·계정: pill/training/loadout, faction/rank and missing-data handling | scoped synthetic checks passed; cross-save and browser checks |
+| 14 | 공통 세이브: import/cache/reload, every tab and worker isolation | synthetic/browser scoped checks passed; remaining cross-tab edge checks |
+| 15 | 모바일: all subviews, narrow tables/cards, dialog/list overflow | primary 360/390/768px passed; remaining subviews |
+| 16 | 밝은/어두운 테마: component contrast and grade colors, controls/dialogs | base contrast passed; component audit |
+| 17 | 아이콘: exact missing/wrong sprites and accessible source restore | partial; external host availability unconfirmed |
+| 18 | 공통: lazy-loading, duplicate functions/event handlers, stale worker cleanup | multiple fixes verified; remaining audit |
+| 19 | 실제 성능: cold/warm load, tab switch, long computation, heap/worker retention | measured whole-site baseline and comparison not yet done |
+| 20 | 개인정보·실제 배포: public files/history/assets/cache revision and site smoke | prior CI passed; latest production revision and final audit |
+
+**PAUSED until user explicitly resumes:** mixed green/blue/purple search, 3421 private benchmark, minimum-cost comparison, wash-engine lock/exchange/slot changes and manual/auto engine work. Preserve private partial checkpoint and current production implementation. Regression suites may continue to exercise existing code without modifying wash engines. v1.5.1 unchanged.
 
 | # | Area / task | State / evidence |
 |---|---|---|
@@ -217,3 +246,11 @@ At e91909e, eight of ten workflows confirmed successful (browser layout/common s
 - Cache revision 20261212-mixed-candidate-replay propagated through both workers, bridge and index. c53eec6 integration 10/10 passed, including public privacy checks.
 - Recovered historical private benchmark executable archive and its matching save inputs through the user's library. Embedded WASM, core glue and talent data match current public repository Git blob hashes exactly; the recovered internal experimental search algorithm is older and separate. Locally verified previously known native partial path, then discovered and independently re-executed a lower-cost three-goal partial path from the original start. Four-goal completion remains unverified. Additional bounded lock/goal-swap/temporary-carrier searches did not complete. Private checkpoint archive contains scripts and action-only reconstruction instructions; no full save, personal seed, account data, intermediate full state or private path uploaded to public repository. Do not encode these fixture-specific timings in production logic.
 - Next: continue private native benchmark with balanced same-goal/temporary-carrier frontier and independently verified completion; compare against current public search separately; hidden pity event-source counters; remaining original status descriptions, mobile/theme/icons, measured performance and production asset/privacy verification. Keep v1.5.1. No claim of private full-route completion or confirmed live production asset revision.
+
+## 2026-12-12 follow-up: wash pause, original quest source recovery and r94
+
+- Confirmed checkpoint 5235f60 3/3 successful. User explicitly paused wash-engine work; no further wash-engine changes. Active priority queue above overrides historical next queues.
+- Recovered private original 60014 package and previous exact-index/evaluator checkpoints. Successfully evaluated all 19,636 branch/event/fun/branchTrigger tables, zero errors. Literal guarantee/accumulation marker audit returned 50 files; examined marker contexts and no reliable hidden-pity threshold confirmed. Counter/control-flow analysis still needed; do not infer from dialogue, static reward quantities or arbitrary saved flags.
+- Rechecked gs_ghost (947), wyc_Bridge (600), ly_liuruyi_zhaomu (402), previously hint-only in the command scan. Exact branchTrigger records: protagonist level 15; main task range 1101100..9999999; nyz_steal==100 AND main task range 1301060..9999999, respectively. Existing trigger rules already match. Exact stage files confirm lower-case implicit branchOpenStep and journal hints, not missing original branches.
+- 47fd000 adds 13 exact stage descriptions (6 ghost, 4 bridge, 3 Liu Ruyi) and bag-only monitors from GetP(3012)>=6 and GetP(3729)>=30. 1fa0549 distinguishes unknown inventory from numeric quantity. c523b0f persists directly passing 13 stage cases, 10 bag boundaries including missing inventory and storage exclusion, closed and hidden journal cases. Existing source catalogue completion predicates unchanged. 86067ac activates r94 quest module revision. CI observed 47fd000 5/5, 1fa0549 5/5, c523b0f 4/5, 86067ac 9/10. Outstanding: c523b0f Simulator synthetic engine regressions in_progress ; 86067ac Simulator synthetic engine regressions in_progress .
+- No private raw package, keys, personal saves, seed or account data uploaded. Version 1.5.1 remains. Actual production asset revision, hidden pity and whole-site timing/heap unverified. Resume non-wash queue only.
