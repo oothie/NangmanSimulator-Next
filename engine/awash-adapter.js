@@ -4,7 +4,9 @@
 'use strict';
 const copy=x=>JSON.parse(JSON.stringify(x));
 const n=x=>{const v=Number(x);if(x==null||!Number.isSafeInteger(v)||v<0)throw Error('세수 경로 수치 오류');return v};
-const talent=x=>n(typeof x==='object'?x.id:x);
+const talent=x=>n(x&&typeof x==='object'?x.id??x.ID:x??0);
+const lockFlag=x=>x===true||x===1||x==='1'||x==='true';
+function slotsFrom(values,knownLocks){return values.map(t=>{const id=talent(t),flag=t&&typeof t==='object'?(t.locked??t.Lock):undefined;return {id,locked:id>0&&(flag==null?knownLocks.has(id):lockFlag(flag))};});}
 // AWASH-only baseline: preserve opened slots, talent IDs and RNG while
 // discarding saved lock flags. Never change the original fast/expanded state.
 function unlocked(initial){
@@ -28,11 +30,11 @@ function snapshot(source,initial){
 function convert(route,initial,goals){
  if(!route||!Array.isArray(route.steps))return null;
  initial=unlocked(initial);
- let wash=0,pills=0,zi=n(initial.zizhi),locks=new Set((initial.talents||[]).filter(t=>t.locked).map(t=>talent(t)));
- let slots=copy(initial.talents||[]),actions=[];
+ let wash=0,pills=0,zi=n(initial.zizhi),locks=new Set();
+ let slots=slotsFrom(initial.talents||[],locks),actions=[];
  const action=(kind,props={})=>actions.push({kind,...props,wash_no:wash,pills_after:pills});
  function setLocks(values){
-  const next=new Set(values.map(talent));
+  const next=new Set(values.map(talent).filter(id=>id>0));
   for(const id of locks)if(!next.has(id))action('unlock',{talent_id:id,talent:String(id)});
   for(const id of next)if(!locks.has(id))action('lock',{talent_id:id,talent:String(id)});
   locks=next;
@@ -55,8 +57,8 @@ function convert(route,initial,goals){
    // even though the exchange replaces a different talent in the final slot.
    const postIds=Array.isArray(s.after?.talents)?s.after.talents.map(talent):[];
    const oldIds=slots.map(talent);
-   const newIds=postIds.filter(id=>!oldIds.includes(id));
-   const lostIds=oldIds.filter(id=>!postIds.includes(id));
+   const newIds=postIds.filter(id=>id>0&&!oldIds.includes(id));
+   const lostIds=oldIds.filter(id=>id>0&&!postIds.includes(id));
    const toRecorded=[s.addedId,s.to,s.id].filter(v=>v!=null&&v!=='')
     .map(n).find(id=>id>0)??0;
    const to=newIds.length===1?newIds[0]:toRecorded;
@@ -81,7 +83,8 @@ function convert(route,initial,goals){
    while(zi<target)action('open_slot',{note:'자질 '+(++zi)});
   }else throw Error('지원하지 않는 관성 경로 단계');
   if(s.after&&Array.isArray(s.after.talents)){
-   slots=s.after.talents.map(t=>({id:talent(t),locked:typeof t==='object'&&'locked'in t?!!t.locked:locks.has(talent(t))}));
+   const afterLocks=Array.isArray(s.after.lockIds)?new Set(s.after.lockIds.map(talent).filter(id=>id>0)):locks;
+   slots=slotsFrom(s.after.talents,afterLocks);
    locks=new Set(slots.filter(t=>t.locked).map(t=>t.id));
   }
  }
@@ -93,8 +96,8 @@ function convert(route,initial,goals){
   const final=Array.isArray(route.finalTalents)?route.finalTalents:
    Array.isArray(route.finalState?.talents)?route.finalState.talents:null;
   if(!final)throw Error('최종 재능 상태 누락');
-  slots=final.map(t=>({id:talent(t),
-   locked:typeof t==='object'&&'locked'in t?!!t.locked:locks.has(talent(t))}));
+  const finalLocks=Array.isArray(route.finalState?.lockIds)?new Set(route.finalState.lockIds.map(talent).filter(id=>id>0)):locks;
+  slots=slotsFrom(final,finalLocks);
  }
  if(!goals.every(id=>slots.some(t=>t.id===Number(id))))throw Error('목표 재능 미완성');
  return {order_ids:goals.map(Number),final_slots:slots,actions,pills,washes:wash,
