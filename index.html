@@ -6873,9 +6873,7 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
   // colored search. Passing a cost never replaces independent final-state
   // validation and never affects purple-only expanded requests.
   const verifiedQuick=(colorSearch?state.autoResult?.result?.routes||[]:[])
-   .filter(route=>route?.native_verified===true&&
-    options.desiredIds.every(id=>(route.final_slots||[]).some(t=>Number(t.id)===id))&&
-    Number.isFinite(Number(route.pills))&&Number(route.pills)>=0);
+   .filter(route=>routeMerge.verified(route,options.desiredIds));
   const quickBest=verifiedQuick.length?
    Math.min(...verifiedQuick.map(route=>Number(route.pills))):null;
   const result=await washSearchEngine.call('auto-search',{
