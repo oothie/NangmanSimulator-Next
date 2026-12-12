@@ -399,6 +399,44 @@ const server=http.createServer((req,res)=>{
  await page.locator('#dxlp .chip.on').waitFor({timeout:30000});
  assert.equal(await page.locator('#dxlp .chip.on').innerText(),'전체 옵션');
  assert.equal(await page.locator('#dxlm .chip.on').innerText(),'예산 내 최고');
+
+ const detailAudit=[];
+ const inspectDetail=()=>page.locator('#dtop233').evaluate(root=>{
+  const bounds=root.getBoundingClientRect(),within=r=>r.left>=bounds.left-2&&r.right<=bounds.right+2;
+  const visible=el=>el.getClientRects().length&&getComputedStyle(el).visibility==='visible'&&el.getBoundingClientRect().width>0;
+  const outside=[...root.querySelectorAll('button:not([disabled]),input:not([type="checkbox"]),select,.rk240-slot,.picker237,.rk-grade256,.detail-table218')].filter(visible).filter(el=>!within(el.getBoundingClientRect())).map(el=>({id:el.id,cls:el.className,text:el.textContent.trim().slice(0,45)}));
+  const parse=v=>{const n=v.match(/[0-9.]+/g)?.map(Number);return n&&n.length>=3?[n[0],n[1],n[2],n[3]??1]:null};
+  const blend=(fg,bg)=>[0,1,2].map(i=>fg[i]*fg[3]+bg[i]*(1-fg[3])).concat(1);
+  const lum=v=>v.slice(0,3).map(n=>n/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
+  const ratios=[...root.querySelectorAll('.quality226,.rk-grade256')].filter(visible).map(el=>{
+   const colors=[];for(let p=el;p;p=p.parentElement){const c=parse(getComputedStyle(p).backgroundColor);if(c&&c[3]>0)colors.push(c);if(c?.[3]===1)break;}
+   let bg=[255,255,255,1];for(const c of colors.reverse())bg=blend(c,bg);
+   const fg=parse(getComputedStyle(el).color);const a=lum(blend(fg,bg)),b=lum(bg);
+   return {label:el.textContent.trim().slice(0,35),ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+  });
+  return {outside,ratios};
+ });
+ await page.locator('#dtop233').evaluate(root=>{
+  const node=document.createElement('div');node.id='detailGradeAudit';node.className='rk-grade-row256';
+  for(const key of ['white','green','blue','purple','red','gold']){
+   const span=document.createElement('span');span.className='rk-grade256 is-'+key;span.textContent=key;node.append(span);
+  }root.append(node);
+ });
+ for(const theme of ['paper','ink'])for(const width of [360,390,768]){
+  await page.setViewportSize({width,height:844});await page.locator('#'+theme).click();
+  const audit=await inspectDetail();detailAudit.push({theme,width,tab:'refine',outside:audit.outside,contrast:audit.ratios.filter(x=>x.ratio<4.5),count:audit.ratios.length});
+ }
+ await page.locator('#detailGradeAudit').evaluate(el=>el.remove());
+ for(const tab of ['장비','망정','정련']){
+  await page.locator('#dtabs button').filter({hasText:new RegExp('^'+tab+'$')}).click();
+  for(const theme of ['paper','ink'])for(const width of [360,390,768]){
+   await page.setViewportSize({width,height:844});await page.locator('#'+theme).click();
+   const audit=await inspectDetail();detailAudit.push({theme,width,tab,outside:audit.outside,contrast:audit.ratios.filter(x=>x.ratio<4.5),count:audit.ratios.length});
+  }
+ }
+ console.log('DETAIL_SHADOW_AUDIT '+JSON.stringify(detailAudit));
+ assert.ok(detailAudit.every(x=>x.outside.length===0&&x.contrast.length===0),'detail controls and visible grade contrast');
+ await page.locator('#paper').click();await page.setViewportSize({width:390,height:844});
  await page.locator('#dback233').click();await purple.locator('[data-ordinal="19"]').waitFor();
  await purple.locator('[data-ordinal="30"]').click();assert.equal(await purplePos(),'30번째 획득');
  await page.locator('#purpleDetailNext').click();assert.equal(await purplePos(),'31번째 획득');
