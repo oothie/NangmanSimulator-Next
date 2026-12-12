@@ -2990,6 +2990,18 @@ function wikiArtsStatusMarkup(x,ko,src){
 }
 // Include exact source-linked labels in search; the existing per-revision
 // WeakMap caches this text and missing targets never become synthetic rows.
+// Separate Korean 60014 inner-energy table, keyed by explicit ng_id.
+// These IDs are not kongfu_buff rows. Never add them as ordinary status IDs.
+const wikiOriginalInnerEnergyRefs={"22130":[122130,"태현내경"],"22140":[122140,"자하내기"],"22200":[122200,"혈마내경"],"22220":[122220,"이화 내기"],"22250":[122250,"벽파내기"],"22260":[122260,"천일 내기"],"22280":[122280,"용상내기"],"22290":[122290,"현명내기"],"22310":[122310,"보천 내기"],"22330":[122330,"건원 내기"],"22340":[122340,"장생기경"],"22350":[122350,"만상마경"],"22360":[122360,"유화내경"],"22430":[122430,"청아 내경"],"22540":[122540,"천잠내경"],"22580":[122580,"창랑내기"],"23070":[123070,"역경정강"],"23150":[123150,"현미내경"],"23250":[123250,"휘월유경"],"23340":[123340,"만인예경"],"23440":[123440,"호랑흉경"],"23540":[123540,"청봉 내기"],"23620":[123620,"이매사경"],"23720":[123720,"우화내기"],"53040":[153040,"창랑내기"],"53060":[153060,"귀운내경"],"54050":[154050,"뇌운 내경"],"54150":[154150,"예혈작심"],"54170":[154170,"풍뢰내경"],"54180":[154180,"합일내경"],"54210":[154210,"설작 내기"],"54220":[154220,"기문 내기"],"54260":[154260,"천강내경"],"54340":[154340,"뇌운 내경"],"54350":[154350,"뇌운 내경"],"54370":[154370,"뇌운 내경"],"54380":[154380,"뇌운 내경"],"54400":[154400,"절정 내기"],"54410":[154410,"내기"],"54480":[154480,"천강내경"],"54490":[154490,"천강내경"],"54500":[154500,"천강내경"],"54570":[154570,"혈마내경"],"54920":[154920,"한음내경"],"54930":[154930,"대일내기"],"54940":[154940,"화마내경"],"54990":[154990,"흑살내기"],"55040":[155040,"대일내기"],"55050":[155050,"대일내기"],"55060":[155060,"대일내기"],"55100":[155100,"야천자 내기"],"55130":[155300,"야천자 내기"],"55160":[155160,"허풍내기"]};
+const wikiOriginalInnerEnergySummaries={"22130":"해당 턴 내기 효과에 영향을 받지 않음.","22200":"치료받을 때 기혈 추가 회복.","22220":"대상의 진원에 비례한 기혈 피해.","22250":"대상 진원 감소.","22260":"다음 초식 사용 시 내기 효과 발생 제한.","22280":"일반 공격 시 기혈 소실.","22290":"중첩에 따라 강기 감소.","22310":"피격 시 조건에 따라 기혈 회복.","22330":"중첩마다 공격 증가.","22340":"장생기경 발동 시 기혈 회복.","22350":"중첩마다 내경 증가.","22360":"단계마다 강기 증가.","22430":"회피 시 기혈 회복.","22540":"화접 성공 후 기혈 회복.","22580":"일반 공격 피격 시 조건에 따라 버프 하나 제거.","23070":"단계마다 내경 증가.","23250":"해당 턴 초식 피격 시 추가 피해.","23340":"일반 공격 피격 시 추가 피해.","23440":"단계마다 공격과 집기 증가.","23540":"피해면역 부여.","23620":"대상 진원 소실.","23720":"상태이상 저항 감소.","53040":"일반 공격 피격 시 조건에 따라 버프 하나 제거.","53060":"초식 피격 시 조건에 따라 초식 재사용 대기시간 1 증가.","54150":"기혈 소실, 턴 시작 시 효과 중첩.","54170":"기혈 및 집기 속도 감소.","54180":"피격 시 추가 기혈 감소.","54210":"초식 공격 연계 천상 피해.","54220":"방어 시 기혈 감소.","54480":"피격 시 기혈 소실.","54490":"피격 시 기혈 소실.","54500":"피격 시 기혈 소실.","54570":"치료받을 때 기혈 추가 회복.","54920":"받는 음성·혼원 공격 피해 감소.","54990":"초식에 내기가 모이는 효과."};
+function wikiInnerEnergyMarkup(x){
+ if(x.source!=='martial')return '';
+ const ref=wikiOriginalInnerEnergyRefs[String(x.id)];
+ if(!ref)return '';
+ const [id,name]=ref,summary=wikiOriginalInnerEnergySummaries[String(x.id)];
+ return '<div class="wiki-equip-section"><h3>내기 효과</h3><p>'+escape(name)+' <small>#'+escape(String(id))+'</small></p>'+
+ (summary?'<p>'+escape(summary)+'</p>':'')+'<p class="micro">세부 수치 및 발동 조건은 추가 확인 필요</p></div>';
+}
 function wikiExactRelationSearchText(x,ko,src){
  const index=wikiCatalogueIndex(src),labels=[];
  const addRow=row=>{if(row)labels.push(row.id,wikiName(row,ko));};
@@ -3003,6 +3015,7 @@ function wikiExactRelationSearchText(x,ko,src){
   }
  }else if(x.source==='martial'){
   for(const row of wikiMartialStatusRows(x,src))addRow(row);
+  const inner=wikiOriginalInnerEnergyRefs[String(x.id)];if(inner)labels.push(...inner);
  }else if(x.source==='arts'){
   for(const id of wikiOriginalArtsBuffLinks[String(x.id)]||[])addRow(index.buffs.get(String(id)));
  }
@@ -3011,7 +3024,7 @@ function wikiExactRelationSearchText(x,ko,src){
 function wikiStatusRelations(x,ko,src){
  if(x.source==='martial'||x.source==='arts'){
   const html=x.source==='martial'?wikiMartialStatusMarkup(x,ko,src):wikiArtsStatusMarkup(x,ko,src);
-  return html?'<section class="wiki-equip-section"><h3>연동 효과</h3>'+html+'</section>':'';
+  return (html?'<section class="wiki-equip-section"><h3>연동 효과</h3>'+html+'</section>':'')+wikiInnerEnergyMarkup(x);
  }
  if(x.source!=='buff')return '';
  const relations=window.NANGMAN_STATUS_RELATIONS_KO;
