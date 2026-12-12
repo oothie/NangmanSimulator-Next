@@ -196,5 +196,25 @@ ensureWikiData();if(refCalls!==1)throw Error('automatic retry loop');fail=false;
 if(namesCalls!==1||refCalls!==2||wikiReferenceState.error||!wikiReferenceState.reference||wikiReferenceState.attempt!==1)throw Error('retry successful references unnecessarily');})()`)();
 console.log('PASS explicit retry of failed wiki reference only');
 
+new Function(
+`let calls=0;const RK237={clMode:'all',clScan:100,clCostMode:false},rkClSeq237=(seed,n)=>{calls++;return Array.from({length:n},(_,i)=>i%4+1)},nativeDetailCards=()=>{},chips=()=>{},esc=String;
+const buttons=[{dataset:{eqPage:'detail-cl:prev'}},{dataset:{eqPage:'detail-cl:next'}}],fields=new Map(),h={innerHTML:'',querySelectorAll:()=>buttons,querySelector(k){if(!fields.has(k))fields.set(k,{});return fields.get(k);}},o={},e={S:1,level:0},cfg={lv:100};`+
+eqTake('function eqPageBounds(','function paintResults()')+
+eqTake('function rkPaintCl237(','function searchPenInfo270(')+
+`rkPaintCl237(h,o,e,cfg);if(calls!==1||!h.innerHTML.includes('일반 25 · 양호 25 · 우수 25 · 완벽 25'))throw Error('strength summary');
+buttons[1].onclick();if(calls!==1||o._nativeClPage!==2||!h.innerHTML.includes('<td>31</td>'))throw Error('strength next page replay');
+buttons[0].onclick();if(calls!==1||o._nativeClPage!==1)throw Error('strength previous page replay');
+fields.get('#dclscan').onchange({target:{value:40}});if(calls!==2||!h.innerHTML.includes('앞 40회'))throw Error('strength range invalidation');`)();
+new Function(
+`let calls=0;const RK237={mjN:40,mjShowAll:true},mat={id:1,name:'합성 재료'},specialMaterialsForEquip=()=>[mat],specialMaterialProperties=()=>[{prop:'atk_add'}],rkPreferredMjMaterial242=()=>({prop:'atk_add',mat}),clone=x=>({...x}),EQUIP_DATA={equipment:{}},rkMjLevelInfo273=()=>({canAscend:false}),rkMjSequence273=(e,m,n)=>{calls++;return Array.from({length:n},(_,i)=>({at:i+1,value:i+1,prop:'atk_add',stones:i+1,pct:100,q:0}))},nativeDetailCards=()=>{},esc=String,formatPropValue=(p,v)=>String(v),propLabel218=String;
+const buttons=[{dataset:{eqPage:'detail-mj:prev'}},{dataset:{eqPage:'detail-mj:next'}}],fields=new Map(),h={innerHTML:'',querySelectorAll:()=>buttons,querySelector(k){if(!fields.has(k))fields.set(k,{});return fields.get(k);}},o={},e={id:1},cfg={};`+
+eqTake('function eqPageBounds(','function paintResults()')+
+eqTake('function rkPaintMj237(','function rkClPerfectMinCost259(')+
+`rkPaintMj237(h,o,e,cfg);if(calls!==1||o._nativeMjPage!==1)throw Error('mangjing initial');
+buttons[1].onclick();if(calls!==1||o._nativeMjPage!==2||!h.innerHTML.includes('<td>16</td>'))throw Error('mangjing next page replay');
+buttons[0].onclick();if(calls!==1||o._nativeMjPage!==1)throw Error('mangjing previous page replay');
+fields.get('#dmjn').onchange({target:{value:20}});if(calls!==2)throw Error('mangjing range invalidation');`)();
+console.log('PASS detail pagination reuses current sequences and recalculates changed range');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
