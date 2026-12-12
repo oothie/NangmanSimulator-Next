@@ -3,7 +3,7 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: item 15. Items 1–14 have scoped validation; browser/live checks remain where noted.
+- Resume: item 18 for hidden pity source verification, then item 20. Items 15–17 and 19 have scoped checks; 18 is partial. Browser/live checks remain where noted.
 - Version: keep 1.5.1 unless requested otherwise.
 
 | # | Area / task | State / evidence |
@@ -22,11 +22,11 @@ This is an ordered engineering work queue, not a list of completed items. All va
 | 12 | 인물·계정 — 현재 문파별 수련 조건 | VERIFIED (existing 60014 mapping, synthetic): 16 faction/rank/unlock/level cases; b57aee5. Live-game conditions not independently verified. |
 | 13 | 인물·계정 — 장착 장비·무학 표시 간결화 | VERIFIED (synthetic): compact expandable equipment cards retain data, 9 martial active flag forms; 35d974c, b57aee5. Browser visual check pending. |
 | 14 | 인물·계정 — 중복 정보 제거 | VERIFIED (synthetic): remaining-first account overview, full-data filter retained, individual detail navigation; 39be6ed, b57aee5. Browser navigation pending. |
-| 15 | 임무 — 완료 임무 진행 중 오판 | TODO |
-| 16 | 임무 — 메인·차선 도감 완료 판정 | TODO |
-| 17 | 임무 — 시작 조건·선행 임무 | TODO |
-| 18 | 임무 — 미획득 특수 보상·숨겨진 천장 | TODO |
-| 19 | 임무 — 미확인 명칭·설명 한국어화 | TODO |
+| 15 | 임무 — 완료 임무 진행 중 오판 | VERIFIED (synthetic): stale closed journal suppressed for exact source evidence; 4 positive/negative journal cases; 553a1d0, 2437619. |
+| 16 | 임무 — 메인·차선 도감 완료 판정 | VERIFIED (synthetic): 714 catalogue predicates × 6 inputs = 4,284 independent comparisons; 2437619. Real in-game comparison pending. |
+| 17 | 임무 — 시작 조건·선행 임무 | VERIFIED (synthetic): preserve source opening status, conservative prerequisite filter with separate cached key; 2de3f02, 689ac16. Actual acceptance not asserted. |
+| 18 | 임무 — 미획득 특수 보상·숨겨진 천장 | PARTIAL: exact reward status, former owners, incomplete records distinguished; 1,476 row checks; 3f33b5f, 0d62b59. Hidden pity original counters and thresholds NOT verified. |
+| 19 | 임무 — 미확인 명칭·설명 한국어화 | VERIFIED (scoped): 738 catalogue titles/descriptions have no Chinese ideographs; unknown event title localized without invented name; 6898cf7, 19821c6. Unknown source descriptions still require restoration. |
 | 20 | 백과 — 누락 상태효과 설명 | TODO |
 | 21 | 백과 — 장비·무학 상태효과 연결 | TODO |
 | 22 | 백과 — 한국판 용어·띄어쓰기 | TODO |
