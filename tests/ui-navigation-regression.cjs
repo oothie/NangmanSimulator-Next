@@ -196,7 +196,7 @@ take('function questFilteredRows(','function questView()')+
 console.log('PASS in-place character search and memoized quest filtering');
 
 new Function(
-`const window={NANGMAN_54506_MARTIAL_KO:{1:['원래','','외공'],2:['내공','','내공']}};let koreanWiki=[{category:'외공',id:1,name:'번역'}];`+
+`const window={NANGMAN_54506_MARTIAL_KO:{1:['원래','','외공'],2:['내공','','내공']}};let koreanWiki=[{category:'외공',id:1,name:'번역'}];const wikiHasChinese=()=>false;`+
 take('let characterSkillNameMemo=null;','function characterSkillRows(')+
 `const a=characterSkillNameIndex('외공');if(a.get('1')!=='번역'||a!==characterSkillNameIndex('외공'))throw Error('name index cache');koreanWiki=[];const b=characterSkillNameIndex('외공');if(a===b||b.get('1')!=='원래')throw Error('translation reload');`)();
 new Function(
