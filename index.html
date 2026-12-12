@@ -1464,12 +1464,15 @@ function replaceCommonSave(root,name,nextRoles){
  save=root;filename=root?name:'';roles=nextRoles;selected=0;
  questModelMemo=null;questIndexMemo=null;questPage=1;questFocusedId=null;
  accountMapPage=1;accountGrowthPage=1;filter='';characterFilter='';
+ // An account replacement is authoritative even during an old input's IME composition.
+ characterSearchComposing=false;characterRenderDeferred=false;questIme=false;questRenderDeferred=false;
+ washSearchComposing=false;washRenderDeferred=false;accountJianghuLists=null;equipmentReturnScroll=null;
  invalidateWashLink();releaseManualWash();
  if(root)broadcastEquipmentSave();else clearEquipmentSessions();
  equipDetail=null;equipmentLastOriginalTab=null;
  if(location.hash==='#equip-detail')history.replaceState(null,'','#'+v);
  stopMarketStrategy();marketStrategyResults=null;marketSimActions=[];marketSimStep=0;marketAutoStep=0;
- dropSaveVersion++;clearNativeDropViews();releasePurpleView();applyTigerState();
+ dropSaveVersion++;clearNativeDropViews();releaseDungeonNativeView();releasePurpleView();applyTigerState();
  const embedded=$('nativeEngineFrame');
  if(embedded?.contentWindow)embedded.contentWindow.postMessage({kind:'nangman-save',save:root},location.origin);
  window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:root}));
@@ -1480,7 +1483,10 @@ async function clearHomeSave(){
  harDownloadBlob=null;replaceCommonSave(null,'',[]);
  try{sessionStorage.removeItem('nangman_shared_save_v1')}catch(e){}
  homeNotice='세이브 연결 해제 · 로컬 기록 삭제 중';render();
- let storageCleared=true;try{await queueSaveCache(()=>Promise.all([window.NangmanPrivateSave?.clear(),window.NangmanSearchCache?.clear()]))}catch{storageCleared=false;}
+ let storageCleared=true;try{await queueSaveCache(()=>{
+  if(typeof window.NangmanPrivateSave?.clear!=='function'||typeof window.NangmanSearchCache?.clear!=='function')throw Error('저장소 삭제 기능 미연결');
+  return Promise.all([window.NangmanPrivateSave.clear(),window.NangmanSearchCache.clear()]);
+ })}catch{storageCleared=false;}
  if(request!==saveRequestEpoch)return;homeNotice=storageCleared?'세이브 연결 및 로컬 기록을 해제했습니다.':'세이브 연결은 해제했지만 브라우저 저장소 삭제를 확인하지 못했습니다. 사이트 데이터 삭제가 필요합니다.';render();
 }
 function downloadHomeJson(){
@@ -2366,7 +2372,7 @@ let wikiMobileDetailOpen=false,wikiMobileListY=0,wikiFilterMemo=null,wikiSearchI
 function rememberWikiList(){const el=document.querySelector('.wiki-list-scroll');if(el)wikiListScrollByCategory[wikiSelectedCategory]=el.scrollTop}
 function restoreWikiList(){const el=document.querySelector('.wiki-list-scroll');if(el)el.scrollTop=wikiListScrollByCategory[wikiSelectedCategory]||0}
 function rememberEquipmentReturn(){if(!equipDetail)equipmentReturnScroll=window.scrollY}
-function restoreEquipmentReturn(){const position=equipmentReturnScroll;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(equipDetail)return;if(v==='equip'&&nativeEquipmentView?.restoreListPosition?.())return;if(position!=null)window.scrollTo(0,position)}))}
+function restoreEquipmentReturn(){const position=equipmentReturnScroll,sourceSave=save,target=v;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(equipDetail||save!==sourceSave||v!==target)return;if(v==='equip'&&nativeEquipmentView?.restoreListPosition?.())return;if(position!=null)window.scrollTo(0,position)}))}
 
 // Load the large reference assets only for views that consume catalogue names.
 const wikiDataViews=new Set(['wiki','quest','daily','character','account']);
@@ -6780,8 +6786,12 @@ function updateDropVisibility(){
 // Keep the dungeon workspace alive across render() and tab changes. Recreate it
 // only for a different common save; detached views must never keep old saves.
 let dungeonNativeNode=null,dungeonNativeSave=null,dungeonNativeModule=null,dungeonNativePending=null;
+function releaseDungeonNativeView(){
+ if(dungeonNativeNode){dungeonNativeNode.remove();dungeonNativeNode.replaceChildren();}
+ dungeonNativeNode=null;dungeonNativeSave=null;
+}
 function updateDungeonVisibility(){
- if(dungeonNativeNode&&dungeonNativeSave!==save){dungeonNativeNode.remove();dungeonNativeNode.replaceChildren();dungeonNativeNode=null;dungeonNativeSave=null;}
+ if(dungeonNativeNode&&dungeonNativeSave!==save)releaseDungeonNativeView();
  const target=$('dungeonTestHost');
  if(v!=='drop'||dropSelectedMode!=='dungeon'||!target)return;
  const attach=()=>{
