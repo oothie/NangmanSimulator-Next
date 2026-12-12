@@ -81,9 +81,24 @@ function sourceMoveReference(m,names){
 // These exact source tuples were cross-checked against the Korean buff table.
 // Do not interpret the third number as a stack count: 40915 demonstrates a conflict.
 const conditionStatusRefs={"20397":[45,2370,50],"20404":[49,2404,1],"20405":[49,2415,1],"20407":[45,2404,1],"20565":[49,2090,4],"21578":[45,470,4],"21579":[45,470,6],"21684":[73,2602,5],"21743":[49,2804,1],"21744":[49,2805,1],"21745":[49,2806,1],"21753":[45,3361,9],"21754":[45,3357,9],"21864":[45,1505,2],"21865":[45,1505,3],"40915":[45,1740,1]};
+// Additional exact two-element references verified in original 60014
+// kongfu_zs_data/ngf_data/dodgef_data and kongfu_buff.
+// Code 50 on 20406 is not included: its description conflicts with target 471.
+const twoPartConditionStatusRefs={"20204":[13,294],"20385":[12,241],"20514":[13,831],"20595":[13,452],"20675":[12,1016],"21127":[12,340],"21195":[13,370],"21235":[12,336],"21707":[12,539],"21755":[12,3351],"21756":[12,3346],"21758":[12,3347],"21759":[12,3346],"22267":[12,869],"22286":[12,350],"22296":[12,417],"24945":[12,4011],"30155":[48,2334],"40945":[12,3040],"40947":[12,3040]};
 function sourceStatusReference(m){
- const a=m.fields?.req2,expected=conditionStatusRefs[m.id];
- return expected&&Array.isArray(a)&&a.length===3&&a.every((v,j)=>v===expected[j])?expected[1]:null;
+ const a=m.fields?.req2,expected=conditionStatusRefs[m.id]||twoPartConditionStatusRefs[m.id];
+ return expected&&Array.isArray(a)&&a.length===expected.length&&a.every((v,j)=>v===expected[j])?expected[1]:null;
+}
+// Literal health thresholds cross-checked against the original req2 tuple.
+// Do not infer a strict threshold from 0 (death/revival), .99 or vague
+// missing-health descriptions. One row explicitly uses 이하 instead of 미만.
+const literalHealthConditions={20354:[0.4,'미만'],20355:[0.4,'미만'],20575:[0.5,'미만'],20585:[0.5,'미만'],20643:[0.8,'미만'],20644:[0.6,'미만'],20645:[0.3,'미만'],21685:[0.6,'미만'],22196:[0.5,'미만'],22205:[0.5,'미만'],22315:[0.4,'미만'],22364:[0.4,'미만'],24334:[0.4,'미만'],54185:[0.3,'이하'],54945:[0.4,'미만']};
+function sourceHealthCondition(m){
+ const raw=m.fields?.req2,desc=String(m.desc||''),placeholder=moveConditionText('req2',raw,desc);
+ if(placeholder)return '기혈 '+placeholder+' 미만';
+ const expected=literalHealthConditions[m.id];
+ if(!expected||!Array.isArray(raw)||raw.length!==2||raw[0]!==1||raw[1]!==expected[0])return '';
+ return '기혈 '+number(expected[0]*100)+'% '+expected[1]+' (설명 기준)';
 }
 function moveConditionText(key,v,description){
  if(key==='req2'&&Array.isArray(v)&&v.length===2&&v[0]===1&&Number.isFinite(v[1])&&v[1]>=0&&v[1]<=1&&/(기혈|체력)이 \{req2\} 미만/.test(description))return number(v[1]*100)+'%';
@@ -195,7 +210,7 @@ function render(row,opts={}){
  }).join('');
  const moveCard=m=>{
   const f=moveDisplayFields(m),desc=cleanDesc(m.desc,f,kind,clean,inputs),entries=stats(f,kind,moveNames,inputs),links=buffs(f.buff),conditionLinks=buffs(sourceStatusReference(m));
-  const condition=moveConditionText('req2',f.req2,String(m.desc||''));if(condition)entries.push(['발동 조건','기혈 '+condition+' 미만']);
+  const condition=sourceHealthCondition(m);if(condition)entries.push(['발동 조건',condition]);
   const reference=sourceMoveReference(m,moveNames);if(reference)entries.push(['연결 초식',reference]);
   return '<article class="wiki-move-card"><div class="wiki-move-head">'+icon(m)+'<div><strong>'+e(m.name||'이름 미확인')+'</strong>'+(m.layer>0?'<small>'+e(m.layer)+'중</small>':'')+'</div></div>'+(desc?'<p class="wiki-move-desc">'+e(desc)+'</p>':'')+grid(entries)+(conditionLinks?'<div class="wiki-move-links"><small>발동 조건 관련 상태효과</small>'+conditionLinks+'</div>':'')+(links?'<div class="wiki-move-links"><small>연결 상태효과</small>'+links+'</div>':'')+'</article>';
  };
@@ -256,5 +271,5 @@ function innerMarkup(r,escape=esc,neij=null){
  const formula=(r.effects||[]).some(([,v])=>Array.isArray(v))||Array.isArray(r.pro)||Array.isArray(r.enter);
  return '<div class="wiki-inner-details">'+(lines.length?'<div class="wiki-move-effect-grid">'+lines.map(s=>'<div class="wiki-field"><span>'+e(s)+'</span></div>').join('')+'</div>':'')+(formula?'<p class="micro">내경 연동: 기본값 × [1 + (계수−1) × 3 × 내경 ÷ (4000+내경)] · 원본 정리 자료 기준</p>':'')+(r.uncertain&&lines.length?'<p class="micro">원본 수치는 확인되지만 정확한 발동 조건 및 해석은 미확인입니다.</p>':'')+'</div>';
 }
-root.NangmanWikiMartial={render,searchText,value,refs,stats,kindLabel,attrCalc,skillNames,skillLinked,skillCalc,skillInputs,sourceMoveReference,sourceStatusReference,upgradeDescription,upgradeValues,innerCalc,innerValue,innerDetails,innerDescription,innerMarkup};
+root.NangmanWikiMartial={render,searchText,value,refs,stats,kindLabel,attrCalc,skillNames,skillLinked,skillCalc,skillInputs,sourceMoveReference,sourceStatusReference,sourceHealthCondition,upgradeDescription,upgradeValues,innerCalc,innerValue,innerDetails,innerDescription,innerMarkup};
 })(typeof window!=='undefined'?window:globalThis);
