@@ -683,6 +683,28 @@ executed++;
 if(executed!==1||diagnostics.protectedUnlocks!==1||combined.length!==2||combined.some(x=>x.kind!=='wash_to'||x.wash_no!==9||x.pills_after!==7)||!state.talents[0].locked)throw Error('protected unlock measured checkpoint');`)();
 console.log('PASS skipped protected and missing unlocks retain native counters');
 
+const strictMixedWindow={};
+new Function('window','setTimeout',anchorMixedSource)(strictMixedWindow,fn=>fn());
+const strictMixedClone=x=>JSON.parse(JSON.stringify(x));
+let strictMixedCases=0;
+for(const purple of [1,2,3])for(const alreadyComplete of [false,true]){
+ const talents=Object.fromEntries([1,2,3,4,9].map(id=>[id,{name:'talent'+id,pinzhi:id<=purple?4:id===9?1:3,type:id}]));
+ const original={zizhi:154,total_wash:10,total_pills:20,has_bag_pills:true,bag_pills:500,talents:[1,2,3,alreadyComplete?4:9].map(id=>({id,locked:false}))};let state=strictMixedClone(original);
+ const getState=()=>strictMixedClone(state),setState=x=>{if(x.talents.filter(t=>t.locked).length>3)return false;state=strictMixedClone(x);return true;};
+ const doWash=()=>{if(state.talents.filter(t=>t.locked).length>3)return {error:true};state.total_wash++;state.total_pills+=4;state.talents=state.talents.map(t=>t.locked?t:{id:4,locked:false});return {};};
+ const guard={statesEqual:(a,b)=>JSON.stringify(a)===JSON.stringify(b),run:()=>{throw Error('unexpected native purple search');}};
+ const out=await strictMixedWindow.YYWashPurpleAnchorMixed.run({desiredIds:[1,2,3,4],maxPad:0,horizon:2,topN:2,talents,getState,setState,search:()=>{},doWash,exchangeTalent:()=>{throw Error('unexpected exchange')},guard,expanded:true});
+ const best=out.routes[0];if(!best||best.pills!==(alreadyComplete?0:4)||best.washes!==(alreadyComplete?0:1)||best.final_slots.filter(t=>t.locked).length!==3||JSON.stringify(state)!==JSON.stringify(original))throw Error('strict mock mixed completion/restoration '+purple);
+ for(const a of best.actions){
+  while(state.total_wash<a.wash_no){const ret=doWash();if(ret.error)throw Error('wash replay');}
+  if(['keep','lock','unlock'].includes(a.kind)){const id=Number(a.talent.slice(6)),t=state.talents.find(t=>t.id===id);if(!t)throw Error('missing replay talent');const next={...state,talents:state.talents.map(t=>t.id===id?{...t,locked:a.kind!=='unlock'}:t)};if(!setState(next))throw Error('lock replay');}
+ }
+ if(JSON.stringify(state.talents)!==JSON.stringify(best.final_slots)||state.total_pills-original.total_pills!==best.pills||state.total_wash-original.total_wash!==best.washes)throw Error('strict mixed route replay mismatch');
+ strictMixedCases++;
+}
+if(strictMixedCases!==6)throw Error('strict mixed case count');
+console.log('PASS strict mock full mixed search/replay/restoration across 1/2/3 purple goals',strictMixedCases);
+
 const costMerge=fs.readFileSync(path.join(__dirname,'../engine/awash-merge.js'),'utf8');
 new Function('const globalThis={},module={exports:{}};'+costMerge+
 `const api=globalThis.NangmanAWashMerge,good={native_verified:true,pills:10,washes:5,final_slots:[{id:1}],actions:[{kind:'wash_to'}]};
