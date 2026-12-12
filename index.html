@@ -6011,7 +6011,7 @@ document.querySelectorAll('[data-yy-copy-route],[data-yy-export-route]').forEach
   const report=el.dataset.yyRouteSource==='extended'?
    runtime.autoExpandedResult:runtime.autoResult;
   if(!api||!report)throw Error('먼저 해당 탐색 결과를 확인하세요');
-  const rows=api.routeOutcome(report.result,report.desiredIds).routes;
+  const rows=washRouteAnalysis(api,report).routes;
   const route=rows[routeIndex];
   if(!route)throw Error('복사할 경로를 찾을 수 없습니다');
   const nameOf=id=>characterTalentName(id)+' (#'+id+')';
@@ -6664,12 +6664,13 @@ document.addEventListener('nangman-equip-navigate',event=>{
  if(!equipmentTabs.some(x=>x[0]===target))return;
  equipDetail=null;equipmentLastOriginalTab=null;equipTab=target;v='equip';history.replaceState(null,'','#equip');render();
 });
-window.addEventListener('nangman-equip-request-loaded-save',()=>{if(save)window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:save}));});window.addEventListener('nangman-equip-update',()=>{if(v==='equip'){const p=$('equipPaper')?.value,n=$('equipNpc')?.value,c=$('equipPreviewCount')?.value;render();if(p&&$('equipPaper'))$('equipPaper').value=p;if(n&&$('equipNpc'))$('equipNpc').value=n;if(c&&$('equipPreviewCount'))$('equipPreviewCount').value=c;}});let washPaintTimer=null,washPaintedStructure=null;
+window.addEventListener('nangman-equip-request-loaded-save',()=>{if(save)window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:save}));});window.addEventListener('nangman-equip-update',()=>{if(v==='equip'){const p=$('equipPaper')?.value,n=$('equipNpc')?.value,c=$('equipPreviewCount')?.value;render();if(p&&$('equipPaper'))$('equipPaper').value=p;if(n&&$('equipNpc'))$('equipNpc').value=n;if(c&&$('equipPreviewCount'))$('equipPreviewCount').value=c;}});let washPaintTimer=null,washSnapshotPaintTimer=null,washPaintedStructure=null;
 function washAutoStructure(state){
  return [state.generation,state.loading,!!state.autoProgress,state.autoResult,state.autoExpandedResult,state.autoExpandedStatus,state.error,state.autoExpandedError,state.autoExpandedAWashNotice];
 }
 function recordWashAutoPaint(){
  clearTimeout(washPaintTimer);washPaintTimer=null;
+ clearTimeout(washSnapshotPaintTimer);washSnapshotPaintTimer=null;
  washPaintedStructure=v==='wash'&&sub==='auto'?washAutoStructure(window.__washRuntime||{}):null;
 }
 function updateWashProgressOnly(state){
@@ -6683,9 +6684,16 @@ function updateWashProgressOnly(state){
  }
  return true;
 }
-window.addEventListener('nangman-wash-snapshots-updated',()=>{
- if(v==='wash'&&sub==='auto')render();
-});
+function scheduleWashSnapshotPaint(){
+ if(v!=='wash'||sub!=='auto'||washSnapshotPaintTimer!==null)return;
+ // Several route inspections can finish in the same burst. A full render
+ // already consumes all current snapshots, so do not render once per result.
+ washSnapshotPaintTimer=setTimeout(()=>{
+  washSnapshotPaintTimer=null;
+  if(v==='wash'&&sub==='auto')render();
+ },80);
+}
+window.addEventListener('nangman-wash-snapshots-updated',scheduleWashSnapshotPaint);
 window.addEventListener('nangman-wash-updated',()=>{
  if(v!=='wash'||sub!=='auto'){recordWashAutoPaint();return;}
  const state=window.__washRuntime||{};
