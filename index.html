@@ -1437,10 +1437,17 @@ const $=id=>document.getElementById(id),escape=s=>String(s??'').replace(/[&<>"']
 
 let saveRequestEpoch=0,harRequestEpoch=0,saveCacheQueue=Promise.resolve();
 function normalizeSaveRoot(input){
- const candidates=[input?.data,input?.save,input].flatMap(x=>Array.isArray(x)?x:[x]);
- const root=candidates.find(x=>x&&typeof x==='object'&&!Array.isArray(x)&&x.MainRole&&typeof x.MainRole==='object'&&!Array.isArray(x.MainRole)&&(x.MainRole.ID??x.MainRole.Id??x.MainRole.id)!=null);
- if(!root)throw Error('한국판 JSON 세이브를 찾지 못했습니다.');
- return root;
+ // Search only recognized save envelopes; never descend into inventory or
+ // arbitrary account metadata. Preserve direct-envelope priority.
+ const queue=[input?.data,input?.save,input].flatMap(x=>Array.isArray(x)?x:[x]),seen=new Set();
+ for(let i=0;i<queue.length;i++){
+  const x=queue[i];if(!x||typeof x!=='object'||seen.has(x))continue;
+  seen.add(x);
+  if(Array.isArray(x)){for(const entry of x)queue.push(entry);continue;}
+  if(x.MainRole&&typeof x.MainRole==='object'&&!Array.isArray(x.MainRole)&&(x.MainRole.ID??x.MainRole.Id??x.MainRole.id)!=null)return x;
+  for(const entry of [x.data,x.save])if(entry&&typeof entry==='object'&&!seen.has(entry))queue.push(entry);
+ }
+ throw Error('한국판 JSON 세이브를 찾지 못했습니다.');
 }
 function queueSaveCache(work){const job=saveCacheQueue.catch(()=>{}).then(work);saveCacheQueue=job;return job;}
 function homeView(){
