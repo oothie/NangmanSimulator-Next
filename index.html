@@ -5378,41 +5378,6 @@ function characterView(){
 
 
 // Quest browsing uses real save fields. Never infer mission completion from NPC r bitfields.
-function questSaveModel(root){
- const data=root&&typeof root==='object'?root:{};
- const current=data.Task&&typeof data.Task==='object'?data.Task:null;
- const delegated=data.WeiTuoTask&&typeof data.WeiTuoTask==='object'?data.WeiTuoTask:{};
- return {current,trace:current?.trace===true,delegated:{
-  accepted:Array.isArray(delegated.accept)?delegated.accept:[],
-  recorded:Array.isArray(delegated.task)?delegated.task:[]
- }};
-}
-
-function questBranchView(){
- if(!window.NangmanQuest)return card('임무 진행 기록',
- '<p class="role-status-note">분기 임무 분석 모듈을 불러오지 못했습니다.</p>');
- const m=window.NangmanQuest.model(save),q=questSearch.toLowerCase().trim();
- const filter=questBranchFilter;
- const rows=m.rows.filter(x=>(filter==='all'||filter==='active'&&x.active||
-  filter==='done'&&x.done||filter==='traced'&&x.active&&x.traced||filter==='unknown'&&!x.active&&!x.done)&&
-  (x.id+' '+x.name+' '+x.detail+' '+x.step).toLowerCase().includes(q));
- const types=[['active','진행 중'],['done','완료 기록'],['traced','추적 표시'],['unknown','판정 불가'],['all','전체']];
- return card('계정 임무·이벤트 진행 기록',
- '<p class="role-status-note">세이브 기준 Branch.step ≥ 0은 진행 기록, -1은 완료 기록입니다. 그 외 단계는 판정 불가로 분리합니다. 내부 이벤트·감시 스크립트까지 들어 있으므로 완료 기록 수를 실제 완료 임무 수로 보지 않습니다.</p>'+
- '<div class="market-stats">'+[
-  ['저장된 분기 기록',m.rows.length+'건'],['진행 중',m.active+'건'],
-  ['완료 기록',m.done+'건'],['판정 불가',m.unknown+'건'],['추적 표시',m.traced+'건']
- ].map(([name,value])=>'<div class="stat-cell"><span class="label">'+name+'</span><span class="value">'+value+'</span></div>').join('')+'</div>'+
- '<div class="quest-branch-toolbar"><input type="search" id="questSearch" placeholder="임무 이름 / 내부 ID / 단계 검색" value="'+escape(questSearch)+'">'+
- '<button type="button" id="questBranchExport" class="btn">전체 진행 기록 CSV</button></div>'+
- '<div class="quest-branch-filters">'+types.map(([key,label])=>
- '<button type="button" data-quest-filter="'+key+'" class="'+(filter===key?'active':'')+'">'+label+'</button>').join('')+'</div>'+
- '<p class="micro">검색 결과 '+rows.length+'건 · 한국판 명칭은 대조된 항목만 적용하고 나머지는 원본 내부 ID를 유지합니다.</p>'+
- (rows.length?'<div class="quest-branch-list">'+rows.slice(0,questVisibleLimit).map(x=>
- '<details class="quest-branch-item"><summary><b>'+escape(x.name)+'</b> <small>ID '+escape(x.id)+' · 단계 '+escape(x.step??'—')+(x.traced?' · 추적 표시':'')+'</small></summary><p>'+escape(x.detail)+'</p><span>'+escape(x.status)+'</span>'+questRecordDetails(save?.Branch?.[x.id])+'</details>').join('')+'</div>':
- '<p class="micro">조건에 맞는 기록이 없습니다.</p>')+
- (rows.length>questVisibleLimit?'<button type="button" class="btn quest-more" data-quest-more="branch">다음 '+Math.min(200,rows.length-questVisibleLimit)+'건 더 보기</button>':''));
-}
 function questTypeInfo(type){
  const n=Number(type);
  if(n===1)return ['main','주요 이야기'];
@@ -5422,27 +5387,6 @@ function questTypeInfo(type){
  if(n===13)return ['dungeon','관문'];
  if(n===99)return ['sub','분기·하위'];
  return ['other','기타·미분류'];
-}
-function questCatalogRows(){
- const index=new Map(),original=window.NANGMAN_QUEST_60014?.quests||{};
- for(const [id,x] of Object.entries(original)){
-  const [group,typeName]=questTypeInfo(x.type);
-  index.set(String(id),{
-   id:String(id),name:String(x.name||'임무 #'+id),
-   description:String(x.description||''),group,typeName,source:'60014',
-   type2name:String(x.type2name||''),regionCode:(Number(x.type)>=4&&Number(x.type)<=11)?String(x.type2||''):'',regionName:(Number(x.type)>=4&&Number(x.type)<=11)?String(x.name||'').split(/[·・]/)[0].trim():'',branches:x.num_branch,
-   finishReq:x.finish_req,subtask:x.subtask,reward:x.special_reward
-  });
- }
- const ko=wikiKoMap();
- for(const [id,row] of Object.entries(window.NangmanQuest?.verified||{})){
-  if(!index.has(String(id)))index.set(String(id),{id:String(id),name:row[0],description:row[1]||'',group:'event',typeName:'이벤트 기록',source:'ledger'});
- }
- for(const x of wikiRows().filter(x=>x.cat==='quest')){
-  const id=String(x.id),name=wikiName(x,ko);
-  if(!index.has(id))index.set(id,{id,name,description:String(ko.get(x.key)?.desc||x.obj?.desc||'').trim(),group:'other',typeName:'기타·미분류',source:'wiki'});
- }
- return [...index.values()].sort((a,b)=>Number(a.source!=='60014')-Number(b.source!=='60014')||Number(a.id)-Number(b.id)||a.id.localeCompare(b.id,'ko'));
 }
 function questSubIds(x){
  const raw=x?.subtask;
@@ -5462,15 +5406,6 @@ function questParentIndex(){
  }
  questParentSource=original;questParentCache=parents;
  return parents;
-}
-function questCatalogState(x){
- const task=save?.Task;
- if(task?.id!=null&&String(task.id)===String(x.id))return '현재 주요 임무';
- const record=save?.Branch?.[x.id];
- // Numeric task_branch identifiers and script-name Branch keys are different namespaces.
- if(!record||typeof record!=='object')return '세이브 상태 미확인';
- const step=Number(record.step);
- return Number.isInteger(step)?step===-1?'분기 완료 기록':step>=0?'분기 진행 기록 · 단계 '+step:'판정 불가':'판정 불가';
 }
 function questConditionParts(req){
  if(req==null)return [];
@@ -5518,30 +5453,6 @@ function questStoryHtml(value){
  return '<section class="quest-story">'+questStorySections(value).map(section=>
   (section.heading?'<h4>'+escape(section.heading)+'</h4>':'')+
   '<p>'+escape(section.body||'원본 설명 없음')+'</p>').join('')+'</section>';
-}
-function questCatalogDetail(x){
- const original=window.NANGMAN_QUEST_60014?.quests||{};
- const ids=questSubIds(x),parents=questParentIndex().get(String(x.id))||[];
- const data=[['분류',x.typeName],['원본 ID',x.id]];
- if(x.type2name)data.push(['세부 분류',x.type2name]);
- if(x.branches!=null)data.push(['분기 수',x.branches]);
- const conds=questConditionParts(x.finishReq);
- const linkedBranches=[...new Set(conds.filter(v=>v.branchKey).map(v=>v.branchKey))];
- let conditions='';
- if(conds.length){
-  conditions='<section class="quest-condition"><strong>원본 진행·완료 판정 조건</strong><div class="quest-record-data">'+
-  conds.map(part=>'<div class="quest-field"><span>'+escape(part.label)+'</span><b>'+escape(part.code)+'</b><small>'+escape(questConditionSavePart(part))+'</small></div>').join('')+
-  '</div><div class="quest-relations">'+linkedBranches.map(key=>'<button type="button" class="btn quest-relation" data-quest-branch="'+escape(key)+'">세이브 분기 · '+escape(key)+'</button>').join('')+'</div><p class="micro">여러 조건의 결합 방식은 원본 실행 로직 대조 전까지 확정하지 않습니다. 저장 단계 비교는 조건의 일부만 보여주며 실제 임무 완료를 보증하지 않습니다.</p></section>';
- }
- let reward='';
- if(Array.isArray(x.reward)&&x.reward.length>=3){
-  const [kind,id,count]=x.reward;
-  reward='<p class="micro">특수 보상 원본 · 종류 '+escape(kind)+' / ID '+escape(id)+' / 수량 '+escape(count)+' (이름·지급 여부 미검증)</p>';
- }else if(x.reward!=null)reward='<p class="micro">특수 보상 원본 · '+escape(JSON.stringify(x.reward))+'</p>';
- return '<div class="quest-record-data">'+data.map(([key,value])=>'<div class="quest-field"><span>'+escape(key)+'</span><b>'+escape(value)+'</b></div>').join('')+'</div>'+
- (x.description?questStoryHtml(x.description):'<p class="micro">원본 설명 없음</p>')+
- questRelationButtons(parents,original,'상위 임무')+
- questRelationButtons(ids,original,'하위 임무')+conditions+reward;
 }
 function questRecordDetails(record){
  if(!record||typeof record!=='object')return '';
