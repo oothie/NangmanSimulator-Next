@@ -3068,7 +3068,21 @@ function closeWikiMobileDetail(){
 function wikiCategoryLabel(){return wikiCategories.find(x=>x[0]===wikiSelectedCategory)?.[1]||'백과'}
 const wikiCompactMedia=window.matchMedia('(max-width:760px)');
 const wikiPageSize=()=>wikiCompactMedia.matches?24:120;
-wikiCompactMedia.addEventListener('change',()=>{if(v==='wiki'){wikiOffset=Math.floor(wikiOffset/wikiPageSize())*wikiPageSize();render();}});
+function wikiResizeOffset(rows,selectedKey,offset,previousSize,nextSize){
+ const selected=rows.findIndex(row=>row.key===selectedKey);
+ // Follow the selected row only when it was actually on the visible page.
+ // Otherwise preserve the user's independent list browsing position.
+ const anchor=selected>=offset&&selected<offset+previousSize?selected:offset;
+ const last=Math.max(0,Math.floor((rows.length-1)/nextSize)*nextSize);
+ return Math.min(last,Math.max(0,Math.floor(anchor/nextSize)*nextSize));
+}
+wikiCompactMedia.addEventListener('change',()=>{
+ if(v!=='wiki')return;
+ const src=wikiRows(),rows=wikiFilterRows(src,wikiKoMap()),size=wikiPageSize();
+ wikiOffset=wikiResizeOffset(rows,wikiDetail,wikiOffset,size===24?120:24,size);
+ wikiOffsetByCategory[wikiSelectedCategory]=wikiOffset;
+ wikiListScrollByCategory[wikiSelectedCategory]=0;wikiSkipCapture=true;render();
+});
 function wikiListMarkup(rows,ko,catLabel,selectedKey){
  return '<section class="wiki-browser-list"><div class="wiki-result-count">'+catLabel+' · '+rows.length+'건</div><div class="wiki-list-scroll">'+(rows.slice(wikiOffset,wikiOffset+wikiPageSize()).map(x=>'<button class="wiki-result-row '+(selectedKey===x.key?'selected':'')+'" data-wiki-detail="'+escape(x.key)+'">'+wikiImgTag(x)+'<span><strong>'+escape(wikiName(x,ko))+'</strong><small>#'+escape(x.id)+' · '+escape(wikiCategories.find(c=>c[0]===x.cat)?.[1]||'한국판 자료')+'</small></span></button>').join('')||'<div class="blank">'+(wikiSourceError?escape(wikiSourceError):'일치하는 항목이 없습니다.')+'</div>')+'</div><div class="wiki-pager"><button data-wiki-paging="prev" '+(wikiOffset===0?'disabled':'')+'>이전</button><span>'+(rows.length?wikiOffset+1:0)+'–'+Math.min(rows.length,wikiOffset+wikiPageSize())+' / '+rows.length+'</span><button data-wiki-paging="next" '+(wikiOffset+wikiPageSize()>=rows.length?'disabled':'')+'>다음</button></div></section>';
 }
