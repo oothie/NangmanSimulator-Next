@@ -7,7 +7,7 @@ const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const equipment=fs.readFileSync(path.join(root,'engine/equipment-native.js'),'utf8');
 function take(source,a,b){const i=source.indexOf(a),j=source.indexOf(b,i);if(i<0||j<0)throw Error('Missing source: '+a);return source.slice(i,j)}
 const progress=take(index,'function washQuickProgressMarkup','function wash(){');
-const listener=take(index,'let washPaintTimer=null,washPaintedStructure=null;','window.__nangmanForwardSave=');
+const listener=take(index,'let washPaintTimer=null,washSnapshotPaintTimer=null,washPaintedStructure=null;','window.__nangmanForwardSave=');
 new Function(`
 let v='wash',sub='auto',renders=0,timer=null;
 const callbacks={},nodes=new Map(),window={__washRuntime:{generation:1,loading:true,autoDesiredIds:[1],autoProgress:{percentage:10,stage:'검사'}},addEventListener:(n,fn)=>callbacks[n]=fn};
