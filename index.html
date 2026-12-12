@@ -2953,9 +2953,18 @@ function marketStrategyMarkup(state,ko){
   const totalAcquired=result.found?goal.quantity:Number(result.acquired||0);
   // Presentation only: preserve the verified event order and each purchase.
   // Use civil KST dates, while paid index remains the game's 05:00 quota index.
-  const timeText=ts=>{
+  const timeText=(ts,kind)=>{
    if(!Number.isFinite(Number(ts))||Number(ts)<=0)return '기록 없음';
-   return new Date(Number(ts)*1000+32400000).toISOString().slice(0,16).replace('T',' ');
+   const local=new Date(Number(ts)*1000+32400000);
+   const date=local.toISOString().slice(0,10);
+   const h=local.getUTCHours(),m=local.getUTCMinutes();
+   // The planned earliest time is a lower bound, not an appointment.
+   // Retain a non-boundary anchor minute; never imply a past redraw is possible.
+   const from=String(h).padStart(2,'0')+(m?':'+String(m).padStart(2,'0'):'시');
+   let until='';
+   if(kind==='paid')until=h<5?'05시 전':h<8?'08시 전':h<20?'20시 전':'익일 05시 전';
+   else if(kind==='auto'||kind==='current')until=h<8?'08시 전':h<20?'20시 전':'익일 08시 전';
+   return date+' '+from+' 이후'+(until?' · '+until:'');
   };
   const steps=(result.steps||[]).filter(x=>['paid','auto','current'].includes(x.kind));
   const grouped=[];let autoIndex=0;
@@ -2976,9 +2985,9 @@ function marketStrategyMarkup(state,ko){
      (x.repeat>1?' ('+x.repeat+'회)':''):
    x.kind==='auto'?'무료 '+x.autoIndex+'회차':'현재 상품';
   const renderRows=rows=>'<div class="market-compact-route" role="table" aria-label="갱신 및 구매 일정">'+
-   '<div class="market-compact-row market-compact-head" role="row"><span role="columnheader">일자 · 시간 (한국)</span><span role="columnheader">갱신 회차</span><span role="columnheader">구매</span></div>'+
+   '<div class="market-compact-row market-compact-head" role="row"><span role="columnheader">일자 · 실행 가능 시간 (한국)</span><span role="columnheader">갱신 회차</span><span role="columnheader">구매</span></div>'+
    rows.map(x=>'<div role="row" class="market-compact-row'+(Number(x.acquired)>0?' market-compact-buy':'')+'">'+
-    '<span role="cell" class="market-compact-time">'+escape(timeText(x.time))+'</span>'+
+    '<span role="cell" class="market-compact-time">'+escape(timeText(x.time,x.kind))+'</span>'+
     '<span role="cell">'+escape(action(x))+'</span>'+
     '<span role="cell">'+(Number(x.acquired)>0?'<b>+'+escape(x.acquired)+'개</b><small>누적 '+escape(x.totalAcquired)+'/'+escape(goal.quantity)+'</small>':'<small>—</small>')+'</span></div>').join('')+'</div>';
   const important=grouped.filter(x=>x.kind==='paid'||Number(x.acquired)>0);
