@@ -319,7 +319,7 @@ if(workers[0].messages.at(-1).op!=='set-state')throw Error('state command not ac
 workers[0].onerror();const restarted=engine.call('init');workers[1].reply({ready:true});await restarted;
 if(!(await active).includes('오류')||!(await queued).includes('중단')||workers[1].messages.length!==1)throw Error('stale command executed on new state');
 const valid=engine.call('set-state',{});await Promise.resolve();workers[1].reply({ready:true});await valid;engine.cancel();
-const boot2=engine.call('init');workers[2].onerror();await Promise.resolve();workers[3].reply({ready:true});await boot2;if(!engine.ready)throw Error('bootstrap retry');engine.cancel();
+const boot2=engine.call('init');workers[2].onerror();if(engine.call('init')!==boot2)throw Error('duplicate bootstrap during failure');await Promise.resolve();if(engine.call('init')!==boot2)throw Error('duplicate bootstrap during retry');workers[3].reply({ready:true});await boot2;if(!engine.ready||workers.length!==4)throw Error('bootstrap retry');engine.cancel();
 })()`)();
 console.log('PASS worker failure invalidates queued commands and bootstrap retry remains available');
 
