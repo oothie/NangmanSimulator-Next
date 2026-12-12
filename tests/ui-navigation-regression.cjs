@@ -263,6 +263,22 @@ wikiSelectedCategory='arts';wikiQuery='독효과';if(wikiFilterRows(src,ko)[0]!=
 wikiSelectedCategory='buff';wikiQuery='복희도법';if(wikiFilterRows([b],ko).length)throw Error('missing parent');
 `)();
 console.log('PASS linked-name search and missing target isolation');
+
+new Function(
+`const rows=Array.from({length:300},(_,i)=>({cat:'buff',key:'buff:'+i})),source=[...rows,{cat:'martial',key:'martial:9'}];
+const wikiCatalogueIndex=()=>({categories:new Map([['buff',rows],['martial',source.slice(-1)]]),byKey:new Map(source.map(r=>[r.key,r]))}),wikiRows=()=>source;
+let wikiSelectedCategory='martial',wikiQuery='old',wikiDetail='martial:9',wikiOffset=120,wikiOffsetByCategory={},wikiListScrollByCategory={},wikiSkipCapture=false,wikiMobileDetailOpen=false,wikiMobileListY=300,v='wiki';
+const wikiCompactMedia={matches:true},wikiPageSize=()=>24,rememberWikiList=()=>{},render=()=>{},requestAnimationFrame=fn=>fn(),moves=[];
+const document={querySelector:sel=>({scrollIntoView:o=>moves.push([sel,o.block])})},window={scrollTo:(x,y)=>moves.push([x,y])};`+
+take('function wikiLinkedPageOffset(','function wikiCategoryLabel(')+
+`for(const row of rows)for(const size of [24,120]){const p=wikiLinkedPageOffset(source,row,size);if(!rows.slice(p,p+size).includes(row))throw Error('linked page index');}
+openWikiLinkedRow('buff:251');
+if(wikiSelectedCategory!=='buff'||wikiOffset!==240||wikiOffsetByCategory.martial!==120||wikiDetail!=='buff:251'||wikiQuery||!wikiMobileDetailOpen||!wikiSkipCapture||wikiMobileListY!==null)throw Error('linked navigation');
+closeWikiMobileDetail();if(wikiMobileDetailOpen||moves.at(-1)[0]!=='.wiki-result-row.selected')throw Error('linked mobile return');
+wikiMobileListY=380;wikiMobileDetailOpen=true;closeWikiMobileDetail();if(moves.at(-1)[1]!==380)throw Error('normal mobile return');
+const before=wikiDetail;openWikiLinkedRow('missing');if(wikiDetail!==before)throw Error('missing target navigation');
+`)();
+console.log('PASS linked wiki page offsets (600 cases) and mobile return navigation');
 new Function(
 `const window={NANGMAN_STATUS_RELATIONS_KO:{}},escape=String,wikiName=x=>x.obj.n;`+
 take('const wikiOriginalEquipLinks=','function wikiEquipmentInfo(')+
