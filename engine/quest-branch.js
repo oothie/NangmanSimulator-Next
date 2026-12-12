@@ -492,15 +492,25 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  const collectionKnown=v=>v!==null&&typeof v==='object';
  const inventoryKnown=collectionKnown(s?.Items)&&collectionKnown(s?.Equips)&&collectionKnown(s?.Roles)&&collectionKnown(s?.EncryptDepots)&&currentRoles.every(r=>collectionKnown(r.Equips))&&roleArray(s?.EncryptDepots).every(d=>collectionKnown(d?.Depots));
  const itemStatus=id=>held.has(id)?true:inventoryKnown?false:null;
- const itemLocation=id=>bag.some(x=>scalar(x?.ID??x?.id)===id&&validItem(x))?'가방':equipped.some(x=>scalar(x?.ID??x?.id)===id&&validItem(x))?'착용 장비':stored.some(x=>scalar(x?.ID??x?.id)===id&&validItem(x))?'보관함':null;
+ const locationById=new Map();
+ for(const [items,location] of [[bag,'가방'],[equipped,'착용 장비'],[stored,'보관함']]){
+  for(const x of items){const id=scalar(x?.ID??x?.id);if(id!==null&&validItem(x)&&!locationById.has(id))locationById.set(id,location);}
+ }
+ const itemLocation=id=>locationById.get(id)??null;
+ const artsKnown=hasSave&&collectionKnown(s?.Roles)&&currentRoles.every(r=>['Taolus','Neis','Qings'].every(k=>collectionKnown(r[k])));
+ const skillsKnown=hasSave&&collectionKnown(s?.Roles)&&currentRoles.every(r=>['LifeSkills','LifeProps'].every(k=>collectionKnown(r[k])));
+ // Preserve exact source reward annotations before historical variants merge
+ // or clear their presentation reward arrays.
+ const rewardById=new Map();
  for(const r of rows){
   const rewardStatus=v=>{
    const id=Number(v.id),required=v.count>0?v.count:1,quantity=v.kind===1?(quantities.get(id)||0):v.kind===2?Number(learned.has(id)):Number(masteredSkills.has(id));
    const former=v.kind===2?formerArts.has(id):v.kind===3?formerSkills.has(id):false;
-   const known=v.kind===1?inventoryKnown:collectionKnown(s?.Roles)&&currentRoles.every(r=>(v.kind===2?['Taolus','Neis','Qings']:['LifeSkills','LifeProps']).every(k=>collectionKnown(r[k])));
+   const known=v.kind===1?inventoryKnown:v.kind===2?artsKnown:skillsKnown;
    return {...v,required,quantity,complete:quantity>=required,former,known,location:v.kind===1?itemLocation(id):quantity>0?'보유 인물 습득':null};
   };
   r.rewardStatus=r.reward.map(rewardStatus);
+  rewardById.set(r.id,r.rewardStatus);
   r.rewardEvidence=r.rewardStatus.filter(v=>v.complete);
   r.partialReward=r.rewardStatus.filter(v=>v.quantity>0&&!v.complete);
   r.formerReward=r.rewardStatus.filter(v=>v.former&&!v.complete);
@@ -2054,9 +2064,9 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    if(!row.releaseReview&&!row.acquiredUnconfirmed)row.evidence='임무 종료 기록 확인 · 추가 조건 미확인';
   }
   if(row.state==='before'&&row.rewardEvidence?.length)row.acquiredUnconfirmed=true;
-  const owned=new Set((row.rewardEvidence||[]).map(v=>v.kind+':'+v.id));
-  const registered=new Set(row.reward.map(v=>v.kind+':'+v.id));
-  row.rewardReviewCount=[...registered].filter(k=>!owned.has(k)).length;
+  const distinctRewards=new Map((row.rewardStatus||[]).map(v=>[v.kind+':'+v.id,v]));
+  row.rewardReviewCount=[...distinctRewards.values()].filter(v=>v.known&&!v.complete&&!v.former).length;
+  row.rewardUnknownCount=[...distinctRewards.values()].filter(v=>!v.known&&!v.complete&&!v.former).length;
   row.rewardReview=hasSave&&row.state==='before'&&!row.releaseReview&&!row.missed&&row.rewardReviewCount>0;
   if(row.state==='before'&&(row.acquiredUnconfirmed||row.terminalUnconfirmed)&&row.opening?.status==='candidate')row.opening.status='unknown';
   row.unknownStart=row.state==='before'&&!row.releaseReview&&!row.acquiredUnconfirmed&&!row.terminalUnconfirmed&&!row.versionReview&&!row.branchReview&&!row.missed&&(!row.opening||row.opening.status==='unknown');
@@ -2324,7 +2334,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  const permanentById=new Map(permanentRewards.map(x=>[x.kind+':'+x.id,x]));
  for(const row of visible)row.permanentRewards=[...new Set([...row.reward,...(row.sourceGrants||[])].map(v=>permanentById.get(v.kind+':'+v.id)).filter(Boolean))];
  const acquiredUnconfirmed=visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.acquiredUnconfirmed).length;
- return {permanentRewards,sourceGrants,directTraining,rows:visible,allRows:rows,rowMap,hasSave,dbVersion,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='candidate').length,openingPartial:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='partial').length,openingBlocked:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='blocked').length,openingCount:visible.filter(x=>x.opening).length,factions:[...factionInfo.values()],acquiredUnconfirmed,terminalUnconfirmed:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.terminalUnconfirmed).length,rewardReview:visible.filter(x=>x.rewardReview).length,versionReview:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.versionReview).length,branchReview:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.branchReview).length,missedCount:visible.filter(x=>x.missed).length,releaseReview:visible.filter(x=>x.releaseReview).length,unknownStart:visible.filter(x=>x.unknownStart).length,groupedCount:variantsHidden.size,sectionCount:sectionIds.size,bossCount:bossIds.size,other:other.filter(x=>!x.listed),journalExtraCount:journalExtra.length,guideCount:rows.filter(x=>x.guide).length,duplicateCount:duplicates.size};
+ return {permanentRewards,sourceGrants,directTraining,rewardById,rows:visible,allRows:rows,rowMap,hasSave,dbVersion,marker,markerSource,waiting:task===9999999,counts:Object.fromEntries(['active','done','before'].map(k=>[k,visible.filter(x=>x.state===k).length])),candidates:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='candidate').length,openingPartial:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='partial').length,openingBlocked:visible.filter(x=>x.state==='before'&&!x.releaseReview&&!x.acquiredUnconfirmed&&!x.terminalUnconfirmed&&!x.versionReview&&!x.branchReview&&!x.missed&&x.opening?.status==='blocked').length,openingCount:visible.filter(x=>x.opening).length,factions:[...factionInfo.values()],acquiredUnconfirmed,terminalUnconfirmed:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.terminalUnconfirmed).length,rewardReview:visible.filter(x=>x.rewardReview).length,versionReview:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.versionReview).length,branchReview:visible.filter(x=>x.state==='before'&&!x.releaseReview&&x.branchReview).length,missedCount:visible.filter(x=>x.missed).length,releaseReview:visible.filter(x=>x.releaseReview).length,unknownStart:visible.filter(x=>x.unknownStart).length,groupedCount:variantsHidden.size,sectionCount:sectionIds.size,bossCount:bossIds.size,other:other.filter(x=>!x.listed),journalExtraCount:journalExtra.length,guideCount:rows.filter(x=>x.guide).length,duplicateCount:duplicates.size};
 }
 
 
@@ -2450,12 +2460,12 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   const attachRewards=(row,id,guide)=>{
    const grants=restored.sourceGrants.filter(g=>g.quest===id);
    if(grants.length)row.sourceGrants=grants.map(g=>({...g}));
-   if(guide?.rewardStatus){
-    const allowed=new Set(row.reward.map(r=>r.kind+':'+r.id));
-    row.rewardEvidence=(guide.rewardEvidence||[]).filter(r=>allowed.has(r.kind+':'+r.id)).map(r=>({...r}));
-    row.partialReward=(guide.partialReward||[]).filter(r=>allowed.has(r.kind+':'+r.id)).map(r=>({...r}));
-    row.formerReward=(guide.formerReward||[]).filter(r=>allowed.has(r.kind+':'+r.id)).map(r=>({...r}));
-    row.rewardStatus=guide.rewardStatus.filter(r=>allowed.has(r.kind+':'+r.id)).map(r=>({...r}));
+   const exact=restored.rewardById.get(id);
+   if(exact){
+    row.rewardStatus=exact.map(r=>({...r}));
+    row.rewardEvidence=row.rewardStatus.filter(r=>r.complete);
+    row.partialReward=row.rewardStatus.filter(r=>r.quantity>0&&!r.complete);
+    row.formerReward=row.rewardStatus.filter(r=>r.former&&!r.complete);
     row.rewardReviewCount=row.rewardStatus.filter(r=>r.known&&!r.complete&&!r.former).length;
     row.rewardUnknownCount=row.rewardStatus.filter(r=>!r.known&&!r.complete&&!r.former).length;
     row.rewardReview=row.state==='before'&&row.rewardReviewCount>0;
@@ -2498,6 +2508,7 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     if(parent){
      row.catalogueDetail=parent.detail;
      row.reward=parent.reward.map(r=>({...r}));
+     for(const field of ['rewardStatus','rewardEvidence','partialReward','formerReward'])if(parent[field])row[field]=parent[field].map(r=>({...r}));
      row.guides=parent.guides||[];
      if(parent.sourceGrants?.length)row.sourceGrants=parent.sourceGrants.map(g=>({...g}));
     }
