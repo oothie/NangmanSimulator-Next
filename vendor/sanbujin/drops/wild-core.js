@@ -66,8 +66,8 @@ function normalizeDropSave(input){
   ...(isRecord(items)?{Items:Object.values(items)}:{}),
   ...(isRecord(branch)?{Branch:Object.fromEntries(Object.entries(branch).map(([key,v])=>[key,isRecord(v)?{...v,step:scalar(v.step??v.Step)}:v]))}:{})};
 }
-  function open(archive, target) {
-    const top = normalizeDropSave(archive);
+  function open(archive, target) {return openPrepared(normalizeDropSave(archive),target);}
+  function openPrepared(top, target) {
     const rnd = top?.Rnds ?? top?.rnds ?? top?.m_tRands ?? top?.RandData ?? top?.randData ?? {};
     const sds = rnd.Sds ?? rnd.sds ?? rnd.Seeds ?? rnd.seeds ?? {};
     const eds = rnd.Eds ?? rnd.eds ?? {};
@@ -229,7 +229,7 @@ function generateDropEquipment(cfg,color,initial,roll){
         row.itemName = row.itemName || cfg?.name || '장비 ' + row.itemId;
         if (cfg) {
           const seed = equipmentSeed(state, cfg, row.itemId);
-          if (seed != null) row.affixes = affixes(cfg, row.color, seed);
+          if (seed != null && options.includeAffixes!==false) row.affixes = affixes(cfg, row.color, seed);
         }
       }
       rows.push({...row, serial: index + 1, padding: index < options.pad});
@@ -245,5 +245,5 @@ function generateDropEquipment(cfg,color,initial,roll){
     return predictWithState(input,target,options,equipment).rows;
   }
 
-  root.SBJWildDrop = {open,predict,predictWithState,usable,draw,choose,generateAffixes:affixes,generateDropEquipment:(cfg,color,initial)=>generateDropEquipment(cfg,color,initial,draw)};
+  root.SBJWildDrop = {open,prepare:normalizeDropSave,openPrepared,predict,predictWithState,usable,draw,choose,generateAffixes:affixes,generateDropEquipment:(cfg,color,initial)=>generateDropEquipment(cfg,color,initial,draw)};
 })(window);
