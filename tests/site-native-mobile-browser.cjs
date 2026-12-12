@@ -79,7 +79,7 @@ const server=http.createServer((req,res)=>{
   for(const width of [360,390,768]){
    await page.setViewportSize({width,height:844});
    const audit=await page.locator('#responsiveScrollAudit').evaluate(host=>{
-    const lum=color=>{const rgb=color.match(/[\\d.]+/g).slice(0,3).map(Number).map(x=>{const v=x/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];};
+    const lum=color=>{const rgb=color.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>{const v=x/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];};
     return {scrolls:[...host.children].slice(0,3).map(el=>({overflow:getComputedStyle(el).overflowY,sh:el.scrollHeight,ch:el.clientHeight})),
      contrast:[...host.querySelectorAll('.dun-quality')].map(el=>{const c=getComputedStyle(el),a=lum(c.color),b=lum(c.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);})};
    });
