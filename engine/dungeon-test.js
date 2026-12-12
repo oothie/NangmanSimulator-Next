@@ -175,10 +175,10 @@ export function mountDungeon(host,save){
  const regular=host.querySelector('#dunRegular'),daily=host.querySelector('#dunDaily'),result=host.querySelector('#dunResults');
  const paintRows=(rows,title)=>{
   let html='<h4>'+esc(title)+'</h4><div class="table-scroll"><table class="dun-table"><thead><tr><th>보스</th><th>장비</th><th>색상</th><th>특수보상</th></tr></thead><tbody>';
-  for(const r of rows){const color={백색:'#818181',녹색:'#259b61',청색:'#397db3',자색:'#9052c4'}[r.grade]||'';
+  for(const r of rows){const color={백색:1,녹색:2,청색:3,자색:4}[r.grade]||0;
    const specials=(r.special||[]).map(x=>typeof x==='string'?x:x.name).concat(r.uncertain||r.unresolved||[]);
    if(r.keyNote)specials.push(r.keyNote);
-   html+='<tr><td>'+esc(r.boss)+'</td><td>'+esc(r.name)+'</td><td>'+(r.grade?'<b style="color:'+color+'">'+esc(r.grade)+'</b>':'—')+
+   html+='<tr><td>'+esc(r.boss)+'</td><td>'+esc(r.name)+'</td><td>'+(r.grade?'<b class="dun-quality grade-'+color+'">'+esc(r.grade)+'</b>':'—')+
     '</td><td>'+esc([...new Set(specials)].join(' · ')||'—')+'</td></tr>';
   }
   return html+'</tbody></table></div>';
