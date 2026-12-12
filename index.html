@@ -1402,7 +1402,7 @@ html[data-theme="ink"] :is(
 <script src="./data/battle-talent-names-ko.js?rev=v082"></script>
 <script src="./vendor/yysim/life_hedao_data.js"></script>
 <script src="./data/item-icon-manifest.js?rev=1.3.0"></script>
-<script src="./shared/responsive-layout.js?rev=5"></script>
+<script src="./shared/responsive-layout.js?rev=20261212-reparent"></script>
 <script src="./engine/wash-path-model.js"></script>
 <script src="./engine/wash-preview-model.js"></script>
 <script src="./engine/wash-conflict-model.js"></script>
@@ -6804,7 +6804,20 @@ window.addEventListener('nangman-wash-updated',()=>{
  const write=queueSaveCache(async()=>{await window.NangmanPrivateSave.store(root,f.name);try{sessionStorage.removeItem('nangman_shared_save_v1')}catch(_){}});
  render();
  try{await write}catch(err){if(request===saveRequestEpoch){homeNotice='현재 세이브는 연결되었으나 브라우저 캐시 저장에 실패했습니다. 새로고침 시 다시 불러와야 할 수 있습니다.';console.warn('브라우저 로컬 세이브 저장 실패',err);if(v==='home')render();}}
- }catch(err){if(request===saveRequestEpoch)alert('불러오기 실패: '+err.message)}};function theme(t){document.documentElement.dataset.theme=t;$('paper').classList.toggle('on',t==='paper');$('ink').classList.toggle('on',t==='ink');for(const frame of equipmentFrames.values())sendThemeToEquipment(frame,t);sendThemeToDrop(t);applyTigerState(t);if(nativeEquipmentView&&nativeEquipmentVisible)try{nativeEquipmentView.apply(save,t)}catch(error){showNativeEquipmentError(error)}if(manualWashVisible)updateManualWash();try{localStorage.setItem('nangman-theme',t)}catch{}}$('paper').onclick=()=>theme('paper');$('ink').onclick=()=>theme('ink');try{theme(localStorage.getItem('nangman-theme')==='ink'?'ink':'paper')}catch{theme('paper')}render();
+ }catch(err){if(request===saveRequestEpoch)alert('불러오기 실패: '+err.message)}};let appliedTheme=null;
+function theme(t){
+ if(t!=='paper'&&t!=='ink')return;
+ document.documentElement.dataset.theme=t;
+ $('paper').classList.toggle('on',t==='paper');$('ink').classList.toggle('on',t==='ink');
+ $('paper').setAttribute('aria-pressed',String(t==='paper'));$('ink').setAttribute('aria-pressed',String(t==='ink'));
+ if(appliedTheme===t)return;
+ appliedTheme=t;
+ for(const frame of equipmentFrames.values())sendThemeToEquipment(frame,t);
+ sendThemeToDrop(t);applyTigerState(t);
+ if(nativeEquipmentView&&nativeEquipmentVisible)try{nativeEquipmentView.apply(save,t)}catch(error){showNativeEquipmentError(error)}
+ if(manualWashVisible)updateManualWash();
+ try{localStorage.setItem('nangman-theme',t)}catch{}
+}$('paper').onclick=()=>theme('paper');$('ink').onclick=()=>theme('ink');try{theme(localStorage.getItem('nangman-theme')==='ink'?'ink':'paper')}catch{theme('paper')}render();
 // Personal browser saves remain private per visitor; the v1.3.1 bundle
 // contains no preloaded example saves and must not delete visitor data.
 window.NangmanPrivateSave?.read().then(record=>{if(record?.data&&!save&&saveRequestEpoch===0){const root=normalizeSaveRoot(record.data),nextRoles=getRoles(root);replaceCommonSave(root,record.filename||'최근 세이브',nextRoles);render()}}).catch(err=>console.warn('로컬 세이브 복구 실패',err))
