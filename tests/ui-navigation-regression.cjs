@@ -673,6 +673,16 @@ anchorMixedSource.slice(applyStart,applyEnd)+
 `if(actions.length!==2||actions[0].kind!=='wash_to'||actions[0].wash_no!==5||actions[0].pills_after!==2||'talent' in actions[0]||actions[1].kind!=='unlock'||state.talents[0].locked||actions[1].pills_after!==3)throw Error('obsolete unlock replay checkpoint');`)();
 console.log('PASS absent filler unlock becomes measured wash checkpoint');
 
+const replanUnlockStart=anchorMixedSource.indexOf("if(step.kind==='unlock'&&(protectedIds.has(id)||!idsOf(getState()).includes(id)))"),replanUnlockEnd=anchorMixedSource.indexOf("if(!id)throw Error",replanUnlockStart);
+if(replanUnlockStart<0||replanUnlockEnd<0)throw Error('mixed protected unlock source');
+new Function(`const state={total_wash:9,total_pills:17,talents:[{id:2,locked:true}]},initial={total_pills:10},count=(s,k)=>Number(s[k]??0),getState=()=>state,idsOf=s=>s.talents.map(t=>t.id),protectedIds=new Set([2]),diagnostics={},combined=[];
+let executed=0;
+for(const id of [2,1,3]){const step={kind:id===3?'keep':'unlock'};`+anchorMixedSource.slice(replanUnlockStart,replanUnlockEnd)+`
+executed++;
+}
+if(executed!==1||diagnostics.protectedUnlocks!==1||combined.length!==2||combined.some(x=>x.kind!=='wash_to'||x.wash_no!==9||x.pills_after!==7)||!state.talents[0].locked)throw Error('protected unlock measured checkpoint');`)();
+console.log('PASS skipped protected and missing unlocks retain native counters');
+
 const costMerge=fs.readFileSync(path.join(__dirname,'../engine/awash-merge.js'),'utf8');
 new Function('const globalThis={},module={exports:{}};'+costMerge+
 `const api=globalThis.NangmanAWashMerge,good={native_verified:true,pills:10,washes:5,final_slots:[{id:1}],actions:[{kind:'wash_to'}]};
