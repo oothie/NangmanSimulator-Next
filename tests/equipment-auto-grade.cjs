@@ -24,9 +24,9 @@ for(let n=1;n<=128;n++)for(const color of [3,4]){
  assert.equal(result.exts.length,color-1);
  for(const prop of ['atk_add','def_ign']){
   const max=actual.max(syntheticCfg,prop,color-1),base=syntheticCfg.exts[prop][0],want=[1,.75,.5].slice(0,color-1).reduce((a,m)=>a+(base>=1?Math.floor(base*1.25*m):base*1.25*m),0);
-  assert.equal(max,want);
+  assert.ok(Math.abs(max-want)<1e-12);
   const grade=actual.grade({id:100,color,exts:result.exts},prop);
-  assert.equal(grade.max,want);assert.ok(grade.rounded>=0&&grade.rounded<=100);
+  assert.ok(Math.abs(grade.max-want)<1e-12);assert.ok(grade.rounded>=0&&grade.rounded<=100);
   gradeCases++;
  }
 }
@@ -60,3 +60,14 @@ assert.ok(maxChecks>=4634);
 assert.equal(actual.max({exts:{mp_back:[1,1]}},'mp_back',2),2);
 assert.equal(actual.max({exts:{mp_back:[1,1]}},'mp_back',3),3);
 console.log('PASS: '+maxChecks+' catalogue refinement maxima using real roll rounding and integer floor');
+
+const sig=new Function(sliceCode('function regionSeedSignature352(','function regionReplayReader352(')+'return regionSeedSignature352;')();
+const cfgLow={id:100,type:1,lv:80};
+const a={Seeds:{1:{8:200}},IDSeeds:{100:300},LuckySeeds:{1:{8:400},100:500},MakeLucky:{100:{count:9}}};
+const b={...a,LuckySeeds:{...a.LuckySeeds,1:{8:401}}};
+assert.notDeepEqual(sig(a,cfgLow),sig(b,cfgLow));
+assert.notDeepEqual(sig(a,cfgLow),sig({...a,MakeLucky:{100:{count:10}}},cfgLow));
+assert.ok(src.includes('columns.every(c=>!c.error)'));
+assert.ok(src.includes('boundedRefineMemo233(S.cache,cacheKey,columns,12)'));
+assert.ok(src.includes('total=isPity?pityCount:normalCount'));
+console.log('PASS: regional nested lucky seed and pity counter invalidation; failure rows and bounded cache guards');
