@@ -6,7 +6,17 @@ const ratios=new Set(['atk_rate','pro','buff_pro','ngj_rate','dmg_off','dmg_off8
 const attrs={str:'팔힘',dex:'신법',con:'근골',int:'내식'};
 const number=n=>Number.isFinite(n)?String(Math.round(n*1000000)/1000000):'';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function value(key,v,kind,moveNames=new Map()){
+function attrCalc(v,inputs){
+ if(!Array.isArray(v)||v.length!==3||!Number.isFinite(v[0])||!Object.prototype.hasOwnProperty.call(attrs,v[1])||!Number.isFinite(v[2]))return null;
+ let a=Number(inputs?.[v[1]]??200);if(!Number.isFinite(a)||a<0)a=0;
+ const x=v[0]*(1+(v[2]-1)*2.2*a/(400+a));
+ return x<-1||x>1?Math.floor(x+0.000001):x;
+}
+function attrText(key,v){
+ if(ratios.has(key)&&Math.abs(v)<=10)return number(v*100)+'%';
+ return number(v)+(key==='xx'?'배':key==='cool'||key==='red_cool'?'턴':'');
+}
+function value(key,v,kind,moveNames=new Map(),inputs=null){
  if(typeof v==='number'&&Number.isFinite(v)){
   if((key==='hit'||key==='speed')&&(kind==='외공'||kind==='경공'))return v===-9999999?'특수 판정':number(v/10000)+'%';
   if(ratios.has(key)&&Math.abs(v)<=10)return number(v*100)+'%';
@@ -20,6 +30,7 @@ function value(key,v,kind,moveNames=new Map()){
   }
   if(key==='dmg_transfer'&&typeof v[1]==='number')return number(v[1]*100)+'% (대상 조건은 설명 참조)';
   if(typeof v[0]==='number'&&attrs[v[1]]&&typeof v[2]==='number'){
+   if(inputs){const n=attrCalc(v,inputs);if(n!=null)return attrText(key,n)+' ('+attrs[v[1]]+' '+number(Number(inputs[v[1]]??200))+' 기준)';}
    const a=attrs[v[1]],base=ratios.has(key)?number(v[0]*100)+'%':number(v[0]);
    return base+' × [1 + ('+number(v[2])+'−1) × 2.2 × '+a+' ÷ (400+'+a+')]';
   }
@@ -29,10 +40,14 @@ function value(key,v,kind,moveNames=new Map()){
  }
  return '';
 }
-function cleanDesc(text,fields,kind,clean){
+function cleanDesc(text,fields,kind,clean,inputs=null){
  return clean(String(text||'')).replace(/\{([a-zA-Z0-9_]+)\}(%|배|점|턴)?/g,(_,key,unit)=>{
   const v=Object.prototype.hasOwnProperty.call(fields,key)?value(key,fields[key],kind):'';
-  if(Array.isArray(fields[key]))return attrs[fields[key][1]]?attrs[fields[key][1]]+' 연동 수치':'조건에 따른 수치';
+  if(Array.isArray(fields[key])){
+   const n=inputs?attrCalc(fields[key],inputs):null;
+   if(n!=null){const s=attrText(key,n);return /[%배턴]$/.test(s)?s:s+(unit||'');}
+   return attrs[fields[key][1]]?attrs[fields[key][1]]+' 연동 수치':'조건에 따른 수치';
+  }
   return v?(v.endsWith('%')||v.endsWith('배')||v.endsWith('턴')?v:v+(unit||'')):'조건에 따른 수치';
  });
 }
@@ -48,11 +63,11 @@ function refs(raw,lookup,upgrade=false){
  }
  return ids;
 }
-function stats(fields,kind,moveNames){
+function stats(fields,kind,moveNames,inputs=null){
  return Object.entries(fields||{}).filter(([k,v])=>labels[k]&&v!==null&&v!==undefined&&v!==0).map(([k,v])=>{
   const pen=(kind==='외공'||kind==='경공')&&typeof v==='number';
   const label=pen&&k==='hit'?'회피파기':pen&&k==='speed'?'막기파기':labels[k];
-  return [label,value(k,v,kind,moveNames)];
+  return [label,value(k,v,kind,moveNames,inputs)];
  }).filter(([,v])=>v);
 }
 const kindLabel=kind=>kind==='외공'?'무공':kind;
@@ -60,14 +75,14 @@ function searchText(row){
  return [row.n,row.desc,row.kind,kindLabel(row.kind),row.clan,row.group,...[...(row.moves||[]),...(row.variants||[]),...(row.upgrades||[])].flatMap(m=>[m.name,m.desc])].filter(Boolean).join(' ');
 }
 function render(row,opts={}){
- const e=opts.escape||esc, clean=opts.clean||String, lookup=opts.buffLookup||(()=>null), icon=opts.icon||(()=>''), kind=row.kind;
+ const e=opts.escape||esc, clean=opts.clean||String, lookup=opts.buffLookup||(()=>null), icon=opts.icon||(()=>''), kind=row.kind,inputs=opts.attrs||null;
  const grid=entries=>entries.length?'<div class="wiki-move-effect-grid">'+entries.map(([k,v])=>'<div class="wiki-field"><span>'+e(k)+'</span><b>'+e(v)+'</b></div>').join('')+'</div>':'';
  const buffs=(raw,upgrade=false)=>refs(raw,lookup,upgrade).map(id=>{
   const b=lookup(id);
   return '<div class="wiki-move-buff"><div class="wiki-effect-head">'+(b.icon||'')+'<button type="button" class="wiki-link" data-wiki-link="'+e(b.key)+'">'+e(b.name)+'</button></div>'+(b.description?'<p class="wiki-linked-desc">'+e(b.description)+'</p>':'')+(b.effect&&b.effect!==b.description?'<p class="wiki-linked-values">'+e(b.effect)+'</p>':'')+'</div>';
  }).join('');
  const moveCard=m=>{
-  const f=m.fields||{},desc=cleanDesc(m.desc,f,kind,clean),entries=stats(f,kind,moveNames),links=buffs(f.buff);
+  const f=m.fields||{},desc=cleanDesc(m.desc,f,kind,clean,inputs),entries=stats(f,kind,moveNames,inputs),links=buffs(f.buff);
   return '<article class="wiki-move-card"><div class="wiki-move-head">'+icon(m)+'<div><strong>'+e(m.name||'이름 미확인')+'</strong>'+(m.layer>0?'<small>'+e(m.layer)+'중</small>':'')+'</div></div>'+(desc?'<p class="wiki-move-desc">'+e(desc)+'</p>':'')+grid(entries)+(links?'<div class="wiki-move-links"><small>연결 상태효과</small>'+links+'</div>':'')+'</article>';
  };
  const sortMoves=arr=>[...(arr||[])].sort((a,b)=>(Number(a.layer)||0)-(Number(b.layer)||0)||a.id-b.id);
@@ -112,14 +127,15 @@ function innerValue(code,x){
  const pct=code==='pro'||code==='enter'||(Math.abs(x)>0&&Math.abs(x)<1);
  return number(pct?x*100:x)+(pct?'%':code==='wgcd'?'턴':'');
 }
-function innerDetails(r){
+function innerDetails(r,neij=null){
  const out=[];
  const item=(code,v,label)=>{
   if(v==null){if(label)out.push(label);return;}
   const base=innerValue(code,Array.isArray(v)?v[0]:v);
   if(Array.isArray(v)){
    const one=innerValue(code,innerCalc(v,1000)),two=innerValue(code,innerCalc(v,1450));
-   out.push(label+' '+base+' (연동계수 '+number(v[2])+' · 내경 1000: '+one+' / 1450: '+two+')');
+   if(Number.isFinite(neij)&&neij>=0)out.push(label+' '+innerValue(code,innerCalc(v,neij))+' (내경 '+number(neij)+': '+innerValue(code,innerCalc(v,neij))+' · 기본 '+base+' · 연동계수 '+number(v[2])+')');
+   else out.push(label+' '+base+' (연동계수 '+number(v[2])+' · 내경 1000: '+one+' / 1450: '+two+')');
   }else out.push(label+' '+base);
  };
  for(const [code,v] of r.effects||[])item(code,v,innerLabels[code]||'내기 효과');
@@ -133,10 +149,10 @@ function innerDetails(r){
 function innerDescription(r){
  return r.desc||(r.uncertain?'원본 설명 및 발동 조건이 불완전하여 정확한 효과를 확인하지 못했습니다.':'원본에 상세 효과 설명이 없습니다.');
 }
-function innerMarkup(r,escape=esc){
- const e=escape,lines=innerDetails(r);
+function innerMarkup(r,escape=esc,neij=null){
+ const e=escape,lines=innerDetails(r,neij);
  const formula=(r.effects||[]).some(([,v])=>Array.isArray(v))||Array.isArray(r.pro)||Array.isArray(r.enter);
  return '<div class="wiki-inner-details">'+(lines.length?'<div class="wiki-move-effect-grid">'+lines.map(s=>'<div class="wiki-field"><span>'+e(s)+'</span></div>').join('')+'</div>':'')+(formula?'<p class="micro">내경 연동: 기본값 × [1 + (계수−1) × 3 × 내경 ÷ (4000+내경)] · 원본 정리 자료 기준</p>':'')+(r.uncertain&&lines.length?'<p class="micro">원본 수치는 확인되지만 정확한 발동 조건 및 해석은 미확인입니다.</p>':'')+'</div>';
 }
-root.NangmanWikiMartial={render,searchText,value,refs,stats,kindLabel,innerCalc,innerValue,innerDetails,innerDescription,innerMarkup};
+root.NangmanWikiMartial={render,searchText,value,refs,stats,kindLabel,attrCalc,innerCalc,innerValue,innerDetails,innerDescription,innerMarkup};
 })(typeof window!=='undefined'?window:globalThis);

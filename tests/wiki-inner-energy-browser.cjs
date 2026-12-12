@@ -53,16 +53,26 @@ const server=http.createServer((req,res)=>{
   for(const theme of ['paper','ink'])for(const width of [390,768]){
    await page.setViewportSize({width,height:844});await page.locator('#'+theme).click();
    await select('martial',22220);
+   for(const k of ['str','dex','con','int'])await page.locator('[data-wiki-calc="'+k+'"]').waitFor({state:'visible'});
    const card=page.locator('.wiki-move-buff').filter({has:page.locator('[data-wiki-link="inner:122220"]')});
    assert.match(await card.locator('.wiki-linked-desc').innerText(),/진원에 비례한 기혈 피해/);
    assert.match(await card.locator('.wiki-linked-values').innerText(),/내경 1000: -1.6%/);
+   await page.locator('[data-wiki-calc="neij"]').fill('2000');
+   assert.match(await card.locator('.wiki-linked-values').innerText(),/내경 2000: -2%/);
    await imageLoaded(card,'icon_buff_122220.png');await layout();
    await card.locator('button').click();
    assert.match(await page.locator('.wiki-detail-head').innerText(),/내기 효과 · #122220/);
    await imageLoaded(page.locator('.wiki-detail-head'),'icon_buff_122220.png');
+   assert.match(await page.locator('.wiki-inner-details').innerText(),/내경 2000: -2%/);
+   await page.locator('[data-wiki-calc="neij"]').fill('1000');
    assert.match(await page.locator('.wiki-inner-details').innerText(),/내경 1000: -1.6%/);
    await page.locator('[data-wiki-link="martial:22220"]').click();
    assert.match(await page.locator('.wiki-detail-head').innerText(),/#22220/);
+   await select('martial',20010);
+   await page.locator('[data-wiki-calc="str"]').fill('400');
+   assert.match(await page.locator('.wiki-martial-calculated').innerText(),/179점의 피해/);
+   await page.locator('[data-wiki-calc="str"]').fill('200');
+   assert.match(await page.locator('.wiki-martial-calculated').innerText(),/138점의 피해/);
    await select('martial',20650);
    assert.match(await page.locator('.wiki-browser-detail').innerText(),/분류\s*무공/);
    const normal=page.locator('.wiki-move-buff:visible').filter({has:page.locator('[data-wiki-link="buff:2316"]')}).first();
@@ -71,6 +81,14 @@ const server=http.createServer((req,res)=>{
    await select('buff',154180);
    await imageLoaded(page.locator('.wiki-detail-head'),'icon_buff_154260.png');
    await layout();
+   const back=page.locator('#wikiMobileBack');if(await back.isVisible())await back.click();
+   for(const cat of ['misc','equip','medicine','food','material','martial','craft','arts','buff']){
+    await page.locator('[data-wiki-cat="'+cat+'"]').click();
+    const list=page.locator('.wiki-list-scroll');await list.waitFor({state:'visible'});
+    assert.ok(await page.locator('.wiki-result-row').count()<=24,'page size');
+    const scrolling=await page.locator('.wiki-category-bar,.wiki-browser,.wiki-list-column,.wiki-list-scroll,.wiki-browser-detail').evaluateAll(els=>els.filter(el=>['auto','scroll'].includes(getComputedStyle(el).overflowY)||['auto','scroll'].includes(getComputedStyle(el).overflowX)).map(el=>el.className));
+    assert.deepEqual(scrolling,[],'no nested wiki scrolling');
+   }
   }
   assert.deepEqual(errors.filter(e=>/SyntaxError|ReferenceError|TypeError/.test(e)),[]);
   console.log('PASS inner-energy catalogue, namespace, exact PNG aliases, mobile/desktop light/dark, ordinary descriptions, reverse navigation '+JSON.stringify(counts));

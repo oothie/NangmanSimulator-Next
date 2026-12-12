@@ -41,6 +41,16 @@ async function main(){
   assert(!/undefined|NaN/.test(html),'render every inner effect');
  }
  assert(api.innerCalc([-5,'neij',2],1000)===-8&&api.innerCalc([0.3,'neij',2],1000)===0.48,'source inner curve');
+ assert(api.attrCalc([56,'str',3],{str:200})===138,'source 2.2/400 formula and floor');
+ assert(api.attrCalc([56,'str',3],{str:400})===179,'custom strength changes damage');
+ assert(api.attrCalc([0.2,'dex',2],{dex:400})===0.42000000000000004,'source decimal retained');
+ assert(api.attrCalc([-100,'int',2],{int:200})===-174&&api.attrCalc([1,'con',45],{con:0})===1,'negative floor and zero valid');
+ assert(api.attrCalc([1,123,2],{str:200})===null,'unknown numeric skill not treated as attribute');
+ const calc=api.render(data['20010'],{attrs:{str:400,dex:200,con:200,int:200}});
+ assert(calc.includes('179점의 피해')&&calc.includes('179 (팔힘 400 기준)'),'live stat in original description and effect');
+ assert(api.innerDetails(sandbox.NANGMAN_INNER_ENERGY_KO[122220],2000).join(' ').includes('내경 2000: -2%'),'custom inner energy');
+ assert(api.innerDetails(sandbox.NANGMAN_INNER_ENERGY_KO[122220],0).join(' ').includes('내경 0: -1%'),'zero inner energy');
+
  assert(api.innerDetails(sandbox.NANGMAN_INNER_ENERGY_KO[122220]).join(' ').includes('-1.6%'),'Ihwa mana damage scaling');
  const innerIntegration=new Function('window','take',`let wikiSource={buff:[{id:122220,n:'별도 상태'}]},wikiFallbackSource=null,wikiRowsMemo=null;const equalWikiRefs=(a,b)=>!!a&&a.length===b.length&&a.every((x,i)=>x===b[i]),wikiValidBuffName=()=>true;`+
  take('function wikiRows(','function wikiKoMap(')+take('const wikiCatalogueIndexes=','function wikiFilterRows(')+`
