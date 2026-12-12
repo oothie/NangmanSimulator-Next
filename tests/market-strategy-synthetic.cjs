@@ -866,3 +866,19 @@ for(let trial=1;trial<=80;trial++)for(const slots of [3,4,5,6])for(const paid of
 console.log('PASS: '+weightCases+' prepared weight draw/stream comparisons');
 
 }
+
+{
+const {KeyRng,draw,prepareDrawPool}=api.__test;
+let weightedCases=0;
+for(const count of [3,6,27,101])for(const type of [0,1,2]){
+ const pool=Array.from({length:count},(_,i)=>({id:i+1,rare:i%7===0?1:0,weight:type===1?0:type===2&&i%13===0?-1:(i*19)%53+1,weightGold:type===1?0:type===2&&i%13===0?-1:(i*29)%79+1}));
+ const prepared=prepareDrawPool(pool);
+ for(let k=1;k<=25;k++)for(const gold of [false,true])for(const rare of [false,true])for(const slots of [3,6]){
+  const a=new KeyRng({guishishop:k*31731+1}),b=a.clone();
+  assert.deepEqual(Array.from(draw(a,pool,gold,rare,slots),x=>x.id),Array.from(draw(b,pool,gold,rare,slots,prepared),x=>x.id));
+  assert.equal(a.seeds.guishishop,b.seeds.guishishop);weightedCases++;
+ }
+}
+assert.equal(weightedCases,2400);
+console.log('PASS: '+weightedCases+' cumulative weight binary/linear draw parity, zero/negative fallback');
+}
