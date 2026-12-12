@@ -3039,6 +3039,32 @@ function wikiStatusRelations(x,ko,src){
  const html=buttons('연동 상태',relation.related)+buttons('후속 상태',relation.next)+buttons('이 상태를 참조하는 효과',(reverse?.related||[]).filter(id=>!direct.has(id)))+buttons('선행 상태',reverse?.previous)+wikiStatusMoveMarkup(x,skills)+equipmentHtml+wikiMartialStatusMarkup(x,ko,src)+wikiArtsStatusMarkup(x,ko,src);
  return html?'<section class="wiki-equip-section"><h3>연동 효과</h3>'+html+'</section>':'';
 }
+function wikiLinkedPageOffset(src,target,size){
+ const rows=wikiCatalogueIndex(src).categories.get(target.cat)||[];
+ const index=rows.findIndex(row=>row.key===target.key);
+ return index<0?0:Math.floor(index/Math.max(1,size))*Math.max(1,size);
+}
+function openWikiLinkedRow(key){
+ const src=wikiRows(),target=wikiCatalogueIndex(src).byKey.get(key);
+ if(!target)return;
+ rememberWikiList();wikiOffsetByCategory[wikiSelectedCategory]=wikiOffset;
+ wikiSelectedCategory=target.cat;wikiQuery='';wikiDetail=target.key;
+ wikiOffset=wikiLinkedPageOffset(src,target,wikiPageSize());
+ wikiOffsetByCategory[target.cat]=wikiOffset;wikiListScrollByCategory[target.cat]=0;
+ wikiSkipCapture=true;wikiMobileDetailOpen=wikiCompactMedia.matches;
+ // The new category/page has no meaningful previous document scrollY.
+ wikiMobileListY=null;render();
+ if(wikiCompactMedia.matches)requestAnimationFrame(()=>{if(v==='wiki'&&wikiMobileDetailOpen&&wikiDetail===target.key)document.querySelector('.wiki-browser-detail')?.scrollIntoView({block:'start'});});
+}
+function closeWikiMobileDetail(){
+ const position=wikiMobileListY;
+ wikiMobileDetailOpen=false;render();
+ requestAnimationFrame(()=>{
+  if(v!=='wiki'||wikiMobileDetailOpen)return;
+  if(position!=null)window.scrollTo(0,position);
+  else (document.querySelector('.wiki-result-row.selected')||document.querySelector('.wiki-list-column'))?.scrollIntoView({block:'nearest'});
+ });
+}
 function wikiCategoryLabel(){return wikiCategories.find(x=>x[0]===wikiSelectedCategory)?.[1]||'백과'}
 const wikiCompactMedia=window.matchMedia('(max-width:760px)');
 const wikiPageSize=()=>wikiCompactMedia.matches?24:120;
@@ -3078,7 +3104,7 @@ function wikiView(){
  const ko=wikiKoMap(),src=wikiRows(),rows=wikiFilterRows(src,ko);
  wikiOffset=Math.min(wikiOffset,Math.max(0,Math.floor((rows.length-1)/wikiPageSize())*wikiPageSize()));
  const requested=wikiCatalogueIndex(src).byKey.get(wikiDetail);
- const selected=(requested?.cat===wikiSelectedCategory?requested:null)||rows[0]||null;
+ const selected=(requested?.cat===wikiSelectedCategory?requested:null)||rows[wikiOffset]||rows[0]||null;
  wikiDetail=selected?.key??null;
  const catLabel=wikiCategoryLabel();
  const catbar='<nav class="wiki-category-bar">'+wikiCategories.map(([id,label])=>'<button data-wiki-cat="'+id+'" class="'+(id===wikiSelectedCategory?'active':'')+'">'+label+'</button>').join('')+'</nav>';
@@ -6009,7 +6035,7 @@ function render(){
  window.NangmanResponsive?.observe($('view'));recordWashAutoPaint();updateMarketClock();
  if(washCaret&&$('search')&&$('search')!==washField){const field=$('search');field.focus({preventScroll:true});if(washCaret[0]!=null&&washCaret[1]!=null)try{field.setSelectionRange(...washCaret)}catch(_){} }
  if(characterCaret&&$('characterSearch')){const field=$('characterSearch');field.focus({preventScroll:true});if(characterCaret[0]!=null&&characterCaret[1]!=null)try{field.setSelectionRange(...characterCaret)}catch(_){} }
-if(v==='wiki'){document.querySelectorAll('[data-wiki-link]').forEach(b=>b.onclick=()=>{const target=wikiCatalogueIndex(wikiRows()).byKey.get(b.dataset.wikiLink);if(!target)return;rememberWikiList();wikiSelectedCategory=target.cat;wikiQuery='';wikiDetail=target.key;wikiOffset=0;wikiMobileDetailOpen=wikiCompactMedia.matches;render();});restoreWikiList();if(wikiCaret&&$('wikiSearch')){const field=$('wikiSearch');field.focus({preventScroll:true});if(wikiCaret[0]!=null&&wikiCaret[1]!=null)try{field.setSelectionRange(...wikiCaret)}catch(_){}}const back=$('wikiMobileBack');if(back)back.onclick=()=>{wikiMobileDetailOpen=false;render();requestAnimationFrame(()=>{if(v==='wiki'&&!wikiMobileDetailOpen)window.scrollTo(0,wikiMobileListY);});};}document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigateMainView(b.dataset.view));
+if(v==='wiki'){document.querySelectorAll('[data-wiki-link]').forEach(b=>b.onclick=()=>openWikiLinkedRow(b.dataset.wikiLink));restoreWikiList();if(wikiCaret&&$('wikiSearch')){const field=$('wikiSearch');field.focus({preventScroll:true});if(wikiCaret[0]!=null&&wikiCaret[1]!=null)try{field.setSelectionRange(...wikiCaret)}catch(_){}}const back=$('wikiMobileBack');if(back)back.onclick=closeWikiMobileDetail;}document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigateMainView(b.dataset.view));
 if($('questRetryLoad'))$('questRetryLoad').onclick=()=>{if(featureLoads.get('quest')?.status==='error')featureLoads.delete('quest');loadQuestCatalogue(true);render()};
 if($('retryQuestEngine'))$('retryQuestEngine').onclick=()=>{featureLoads.delete('quest');render()};
 if($('retryMarketEngine'))$('retryMarketEngine').onclick=()=>{featureLoads.delete('market');render()};
