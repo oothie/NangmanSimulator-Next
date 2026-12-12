@@ -2,7 +2,7 @@
 // Verify only public URLs. Never send local save data, cookies, or account values.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const base='https://nangman-sim.pages.dev/',root=path.resolve(__dirname,'../dist-public');
-const assets=['index.html','engine/equipment-native.js','engine/daily-market.js','engine/market-strategy-worker.js','engine/dungeon-test.js','engine/drop-native.js','engine/purple-view-native.js','engine/tiger-native.js','engine/tiger-native-worker.js','engine/treasure-native-worker.js','shared/responsive-layout.css','shared/responsive-layout.js'];
+const assets=['index.html','engine/equipment-native.js','engine/quest-branch.js','data/quest-60014.json','engine/daily-market.js','engine/market-strategy-worker.js','engine/dungeon-test.js','engine/drop-native.js','engine/purple-view-native.js','engine/tiger-native.js','engine/tiger-native-worker.js','engine/treasure-native-worker.js','shared/responsive-layout.css','shared/responsive-layout.js'];
 const blocked=['tests/site-native-mobile-browser.cjs','docs/maintenance-checkpoint.md','vendor/nangman-v350/inventory.json'];
 const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 async function probe(rel,expected){
