@@ -127,8 +127,15 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
  const gradeCounts=[0,0,0,0,0];
  for(let v=1;v<=10000;v++)gradeCounts[jsonGrade(v)]++;
  assert.deepEqual(gradeCounts,[0,6490,3000,500,10]);
+ // Independently derived original constructor -> CloneTable -> cjson -> pairs branch orders.
+ const sourceBranchOrders={
+  30234:[50,40,10],30824:[50,40,10],30884:[9,55,36],30764:[60,8,32],
+  34114:[60,8,32],32769:[60,8,32],32954:[60,8,32],32554:[60,8,32],
+  41786:[60,8,32],51180:[60,8,32],32224:[60,8,32],32299:[60,8,32]
+ };
  let fieldGradeHunts=0;
  for(const target of targets.filter(t=>t.kind==='story')){
+  assert.deepEqual(Array.from(target.branches,b=>b.weight),sourceBranchOrders[target.npcId]);
   for(const branch of target.branches.filter(b=>b.equipIds.length))
    assert.deepEqual(Array.from(branch.colors,x=>Array.from(x)),[[3,500],[4,10],[2,3000],[1,6490]]);
   for(let k=1;k<=64;k++){
@@ -141,7 +148,8 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
     score+=spawn?(target.encounter.levelSplit!=null?-750:target.encounter.hit??-750):(target.encounter.levelSplit!=null?250:target.encounter.miss??250);
     if(!spawn)continue;
     r=originalDraw(seed,100);seed=r.seed;let v=r.value;
-    const branch=target.branches.find(b=>(v-=b.weight)<=0);
+    const selectedWeight=sourceBranchOrders[target.npcId].find(weight=>(v-=weight)<=0);
+    const branch=target.branches.find(b=>b.weight===selectedWeight);
     if(!branch.equipIds.length)continue;
     r=originalDraw(seed,10000);seed=r.seed;const color=jsonGrade(r.value);
     r=originalDraw(seed,branch.equipIds.length);seed=r.seed;
