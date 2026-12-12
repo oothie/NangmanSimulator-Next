@@ -5631,12 +5631,12 @@ function initDetailRefineDefaults233(obj,backView){
  RK237.xlSlot=0;
  RK237.mode=selected&&obj.xl?'hit':'budget';
 }
-function showDetailTop233(obj,backView,initialTab,nav=null,preserveRefine=false){R.sel=obj;R.detailBack233=backView||R.view;R.detailTab=initialTab||'xl';if(!preserveRefine){initDetailRefineDefaults233(obj,R.detailBack233);R.detailReturn=nav?{nav,view:R.detailBack233}:null;nav?.onSelect?.(nav.index);}const m=q('#rmain');m.innerHTML=`<button type="button" class="back218" id="dback233">← 이전 목록</button>${detailNavHtml233(nav)}<div id="dtop233"></div>`;q('#dback233').onclick=()=>{const back=R.detailBack233||'find';window.__nangman350ActiveDetail=null;if(!window.__nangman350SuppressDetailEvent)onClose?.(back);else open(back)};if(nav){const move=step=>detailNavMove233(nav,step,(next,n)=>showDetailTop233(next,R.detailBack233,R.detailTab,n));q('#detailPrev233').onclick=()=>move(-1);q('#detailNext233').onclick=()=>move(1);}paintDetail(q('#dtop233'),obj);
+function showDetailTop233(obj,backView,initialTab,nav=null,preserveRefine=false){const originScroll=window.scrollY;R.sel=obj;R.detailBack233=backView||R.view;R.detailTab=initialTab||'xl';if(!preserveRefine){initDetailRefineDefaults233(obj,R.detailBack233);R.detailReturn=nav?{nav,view:R.detailBack233}:null;nav?.onSelect?.(nav.index);}const m=q('#rmain');m.innerHTML=`<button type="button" class="back218" id="dback233">← 이전 목록</button>${detailNavHtml233(nav)}<div id="dtop233"></div>`;q('#dback233').onclick=()=>{const back=R.detailBack233||'find';window.__nangman350ActiveDetail=null;if(!window.__nangman350SuppressDetailEvent)onClose?.(back);else open(back)};if(nav){const move=step=>detailNavMove233(nav,step,(next,n)=>showDetailTop233(next,R.detailBack233,R.detailTab,n));q('#detailPrev233').onclick=()=>move(-1);q('#detailNext233').onclick=()=>move(1);}paintDetail(q('#dtop233'),obj);
  if(!window.__nangman350SuppressDetailEvent){
   const eq=obj.equip||obj,token=(window.__nangman350TokenSeq=(window.__nangman350TokenSeq||0)+1);
   window.__nangman350ActiveDetail={token,obj,backView:R.detailBack233,tab:R.detailTab,nav};
   const id=Number(eq?.id??eq?.ID);
-  if(Number.isInteger(id)&&id>0)onOpen?.({ID:id,Color:Number(eq.color??eq.Color??0),OnlyID:eq.only_id??eq.OnlyID??0,__nangman350DetailToken:token},R.detailTab);
+  if(Number.isInteger(id)&&id>0)onOpen?.({ID:id,Color:Number(eq.color??eq.Color??0),OnlyID:eq.only_id??eq.OnlyID??0,__nangman350DetailToken:token},R.detailTab,originScroll);
   window.scrollTo(0,0);
  }
 }
