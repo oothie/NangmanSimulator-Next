@@ -57,6 +57,12 @@ take('let appliedTheme=null;',"$('paper').onclick=()=>theme('paper')")+
 `theme('paper');theme('paper');theme('invalid');if(Object.values(counts).some(n=>n!==1)||nodes.paper.pressed!=='true'||nodes.ink.pressed!=='false')throw Error('duplicate or invalid theme propagation');
 theme('ink');theme('ink');if(Object.values(counts).some(n=>n!==2)||document.documentElement.dataset.theme!=='ink'||nodes.ink.pressed!=='true'||nodes.paper.pressed!=='false')throw Error('theme change or accessibility');`)();
 console.log('PASS repeated theme selection skips engine work and preserves accessibility');
+new Function(
+`let questPage=3,v='quest',renders=0,change;const media={matches:false,addEventListener(k,fn){change=fn}},window={matchMedia(){return media}},render=()=>renders++;`+
+take('const questCompactMedia=','function others(){')+
+`if(questPageSize()!==60||questResizePage(3,60,24)!==6)throw Error('desktop page anchor');media.matches=true;change();if(questPage!==6||questPageSize()!==24||renders!==1)throw Error('mobile page anchor');media.matches=false;change();if(questPage!==3||questPageSize()!==60||renders!==2)throw Error('desktop return');v='home';media.matches=true;change();if(questPage!==6||renders!==2)throw Error('off-tab render');`)();
+console.log('PASS compact quest pagination and viewport anchor retention');
+
 
 new Function(
 "let accountMapPage=1,accountMapSearch='',accountLootFilter='all';const escape=String,accountPager=()=>'',accountProgressBar=()=>'',name=id=>'지역'+id,rows=[{mapId:'1',kind:'stump',treeFlag:'s',objectId:'3',depotKey:'d',x:4,y:5},{mapId:'1',kind:'chest',depotKey:'c',objectId:'4',x:6,y:7}],window={NangmanMapLoot60014:rows};"+
