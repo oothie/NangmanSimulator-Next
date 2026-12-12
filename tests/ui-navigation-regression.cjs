@@ -37,8 +37,8 @@ take('const combatModelMemo=','// Player-facing labels')+
 console.log('PASS combat computation cache and dependency invalidation');
 new Function(take('function normalizeSaveRoot(','function queueSaveCache(')+
 `const root={MainRole:{ID:123}},assert=(c,m)=>{if(!c)throw Error(m)};
-for(const input of [root,{data:root},{save:root},[{meta:true},root],{data:[{},root]}])assert(normalizeSaveRoot(input)===root,'valid wrapped save');
-for(const input of [null,{},[],{MainRole:{}},{MainRole:[]}]){let failed=false;try{normalizeSaveRoot(input)}catch{failed=true}assert(failed,'invalid JSON rejected');}`)();
+for(const input of [root,{data:root},{save:root},[{meta:true},root],{data:[{},root]},{data:{save:[{},root]}},[{data:{save:{data:root}}}],{save:[[root]]}])assert(normalizeSaveRoot(input)===root,'valid wrapped save');
+for(const input of [null,{},[],{MainRole:{}},{MainRole:[]},{account:root},{data:[{account:root}]}]){let failed=false;try{normalizeSaveRoot(input)}catch{failed=true}assert(failed,'invalid JSON rejected');}`)();
 console.log('PASS shared save normalization and invalid JSON rejection');
 await new Function("return (async()=>{"+
 `let v='home',harRequestEpoch=0,harBusy=false,harDownloadBlob=null,homeNotice='',renders=0,resolveBlob;const render=()=>renders++,loadHarEngine=()=>Promise.resolve(),window={NangmanHarOffline:{convert:()=>new Promise(r=>resolveBlob=r)}};`+
