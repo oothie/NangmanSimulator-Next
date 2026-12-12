@@ -11,15 +11,15 @@ export class NativeWorkerEngine {
    this.pending.delete(e.data.requestId);clearTimeout(p.timer);
    if(e.data.ok)p.resolve(e.data.data);else p.reject(Error(e.data.data?.error||'계산 실패'));
   };
-  worker.onerror=()=>{if(worker===this.worker)this.stop(Error('계산 워커 실행 오류'));};
-  worker.onmessageerror=()=>{if(worker===this.worker)this.stop(Error('계산 결과 전달 오류'));};
+  worker.onerror=()=>{if(worker===this.worker)this.stop(Error('계산 워커 실행 오류'),!this.ready);};
+  worker.onmessageerror=()=>{if(worker===this.worker)this.stop(Error('계산 결과 전달 오류'),!this.ready);};
   return worker;
  }
- stop(error){
+ stop(error,preserveBoot=false){
   // A ready worker failure invalidates every queued command for that state.
   // Initial bootstrap retries may continue in the same epoch, since no save was applied.
   if(this.ready){this.epoch++;this.tail=Promise.resolve();}
-  this.worker?.terminate();this.worker=null;this.ready=false;this.boot=null;
+  this.worker?.terminate();this.worker=null;this.ready=false;if(!preserveBoot)this.boot=null;
   for(const p of this.pending.values()){clearTimeout(p.timer);p.reject(error);}this.pending.clear();
  }
  request(op,payload,progress){
@@ -28,7 +28,7 @@ export class NativeWorkerEngine {
   return new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>{
     if(!this.pending.has(requestId))return;
-    this.stop(Error('엔진 응답 시간 초과 ('+Math.round(limit/1000)+'초)'));
+    this.stop(Error('엔진 응답 시간 초과 ('+Math.round(limit/1000)+'초)'),op==='init');
    },limit);
    this.pending.set(requestId,{resolve,reject,progress,timer});
    try{worker.postMessage({kind:'nangman-engine-command',requestId,op,payload});}
@@ -43,7 +43,7 @@ export class NativeWorkerEngine {
    try{const result=await this.request('init');if(epoch!==this.epoch)throw Error('탐색 중단');this.ready=true;return result;}
    catch(first){
     if(epoch!==this.epoch)throw Error('탐색 중단');
-    this.stop(first);
+    this.stop(first,true);
     try{const result=await this.request('init');if(epoch!==this.epoch)throw Error('탐색 중단');this.ready=true;return result;}
     catch(second){if(epoch!==this.epoch)throw Error('탐색 중단');this.stop(second);throw Error('WASM 초기화 재시도 실패: '+String(second?.message||second));}
    }
