@@ -3,7 +3,7 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: verify final CI at e9a7134 and 106ef18, then optimize remaining render/cache hotspots and resume items 18, 20, 21, 23 (hidden pity original counters, missing status descriptions, full martial reverse links, icon coverage). All 29 tasks addressed at least in part; scoped validation is not full game parity.
+- Resume: verify latest final integration CI for f06af7e and 6e83d3a, then continue memory/engine lifecycle and large result rendering optimizations; resume items 18, 20, 21, 23 for original-data gaps. All 29 tasks addressed at least in part; scoped validation is not full game parity.
 - Version: keep 1.5.1 unless requested otherwise.
 
 | # | Area / task | State / evidence |
@@ -58,3 +58,10 @@ At e91909e, eight of ten workflows confirmed successful (browser layout/common s
 - a3806cc final runs: 9/10 passed, including browser role layout; synthetic UI navigation failed because its mock returned role buttons instead of grouped elements. cfcdfa88 updates the mock and tests hidden groups and matching counts. No change to production behavior for that correction.
 - e9a7134 retains an unchanged wash picker DOM on structural redraw and manual/auto switches while preserving the manual engine node; changed selections and saves still replace picker markup. Restores character search focus/caret across async redraws and limits routine drop apply calls to the active native subview; explicit save import, clear and theme paths still update/invalidate other views.
 - 106ef18 adds a browser identity assertion across both wash modes. Earlier browser suite and privacy audits at e9a7134 passed; final new test and full CI pending. No measured whole-site latency or memory claims; version 1.5.1 unchanged, no personal data added.
+
+## 2026-12-12 follow-up: catalogue and equipment detail performance
+
+- e9a7134 full ten-workflow integration passed; 106ef18 stable picker browser regression passed. 11d238c and e7ebd76 each passed all ten integration workflows. Wiki category/key/buff indexes now share a WeakMap per immutable catalogue revision; failed Korean reference imports can be explicitly retried without reloading successful assets, using a new module URL. e1fe351 regression checks for category isolation and partial retry all four workflows passed.
+- 801bcfa reuses mangjing and strength sequences when paging the same result; changing controls recalculates. Strength grade counts use a single pass. 15bc2d2 refreshed import revision; all ten integration workflows passed. a622485 adds targeted pagination call-count/range-invalidation tests; latest synthetic suite pending at observation.
+- a9b55cb memoizes perfect-strength stage costs and lower bounds within one calculation without changing the deterministic search algorithm. Independent old/new execution with fabricated costs and draws: 105/105 identical result objects; cost lookup calls 31,341 -> 651. This is a lookup count, not a wall-clock or live-game performance measure. f06af7e refreshes import revision; 6e83d3a persists the parity test. Final CI pending at checkpoint.
+- v1.5.1 unchanged. No personal save or account values added. Real deployment and whole-site timing/memory still not measured.
