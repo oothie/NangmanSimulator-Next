@@ -28,9 +28,11 @@ self.onmessage=async event=>{
   // otherwise pruned by purple-centric heuristics.
   const forward=self.NangmanMixedForward.forward(raw,targets,o);
   const originalBudget=Math.max(1,Number(o.budget)||1000000);
-  const restrictedBudget=forward?.route?.pills>1
-   ?Math.min(originalBudget,forward.route.pills-1):originalBudget;
-  const result=self.WashSearchV2.search(raw,targets,{
+  // Equal-pill routes may still use fewer washes. Keep the incumbent inclusive.
+  const restrictedBudget=forward?.route&&Number.isFinite(forward.route.pills)
+   ?Math.min(originalBudget,Math.max(1,forward.route.pills)):originalBudget;
+  let result;
+  try{result=self.WashSearchV2.search(raw,targets,{
    budget:restrictedBudget,
    limits:{maxRuntimeMs:Math.min(600000,Number(o.limits?.maxRuntimeMs)||600000),
     maxExpandedNodes:Math.min(500000,Number(o.limits?.maxExpandedNodes)||500000),
@@ -46,7 +48,14 @@ self.onmessage=async event=>{
     maxPolicyWashes:Math.min(400000,Number(o.runtime?.maxPolicyWashes)||300000)}
   },{
    onProgress:()=>self.postMessage({type:'progress',id:message.id})
-  });
+  });}catch(error){
+   if(!forward?.route)throw error;
+   result={ok:false,status:'error',metrics:{beamExecutionRejected:true},stopReason:'beam-execution-failed'};
+  }
+  if(!result||typeof result!=='object'){
+   if(!forward?.route)throw Error('혼합 탐색 계산 결과 없음');
+   result={ok:false,status:'error',metrics:{beamExecutionRejected:true}};
+  }
   // An original-replayed forward candidate always remains eligible if
   // the beam cannot find a cheaper verified alternative.
   if(forward?.route&&(!result.route||
