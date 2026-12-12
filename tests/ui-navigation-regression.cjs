@@ -288,6 +288,18 @@ ko.set('buff:1140',{name:'늑대의 포효',desc:'한국판 설명'});if(wikiDes
 if(!wikiDescription(row(987654),ko).includes('연동 상태: 늑대의 포효'))throw Error('relation without metadata');
 if(!wikiDescription(row(987655),ko).includes('확인되지 않았습니다'))throw Error('unknown effects must not invent values');`)();
 console.log('PASS shared restored equipment descriptions, Korean source priority and conservative unknown fallback');
+new Function(
+`let wikiSource=null,wikiFallbackSource={items:[],equips:[],martial:[],crafts:[],arts:[]},wikiRowsMemo=null,wikiKoMemo=null,koreanWiki=[],v620Wiki=null;
+const window={NANGMAN_V620_BUFF_KO:{'1':[123,'','not-an-icon'],'2':['한국어 상태','','icon_buff_22']},NANGMAN_54506_BUFF_KO:{'1':['이전 한국어 명칭','설명','icon_buff_01']}},equalWikiRefs=(a,b)=>!!a&&a.length===b.length&&a.every((x,i)=>x===b[i]);`+
+take('function wikiRows(){','function wikiImage(')+
+`const initial=wikiRows();if(initial.length!==1||initial[0].id!=='2')throw Error('numeric placeholder in fallback catalogue');
+window.NANGMAN_V620_BUFF_KO['3']=['추가 상태','','icon_buff_03'];wikiRowsMemo=null;wikiKoMemo=null;
+if(wikiRows().length!==2)throw Error('fallback catalogue stale after additional reference data');
+wikiSource={buff:[{id:1,n:123,icon:'icon_buff_99'},{id:4,n:456}]};const rows=wikiRows(),ko=wikiKoMap();
+if(wikiName(rows[0],ko)!=='이전 한국어 명칭'||wikiSourceIcon(rows[0])!=='icon_buff_01')throw Error('valid previous data discarded');
+if(wikiName(rows[1],ko)!=='한국판 명칭 미확인')throw Error('numeric original displayed');`)();
+console.log('PASS status fallback refresh, Korean name validation and verified icon fallback');
+
 
 
 
