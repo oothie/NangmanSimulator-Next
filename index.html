@@ -2953,18 +2953,15 @@ function marketStrategyMarkup(state,ko){
   const totalAcquired=result.found?goal.quantity:Number(result.acquired||0);
   // Presentation only: preserve the verified event order and each purchase.
   // Use civil KST dates, while paid index remains the game's 05:00 quota index.
-  const timeText=(ts,kind)=>{
+  const timeText=ts=>{
    if(!Number.isFinite(Number(ts))||Number(ts)<=0)return '기록 없음';
    const local=new Date(Number(ts)*1000+32400000);
+   const h=local.getUTCHours();
+   // An overnight window belongs to its starting calendar date.
+   if(h<5)local.setUTCDate(local.getUTCDate()-1);
    const date=local.toISOString().slice(0,10);
-   const h=local.getUTCHours(),m=local.getUTCMinutes();
-   // The planned earliest time is a lower bound, not an appointment.
-   // Retain a non-boundary anchor minute; never imply a past redraw is possible.
-   const from=String(h).padStart(2,'0')+(m?':'+String(m).padStart(2,'0'):'시');
-   let until='';
-   if(kind==='paid')until=h<5?'05시 전':h<8?'08시 전':h<20?'20시 전':'익일 05시 전';
-   else if(kind==='auto'||kind==='current')until=h<8?'08시 전':h<20?'20시 전':'익일 08시 전';
-   return date+' '+from+' 이후'+(until?' · '+until:'');
+   const phase=h>=5&&h<8?'05~08시':h>=8&&h<20?'08~20시':'20~익일 05시';
+   return date+' · '+phase;
   };
   const steps=(result.steps||[]).filter(x=>['paid','auto','current'].includes(x.kind));
   const grouped=[];let autoIndex=0;
@@ -2985,9 +2982,9 @@ function marketStrategyMarkup(state,ko){
      (x.repeat>1?' ('+x.repeat+'회)':''):
    x.kind==='auto'?'무료 '+x.autoIndex+'회차':'현재 상품';
   const renderRows=rows=>'<div class="market-compact-route" role="table" aria-label="갱신 및 구매 일정">'+
-   '<div class="market-compact-row market-compact-head" role="row"><span role="columnheader">일자 · 실행 가능 시간 (한국)</span><span role="columnheader">갱신 회차</span><span role="columnheader">구매</span></div>'+
+   '<div class="market-compact-row market-compact-head" role="row"><span role="columnheader">일자 · 시간대 (한국)</span><span role="columnheader">갱신 회차</span><span role="columnheader">구매</span></div>'+
    rows.map(x=>'<div role="row" class="market-compact-row'+(Number(x.acquired)>0?' market-compact-buy':'')+'">'+
-    '<span role="cell" class="market-compact-time">'+escape(timeText(x.time,x.kind))+'</span>'+
+    '<span role="cell" class="market-compact-time">'+escape(timeText(x.time))+'</span>'+
     '<span role="cell">'+escape(action(x))+'</span>'+
     '<span role="cell">'+(Number(x.acquired)>0?'<b>+'+escape(x.acquired)+'개</b><small>누적 '+escape(x.totalAcquired)+'/'+escape(goal.quantity)+'</small>':'<small>—</small>')+'</span></div>').join('')+'</div>';
   const status=result.found?'<div class="market-plan-date">'+escape(timeText(result.when))+
@@ -3044,7 +3041,7 @@ function marketStrategyMarkup(state,ko){
     plan('fastest','최단 기간','가장 빠른 구매 경로')+'</div>':'')+
   (state.slots>state.saveSlots?'<p class="micro">주의: 세이브 실제 슬롯은 '+state.saveSlots+
    '칸입니다. '+state.slots+'칸 전략은 슬롯 개방을 가정합니다.</p>':'')+
-  '<p class="micro">원보 회차는 매일 05시 초기화 기준입니다. 구매 없는 무료 갱신도 08시·20시에 반드시 확인하세요. 상품 가격은 갱신비와 별도이며, 실제 구매 후 최신 세이브를 불러오세요.</p></div>';
+  '<p class="micro">시간대는 05~08시, 08~20시, 20~익일 05시로 구분하며, 현재 시간 이후부터 순서대로 진행하세요. 원보 회차는 매일 05시 초기화 기준입니다. 구매 없는 무료 갱신도 반드시 확인하세요. 상품 가격은 갱신비와 별도이며, 실제 구매 후 최신 세이브를 불러오세요.</p></div>';
 }
 
 // Explicit virtual scenario: assume every 08:00/20:00 KST free redraw was
