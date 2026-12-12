@@ -342,5 +342,12 @@ take('function scheduleWashSnapshotPaint(){',"window.addEventListener('nangman-w
 `for(let i=0;i<20;i++)scheduleWashSnapshotPaint();if(jobs.size!==1||paints!==0)throw Error('snapshot burst');flush();if(paints!==1)throw Error('coalesced render');scheduleWashSnapshotPaint();render();flush();if(paints!==2)throw Error('duplicate render after full paint');scheduleWashSnapshotPaint();v='home';flush();if(paints!==2)throw Error('off-tab render');`)();
 console.log('PASS burst snapshot paint coalescing and navigation cancellation');
 
+new Function(take('function preserveWashAlternatives(','function renderMainView(')+
+`const detail=(key,open=false)=>({open,closest:()=>({dataset:{washRouteKey:key}})});
+const q=detail('quick:1',true),e=detail('extended:2',true),closed=detail('quick:3'),old={querySelectorAll:()=>[q,e,closed].filter(x=>x.open)},q2=detail('quick:1'),e2=detail('extended:2'),c2=detail('quick:3'),next={querySelectorAll:()=>[q2,e2,c2]},quick={},extended={};
+preserveWashAlternatives(old,next,{quick,extended},{quick,extended:{}});if(!q2.open||e2.open||c2.open)throw Error('wrong report expansion state');
+preserveWashAlternatives(old,next,{quick,extended},{quick,extended});if(!e2.open)throw Error('same report expansion not retained');`)();
+console.log('PASS wash alternate route expansion retained only for identical report');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
