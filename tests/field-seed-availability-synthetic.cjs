@@ -364,3 +364,29 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
  }
  assert.ok(view.includes('S:op.equipmentS'));assert.ok(!view.includes('S:0,MJSeed:seed.mj'));
  console.log('PASS: '+strengthChecks+' conditional strengthening rolls from reconstructed parent S; unknown child S remains unset');
+
+
+ // Prepared save and lightweight field display must preserve the exact
+ // ID, grade, round and every final RNG/counter across save encodings.
+ const liteIds=[4009,4209,4409,4609,4809,5009,5209,5409,5609,4811,5015,5213,5420,5616];
+ const liteCfg={type:1,lv:90,base:{atk:100},exts:{atk_add:[100,40],def_ign:[.04,50]}};
+ const liteEquipment=Object.fromEntries(liteIds.map(id=>[id,liteCfg]));
+ const liteNative=new Function('equipment',nativeSource.replace('export function createPurpleForecast','function createPurpleForecast')+';return createPurpleForecast({equipment});')(liteEquipment);
+ let litePlans=0,liteGear=0;
+ for(let k=1;k<=24;k++)for(const mode of [0,1,2]){
+  const map=o=>mode===0?o:mode===1?Object.fromEntries(Object.entries(o).map(([Key,Value])=>[Key,{Value}])):Object.entries(o).map(([Key,Value])=>({Key,Value}));
+  const sv={save:[{MainRole:{Level:100},rnds:{seeds:map({seed_32224:k*12345+1,seed_32299:k*11213+1,seed_35256:k*431+1,rollenemy_sfj:k*7891+1,rollenemy_mobei:k*31231+1,rollenemy_tomb:k*123111+1}),eds:map(Object.fromEntries(liteIds.map(id=>[id,id*k+1])))},GlobalVariables:map({rollenemy_sfj2:250,rollenemy_mobei2:250,rollenemy_tomb2:250,eat_2659:2})}]};
+  const before=JSON.stringify(sv),prep=engine.prepare(sv);
+  for(const [place,npc] of [['십방집',32224],['새북',32299],['제릉',35256]]){
+   const target=targets.find(t=>t.npcId===npc),isTomb=npc===35256,options={pad:17,count:233,equipment:liteEquipment};
+   const a=isTomb?tomb.trace(tomb.open(sv),options):engine.predictWithState(engine.open(sv,target),target,options,liteEquipment);
+   const b=isTomb?tomb.trace(tomb.openPrepared(prep),{...options,includeAffixes:false}):engine.predictWithState(engine.openPrepared(prep,target),target,{...options,includeAffixes:false},liteEquipment);
+   assert.equal(JSON.stringify(a.rows.map(({affixes,...x})=>x)),JSON.stringify(b.rows),place+' lightweight rows');
+   assert.equal(JSON.stringify(a.final),JSON.stringify(b.final),place+' final state');
+   liteNative.setSave(sv);const expected=a.rows.filter(r=>r.color).map(r=>[r.serial,r.itemId,r.color]);
+   assert.equal(JSON.stringify(expected),JSON.stringify(liteNative.forecast({[place]:250},1).all.map(r=>[r.turn,r.id,r.grade])),place+' purple parity');
+   liteGear+=expected.length;litePlans++;
+  }
+  assert.equal(JSON.stringify(sv),before);
+ }
+ console.log('PASS: '+litePlans+' prepared/lite field plans, '+liteGear+' equipment drops and '+litePlans*250+' hunts, full state and purple parity');
