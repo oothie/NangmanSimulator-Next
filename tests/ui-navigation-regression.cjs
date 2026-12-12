@@ -1292,6 +1292,27 @@ const accountGrowthCardsSource=take('function accountCharacterGrowthCards(','fun
 if(/상한 미달|상한 도달|미확인|data-growth-filter/.test(accountGrowthCardsSource)||!accountGrowthCardsSource.includes('전체 <b>')||!accountGrowthCardsSource.includes('groups.map(g=>yyGrowthRecordCard(g,mode))'))throw Error('account growth must render all records and only the total summary');
 console.log('PASS account growth all-record total-only summary');
 
+{
+ const model=new Function('let save={},roles=[];const escape=String,yyProgressEntries=(s,r,m)=>({available:true,items:[{title:r.name,values:[{label:"복용",current:0,max:5},{label:"복용",current:5,max:5}]}]}),yyGrowthRecordCard=g=>"<section>"+g.title+"</section>";'+take('const accountCharacterGrowthState=','function bindAccountGrowthCards(')+'return {set:(s,r)=>{save=s;roles=r},state:accountGrowthSelection,cards:accountCharacterGrowthCards};')();
+ const people=[{type:'주인공',name:'합성 주인공'},{type:'동료',name:'합성 동료'},{type:'이탈',name:'합성 이탈'}],entries=people.map(r=>({r})),save1={},save2={};
+ model.set(save1,people);
+ for(const mode of ['consumable','training']){
+  const state=model.state(entries,mode);
+  if(state.scope!=='companion')throw Error('default companion scope changed');
+  const main=model.cards(entries,mode);
+  if(!main.includes('data-growth-scope="departed"')||!main.includes('합성 동료')||main.includes('합성 이탈'))throw Error('departed control or default view');
+  state.scope='departed';const html=model.cards(entries,mode);
+  if(!html.includes('합성 이탈')||!html.includes('data-growth-detail="2"')||!html.includes('전체 <b>2개')||html.includes('합성 동료'))throw Error('departed records omitted');
+  state.scope='main';if(!model.cards(entries,mode).includes('합성 주인공'))throw Error('main scope omitted');
+  state.scope='departed';const reduced=model.cards(entries.slice(0,2),mode);
+  if(reduced.includes('data-growth-scope="departed"')||!reduced.includes('합성 동료'))throw Error('missing departed scope recovery');
+ }
+ model.set(save2,people);if(model.state(entries,'training').scope!=='companion')throw Error('growth scope crossed account');
+ model.set({},[people[2]]);if(!model.cards([entries[2]],'training').includes('합성 이탈'))throw Error('departed-only data inaccessible');
+ console.log('PASS all saved character groups, departed records and scope isolation');
+}
+
+
 const page100Equipment=fs.readFileSync(path.join(__dirname,'../engine/equipment-native.js'),'utf8');
 const page100Bounds=page100Equipment.slice(page100Equipment.indexOf('function eqPageBounds('),page100Equipment.indexOf('function paintResults()'));
 new Function("const assert=(v,m)=>{if(!v)throw Error(m)};"+page100Bounds+`for(const total of [0,1,99,100,101,199,200,201,1000]){const pages=Math.max(1,Math.ceil(total/100));let rows=[];for(let page=1;page<=pages;page++){const p=eqPageBounds(page,total,100);assert(p.to-p.from<=100,'page size');for(let n=p.from;n<p.to;n++)rows.push(n);}assert(rows.length===total&&rows.every((n,i)=>n===i),'no loss or duplicate');assert(eqPageBounds(pages+1,total,100).page===pages,'last clamp');} `)();
