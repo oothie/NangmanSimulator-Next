@@ -2416,7 +2416,7 @@ function ensureWikiData(){
  }).catch(()=>window.dispatchEvent(new Event('nangman-wiki-source-error')));
 }
 // Feature-only classic scripts are loaded once, in dependency order.
-const featureScripts={"referenceNames":[["./data/wiki-martial-54506-ko.js","NANGMAN_54506_MARTIAL_KO"],["./data/wiki-skills-54506-ko.js","NANGMAN_54506_SKILLS_KO"],["./data/wiki-craft-ko.js","NANGMAN_WIKI_CRAFT_KO"],["./data/wiki-arts-ko.js","NANGMAN_WIKI_ARTS_KO"],["./data/wiki-craft-id-ko.js","NANGMAN_CRAFT_ID_KO"],["./data/wiki-arts-id-ko.js","NANGMAN_ARTS_ID_KO"]],"wikiEquip":[["./vendor/yysim/equip_data.js","NANGMAN_YY_EQUIP_DATA","EQUIP_DATA"]],"combat":[["./vendor/yysim/kongfu_data.js","NANGMAN_YY_KONGFU_DATA","KONGFU_DATA"],["./vendor/yysim/equip_data.js","NANGMAN_YY_EQUIP_DATA","EQUIP_DATA"],["./vendor/yysim/extra_attr_data.js","EXTRA_ATTR_DATA"],["./engine/yysim-combat-original.js?rev=v0102","NangmanYYCombat"]],"wikiStatus":[["./data/wiki-status-effects-ko.js?rev=20261212-exact-slots","NANGMAN_STATUS_EFFECTS_KO"],["./data/wiki-status-dictionary-ko.js","NANGMAN_STATUS_DICTIONARY_KO"],["./data/wiki-status-ko.js","NANGMAN_STATUS_KO"],["./data/wiki-status-ko-256-315.js","NANGMAN_STATUS_KO_BATCH_2"],["./data/wiki-status-ko-316-374.js","NANGMAN_STATUS_KO_BATCH_3"],["./data/wiki-status-54506-ko.js","NANGMAN_54506_BUFF_KO"],["./data/wiki-status-v620.js","NANGMAN_V620_BUFF_KO"],["./data/wiki-status-v620-additional.js?rev=1.5.1",null],["./data/wiki-status-relations-ko.js?rev=1.5.1","NANGMAN_STATUS_RELATIONS_KO"]],"quest":[["./engine/quest-branch.js?rev=20261212-quest-index-r93","NangmanQuest"]],"market":[["./vendor/yysim/daily_data.js","DAILY_DATA"],["./data/market-item-ko.js?rev=20261121a","NANGMAN_MARKET_ITEM_KO"],["./engine/daily-market.js?rev=market-server-window-20261212","NangmanMarket"]],"tiger":[["./engine/tiger-native.js?rev=20261212-pages-worker","NangmanTigerNative"]],"drop":[["./vendor/sanbujin/drops/wild-data.js?rev=20261212-field-json-branch-order","SBJWildCatalog"],["./vendor/sanbujin/drops/wild-core.js?rev=20261212-field-view-lite","SBJWildDrop"],["./vendor/sanbujin/drops/tomb-core.js?rev=20261212-field-view-lite","SBJTombDrop"],["./vendor/sanbujin/drops/treasure-v7-core.js?rev=20261211-server-restricted","SBJTreasureV7"],["./engine/drop-native.js?rev=20261212-field-view-lite","NangmanNativeDrop"]],"max":[["./engine/equipment-max-native.js?rev=20261212-responsive-container","NangmanNativeMaxSheet"]],"map":[["./data/map-loot-60014.js?rev=60014a",null]]};
+const featureScripts={"referenceNames":[["./data/wiki-martial-54506-ko.js","NANGMAN_54506_MARTIAL_KO"],["./data/wiki-skills-54506-ko.js","NANGMAN_54506_SKILLS_KO"],["./data/wiki-craft-ko.js","NANGMAN_WIKI_CRAFT_KO"],["./data/wiki-arts-ko.js","NANGMAN_WIKI_ARTS_KO"],["./data/wiki-craft-id-ko.js","NANGMAN_CRAFT_ID_KO"],["./data/wiki-arts-id-ko.js","NANGMAN_ARTS_ID_KO"]],"wikiEquip":[["./vendor/yysim/equip_data.js","NANGMAN_YY_EQUIP_DATA","EQUIP_DATA"]],"combat":[["./vendor/yysim/kongfu_data.js","NANGMAN_YY_KONGFU_DATA","KONGFU_DATA"],["./vendor/yysim/equip_data.js","NANGMAN_YY_EQUIP_DATA","EQUIP_DATA"],["./vendor/yysim/extra_attr_data.js","EXTRA_ATTR_DATA"],["./engine/yysim-combat-original.js?rev=v0102","NangmanYYCombat"]],"wikiStatus":[["./data/wiki-status-effects-ko.js?rev=20261212-unit-provenance","NANGMAN_STATUS_EFFECTS_KO"],["./data/wiki-status-dictionary-ko.js","NANGMAN_STATUS_DICTIONARY_KO"],["./data/wiki-status-ko.js","NANGMAN_STATUS_KO"],["./data/wiki-status-ko-256-315.js","NANGMAN_STATUS_KO_BATCH_2"],["./data/wiki-status-ko-316-374.js","NANGMAN_STATUS_KO_BATCH_3"],["./data/wiki-status-54506-ko.js","NANGMAN_54506_BUFF_KO"],["./data/wiki-status-v620.js","NANGMAN_V620_BUFF_KO"],["./data/wiki-status-v620-additional.js?rev=1.5.1",null],["./data/wiki-status-relations-ko.js?rev=1.5.1","NANGMAN_STATUS_RELATIONS_KO"]],"quest":[["./engine/quest-branch.js?rev=20261212-quest-index-r93","NangmanQuest"]],"market":[["./vendor/yysim/daily_data.js","DAILY_DATA"],["./data/market-item-ko.js?rev=20261121a","NANGMAN_MARKET_ITEM_KO"],["./engine/daily-market.js?rev=market-server-window-20261212","NangmanMarket"]],"tiger":[["./engine/tiger-native.js?rev=20261212-pages-worker","NangmanTigerNative"]],"drop":[["./vendor/sanbujin/drops/wild-data.js?rev=20261212-field-json-branch-order","SBJWildCatalog"],["./vendor/sanbujin/drops/wild-core.js?rev=20261212-field-view-lite","SBJWildDrop"],["./vendor/sanbujin/drops/tomb-core.js?rev=20261212-field-view-lite","SBJTombDrop"],["./vendor/sanbujin/drops/treasure-v7-core.js?rev=20261211-server-restricted","SBJTreasureV7"],["./engine/drop-native.js?rev=20261212-field-view-lite","NangmanNativeDrop"]],"max":[["./engine/equipment-max-native.js?rev=20261212-responsive-container","NangmanNativeMaxSheet"]],"map":[["./data/map-loot-60014.js?rev=60014a",null]]};
 const featureLoads=new Map(),featureScriptPromises=new Map();
 function parseFeatureReference(text,sourceVariable){
  // These two upstream assets are pure var declarations of JSON objects.
@@ -2605,11 +2605,14 @@ function wikiDescription(x,ko){
   const api=window.NANGMAN_STATUS_EFFECTS_KO,meta=wikiBuffMeta(x);
   const base=translated&&!wikiHasChinese(translated)?translated:original&&!wikiHasChinese(original)?original:'';
   const resolved=api?.resolve?.(x.id,base,meta,x.obj)||base;
-  if(resolved&&!wikiHasChinese(resolved))return resolved;
+  if(resolved&&!wikiHasChinese(resolved)){
+   const referenceValues=!meta&&!api?.special?.[String(x.id)]&&/\{buff_(?:fudu_\d+|round)\}/.test(base)&&resolved!==base;
+   return resolved+(referenceValues?' (다른 버전 참고 수치 · 한국판 동일 수치 미확인)':'');
+  }
   const equipmentEffect=wikiOriginalEquipEffects[String(x.id)];
   if(equipmentEffect)return '장비 연계 효과: '+equipmentEffect;
   const parts=api?.details?.(x.id,meta,x.obj)||[];
-  if(parts.length)return parts.join(' · ')+'.';
+  if(parts.length)return (meta?'':'다른 버전의 참고 효과: ')+parts.join(' · ')+'.'+(meta?'':' 한국판 동일 수치 미확인.');
   const fallback=meta?(api?.details?.(x.id,null,x.obj)||[]):[];
   if(fallback.length)return '다른 버전의 참고 효과: '+fallback.join(' · ')+'. 한국판 동일 수치 미확인.';
   const rel=(window.NANGMAN_STATUS_RELATIONS_KO||{})[String(x.id)];
@@ -2741,9 +2744,9 @@ function wikiEffectDescription(x,description=''){
  const dur=api?.duration?.(meta,x.obj)||'';
  const text=parts.join(' · ');
  const rows=[];
- if(text&&description!==text+'.')rows.push('<p>'+escape(text)+'</p>');
+ if(text&&description!==text+'.'&&!description.includes('다른 버전의 참고 효과: '+text+'.'))rows.push('<p>'+escape(text)+'</p>');
  if(dur)rows.push('<p>'+escape('지속: '+dur)+'</p>');
- if(!meta&&parts.length)rows.push('<p class="micro">한국판 동일 효과 수치 미확인(다른 버전 자료)</p>');
+ if(!meta&&(parts.length||dur))rows.push('<p class="micro">한국판 동일 효과 수치·지속 시간 미확인(다른 버전 자료)</p>');
  return rows.length?'<div class="wiki-effects"><strong>효과</strong>'+rows.join('')+'</div>':'';
 }
 function wikiFormatField(key,v){
