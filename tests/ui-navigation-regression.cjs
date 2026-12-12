@@ -338,6 +338,15 @@ if(Object.keys(wikiOriginalStatusMoveRefs).length!==94||Object.values(wikiOrigin
 const b=row('buff',2316),t=wikiStatusMoveMarkup(b,['일월경천','기타 초식']);
 if(!t.includes('20651')||!t.includes('206501')||!t.includes('기타 초식')||t.includes('연결 초식: 일월경천'))throw Error('exact move and upgrade markup');
 if(wikiStatusMoveMarkup(row('martial',2316))||wikiStatusMoveMarkup(row('buff',99999)))throw Error('unrelated row');
+if(Object.keys(wikiOriginalDirectUpgradeBuffRefs).length!==56||Object.values(wikiOriginalDirectUpgradeBuffRefs).flat().length!==57)throw Error('direct source upgrade reference count');
+for(const [id,refs] of Object.entries(wikiOriginalDirectUpgradeBuffRefs)){
+ const status=row('buff',id),markup=wikiDirectUpgradeStatusMarkup(status),search=wikiExactRelationSearchText(status,new Map(),[status]);
+ for(const [kind,uid,name] of refs)if(![1,2,3].includes(kind)||!markup.includes(String(uid))||!search.includes(String(uid))||!search.includes(name))throw Error('direct source upgrade markup/search '+uid);
+ if(wikiDirectUpgradeStatusMarkup(row('martial',id)))throw Error('upgrade category collision');
+}
+if(!wikiStatusRelations(row('buff',2915),new Map(),[row('buff',2915)]).includes('223502')||!wikiDirectUpgradeStatusMarkup(row('buff',2915)).includes('222502'))throw Error('same status different direct upgrades');
+if(wikiDirectUpgradeStatusMarkup(row('buff',99999)))throw Error('invented direct upgrade');
+
 const skill=row('arts',394),wrong=row('crafts',394),poison=row('buff',1561),src=[skill,wrong,poison];
 if(wikiOriginalBuffArtsLinks.size!==21)throw Error('art link count');
 if(!wikiStatusRelations(skill,new Map(),src).includes('data-wiki-link="buff:1561"')||!wikiStatusRelations(poison,new Map(),src).includes('data-wiki-link="arts:394"'))throw Error('art reverse navigation');
