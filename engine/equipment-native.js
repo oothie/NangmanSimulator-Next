@@ -5172,7 +5172,7 @@ function rkCuilianGain233(g,level){const row=EQUIP_DATA.qianghua?.[String(level)
 function rkNativeRaw233(e){return{CZSeed:Number(e.CZSeed||0),MJSeed:Number(e.MJSeed||0),S:Number(e.S||0),EnExts:(e.exts||[]).map(x=>({Key:x.prop,Value:x.value})),EnMans:(e._make_region||[]).map(x=>({Key:x.prop,Value:x.value})),EnSpecials:(e.specials||e._make_special||[]).map(x=>({Key:x.prop,Value:x.value})),Color:Number(e.color||0),Level:Number(e.level||0),LvProp:Number(e.lv_prop||0)}}
 function rkDetailHead233(e,cfg){return `<div class="rk-detail-head233"><div><b>${esc(e.name||ename(cfg))}</b><div class="meta">${cfg.lv||e.need_lv}급 · ${esc(tname(cfg.type||e.typ))} · ${qualityHtml226(e.color)}${e._make_pity?' <span class="pity-badge239">천장</span>':''}</div></div><div class="props">${propsHtml(e)}</div></div>`}
 const nativeXlReviews=new WeakMap();
-const RK237={mode:'cp',xlMud:500,xlSlot:0,mjN:20,mjShowAll:false,clMode:'quality',clScan:100,clMinGrade:3,clTargetPct:78,clCostMode:false};
+const RK237={mode:'budget',xlMud:500,xlSlot:0,mjN:20,mjShowAll:false,clMode:'quality',clScan:100,clMinGrade:3,clTargetPct:78,clCostMode:false};
 function rkSeen237(v){return Number(v||0)>=1?Math.floor(Number(v||0)):Math.round(Number(v||0)*10000)/10000}
 function rkUpperHull237(points){const a=points.slice().sort((x,y)=>x.mud-y.mud||x.total-y.total),h=[];for(const p of a){while(h.length>=2&&((h[h.length-1].mud-h[h.length-2].mud)*(p.total-h[h.length-2].total)-(h[h.length-1].total-h[h.length-2].total)*(p.mud-h[h.length-2].mud))>=0)h.pop();h.push(p)}return h}
 function rkXlCurve237(eq,prop,mudCap,scan){const cfg=EQUIP_DATA.equipment[String(eq.id)]||{},pool=cfg.exts||{},base=Number(pool[prop]?.[0]||0),slotCount=Math.max(1,(eq.exts||[]).length||3);if(!base||Number(cfg.lv||0)<90)return null;const marked=new Set((eq.xilian_marks||[]).map(Number).filter(x=>x>=1&&x<=slotCount)),mud0=Number(eq.XLLevel||0),native={},keep={};for(let i=1;i<=slotCount;i++){native[i]=(eq.exts||[])[i-1]||null;keep[i]=native[i]?.prop===prop?Number(native[i].value||0):0}const seq=rkXilianSequence233(eq,scan),hits={},onSlot={};for(let i=1;i<=slotCount;i++){hits[i]=[];onSlot[i]=[]}for(const x of seq){if(onSlot[x.slot])onSlot[x.slot].push(x);if(x.prop===prop&&hits[x.slot])hits[x.slot].push(x)}
@@ -5590,7 +5590,18 @@ function detailNavHtml233(nav){
  if(!nav)return '';
  return `<nav aria-label="목록 장비 이동" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;text-align:center;margin:8px 0 12px"><button type="button" class="rbtn" id="detailPrev233" style="white-space:normal;min-width:0;min-height:44px" ${nav.index<=0?'disabled':''}>← 이전 장비</button><span class="note218" aria-live="polite"><b>${nav.index+1} / ${nav.size}</b></span><button type="button" class="rbtn" id="detailNext233" style="white-space:normal;min-width:0;min-height:44px" ${nav.index>=nav.size-1?'disabled':''}>다음 장비 →</button></nav>`;
 }
-function showDetailTop233(obj,backView,initialTab,nav=null){R.sel=obj;R.detailBack233=backView||R.view;R.detailTab=initialTab||'xl';const m=q('#rmain');m.innerHTML=`<button type="button" class="back218" id="dback233">← 이전 목록</button>${detailNavHtml233(nav)}<div id="dtop233"></div>`;q('#dback233').onclick=()=>{const back=R.detailBack233||'find';window.__nangman350ActiveDetail=null;open(back);if(!window.__nangman350SuppressDetailEvent)onClose?.(back);if(back==='find'&&R.results.length){requestAnimationFrame(()=>requestAnimationFrame(()=>{const rr=q('#rresults');if(!rr)return;const localY=rr.getBoundingClientRect().top+window.scrollY;try{if(window.parent&&window.parent!==window&&window.frameElement){const frameY=window.frameElement.getBoundingClientRect().top+window.parent.scrollY;window.parent.scrollTo(0,Math.max(0,frameY+localY-12))}else{window.scrollTo(0,Math.max(0,localY-12))}}catch(_){rr.scrollIntoView({block:'start'})}}))}};if(nav){const move=step=>detailNavMove233(nav,step,(next,n)=>showDetailTop233(next,R.detailBack233,R.detailTab,n));q('#detailPrev233').onclick=()=>move(-1);q('#detailNext233').onclick=()=>move(1);}paintDetail(q('#dtop233'),obj);window.scrollTo(0,0);
+// Initialize refinement only when entering a new detail, not on tab repaint.
+function initDetailRefineDefaults233(obj,backView){
+ const e=obj.equip||obj,cfg=EQUIP_DATA.equipment[String(e.id??e.ID)]||{};
+ const eligible=RK_XL_PROP_ORDER233.filter(p=>cfg.exts?.[p]);
+ const search=(backView==='find'||backView==='auto')&&obj.make&&obj.recipe;
+ const requested=search?(obj.recipe.reqs||[]).filter(x=>['ext1','ext2','ext3','exts','total'].includes(x.where)&&eligible.includes(x.prop)).map(x=>x.prop):[];
+ const selected=requested[0]??null;
+ obj._rkXlProp=selected;
+ RK237.xlSlot=0;
+ RK237.mode=selected&&obj.xl?'hit':'budget';
+}
+function showDetailTop233(obj,backView,initialTab,nav=null,preserveRefine=false){R.sel=obj;R.detailBack233=backView||R.view;R.detailTab=initialTab||'xl';if(!preserveRefine)initDetailRefineDefaults233(obj,R.detailBack233);const m=q('#rmain');m.innerHTML=`<button type="button" class="back218" id="dback233">← 이전 목록</button>${detailNavHtml233(nav)}<div id="dtop233"></div>`;q('#dback233').onclick=()=>{const back=R.detailBack233||'find';window.__nangman350ActiveDetail=null;open(back);if(!window.__nangman350SuppressDetailEvent)onClose?.(back);if(back==='find'&&R.results.length){requestAnimationFrame(()=>requestAnimationFrame(()=>{const rr=q('#rresults');if(!rr)return;const localY=rr.getBoundingClientRect().top+window.scrollY;try{if(window.parent&&window.parent!==window&&window.frameElement){const frameY=window.frameElement.getBoundingClientRect().top+window.parent.scrollY;window.parent.scrollTo(0,Math.max(0,frameY+localY-12))}else{window.scrollTo(0,Math.max(0,localY-12))}}catch(_){rr.scrollIntoView({block:'start'})}}))}};if(nav){const move=step=>detailNavMove233(nav,step,(next,n)=>showDetailTop233(next,R.detailBack233,R.detailTab,n));q('#detailPrev233').onclick=()=>move(-1);q('#detailNext233').onclick=()=>move(1);}paintDetail(q('#dtop233'),obj);window.scrollTo(0,0);
  if(!window.__nangman350SuppressDetailEvent){
   const eq=obj.equip||obj,token=(window.__nangman350TokenSeq=(window.__nangman350TokenSeq||0)+1);
   window.__nangman350ActiveDetail={token,obj,backView:R.detailBack233,tab:R.detailTab,nav};
@@ -5898,7 +5909,7 @@ window.nangman350FocusEquipment=function(snapshot,initialTab){
   if(!cfg||Number(snapshot.color??snapshot.Color)!==4||!Number.isSafeInteger(snapshot.CZSeed)||snapshot.CZSeed<=0||!Number.isSafeInteger(snapshot.MJSeed)||snapshot.MJSeed<=0||!Array.isArray(snapshot.exts)||snapshot.exts.length!==3||snapshot.exts.some(x=>!x.prop||!Number.isFinite(x.value)))return {ok:false,message:'드랍 장비의 예측 데이터가 불완전합니다.'};
   const strength=predictedStrengthAvailable(snapshot);
   const item={...snapshot,id,color:4,S:strength?snapshot.S:0,_edsConditional:true,_edsStrengthKnown:strength};
-  RK237.mode='all';RK237.xlScan=1000;RK237.mjN=100;
+  RK237.xlScan=1000;RK237.mjN=100;
   window.__nangman350SuppressDetailEvent=true;
   try{showDetailTop233(item,'owned',initialTab==='mj'?'mj':initialTab==='route'?'route':initialTab==='cl'&&strength&&[1,2,3,4].includes(Number(cfg.type))?'cl':'xl')}
   finally{window.__nangman350SuppressDetailEvent=false;}
@@ -5908,7 +5919,7 @@ window.nangman350FocusEquipment=function(snapshot,initialTab){
  if(cached&&snapshot.__nangman350DetailToken!=null&&
     Number(snapshot.__nangman350DetailToken)===cached.token){
   window.__nangman350SuppressDetailEvent=true;
-  try{showDetailTop233(cached.obj,cached.backView||'find',initialTab||'route',cached.nav)}
+  try{showDetailTop233(cached.obj,cached.backView||'find',initialTab||'route',cached.nav,true)}
   finally{window.__nangman350SuppressDetailEvent=false}
   return {ok:true,source:'live-result',message:'선택한 계산 결과의 원본 정련·망정·촉련 상세'};
  }
