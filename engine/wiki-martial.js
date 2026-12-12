@@ -1,7 +1,7 @@
 /* Korean 60014 original player martial records: presentation only. */
 (function(root){
 'use strict';
-const labels={hitFlat:'명중',defProbability:'발동 확률 설정',weapon:'무기 피해 보정',xineinum:'진원 탈취',ref_buff:'상태효과 반사 확률',str:'팔힘',int:'내식',con:'근골',mp:'진원',atk:'공격력',def:'방어력',hp:'기혈',hp_back:'기혈 회복',mp_back:'집기',mp_f:'진원',hit:'명중',speed:'속도',dodge:'회피',parry:'막기',atk_rate:'피해 배율',pro:'발동 확률 설정',buff_pro:'상태효과 발동 확률 설정',dmg_transfer:'천상',ngj_rate:'내기 피해 보정',ngj_times:'내기 횟수',dmg_off:'피해면역',dmg_off80:'피해면역 보정',dmg_ref:'피해 반사',cost:'소모 진원',cool:'재사용 대기',def_ign:'방어 관통',po_dodge:'회피파기',po_parry:'막기파기',renxing:'인내',blood:'기혈 비율',map_move:'이동 보정',distance:'이동 거리',xx:'배율',xx_prob:'발동 확률 설정',unarmed_add:'권각 피해 보정',sword_add:'검법 피해 보정',blade_add:'도법 피해 보정',stick_add:'창곤 피해 보정',lj_add:'연격 보정',fj_add:'반격 보정',zj_dmg:'추격 피해 보정',otherfj_dmg:'반격 피해 보정',roledmgoff:'피해 감소',rolehit:'명중 보정',roledodge:'회피 보정',red_cool:'재사용 대기 감소',dex:'신법',atk_monster2:'몬스터 대상 공격 보정',gangqi:'강기',gangqiper:'강기 보정',neij:'내경',kang_debuff:'상태이상 저항',cure:'치료',cure_sj:'치료 보정'};
+const labels={hitFlat:'명중',defProbability:'발동 확률 설정',weapon:'무기 피해 보정',xineinum:'진원 탈취',ref_buff:'상태효과 반사 확률',str:'팔힘',int:'내식',con:'근골',mp:'진원',atk:'공격력',def:'방어력',hp:'기혈',hp_back:'기혈 회복',mp_back:'집기',mp_f:'진원',hit:'명중',speed:'속도',dodge:'회피',parry:'막기',atk_rate:'피해 배율',pro:'발동 확률 설정',buff_pro:'상태효과 발동 확률 설정',dmg_transfer:'천상',ngj_rate:'내기 피해 보정',ngj_times:'내기 횟수',dmg_off:'피해면역',dmg_off80:'피해면역 보정',dmg_ref:'피해 반사',cost:'소모 진원',cool:'재사용 대기',def_ign:'방어 관통',po_dodge:'회피파기',po_parry:'막기파기',renxing:'인내',blood:'흡혈',bloodSpecial:'처단 관련 설정',map_move:'이동 보정',distance:'이동 거리',xx:'배율',xx_prob:'발동 확률 설정',unarmed_add:'권각 피해 보정',sword_add:'검법 피해 보정',blade_add:'도법 피해 보정',stick_add:'창곤 피해 보정',lj_add:'연격 보정',fj_add:'반격 보정',zj_dmg:'추격 피해 보정',otherfj_dmg:'반격 피해 보정',roledmgoff:'피해 감소',rolehit:'명중 보정',roledodge:'회피 보정',red_cool:'재사용 대기 감소',dex:'신법',atk_monster2:'몬스터 대상 공격 보정',gangqi:'강기',gangqiper:'강기 보정',neij:'내경',kang_debuff:'상태이상 저항',cure:'치료',cure_sj:'치료 보정'};
 const ratios=new Set(['defProbability','weapon','ref_buff','atk_rate','pro','buff_pro','ngj_rate','dmg_off','dmg_off80','dmg_ref','def_ign','po_dodge','po_parry','blood','map_move','xx_prob','unarmed_add','sword_add','blade_add','stick_add','lj_add','fj_add','zj_dmg','otherfj_dmg','roledmgoff','rolehit','roledodge','atk_monster2','gangqiper','kang_debuff','cure_sj']);
 const attrs={str:'팔힘',dex:'신법',con:'근골',int:'내식'};
 // Exact skill table names and v615-martial-semantic formula in the Korean V6.24 reference.
@@ -40,6 +40,7 @@ function value(key,v,kind,moveNames=new Map(),inputs=null){
  if(typeof v==='number'&&Number.isFinite(v)){
   if((key==='hit'||key==='speed')&&(kind==='외공'||kind==='경공'))return v===-9999999?'특수 판정':number(v/10000)+'%';
   if(ratios.has(key)&&Math.abs(v)<=10)return number(v*100)+'%';
+  if(key==='bloodSpecial'&&v===-1)return '특수 판정 (설명 참조)';
   if(key==='xx')return number(v)+'배';
   return number(v)+(key==='cool'||key==='red_cool'?'턴':'');
  }
@@ -69,6 +70,8 @@ const probabilityDefMoves=new Set([20397,21753,21754]);
 function moveDisplayFields(m){
  const fields={...(m.fields||{})};
  if(probabilityDefMoves.has(m.id)&&fields.def!=null){fields.defProbability=fields.def;delete fields.def;}
+ // 대량검전 협객행 uses a sentinel for its documented execution branch, not negative lifesteal.
+ if(m.id===21834&&fields.blood===-1){fields.bloodSpecial=fields.blood;delete fields.blood;}
  // 검린각투 original Korean description says increased accuracy, not penetration.
  if(m.id===21841&&fields.hit===1500){fields.hitFlat=fields.hit;delete fields.hit;}
  return fields;
@@ -225,7 +228,8 @@ function render(row,opts={}){
   return '<div class="wiki-move-buff"><div class="wiki-effect-head">'+(b.icon||'')+'<button type="button" class="wiki-link" data-wiki-link="'+e(b.key)+'">'+e(b.name)+'</button></div>'+(b.description?'<p class="wiki-linked-desc">'+e(b.description)+'</p>':'')+(b.effect&&b.effect!==b.description?'<p class="wiki-linked-values">'+e(b.effect)+'</p>':'')+'</div>';
  }).join('');
  const moveCard=m=>{
-  const f=moveDisplayFields(m),desc=cleanDesc(m.desc,f,kind,clean,inputs),entries=stats(f,kind,moveNames,inputs),links=buffs(f.buff),conditionLinks=buffs(sourceStatusReference(m));
+  const f=moveDisplayFields(m),description=m.id===22074&&f.mp_back===1&&f.buff_pro==null?String(m.desc||'').replace('{buff_pro}','{mp_back}점'):m.desc;
+  const desc=cleanDesc(description,f,kind,clean,inputs),entries=stats(f,kind,moveNames,inputs),links=buffs(f.buff),conditionLinks=buffs(sourceStatusReference(m));
   const condition=sourceHealthCondition(m);if(condition)entries.push(['발동 조건',condition]);
   const resistance=sourceResistance(m);if(resistance)entries.push(resistance);
   const reference=sourceMoveReference(m,moveNames);if(reference)entries.push(['연결 초식',reference]);
