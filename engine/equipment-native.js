@@ -5266,7 +5266,9 @@ function rkClPlan237(e,cfg){
  const pctMode=RK237.clMode==='percent', minGrade=Math.max(1,Math.min(4,Number(RK237.clMinGrade||1)));
  const key=(L,G)=>`${L}|${G}`;
  const better=(a,b)=>!a||b.money<a.money||(b.money===a.money&&(b.rong<a.rong||(b.rong===a.rong&&b.gain>a.gain)));
- let cur=new Map();cur.set(key(level0,0),{level:level0,gain:0,money:0,rong:0,steps:[],stones:{},silver:0});
+ const costByLevel=new Map(),gainByLevel=new Map();
+ for(let l=level0+1;l<=15;l++){const c=rkCuilianCost233(cfg.lv,l);if(c)costByLevel.set(l,{c,money:money(c),num:Number(c.num||0),silver:Number(c.silver||0)});gainByLevel.set(l,[0,1,2,3,4].map(g=>g?rkCuilianGain233(g,l):0));}
+ let cur=new Map();cur.set(key(level0,0),{level:level0,gain:0,money:0,rong:0,tail:null});
  let best=null;
  for(let k=0;k<M;k++){
    // 각 RNG 회차는 실제 촉련 시도다. 목표 결과를 건너뛰더라도 현재 단계의
@@ -5278,18 +5280,21 @@ function rkClPlan237(e,cfg){
        if(better(doneOld,st))nxt.set(doneKey,st);
        continue;
      }
-     const nextLv=st.level+1,c=rkCuilianCost233(cfg.lv,nextLv);if(!c)continue;
+     const nextLv=st.level+1,cost=costByLevel.get(nextLv);if(!cost)continue;
+     const {c}=cost,nextMoney=st.money+cost.money;
+     const retain=(level,gain,rong,shown,accepted,g)=>{
+       const kk=key(level,gain),old=nxt.get(kk),candidate={level,gain,money:nextMoney,rong};
+       if(!better(old,candidate))return;
+       candidate.tail={prev:st.tail,step:{roll:k+1,level:accepted?level:null,grade:raw,shown,rongs:accepted?rong-st.rong:0,cost:c,gain:g}};
+       nxt.set(kk,candidate);
+     };
      const addAttempt=(shown,rongUsed)=>{
        if(!pctMode&&shown<minGrade)return;
-       const g=rkCuilianGain233(shown,nextLv),ng=pctMode?Math.min(targetAdd,st.gain+g):st.gain+g;
-       const stones={...st.stones,[c.mat]:(st.stones[c.mat]||0)+Number(c.num||0)};
-       const ns={level:nextLv,gain:ng,money:st.money+money(c),rong:st.rong+rongUsed,stones,silver:st.silver+Number(c.silver||0),steps:st.steps.concat({roll:k+1,level:nextLv,grade:raw,shown,rongs:rongUsed,cost:c,gain:g})};
-       const kk=key(nextLv,ng),old=nxt.get(kk);if(better(old,ns))nxt.set(kk,ns);
+       const g=gainByLevel.get(nextLv)[shown]??rkCuilianGain233(shown,nextLv),ng=pctMode?Math.min(targetAdd,st.gain+g):st.gain+g;
+       retain(nextLv,ng,st.rong+rongUsed,shown,true,g);
      };
      // 취소: 같은 단계에서 재료와 은전은 소모됨
-     const stonesSkip={...st.stones,[c.mat]:(st.stones[c.mat]||0)+Number(c.num||0)};
-     const sk={...st,money:st.money+money(c),stones:stonesSkip,silver:st.silver+Number(c.silver||0),steps:st.steps.concat({roll:k+1,level:null,grade:raw,shown:raw,rongs:0,cost:c,gain:0})};
-     const skKey=key(st.level,st.gain),skOld=nxt.get(skKey);if(better(skOld,sk))nxt.set(skKey,sk);
+     retain(st.level,st.gain,st.rong,raw,false,0);
      addAttempt(raw,0);
      if(raw<4)addAttempt(raw+1,nextLv); // 용화제: 현재 결과 한 단계 상승, 소모량=진입 단계
    }
@@ -5300,7 +5305,9 @@ function rkClPlan237(e,cfg){
    if(best&&k+1>=remain)break;
  }
  if(!best)return{ok:false,mode:pctMode?'percent':'quality',reason:pctMode?`앞 ${M}회 안에 ${RK237.clTargetPct}% 이상 경로가 없습니다.`:`앞 ${M}회 안에 ${grades[minGrade]} 이상만으로 +15 경로가 없습니다.`,baseGain,targetUnits};
- return{ok:true,mode:pctMode?'percent':'quality',steps:best.steps,rolls:best.steps.length,stones:best.stones,silver:best.silver,rong:best.rong,gain:best.gain,baseGain,finalGain:baseGain+best.gain,targetUnits,minGrade};
+ const steps=[];for(let p=best.tail;p;p=p.prev)steps.push(p.step);steps.reverse();
+ const stones={};let silver=0;for(const {cost:c} of steps){stones[c.mat]=(stones[c.mat]||0)+Number(c.num||0);silver+=Number(c.silver||0);}
+ return{ok:true,mode:pctMode?'percent':'quality',steps,rolls:steps.length,stones,silver,rong:best.rong,gain:best.gain,baseGain,finalGain:baseGain+best.gain,targetUnits,minGrade};
 }
 
 function rkClFallback252(e,cfg){
