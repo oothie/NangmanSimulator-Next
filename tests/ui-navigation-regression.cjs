@@ -299,6 +299,16 @@ wikiSource={buff:[{id:1,n:123,icon:'icon_buff_99'},{id:4,n:456}]};const rows=wik
 if(wikiName(rows[0],ko)!=='이전 한국어 명칭'||wikiSourceIcon(rows[0])!=='icon_buff_01')throw Error('valid previous data discarded');
 if(wikiName(rows[1],ko)!=='한국판 명칭 미확인')throw Error('numeric original displayed');`)();
 console.log('PASS status fallback refresh, Korean name validation and verified icon fallback');
+const wikiEffectsCode=fs.readFileSync(path.join(__dirname,'../data/wiki-status-effects-ko.js'),'utf8'),wikiEffectsWindow={};
+new Function('window',wikiEffectsCode)(wikiEffectsWindow);
+const wikiEffects=wikiEffectsWindow.NANGMAN_STATUS_EFFECTS_KO;
+const sparseBuff={buff_type_2:'atk',buff_fudu_2:0.2,buff_round:999};
+if(wikiEffects.resolve(1,'첫째 {buff_fudu_1}, 둘째 {buff_fudu_2}',sparseBuff,{fx:[['def',0.5]]})!=='첫째 조건에 따른 수치, 둘째 20%')throw Error('borrowed absent source slot');
+if(wikiEffects.resolve(1,'{buff_fudu_1}',{buff_type_1:'unknown_key',buff_fudu_1:5},{})!=='조건에 따른 수치')throw Error('unknown effect number');
+if(wikiEffects.resolve(1,'{buff_fudu_1}',null,{fx:[['atk',0.2]]})!=='20%')throw Error('reference row fallback');
+if(wikiEffects.resolve(1,'{buff_round}턴',sparseBuff,{}).includes('999')||wikiEffects.resolve(1,'{buff_round}턴',{buff_round:5},{})!=='5턴')throw Error('duration sentinel');
+console.log('PASS exact buff placeholder slots and conservative duration formatting');
+
 
 
 
