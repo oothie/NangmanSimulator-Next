@@ -4351,18 +4351,24 @@ function paintUniqueRegionSeq(h,id){
  h.innerHTML=`<details class="box218" open><summary>${esc(ename(cfg))} · 지역 부가 시퀀스</summary><div class="bbody">
  
  <div class="unique-seq-scroll227"><table class="tbl218 unique-seq-table227"><thead><tr><th class="sticky227">#</th>${cols.map(c=>`<th>${esc(uniqueRouteLabel228(c.rt,routeMat))}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div></div></details>`;
- h.querySelectorAll('[data-urow][data-ucol]').forEach(btn=>btn.onclick=()=>{
-   const ri=Number(btn.dataset.urow),ci=Number(btn.dataset.ucol),col=cols[ci];if(!col)return;
+ const detailSave=window.__EQUIP_SAVE_ROOT__;
+ function uniqueDetailAt(col,ri){
+   if(!col||window.__EQUIP_SAVE_ROOT__!==detailSave)return null;
    if(!col.detailItems){
      const req={npc_id:col.rt.npc.id,select_id:Number(paper.id),equip_id:Number(id),special_id:0,min_color:Number(paper.min_color||5),max_color:Number(paper.max_color||5)};
      try{col.detailItems=(rkMakePreviewNative233(req,count).items||[])}catch(_){col.detailItems=[]}
    }
-   const z=col.detailItems[ri];if(!z)return;
-   /* 상세 객체의 지역부가 표시는 클릭한 v2.46 시퀀스 값으로 맞춘다. */
-   z.region=clone(col.items[ri]?.region||[]);
+   const raw=col.detailItems[ri];if(!raw)return null;
+   const z={...raw,region:clone(col.items[ri]?.region||[])};
    const eq=virtualFromMake(z,Number(paper.id));
-   if(eq)eq._make_region=clone(z.region||[]);
-   showDetailTop233({equip:eq,make:z,rt:col.rt,uniqueSpecialCtx:{cfg,paper,npc:col.rt.npc,rowIndex:ri,routeMat}},'unique','route');
+   if(!eq)return null;
+   eq._make_region=clone(z.region||[]);
+   return {equip:eq,make:z,rt:col.rt,uniqueSpecialCtx:{cfg,paper,npc:col.rt.npc,rowIndex:ri,routeMat}};
+ }
+ h.querySelectorAll('[data-urow][data-ucol]').forEach(btn=>btn.onclick=()=>{
+   const ri=Number(btn.dataset.urow),ci=Number(btn.dataset.ucol),col=cols[ci];
+   const obj=uniqueDetailAt(col,ri);if(!obj)return;
+   showDetailTop233(obj,'unique','route',{index:ri,size:Math.min(col.items.length,col.detailItems.length),get:i=>uniqueDetailAt(col,i),valid:()=>window.__EQUIP_SAVE_ROOT__===detailSave});
  });
 }
 function paintOwnedDetailPage(m,e){
@@ -4992,12 +4998,10 @@ function paintRegionSeq(h,id){
    }
    body.insertAdjacentHTML('beforeend',html)
   };
-  const bindClicks=(body)=>body.querySelectorAll('.region-click231').forEach(td=>td.onclick=()=>{
-   const kind=td.dataset.regionKind,idx=Number(td.dataset.regionAt),ci=Number(td.dataset.regionCol),col=columns[ci];
+  const detailSave=window.__EQUIP_SAVE_ROOT__;
+  function regionDetailAt(kind,col,idx){
    const chosen=kind==='pity'?col?.pity?.[idx]:col?.normal?.[idx];
-   if(!chosen)return;
-   // Never reinterpret the display ordinal as the production RNG ordinal.
-   // This makes the first pity item distinct from the eleventh normal item.
+   if(!chosen||window.__EQUIP_SAVE_ROOT__!==detailSave)return null;
    const rawIndex=Number(chosen.index);
    const req={npc_id:col.rt.npc.id,select_id:col.rt.p.selectId,equip_id:id,special_id:regionImplicitSpecial361(cfg),
      min_color:col.rt.p.paper?.min_color||1,max_color:col.rt.p.paper?.max_color||4};
@@ -5005,12 +5009,21 @@ function paintRegionSeq(h,id){
    if(!actual||Boolean(actual.pity)!==(kind==='pity')||
        (kind==='pity'&&Number(actual.pity_order)!==Number(chosen.pity_order))||
        Number(actual.S)!==Number(chosen.S)){
-    alert('현재 세이브의 제작 시드가 변경되었습니다. 지역 목록을 다시 열어 계산해 주세요.');return;
+    alert('현재 세이브의 제작 시드가 변경되었습니다. 지역 목록을 다시 열어 계산해 주세요.');return null;
    }
    const chosenMake={...actual,_regionKind352:kind,_regionOrdinal352:idx+1};
    const eq=virtualFromMake(chosenMake,col.rt.p.selectId);
-   eq._regionHideSpecial=true; // Keep material effects in RNG, hide them only in regional detail presentation.
-   showDetailTop233({equip:eq,make:chosenMake,rt:col.rt},'region');
+   if(!eq)return null;
+   eq._regionHideSpecial=true;
+   return {equip:eq,make:chosenMake,rt:col.rt};
+  }
+  const bindClicks=(body)=>body.querySelectorAll('.region-click231').forEach(td=>td.onclick=()=>{
+   const kind=td.dataset.regionKind,idx=Number(td.dataset.regionAt),ci=Number(td.dataset.regionCol),col=columns[ci];
+   const rows=kind==='pity'?col?.pity:col?.normal;
+   const obj=regionDetailAt(kind,col,idx);
+   if(!obj||!rows)return;
+   const nav={index:idx,size:rows.length,get:i=>regionDetailAt(kind,col,i),valid:()=>window.__EQUIP_SAVE_ROOT__===detailSave};
+   showDetailTop233(obj,'region',undefined,nav);
   });
   const drawPage=(kind)=>{
    if(token!==S.renderToken)return;
@@ -5064,7 +5077,7 @@ function paintOwned(m){
     for(const {e} of es.slice(first,first+pageSize)){
      const c=E('button','res');c.type='button';c.style.textAlign='left';c.style.width='100%';c.style.color='inherit';
      c.innerHTML=`<div class="resname">${esc(e.name)}</div><div class="meta">${esc(tname(e.typ))} · ${esc(qname(e.color))} · ID ${e.id}</div><div class="props">${propsHtml(e)}</div>`;
-     c.onclick=()=>{R.ownedExpandedGroup=g;R.sel=e;refreshSel();paintOwnedDetailPage(q('#rmain'),e)};list.append(c);
+     c.onclick=()=>{R.ownedExpandedGroup=g;R.sel=e;refreshSel();paintOwnedDetailPage(q('#rmain'),e,detailListNav233(es.map(x=>x.e),es.findIndex(x=>x.e===e)))};list.append(c);
     }
     if(es.length>pageSize){
      const nav=E('div','grp218');nav.style.cssText='display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px';
@@ -5560,10 +5573,27 @@ function searchRoutePanel270(h,o){
  const route=`<div class="mini"><b>제작 경로</b><p class="meta">${esc(o.rt?.npc?.place||'')} · ${esc(o.rt?.npc?.name||'')}에서 「${esc(o.rt?.p?.paper?.name||o.rt?.p?.label||ename(cfg))}」 제작 시퀀스의 <b>#${o.make?.index||''}</b> 결과입니다.</p><div class="route"><span class="tag">제작 #${o.make?.index||''}</span>${o.xl?.flags?.some(Boolean)?`<span class="arrow218">→</span><span class="tag">정련 보존 ${o.xl.flags.filter(Boolean).length}</span>`:''}${o.mj?`<span class="arrow218">→</span><span class="tag">${esc(o.mj.mat?.name||'특수재료')} 망정 #${o.mj.roll?.index||o.mj.attempts||''}</span>`:''}</div></div>`;
  h.innerHTML=route+`<div class="mini"><b>검색 결과 실제 소모량</b><div class="meta">${esc(searchCostText269(o))}</div></div>`;
 }
-function showDetailTop233(obj,backView,initialTab){R.sel=obj;R.detailBack233=backView||R.view;R.detailTab=initialTab||'xl';const m=q('#rmain');m.innerHTML=`<button type="button" class="back218" id="dback233">← 이전 목록</button><div id="dtop233"></div>`;q('#dback233').onclick=()=>{const back=R.detailBack233||'find';window.__nangman350ActiveDetail=null;open(back);if(!window.__nangman350SuppressDetailEvent)onClose?.(back);if(back==='find'&&R.results.length){requestAnimationFrame(()=>requestAnimationFrame(()=>{const rr=q('#rresults');if(!rr)return;const localY=rr.getBoundingClientRect().top+window.scrollY;try{if(window.parent&&window.parent!==window&&window.frameElement){const frameY=window.frameElement.getBoundingClientRect().top+window.parent.scrollY;window.parent.scrollTo(0,Math.max(0,frameY+localY-12))}else{window.scrollTo(0,Math.max(0,localY-12))}}catch(_){rr.scrollIntoView({block:'start'})}}))}};paintDetail(q('#dtop233'),obj);window.scrollTo(0,0);
+// Keep the exact list order and item object; never reuse another item's seeds.
+function detailListNav233(items,index,onSelect){
+ const rows=items.slice(),save=window.__EQUIP_SAVE_ROOT__;
+ if(!Number.isInteger(index)||index<0||index>=rows.length)return null;
+ return {index,size:rows.length,get:i=>rows[i],onSelect,valid:()=>window.__EQUIP_SAVE_ROOT__===save};
+}
+function detailNavMove233(nav,step,open){
+ if(!nav||![-1,1].includes(step)||nav.valid?.()===false)return false;
+ const index=nav.index+step;
+ if(index<0||index>=nav.size)return false;
+ const item=nav.get(index);if(!item)return false;
+ nav.onSelect?.(index);open(item,{...nav,index});return true;
+}
+function detailNavHtml233(nav){
+ if(!nav)return '';
+ return `<nav aria-label="목록 장비 이동" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;text-align:center;margin:8px 0 12px"><button type="button" class="rbtn" id="detailPrev233" style="white-space:normal;min-width:0;min-height:44px" ${nav.index<=0?'disabled':''}>← 이전 장비</button><span class="note218" aria-live="polite"><b>${nav.index+1} / ${nav.size}</b></span><button type="button" class="rbtn" id="detailNext233" style="white-space:normal;min-width:0;min-height:44px" ${nav.index>=nav.size-1?'disabled':''}>다음 장비 →</button></nav>`;
+}
+function showDetailTop233(obj,backView,initialTab,nav=null){R.sel=obj;R.detailBack233=backView||R.view;R.detailTab=initialTab||'xl';const m=q('#rmain');m.innerHTML=`<button type="button" class="back218" id="dback233">← 이전 목록</button>${detailNavHtml233(nav)}<div id="dtop233"></div>`;q('#dback233').onclick=()=>{const back=R.detailBack233||'find';window.__nangman350ActiveDetail=null;open(back);if(!window.__nangman350SuppressDetailEvent)onClose?.(back);if(back==='find'&&R.results.length){requestAnimationFrame(()=>requestAnimationFrame(()=>{const rr=q('#rresults');if(!rr)return;const localY=rr.getBoundingClientRect().top+window.scrollY;try{if(window.parent&&window.parent!==window&&window.frameElement){const frameY=window.frameElement.getBoundingClientRect().top+window.parent.scrollY;window.parent.scrollTo(0,Math.max(0,frameY+localY-12))}else{window.scrollTo(0,Math.max(0,localY-12))}}catch(_){rr.scrollIntoView({block:'start'})}}))}};if(nav){const move=step=>detailNavMove233(nav,step,(next,n)=>showDetailTop233(next,R.detailBack233,R.detailTab,n));q('#detailPrev233').onclick=()=>move(-1);q('#detailNext233').onclick=()=>move(1);}paintDetail(q('#dtop233'),obj);window.scrollTo(0,0);
  if(!window.__nangman350SuppressDetailEvent){
   const eq=obj.equip||obj,token=(window.__nangman350TokenSeq=(window.__nangman350TokenSeq||0)+1);
-  window.__nangman350ActiveDetail={token,obj,backView:R.detailBack233,tab:R.detailTab};
+  window.__nangman350ActiveDetail={token,obj,backView:R.detailBack233,tab:R.detailTab,nav};
   const id=Number(eq?.id??eq?.ID);
   if(Number.isInteger(id)&&id>0)onOpen?.({ID:id,Color:Number(eq.color??eq.Color??0),OnlyID:eq.only_id??eq.OnlyID??0,__nangman350DetailToken:token},R.detailTab);
  }
@@ -5653,7 +5683,7 @@ function nativeDetailCards(h){
 }
 function eqPageBounds(page,total,size){const pages=Math.max(1,Math.ceil(total/size));page=Math.max(1,Math.min(pages,Number(page)||1));return {page,pages,from:(page-1)*size,to:Math.min(page*size,total),total};}
 function eqPageNav(p,kind){return `<div class="eq-pager" aria-label="결과 페이지"><button type="button" class="rbtn" data-eq-page="${kind}:prev" ${p.page===1?'disabled':''}>이전</button><span>${p.page} / ${p.pages} 페이지<small>${p.total.toLocaleString('ko-KR')}개 중 ${p.total?p.from+1:0}–${p.to}</small></span><button type="button" class="rbtn" data-eq-page="${kind}:next" ${p.page===p.pages?'disabled':''}>다음</button></div>`;}
-function paintResults(){const h=q('#rresults');if(!h)return;if(!R.results.length){h.innerHTML='';return}const p=eqPageBounds(R.findPage,R.results.length,15);R.findPage=p.page;h.innerHTML=`<section class="box218 eq-results"><h3 class="eq-results-title">검색 결과 <span>${p.total.toLocaleString('ko-KR')}개</span></h3><div class="bbody results">${R.results.slice(p.from,p.to).map((x,i)=>resultHtml(x,p.from+i)).join('')}</div>${eqPageNav(p,'find')}</section>`;qa('[data-ri]',h).forEach(x=>{x.setAttribute('role','button');x.tabIndex=0;const open=()=>showDetailTop233(R.results[+x.dataset.ri],'find');x.onclick=open;x.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}});qa('[data-eq-page]',h).forEach(x=>x.onclick=()=>{R.findPage+=x.dataset.eqPage.endsWith('next')?1:-1;paintResults();h.scrollIntoView({block:'start'})});}
+function paintResults(){const h=q('#rresults');if(!h)return;if(!R.results.length){h.innerHTML='';return}const p=eqPageBounds(R.findPage,R.results.length,15);R.findPage=p.page;h.innerHTML=`<section class="box218 eq-results"><h3 class="eq-results-title">검색 결과 <span>${p.total.toLocaleString('ko-KR')}개</span></h3><div class="bbody results">${R.results.slice(p.from,p.to).map((x,i)=>resultHtml(x,p.from+i)).join('')}</div>${eqPageNav(p,'find')}</section>`;qa('[data-ri]',h).forEach(x=>{x.setAttribute('role','button');x.tabIndex=0;const open=()=>{const i=Number(x.dataset.ri);showDetailTop233(R.results[i],'find',undefined,detailListNav233(R.results,i,n=>{R.findPage=Math.floor(n/15)+1}));};x.onclick=open;x.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}});qa('[data-eq-page]',h).forEach(x=>x.onclick=()=>{R.findPage+=x.dataset.eqPage.endsWith('next')?1:-1;paintResults();h.scrollIntoView({block:'start'})});}
 function paintLinghuFirstCraft360(h){
  const cfg=EQUIP_DATA.equipment['5021'],internal=EQUIP_DATA.papers['9243'];
  if(!cfg||!internal){h.innerHTML='<p class="note218">영호아대 제작 자료가 없습니다.</p>';return}
@@ -5684,7 +5714,7 @@ function paintLinghuFirstCraft360(h){
  syncOwned();const owned=R.owned.find(x=>Number(x.id??x.equip?.id)===5021);
  if(owned){const btn=E('button','rbtn','보유 영호아대 상세 · 망정');btn.type='button';btn.onclick=()=>showDetailTop233(owned,'unique','mj');h.append(btn)}
 }
-function paintOwnedDetailPage(m,e){showDetailTop233(e,'owned')}
+function paintOwnedDetailPage(m,e,nav){showDetailTop233(e,'owned',undefined,nav)}
 
 
 /* auto-equip-v345 */
@@ -5823,7 +5853,7 @@ function paintOwnedDetailPage(m,e){showDetailTop233(e,'owned')}
    const sorted=autoSortedPage339(),p=eqPageBounds(A.page,sorted.length,12),top=sorted.slice(p.from,p.to);A.page=p.page;A.top=top;
    res.innerHTML=top.length?'<h3 class="eq-results-title">자동 시뮬레이션 결과 <span>'+p.total.toLocaleString('ko-KR')+'개</span></h3>'+top.map(resultCard339).join('')+eqPageNav(p,'auto'):'<p class="note218">선택한 지역의 '+autoColorName339()+' 제작 결과가 없습니다.</p>';
    res.querySelectorAll('[data-eq-page]').forEach(b=>b.onclick=()=>{A.page+=b.dataset.eqPage.endsWith('next')?1:-1;renderAutoResults339(false);res.scrollIntoView({block:'start'})});
-   res.querySelectorAll('[data-a339]').forEach(el=>{el.tabIndex=0;el.setAttribute('role','button');const open=()=>{const o=top[Number(el.dataset.a339)];if(!o)return;try{A.parentScroll=(window.parent&&window.parent!==window)?window.parent.scrollY:window.scrollY}catch(_){A.parentScroll=0}showDetailTop233(o,'auto','xl')};el.onclick=open;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}};});
+   res.querySelectorAll('[data-a339]').forEach(el=>{el.tabIndex=0;el.setAttribute('role','button');const open=()=>{const o=top[Number(el.dataset.a339)];if(!o)return;try{A.parentScroll=(window.parent&&window.parent!==window)?window.parent.scrollY:window.scrollY}catch(_){A.parentScroll=0}showDetailTop233(o,'auto','xl',detailListNav233(sorted,p.from+Number(el.dataset.a339),n=>{A.page=Math.floor(n/12)+1}))};el.onclick=open;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}};});
  }
  async function run339(){
    const job=++generation;
@@ -5878,7 +5908,7 @@ window.nangman350FocusEquipment=function(snapshot,initialTab){
  if(cached&&snapshot.__nangman350DetailToken!=null&&
     Number(snapshot.__nangman350DetailToken)===cached.token){
   window.__nangman350SuppressDetailEvent=true;
-  try{showDetailTop233(cached.obj,cached.backView||'find',initialTab||'route')}
+  try{showDetailTop233(cached.obj,cached.backView||'find',initialTab||'route',cached.nav)}
   finally{window.__nangman350SuppressDetailEvent=false}
   return {ok:true,source:'live-result',message:'선택한 계산 결과의 원본 정련·망정·촉련 상세'};
  }
@@ -5911,7 +5941,7 @@ window.nangman350FocusEquipment=function(snapshot,initialTab){
   const back=target?.querySelector('#catalogBackNative');if(back)back.onclick=()=>onClose?.(R.view);
   return {ok:true,source:'catalog',message:'장비 도감 정보 표시 · 개별 계산 시드는 없음'};
  }
- showDetailTop233(matches[0],'owned',initialTab||'route');
+ showDetailTop233(matches[0],'owned',initialTab||'route',detailListNav233(R.owned,R.owned.indexOf(matches[0])));
  return {ok:true,source:'owned'};
 };
 window.rk218Open=open;window.mountEquipment=mount;window.cancelEquipment=()=>{jwAutoView?.cancel();R.searchToken++;R.region.renderToken++;generation++;if(nativeSearchBusy){const msg=q('#rmsg'),pg=q('#rprog264');if(msg)msg.textContent='탐색 중단 · 미완료 결과는 표시하지 않습니다.';if(pg)pg.hidden=true;}if(nativeAutoBusy){const p=q('#a339prog');if(p)p.textContent='계산 중단 · 미완료 결과는 표시하지 않습니다.';}};
