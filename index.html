@@ -3006,6 +3006,13 @@ function wikiDirectUpgradeStatusMarkup(x){
  const kinds={1:'외공',2:'내공',3:'경공'};
  return refs.length?'<details><summary>원본 승급 상태 참조 ('+refs.length+'건)</summary><ul>'+refs.map(([kind,id,name])=>'<li>'+escape(kinds[kind])+' 승급 · '+escape(name)+' (#'+escape(String(id))+')</li>').join('')+'</ul></details>':'';
 }
+// Direct fractional buff_pro from the exact scalar-buff Korean V6.24 move row.
+// This is the status-grant setting, not an unconditional move trigger.
+const wikiOriginalMoveProcSettings={"1:20013:201":0.25,"1:20053:202":0.25,"1:20062:204":0.2,"1:20143:219":0.25,"1:20202:294":0.5,"1:20694:2166":0.2,"1:21034:302":0.25,"1:21101:316":0.5,"1:21366:504":0.3,"1:21367:504":0.4,"1:21381:505":0.8,"1:21391:507":0.99,"1:21569:612":0.8,"1:21725:2808":0.5,"1:21836:1515":0.8,"1:121978:5049":0.75,"1:41461:505":0.8,"2:22086:285":0.9,"2:22095:411":0.4,"2:51014:7812":0.5,"3:24274:891":0.3};
+function wikiMoveProcMarkup(kind,id,buff){
+ const p=wikiOriginalMoveProcSettings[kind+':'+id+':'+buff];
+ return typeof p==='number'&&p>0&&p<1?' <small>상태 부여 설정 '+Number((p*100).toFixed(3))+'% (초식 발동·대상 조건 별도)</small>':'';
+}
 function wikiStatusMoveMarkup(x,otherNames=[]){
  if(x.source!=='buff')return '';
  const refs=wikiStatusMoveRefs(x.id);
@@ -3016,7 +3023,7 @@ function wikiStatusMoveMarkup(x,otherNames=[]){
   const key=kind+':'+id;if(seen.has(key))continue;seen.add(key);
   const upgrades=wikiMoveUpgradeRefs(kind,id);
   const upgradeHtml=upgrades.length?' <small>연계 승급: '+upgrades.map(([uid,un])=>escape(un)+' (#'+escape(String(uid))+')').join(' · ')+'</small>':'';
-  rows.push('<li>'+escape(kinds[kind]||'초식')+' · '+escape(name)+' (#'+escape(String(id))+')'+upgradeHtml+'</li>');
+  rows.push('<li>'+escape(kinds[kind]||'초식')+' · '+escape(name)+' (#'+escape(String(id))+')'+wikiMoveProcMarkup(kind,id,x.id)+upgradeHtml+'</li>');
  }
  const exactNames=new Set(refs.map(r=>r[2]));
  const remaining=[...new Set(otherNames)].filter(n=>!exactNames.has(n));
