@@ -363,45 +363,49 @@ const server=http.createServer((req,res)=>{
  await page.locator('[data-ri="15"]').waitFor();assert.equal(await page.locator('[data-ri="0"]').count(),0);
  console.log('PASS equipment find selected option and detail traversal across 15-row page boundary');
 
- // Purple forecast uses generated Eds for catalogue IDs and two overlapping field pools.
+ // Synthetic field replay: 5409 purple at Shifang 1122 with 18 prior
+ // same-ID drops and 33 additional Diling candidates. No real save values.
  const allEds=await page.evaluate(()=>Object.fromEntries(Object.keys(window.EQUIP_DATA.equipment).map((id,i)=>[id,1000+i])));
- const fourth={...third,Rnds:{...third.Rnds,Sds:{...third.Rnds.Sds,seed_32299:71},Eds:allEds}};
+ const fourth={...third,Rnds:{...third.Rnds,Sds:{...third.Rnds.Sds,seed_32224:3},Eds:allEds}};
  await page.locator('#file').setInputFiles({name:'synthetic-purple.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fourth))});
  await page.waitForFunction(async()=> (await window.NangmanPrivateSave.read())?.filename==='synthetic-purple.json');
  await page.locator('[data-view="drop"]').click();await page.locator('[data-drop-mode="purple"]').click();
  const purple=page.locator('.native-purple-view');
- await purple.locator('#run').waitFor({timeout:30000});
- await purple.locator('[data-field="새북"]').fill('2000');
- await purple.locator('[data-field="십방집"]').fill('2000');
- await purple.locator('#run').click();await purple.locator('#groups button').first().waitFor({timeout:30000});
- const groups=await purple.locator('[data-group]').evaluateAll(rows=>rows.map(x=>x.dataset.group));
- let chosen=null;
- for(const id of groups){
-  await purple.locator('[data-group="'+id+'"]').click();
-  const available=await purple.locator('[data-ordinal]:enabled').evaluateAll(rows=>rows.map(x=>Number(x.dataset.ordinal)));
-  if(available.length>=2){chosen={id,first:available[0],second:available[1]};break;}
- }
- assert.ok(chosen,'overlapping field pools must produce two available purple ordinals');
- await purple.locator('[data-ordinal="'+chosen.first+'"]').click();
+ const forecastPurple=async()=>{
+  await purple.locator('#run').waitFor({timeout:30000});
+  await purple.locator('[data-field="제릉"]').fill('2000');
+  await purple.locator('[data-field="십방집"]').fill('2000');
+  await purple.locator('#run').click();
+  console.log('PURPLE_NAV_FIXTURE '+JSON.stringify(await purple.evaluate(el=>({status:el.shadowRoot.getElementById('status').textContent,groups:[...el.shadowRoot.querySelectorAll('[data-group]')].map(x=>x.dataset.group)}))));
+  await purple.locator('[data-group="5409"]').waitFor({timeout:10000});await purple.locator('[data-group="5409"]').click();
+  const target=await purple.locator('#target').evaluate(el=>Array.from(el.options).find(x=>x.textContent.includes('1122'))?.value);
+  assert.ok(target!=null,'source-backed Shifang target');
+  await purple.locator('#target').selectOption(target);
+ };
+ await forecastPurple();
+ const page1=await purple.locator('[data-ordinal]:enabled').evaluateAll(rows=>rows.map(x=>Number(x.dataset.ordinal)));
+ assert.deepEqual(page1,Array.from({length:12},(_,i)=>19+i),'first feasible ordinal page');
+ await purple.locator('[data-ordinal="19"]').click();
  const purplePos=()=>page.locator('.purple-detail-nav b').innerText();
- assert.equal(await purplePos(),chosen.first+'번째 획득');
+ assert.equal(await purplePos(),'19번째 획득');
  assert.equal(await page.locator('#purpleDetailPrev').isDisabled(),true);
  await page.locator('#dxlp .chip.on').waitFor({timeout:30000});
  assert.equal(await page.locator('#dxlp .chip.on').innerText(),'전체 옵션');
  assert.equal(await page.locator('#dxlm .chip.on').innerText(),'예산 내 최고');
- await page.locator('#purpleDetailNext').click();assert.equal(await purplePos(),chosen.second+'번째 획득');
- await page.locator('#purpleDetailPrev').click();assert.equal(await purplePos(),chosen.first+'번째 획득');
- await page.locator('#equipBack').click();
- await purple.locator('[data-ordinal="'+chosen.first+'"]').waitFor({timeout:30000});
- assert.equal(await purple.locator('[data-group="'+chosen.id+'"]').getAttribute('aria-pressed'),'true');
+ await page.locator('#equipBack').click();await purple.locator('[data-ordinal="19"]').waitFor();
+ await purple.locator('[data-ordinal="30"]').click();assert.equal(await purplePos(),'30번째 획득');
+ await page.locator('#purpleDetailNext').click();assert.equal(await purplePos(),'31번째 획득');
+ await page.locator('#purpleDetailPrev').click();assert.equal(await purplePos(),'30번째 획득');
+ await page.locator('#purpleDetailNext').click();assert.equal(await purplePos(),'31번째 획득');
+ await page.locator('#equipBack').click();await purple.locator('[data-ordinal="31"]').waitFor();
+ assert.equal(await purple.locator('#pageInfo').innerText(),'2 / 3 페이지');
+ assert.equal(await purple.locator('[data-group="5409"]').getAttribute('aria-pressed'),'true');
  // Changed save has no item-specific Eds; route remains visible, detail must be unavailable.
  await page.locator('#file').setInputFiles({name:'synthetic-purple-missing.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...fourth,Rnds:{...fourth.Rnds,Eds:{}}}))});
  await page.waitForFunction(async()=> (await window.NangmanPrivateSave.read())?.filename==='synthetic-purple-missing.json');
- await purple.locator('#run').waitFor();await purple.locator('[data-field="새북"]').fill('2000');await purple.locator('[data-field="십방집"]').fill('2000');
- await purple.locator('#run').click();await purple.locator('[data-group="'+chosen.id+'"]').waitFor();await purple.locator('[data-group="'+chosen.id+'"]').click();
+ await forecastPurple();
  assert.ok(await purple.locator('[data-ordinal]').count()>0);assert.equal(await purple.locator('[data-ordinal]:enabled').count(),0);
- console.log('PASS purple detail traversal, default refine mode, return and missing Eds isolation');
-
+ console.log('PASS purple detail traversal across ordinal pages, default refine mode, return and missing Eds isolation');
 
  metrics.finalHeapBytes=await heap();
  console.log('BROWSER_METRICS '+JSON.stringify(metrics));
