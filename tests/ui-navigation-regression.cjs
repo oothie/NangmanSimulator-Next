@@ -80,6 +80,17 @@ if(calls.join(',')!=='wash,manual,equipment,market,drop,purple,tiger'||events.le
 calls.length=0;replaceCommonSave(null,'',[]);
 if(save||roles.length||filename||dropSaveVersion!==6||calls.join(',')!=='wash,manual,clearEquipment,market,drop,purple,tiger'||events.length!==2||events[1]!==null)throw Error('clear invalidation');`)();
 console.log('PASS shared save replacement and clear invalidate every derived view once');
+const privateCacheCode=fs.readFileSync(path.join(__dirname,'../shared/private-save-cache.js'),'utf8');
+const dbStart=privateCacheCode.indexOf('function database(){'),dbEnd=privateCacheCode.indexOf('async function transact(',dbStart);
+await new Function('return (async()=>{'+
+`let closed=0;const requests=[],indexedDB={open(){const req={};requests.push(req);return req}},window={indexedDB},NAME='test',STORE='latest';`+
+privateCacheCode.slice(dbStart,dbEnd)+
+`const blocked=database();requests[0].onblocked();let rejected=false;try{await blocked}catch(e){rejected=true}if(!rejected)throw Error('blocked open must reject');
+requests[0].result={close(){closed++}};requests[0].onsuccess();if(closed!==1)throw Error('late connection leak');
+const normal=database(),db={close(){closed++}};requests[1].result=db;requests[1].onsuccess();if(await normal!==db)throw Error('normal open failed');
+db.onversionchange();if(closed!==2)throw Error('version change connection leak');})()`)();
+console.log('PASS blocked and version-changing IndexedDB connections are closed');
+
 
 await new Function("return (async()=>{"+
 `let v='home',harRequestEpoch=0,harBusy=false,harDownloadBlob=null,homeNotice='',renders=0,resolveBlob;const render=()=>renders++,loadHarEngine=()=>Promise.resolve(),window={NangmanHarOffline:{convert:()=>new Promise(r=>resolveBlob=r)}};`+
