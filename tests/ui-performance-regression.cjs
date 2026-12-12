@@ -35,7 +35,7 @@ v='home';callbacks['nangman-wash-updated']();assert(renders===3&&timer===null,'h
 console.log('PASS wash progress, immediate route and completion delivery, hidden tab');
 const owned=take(equipment,'function paintOwned(m){','const oldLoad=window.loadSaveData;');
 new Function(`
-const R={owned:Array.from({length:73},(_,i)=>({id:i+1,name:'장비 '+(i+1),_source:'가방',typ:1,color:4})),ownedExpandedGroup:'가방',ownedQuery:''};
+const R={owned:Array.from({length:273},(_,i)=>({id:i+1,name:'장비 '+(i+1),_source:'가방',typ:1,color:4})),ownedExpandedGroup:'가방',ownedQuery:''};
 const field={value:''},listHost={children:[],replaceChildren(){this.children=[]},append(...x){this.children.push(...x)}};
 const q=s=>s==='#oq'?field:listHost;
 const E=(tag,cls,txt)=>({tag,cls,txt,style:{},dataset:{},children:[],append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},addEventListener(n,f){this[n]=f},scrollIntoView(){}});
@@ -43,6 +43,6 @@ const syncOwned=()=>{},esc=String,tname=String,qname=String,propsHtml=()=>'',ref
 ${owned}
 const assert=(x,m)=>{if(!x)throw Error(m)};
 paintOwned({});const group=listHost.children[0],list=group.children[1].children[0];
-assert(list.children.filter(x=>x.cls==='res').length===30,'page size');let nav=list.children.at(-1);assert(nav.children[0].disabled&&nav.children[1].txt==='1–30 / 73','first page');nav.children[2].onclick();assert(list.children.at(-1).children[1].txt==='31–60 / 73','second');list.children.at(-1).children[2].onclick();assert(list.children.filter(x=>x.cls==='res').length===13&&list.children.at(-1).children[2].disabled,'last');field.value='장비 73'.normalize('NFD');field.oninput({isComposing:true});assert(listHost.children[0]===group,'IME protected');field.oncompositionend();assert(listHost.children[0].children[1].children[0].children.length===1,'normalized search');assert(R.ownedQuery===field.value,'query retained');
+assert(list.children.filter(x=>x.cls==='res').length===100,'page size');let nav=list.children.at(-1);assert(nav.children[0].disabled&&nav.children[1].txt==='1–100 / 273','first page');nav.children[2].onclick();assert(list.children.at(-1).children[1].txt==='101–200 / 273','second');list.children.at(-1).children[2].onclick();assert(list.children.filter(x=>x.cls==='res').length===73&&list.children.at(-1).children[2].disabled,'last');field.value='장비 273'.normalize('NFD');field.oninput({isComposing:true});assert(listHost.children[0]===group,'IME protected');field.oncompositionend();assert(listHost.children[0].children[1].children[0].children.length===1,'normalized search');assert(R.ownedQuery===field.value,'query retained');
 `)();
 console.log('PASS inventory pagination, Korean IME, retained search');
