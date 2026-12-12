@@ -104,6 +104,20 @@ function sampleMixedColorCandidates(events,colors,cap=8){
  for(const e of cheapest)add(e);
  return [...picked.values()].sort(byPills).slice(0,cap);
 }
+function retainCheapestMixedRoute(routes,keys,route,topN){
+ const signature=JSON.stringify([route.final_slots,route.actions]);
+ if(keys.has(signature))return false;
+ const limit=Math.max(1,Math.floor(Number(topN)||8));
+ // Equal-pill candidates are ordered by actual wash count; a late shorter
+ // candidate must be able to replace the worst retained path.
+ let position=routes.findIndex(x=>route.pills<x.pills||
+  route.pills===x.pills&&route.washes<x.washes);
+ if(position<0)position=routes.length;
+ if(position>=limit)return false;
+ routes.splice(position,0,route);keys.add(signature);
+ if(routes.length>limit){const removed=routes.pop();keys.delete(JSON.stringify([removed.final_slots,removed.actions]));}
+ return true;
+}
 function actionsToRoute(actions,final,base,original,desiredIds,window='last-purple-after'){
  const washes=count(final,'total_wash')-count(base,'total_wash');
  const pills=count(final,'total_pills')-count(base,'total_pills');
@@ -886,11 +900,7 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
    routes.length=0;
    recordedRouteKeys.clear();
   }
-  const signature=JSON.stringify([route.final_slots,route.actions]);
-  if(recordedRouteKeys.has(signature))return false;
-  recordedRouteKeys.add(signature);
-  if(routes.length<Math.max(1,topN))routes.push(route);
-  return true;
+  return retainCheapestMixedRoute(routes,recordedRouteKeys,route,topN);
  };
  const diagnostics={method:'purple-anchor-nearest-native-wash',
   purpleTargets:shape.purple,colorTargets:shape.colors,
