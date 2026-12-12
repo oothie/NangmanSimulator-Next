@@ -56,13 +56,13 @@ const explicitBonus=engine.open({Rnds:{Sds:sds},globalVariable:{...vars,eat_2659
 assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respected');
 // Korean 60014 ARM64 source audit: sfj_enemy record 5914, sb_enemy record 333.
  // These are the derived pairs() traversal orders, NOT bytecode insertion order.
- // Outer table slots: [60,8,key,32]. Each color table slots:
- // [empty,3000,empty,6490,empty,10,500,key].
+ // FightTo clones then cjson encodes/decodes the event before server execution.
+ // Numeric weights become string keys; native pairs grade order is [500,10,3000,6490].
  for(const npcId of [32224,32299]){
   const target=targets.find(x=>x.npcId===npcId);
   assert.deepEqual(Array.from(target.branches,x=>x.weight),[60,8,32]);
   for(const branch of target.branches.filter(x=>x.equipIds.length)){
-   assert.deepEqual(Array.from(branch.colors,x=>Array.from(x)),[[2,3000],[1,6490],[4,10],[3,500]]);
+   assert.deepEqual(Array.from(branch.colors,x=>Array.from(x)),[[3,500],[4,10],[2,3000],[1,6490]]);
   }
  }
  const nativeSource=fs.readFileSync(path.join(root,'engine/purple-forecast-native.js'),'utf8');
@@ -205,10 +205,10 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
      const r=originalDraw(seed,100);seed=r.seed;row.kind=r.value<=25?'other':r.value<=65?'equipment':'none';
      if(row.kind==='other'){
        const a=originalDraw(seed,10000);seed=a.seed;
-       row.other=a.value<=200?8801:a.value<=1100?3026:a.value<=2000?3036:a.value<=8000?null:8802;
+       row.other=a.value<=6000?null:a.value<=6900?3026:a.value<=7800?3036:a.value<=9800?8802:8801;
      }else if(row.kind==='equipment'){
        const c=originalDraw(seed,10000);seed=c.seed;
-       const color=c.value<=3000?2:c.value<=9490?1:c.value<=9500?4:3;
+       const color=c.value<=500?3:c.value<=510?4:c.value<=3510?2:1;
        const id=originalDraw(seed,8);seed=id.seed;gear.push([turn,pool[id.value-1],color]);
      }
    }
