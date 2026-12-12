@@ -199,7 +199,11 @@ const multiRewardQuest={99002:{id:99002,name:'검증용 수량 임무',type:2,fi
 const partialQuantity=api.catalogModel({MainRole:{},Items:[{ID:2630,Num:2}]},multiRewardQuest);
 assert.equal(partialQuantity.rowMap.get('99002').partialReward[0].quantity,2);
 assert.equal(partialQuantity.rowMap.get('99002').rewardEvidence.length,0);
-assert.equal(partialQuantity.rewardReview,1);
+assert.equal(partialQuantity.rewardReview,0,'partial inventory cannot establish total missing quantity');
+assert.equal(partialQuantity.rowMap.get('99002').rewardUnknownCount,1);
+const knownPartial=api.catalogModel({MainRole:{Equips:[]},Roles:[],Equips:[],EncryptDepots:[],Items:[{ID:2630,Num:2}]},multiRewardQuest);
+assert.equal(knownPartial.rewardReview,1);
+assert.equal(knownPartial.rowMap.get('99002').partialReward[0].quantity,2);
 assert.equal(partialQuantity.rowMap.get('99002').acquiredUnconfirmed,undefined);
 const fullQuantity=api.catalogModel({MainRole:{},Items:[{ID:2630,Num:2},{ID:2630,Num:3}]},multiRewardQuest);
 assert.equal(fullQuantity.rowMap.get('99002').rewardEvidence[0].quantity,5);
