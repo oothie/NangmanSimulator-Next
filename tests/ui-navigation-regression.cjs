@@ -584,6 +584,26 @@ targetIndex=0;detailReturn={snapshot:{},target,ordinal:13};if(restoreListPositio
 detailReturn={snapshot:model,target,ordinal:13};button.disabled=true;if(restoreListPosition())throw Error('disabled route restored');
 button.disabled=false;detailReturn={snapshot:model,target,ordinal:13};disposed=true;if(restoreListPosition()||scrolled!==1)throw Error('disposed route restored');`)();
 console.log('PASS purple selected ordinal return and stale target/save guards');
+new Function(`const target={id:4022,place:'새북',kind:'field',turn:1,_seq:0},items=[target,...Array.from({length:29},(_,i)=>({id:4022,place:'십방집',kind:'field',turn:i+1,_seq:i+1}))];
+let model={days:1,groups:new Map([[4022,[target]]]),allById:new Map([[4022,items]])},saveRef={},groupId=4022,targetIndex=0,page=1,disposed=false,routeReader=null,detailReturn=null,opened=null,buttons=[],scrolls=[];
+const pageSize=12,equipmentData={equipment:{4022:{lv:90,type:1}}},esc=String,format=(k,v)=>String(v);
+const engine={itemName:()=> '합성 장비',placeRound:()=> '새북 1회',planPage:(t,first,last)=>new Map(Array.from({length:last-first+1},(_,i)=>[first+i,{ok:true,ops:['합성 경로']} ])),eds:(id,n)=>n===13?null:{value:n,cz:n,mj:n},options:(id,n)=>({equipmentS:n,slots:Array.from({length:n===14?2:3},(_,i)=>({key:'atk',name:'공격',position:i+1,value:n+i}))})};
+const nodes={targetMeta:{},pageInfo:{},prev:{},next:{},status:{},routes:{set innerHTML(html){buttons=[...html.matchAll(/data-ordinal="([0-9]+)"([^>]*)>/g)].map(m=>({dataset:{ordinal:m[1]},disabled:m[2].includes('disabled'),isConnected:true,scrollIntoView(){scrolls.push(Number(this.dataset.ordinal))}}))}}};
+const $=id=>nodes[id],shadow={querySelectorAll:()=>buttons,querySelector:selector=>buttons.find(b=>selector==='[data-ordinal="'+b.dataset.ordinal+'"]')};
+const onDetail=(item,place,nav)=>{opened={item,place,nav}};
+`+
+purpleTake('function createRoutePageReader(','export function createPurpleView(')+
+purpleTake(' function renderRoutes(){',' function run(){')+
+purpleTake(' function restoreListPosition(){',' let forecastDirty=false;')+
+`renderRoutes();buttons.find(b=>b.dataset.ordinal==='12').onclick();
+if(opened.nav.ordinal!==12||opened.nav.next!==15||nodes.pageInfo.textContent!=='1 / 3 페이지')throw Error('cross-page initial neighbor');
+if(!opened.nav.move(1)||opened.nav.ordinal!==15||opened.item._edsPosition!==15||nodes.pageInfo.textContent!=='2 / 3 페이지')throw Error('cross-page move or invalid ordinal skipped');
+if(!restoreListPosition()||scrolls.join()!=='15')throw Error('destination route not restored');
+if(!opened.nav.move(-1)||opened.nav.ordinal!==12||nodes.pageInfo.textContent!=='1 / 3 페이지')throw Error('reverse cross-page move');
+const stale=opened.nav;saveRef={};if(stale.move(1))throw Error('stale forecast navigation allowed');
+`)();
+console.log('PASS purple cross-page 12→15→12 detail movement, missing Eds/slots skipped, return and stale-save guard');
+
 
 
 
