@@ -2960,7 +2960,7 @@ function marketStrategyMarkup(state,ko){
    // An overnight window belongs to its starting calendar date.
    if(h<5)local.setUTCDate(local.getUTCDate()-1);
    const date=local.toISOString().slice(0,10);
-   const phase=h>=5&&h<8?'05~08시':h>=8&&h<20?'08~20시':'20~익일 05시';
+   const phase=h>=5&&h<8?'05~08시':h>=8&&h<20?'08~20시':'20~다음날 05시';
    return date+' · '+phase;
   };
   const steps=(result.steps||[]).filter(x=>['paid','auto','current'].includes(x.kind));
@@ -3041,7 +3041,7 @@ function marketStrategyMarkup(state,ko){
     plan('fastest','최단 기간','가장 빠른 구매 경로')+'</div>':'')+
   (state.slots>state.saveSlots?'<p class="micro">주의: 세이브 실제 슬롯은 '+state.saveSlots+
    '칸입니다. '+state.slots+'칸 전략은 슬롯 개방을 가정합니다.</p>':'')+
-  '<p class="micro">시간대는 05~08시, 08~20시, 20~익일 05시로 구분하며, 현재 시간 이후부터 순서대로 진행하세요. 원보 회차는 매일 05시 초기화 기준입니다. 구매 없는 무료 갱신도 반드시 확인하세요. 상품 가격은 갱신비와 별도이며, 실제 구매 후 최신 세이브를 불러오세요.</p></div>';
+  '<p class="micro">시간대는 05~08시, 08~20시, 20~다음날 05시로 구분하며, 현재 시간 이후부터 순서대로 진행하세요. 원보 회차는 매일 05시 초기화 기준입니다. 구매 없는 무료 갱신도 반드시 확인하세요. 상품 가격은 갱신비와 별도이며, 실제 구매 후 최신 세이브를 불러오세요.</p></div>';
 }
 
 // Explicit virtual scenario: assume every 08:00/20:00 KST free redraw was
