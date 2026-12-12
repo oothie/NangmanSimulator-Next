@@ -785,6 +785,40 @@ console.log('PASS strict mock full mixed search/replay/restoration across 1/2/3 
  if(mixedNativeReport.length!==3||mixedNativeReport.some(x=>!x.pass))throw Error('real mixed native case count');
  console.log('PASS actual original WASM mixed goal acquisition and independent route replay',mixedNativeReport.length,'cases');
 
+ const nativeMissingPurple=await mixedNativeEval(`(async()=>{
+ const guard=YYWashNativeSearchGuard,engine=YYWashPurpleAnchorMixed;
+ const get=()=>wasmGetState(),set=s=>{if(!wasmSetState(s))throw Error('missing purple fixture state rejected');};
+ const names=new Map(Object.entries(TALENT_DATA).map(([id,t])=>[t.name,Number(id)]));
+ const lock=(id,on)=>{const state=get();if(!state.talents.some(t=>Number(t.id)===id))throw Error('missing purple replay talent');set({...state,talents:state.talents.map(t=>Number(t.id)===id?{...t,locked:on}:t)});};
+ // Synthetic fixture only: no private save or recorded player seed.
+ const raw={mode:'seed',seed:12345,luck_seed:12345,luck_seed_inited:true,role_id:10044,salt:0,born_rc:0,has_born_talent:true,rng_variant:'73324',zizhi:154,sex:1,vip:1,talents:[170,171,172,173].map(id=>({id,locked:false})),tal_lucky:0,total_wash:0,total_pills:0,total_talent_bars:0,bag_pills:100000,has_bag_pills:true,pity_count:0,gold_count:0,quality_counts:{1:0,2:0,3:0,4:0},exchange_count:0,str_gift:0,con_gift:0,dex_gift:0,int_gift:0,role_level:100,role_stats:{str_val:50,con:50,dex:50,int_val:50},global_vars:{}};
+ set(raw);const initial=get();
+ const wash=()=>{const r=wasmDoWash();if(!r||r.error)throw Error('native missing purple wash');};
+ let purple=null;
+ for(let i=0;i<250&&!purple;i++){wash();purple=get().talents.map(t=>Number(t.id)).find(id=>Number(TALENT_DATA[id]?.pinzhi)===4)||null;}
+ if(!purple)throw Error('native missing purple probe found no purple');
+ lock(purple,true);
+ const findColor=()=>get().talents.map(t=>Number(t.id)).find(id=>[2,3].includes(Number(TALENT_DATA[id]?.pinzhi))&&Number(TALENT_DATA[id].type)!==Number(TALENT_DATA[purple].type))||null;
+ let color=findColor();for(let i=0;i<100&&!color;i++){wash();color=findColor();}
+ if(!color)throw Error('native missing purple probe found no lower grade');
+ set(initial);
+ const desiredIds=[purple,color],out=await engine.run({desiredIds,horizon:350,maxPad:0,topN:2,talents:TALENT_DATA,getState:get,setState:wasmSetState,search:wasmSearchWashRoutes,doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent,guard,expanded:true});
+ if(!guard.statesEqual(get(),initial))throw Error('missing purple start restoration');
+ const route=out.routes[0];if(!route||route.washes<1||!out.diagnostics.completedReplayVerified)throw Error('missing purple mixed path unavailable');
+ for(const act of route.actions){
+  while(get().total_wash<act.wash_no)wash();
+  if(['keep','lock','unlock'].includes(act.kind)){const id=names.get(String(act.talent));if(!id)throw Error('missing purple action name');lock(id,act.kind!=='unlock');}
+  else if(act.kind==='exchange'){const id=names.get(String(act.from)),to=names.get(String(act.to||act.talent)),index=get().talents.findIndex(t=>Number(t.id)===id);if(index<0)throw Error('missing purple exchange source');const ret=wasmExchangeTalent(index);if(!ret||ret.error||!get().talents.some(t=>Number(t.id)===to))throw Error('missing purple exchange result');}
+  else if(act.kind==='open_slot'){const required=Number(String(act.note||'').match(/15[1-4]/)?.[0]);if(!required||required>get().zizhi)throw Error('unexpected opening in four-slot fixture');}
+  else if(!['wash_to','skip'].includes(act.kind))throw Error('unsupported missing purple replay action');
+ }
+ const end=get();if(!desiredIds.every(id=>end.talents.some(t=>Number(t.id)===id))||!guard.statesEqual(end.talents,route.final_slots)||end.total_wash-initial.total_wash!==route.washes||end.total_pills-initial.total_pills!==route.pills)throw Error('native missing purple replay mismatch');
+ return {verified:true,acquired:true};
+ })()`);
+ if(!nativeMissingPurple.verified||!nativeMissingPurple.acquired)throw Error('real missing purple case failed');
+ console.log('PASS actual original WASM missing purple and lower-grade acquisition, full path replay');
+
+
 
 const costMerge=fs.readFileSync(path.join(__dirname,'../engine/awash-merge.js'),'utf8');
 new Function('const globalThis={},module={exports:{}};'+costMerge+
