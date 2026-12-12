@@ -184,6 +184,22 @@ wikiQuery='방어력';if(wikiFilterRows(src,ko).length||descriptions!==1)throw E
 wikiSelectedCategory='misc';wikiQuery='약초';if(wikiFilterRows(src,ko)[0]!==b)throw Error('category isolation');
 const newer=[b];if(wikiCatalogueIndex(newer)===idx||wikiCatalogueIndex(newer).buffs.size)throw Error('revision isolation');`)();
 console.log('PASS catalogue category/key indexes and lazy description cache isolation');
+new Function(
+`const window={NANGMAN_STATUS_RELATIONS_KO:{}},escape=String,wikiName=x=>x.obj.n;`+
+take('const wikiOriginalEquipLinks=','function wikiEquipmentInfo(')+
+take('const wikiCatalogueIndexes=','function wikiFilterRows(')+
+take('function wikiStatusRelations(','function wikiCategoryLabel(')+
+`const equip=(id)=>({key:'equips:'+id,id:String(id),source:'equips',cat:'equip',obj:{n:'장비 '+id}});
+const buff={key:'buff:738',id:'738',source:'buff',cat:'buff',obj:{n:'복희도'}};
+const a=equip(4412),b=equip(4430),c=equip(7283),unknown=equip(99999);unknown.obj.buffs=[{id:738}];
+const src=[a,b,c,unknown,buff],idx=wikiEquipmentReverse(src);
+if(idx!==wikiEquipmentReverse(src)||idx.get('738').length!==2||idx.get('738')[0]!==a||idx.get('738')[1]!==b)throw Error('exact equipment reverse links');
+if(idx.get('29013')[0]!==c||idx.get('459')[0]!==c||idx.get('738').includes(unknown))throw Error('multiple exact links / unverified fallback');
+const html=wikiStatusRelations(buff,new Map(),src);
+if(!html.includes('data-wiki-link="equips:4412"')||!html.includes('data-wiki-link="equips:4430"')||html.includes('99999'))throw Error('reverse navigation');
+if(wikiEquipmentReverse([b]).get('738').length!==1||wikiEquipmentReverse([]).size)throw Error('reverse index revision isolation');`)();
+console.log('PASS exact equipment-to-status reverse navigation and catalogue revision isolation');
+
 
 await new Function('return (async()=>{'+
 `let v='character',wikiLoadPromise=null,wikiOriginalLoad=null,fail=true,redraw=0,namesCalls=0,refCalls=0;const wikiReferenceState={names:false,reference:false,error:'',attempt:0},wikiDataViews=new Set(['character']),featureLoads=new Map(),ensureFeatureScripts=()=>{},scheduleWikiRedraw=()=>redraw++,window={dispatchEvent(){}};
