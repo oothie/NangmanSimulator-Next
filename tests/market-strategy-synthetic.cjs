@@ -598,10 +598,18 @@ for(const [clock,expected] of phaseCases){
  assert.equal(classifyPhase.phase(morningTime(clock)),expected);
 }
 assert.match(classifyPhase.label('after-20-free'),/20시 무료 교체 후/);
-assert(pageForPhases.includes('afterEvening')&&
- pageForPhases.includes('08~20시 전')&&
- pageForPhases.includes('20시 이후~익일05시 전'),
- 'strategy daily totals must show each of the three paid-refresh intervals');
+// The compact timeline replaced the former daily totals. Test its actual
+// rendered date and time windows instead of obsolete labels or variables.
+const textStart=pageForPhases.indexOf('  const timeText=ts=>{');
+const textEnd=pageForPhases.indexOf('  const steps=',textStart);
+assert(textStart>=0&&textEnd>textStart);
+const displayTime=new Function(pageForPhases.slice(textStart,textEnd)+'return timeText;')();
+for(const [clock,want] of [
+ ['04:59','2026-11-24 · 20~다음날 05시'],['05:00','2026-11-25 · 05~08시'],
+ ['07:59','2026-11-25 · 05~08시'],['08:00','2026-11-25 · 08~20시'],
+ ['19:59','2026-11-25 · 08~20시'],['20:00','2026-11-25 · 20~다음날 05시'],
+ ['23:59','2026-11-25 · 20~다음날 05시']
+])assert.equal(displayTime(morningTime(clock)),want,'compact timeline window: '+clock);
 // 19:59 refresh happens before the 20:00 free draw; 20:00 refresh after
 // the automatic draw is a different RNG event order and must be preserved.
 const beforeEvening=morningTime('19:59'),eveningFree=morningTime('20:00');
@@ -640,9 +648,7 @@ assert(morningPlan.steps.some(x=>x.kind==='paid'&&
 assert(morningSearch.auditStrategy(morningPlan,{
  target:morningTarget,quantity:1,vip:0
 }).nativeReplayChecked,'the morning paid strategy must match independent native RNG');
-assert(pageForPhases.includes('05~08시 무료 교체 전')&&
- pageForPhases.includes('08~20시 무료 교체 전')&&
- pageForPhases.includes('20시 무료 교체 후~다음날 05시 전'),
+assert.equal(new Set(phaseCases.map(([clock])=>displayTime(morningTime(clock)).split(' · ')[1])).size,3,
  'all three paid refresh phases should be visible');
 assert(!pageForPhases.includes("plan('cheapest'"),
  'the limited-item strategy UI must not show minimum-jade strategy');
@@ -734,9 +740,21 @@ for(const buyAtMorning of [true,false]){
  assert.deepEqual(limitedOutput.steps.filter(x=>x.kind==='paid').map(x=>x.index),
   [3,1],'paid index must respect the imported save and 05:00 reset');
 }
-assert(page.includes("const groupedSteps=[]")&&
- page.includes("'원보 갱신 '+x.repeat+'회"),
- 'consecutive verified paid draws should be grouped in the UI');
+const groupStart=page.indexOf('  const steps=(result.steps||[])');
+const groupEnd=page.indexOf('  const renderRows=',groupStart);
+assert(groupStart>=0&&groupEnd>groupStart);
+const groupUI=new Function('result',page.slice(groupStart,groupEnd)+'return grouped.map(x=>({label:action(x),acquired:x.acquired,time:x.time}));');
+const draws=groupUI({steps:[
+ {kind:'paid',time:eveningNow,index:1,acquired:0},
+ {kind:'paid',time:eveningNow,index:2,acquired:1},
+ {kind:'paid',time:eveningNow,index:3,acquired:0},
+ {kind:'reset',time:nextReset},
+ {kind:'paid',time:nextReset,index:1,acquired:0},
+ {kind:'auto',time:nextMorning,acquired:1}
+]});
+assert.deepEqual(draws.map(x=>x.label),['원보 1~2회차 (2회)','원보 3회차','원보 1회차','무료 1회차']);
+assert.equal(draws[0].acquired,1,'group must preserve intermediate purchase');
+assert.equal(draws[2].time,nextReset,'group must not cross quota reset');
 // Interactive preview: paid allowance must reset at 05:00 after advancing
 // to the next 08:00 free refresh; the future 60-step preview cannot change
 // the currently available allowance. All fixtures are synthetic.
