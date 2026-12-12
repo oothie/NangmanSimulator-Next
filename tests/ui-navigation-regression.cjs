@@ -453,6 +453,15 @@ const x={source:'martial',id:'22220',key:'martial:22220',obj:{n:'이화결'}};
 if(!wikiStatusRelations(x,new Map(),[x]).includes('122220')||!wikiExactRelationSearchText(x,new Map(),[x]).includes('이화 내기'))throw Error('inner energy detail and search');
 if(wikiInnerEnergyMarkup({...x,source:'buff'})||wikiInnerEnergyMarkup({...x,id:'122220'})||wikiInnerEnergyMarkup({...x,id:'99999'}))throw Error('inner energy category isolation');
 if(wikiOriginalBuffMartialLinks.has('122220'))throw Error('ordinary status pollution');
+const changes={'22200':'추가 기혈 피해','22330':'공격력이 중첩마다 감소','22350':'내경이 중첩마다 감소','22430':'기혈을 잃습니다','23540':'피해면역 일부를 무시','54570':'추가 기혈 피해','22310':'50%','23150':'집기 속도가 감소','54050':'진원 1칸당 기혈 피해','54400':'감소 계수 각각 0.5','54940':'흡혈 능력이 감소','55160':'풍경 영향을 받을 때 강기를 추가로 감소'};
+if(Object.keys(wikiOriginalInnerEnergySummaries).length!==40)throw Error('summary source count');
+for(const [id,fragment] of Object.entries(changes)){
+ const m={source:'martial',id,key:'martial:'+id,obj:{n:'검증 무학'}};
+ const html=wikiInnerEnergyMarkup(m),search=wikiExactRelationSearchText(m,new Map(),[m]);
+ if(!html.includes(fragment)||!search.includes(fragment)||!html.includes('세부 수치 및 발동 조건은 추가 확인 필요'))throw Error('inner energy source summary '+id);
+}
+for(const id of ['54340','54350','54370','54380','54410','22140'])if(wikiOriginalInnerEnergySummaries[id])throw Error('unverified copied source summary '+id);
+
 `)();
 console.log('PASS 53 explicit inner energy references and distinct status namespace');
 
