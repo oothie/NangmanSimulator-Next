@@ -358,7 +358,7 @@ function plan(target,k,items){
 }
 // One prefix dynamic-programming pass per displayed page. Store backpointers
 // instead of repeatedly cloning every selected item array during transitions.
-function planPage(target,first,last,items){
+function planPage(target,first,last,items,compact=false){
  const prior=items.filter(x=>x!==target&&x.place===target.place&&
   (x.turn<target.turn||(x.turn===target.turn&&x._seq<target._seq))).sort((a,b)=>a.turn-b.turn||a._seq-b._seq);
  const lanes=order.filter(place=>place!==target.place).map(place=>({place,items:items.filter(e=>e.place===place&&!(target.kind==='gate'&&target.day&&e.kind==='gate'&&e.day>target.day)).sort((a,b)=>a.turn-b.turn||a._seq-b._seq)}));
@@ -383,10 +383,10 @@ function planPage(target,first,last,items){
   const best=states.get(wanted);
   if(!best){result.set(k,{ok:false,why:`다른 장소의 선행 드랍 순서를 지키면서 ${k}번째 획득이 되는 조합을 찾지 못했습니다.`});continue;}
   const path=[];for(let p=best;p?.prev;p=p.prev)if(p.n)path.push(p);path.reverse();
-  const chosen=path.flatMap(p=>p.lane.items.slice(0,p.n)),cutoffs=path.map(p=>p.lane.items[p.n-1]),ops=cutoffs.map(e=>placeRound(e)+'까지 먼저 진행');
+  const cutoffs=path.map(p=>p.lane.items[p.n-1]),ops=cutoffs.map(e=>placeRound(e)+'까지 먼저 진행');
   if(target.kind==='gate'&&target.day>1)ops.push('목표 관문 이전 회차는 일차별로 진행');
   ops.push(`${placeRound(target)} · ${target.boss||'특수몹'}의 자색 획득`);
-  result.set(k,{ok:true,before:[...prior,...chosen],ops,ordinal:k,forced:prior.length,extra:chosen.length,cost:best.cost});
+  result.set(k,{ok:true,...(compact?{}:{before:[...prior,...path.flatMap(p=>p.lane.items.slice(0,p.n))]}),ops,ordinal:k,forced:prior.length,extra:wanted,cost:best.cost});
  }
  return result;
 }
