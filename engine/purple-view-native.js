@@ -51,17 +51,17 @@ function createPurpleDetailReader(engine,equipmentData,target,readRoute,min,max)
   if(!Number.isInteger(ordinal)||ordinal<min)return null;
   if(cache.has(ordinal)){const hit=cache.get(ordinal);cache.delete(ordinal);cache.set(ordinal,hit);return hit;}
   const route=readRoute(ordinal);
-  let seed=null,op=null,item=null;
+  let seed=null,op=null,item=null,error=null;
   if(route?.ok){
-   seed=engine.eds(target.id,ordinal);
-   if(seed)op=engine.options(target.id,seed.value);
+   try{seed=engine.eds(target.id,ordinal);if(seed)op=engine.options(target.id,seed.value);}
+   catch(e){error=String(e?.message||e);}
    const c=equipmentData?.equipment?.[String(target.id)];
-   const exts=(op?.slots||[]).slice(0,3).map(x=>({prop:x.key,value:Number(x.value)}));
-   if(ordinal<=max&&seed&&Number.isSafeInteger(seed.cz)&&seed.cz>0&&Number.isSafeInteger(seed.mj)&&seed.mj>0&&c&&exts.length===3&&exts.every(x=>x.prop&&Number.isFinite(x.value))){
+   const exts=(Array.isArray(op?.slots)?op.slots:[]).slice(0,3).map(x=>({prop:x?.key,value:x?.value==null||x.value===''?NaN:Number(x.value)}));
+   if(!error&&ordinal<=max&&seed&&Number.isSafeInteger(seed.cz)&&seed.cz>0&&Number.isSafeInteger(seed.mj)&&seed.mj>0&&c&&exts.length===3&&exts.every(x=>x.prop&&Number.isFinite(x.value))){
     item={id:target.id,only_id:990900000+target.id*100+ordinal,name:engine.itemName(target.id),need_lv:Number(c.lv||90),typ:Number(c.type||0),color:4,level:0,lv_prop:0,S:op.equipmentS,MJSeed:seed.mj,CZSeed:seed.cz,XLLevel:0,XLNumber:0,base:{...(op?.base||{})},exts,specials:[],xilian_marks:[],_edsConditional:true,_edsStrengthKnown:Number.isSafeInteger(op.equipmentS)&&op.equipmentS>0,_edsPosition:ordinal};
    }
   }
-  const result={route,seed,op,item};
+  const result={route,seed,op,item,error};
   cache.set(ordinal,result);while(cache.size>48)cache.delete(cache.keys().next().value);
   return result;
  };
@@ -189,8 +189,8 @@ export function createPurpleView(equipmentData,onDetail){
   $('targetMeta').textContent='동일 장비 ID '+items.length+'개 · '+min+'~'+items.length+'번째 획득 검토';
   const cards=[];
   for(let k=start;k<=end;k++){
-   const {route,op,item}=readDetail(k)||{};
-   const line=op?.slots?.length?op.slots.map(x=>'옵션 '+x.position+' '+esc(x.name)+' '+esc(format(x.key,Number(x.value)))).join(' · '):'옵션 후보 계산 불가';
+   const {route,op,item,error}=readDetail(k)||{};
+   const line=error?'옵션 예측 실패: '+esc(error):op?.slots?.length?op.slots.map(x=>'옵션 '+x.position+' '+esc(x.name)+' '+esc(format(x.key,Number(x.value)))).join(' · '):'옵션 후보 계산 불가';
    cards.push(`<article class="route ${route?.ok?'':'unavailable'}"><h3>${k}번째 획득</h3><p>${esc(route?.ok?route.ops.join(model.days>1?' / ':' → '):(route?.why||'획득 경로 계산 불가'))}</p>${route?.ok?`<p class="muted">${line}</p><button type="button" data-ordinal="${k}" ${item?'':'disabled'}>장비 상세</button>`:''}</article>`);
   }
   $('routes').innerHTML=cards.join('');$('pageInfo').textContent=page+' / '+pages+' 페이지';$('prev').disabled=page<=1;$('next').disabled=page>=pages;
