@@ -2990,7 +2990,6 @@ function marketStrategyMarkup(state,ko){
     '<span role="cell" class="market-compact-time">'+escape(timeText(x.time,x.kind))+'</span>'+
     '<span role="cell">'+escape(action(x))+'</span>'+
     '<span role="cell">'+(Number(x.acquired)>0?'<b>+'+escape(x.acquired)+'개</b><small>누적 '+escape(x.totalAcquired)+'/'+escape(goal.quantity)+'</small>':'<small>—</small>')+'</span></div>').join('')+'</div>';
-  const important=grouped.filter(x=>x.kind==='paid'||Number(x.acquired)>0);
   const status=result.found?'<div class="market-plan-date">'+escape(timeText(result.when))+
    ' <small>전량 획득</small></div>':
    '<p class="market-plan-result">'+escape(result.error||'기간 내 전량 획득 미확정')+'</p>';
@@ -3000,9 +2999,8 @@ function marketStrategyMarkup(state,ko){
    '<div class="market-plan-meta market-compact-meta"><span><b>'+escape(totalAcquired)+'/'+escape(goal.quantity)+'개</b></span>'+
    '<span>원보 갱신 <b>'+escape(result.paid||0)+'회</b></span>'+
    '<span>갱신비 <b>'+escape(result.cost||0)+'원보</b></span></div>'+
-   '<div class="market-compact-title">구매 및 원보 갱신</div>'+
-   (important.length?renderRows(important):'<p class="micro">구매·원보 갱신 기록 없음</p>')+
-   (grouped.length>important.length?'<details class="market-plan-route"><summary>전체 일정 (구매 없는 무료 갱신 포함) <b>'+steps.length+'회</b></summary>'+renderRows(grouped)+'</details>':'')+
+   '<div class="market-compact-title">전체 갱신 · 구매 일정</div>'+
+   (grouped.length?renderRows(grouped):'<p class="micro">갱신·구매 기록 없음</p>')+
    '</article>';
  };
  const periodChoices=[12,28,60,120,240,360,720];
