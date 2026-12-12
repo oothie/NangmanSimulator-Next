@@ -118,3 +118,24 @@ console.log('PASS: four released gates, 2 ownership scenarios, no personal data 
  const lowByj=replay.replayByeokyu({...sample,globalVariable:{win_byj:0,drop_7264_35219:1}},1);
  assert.equal(lowByj.nextState.globalVariable.drop_7264_35219,undefined);
  console.log('PASS: 60014 gated failure branches, early Liu counters, rare flags and no input mutation');
+
+// Independent field and gate lanes must not change item order or grade
+// when used together. No real save is stored in this test.
+let mixedChecks=0;
+for(let k=1;k<=12;k++)for(const days of [1,3,7]){
+ const sv={...sample,Rnds:{Sds:{...sample.Rnds.Sds,seed_32224:k*347+1,seed_32299:k*571+1,seed_35256:k*773+1,rollenemy_sfj:k*913+1,rollenemy_mobei:k*127+1,rollenemy_tomb:k*211+1},Eds:{}},globalVariable:{...sample.globalVariable,rollenemy_sfj2:1000,rollenemy_mobei2:1000,rollenemy_tomb2:1000,get_reward_byj:1}};
+ const before=JSON.stringify(sv),input={'연왕부':2,'창옥':1,'벽유교':1,'유씨별원':2,'십방집':50,'새북':50,'제릉':50};
+ purple.setSave(sv);
+ const mixed=purple.forecast(input,days);
+ for(const [place,n] of Object.entries(input)){
+  purple.setSave(sv);
+  const single=purple.forecast({[place]:n},days);
+  const project=rows=>rows.map(e=>[e.place,e.kind,e.turn,e.day,e.dayTurn,e.boss,e.id,e.grade]);
+  assert.deepEqual(project(mixed.all.filter(e=>e.place===place)),project(single.all),place+' mixed lane parity');
+  mixedChecks++;
+ }
+ assert.deepEqual(mixed.purple,mixed.all.filter(e=>e.grade===4));
+ for(const [id,rows] of mixed.allById)assert.deepEqual(rows,mixed.all.filter(e=>e.id===id));
+ assert.equal(JSON.stringify(sv),before);
+}
+console.log('PASS: '+mixedChecks+' mixed field/gate lane comparisons, purple and identical-ID grouping, input immutability');
