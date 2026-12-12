@@ -36,8 +36,23 @@ async function main(){
  assert(api.upgradeDescription(sourceRecords.get(230703),10).includes('20점')&&api.upgradeDescription(sourceRecords.get(230703),10).includes('150점'),'mixed flat attribute and gangqi upgrade');
  assert(api.upgradeDescription(sourceRecords.get(206503),10).includes('30%'),'reflection ignore');
  assert(api.upgradeDescription(sourceRecords.get(243903),10).includes('5%')&&api.upgradeDescription(sourceRecords.get(243903),10).includes('10%'),'counter probability and damage');
- assert(api.upgradeDescription(sourceRecords.get(205802),5).includes('2턴'),'multiple cooldown targets');
+ assert(api.upgradeDescription(sourceRecords.get(205802),5).includes('2회의 휴식'),'shared cooldown in sentence');
+ assert(api.upgradeValues(sourceRecords.get(205802),5,new Map()).some(([k,v])=>v.includes('#20581 2턴')&&v.includes('#20585 2턴')),'explicit cooldown targets separately');
  assert(api.render(data['20190'],{attrs:{str:200,dex:200,con:200,int:200}}).includes('8%'),'weapon coefficient restored');
+ const input={str:200,dex:200,con:200,int:200};
+ for(const [id,expected] of [[20397,'69.333333%'],[21753,'88.4%'],[21754,'87.2%']]){
+  const m=sourceRecords.get(id),html=api.render({kind:'외공',moves:[m]},{attrs:input});
+  assert(html.includes(expected+' 확률로')&&html.includes('발동 확률 설정')&&!html.includes('<span>방어력</span>'),'overloaded probability field '+id);
+ }
+ for(const [id,pct] of [[20224,30],[23313,30],[23323,30],[23333,35]]){
+  const html=api.render({kind:'내공',moves:[sourceRecords.get(id)]},{attrs:input});
+  assert(html.includes(pct+'% 미만')&&html.includes('기혈 '+pct+'% 미만'),'exact health threshold '+id);
+ }
+ for(const id of [21454,21455,21463]){
+  const m=sourceRecords.get(id),html=api.render({kind:'외공',moves:[m]},{attrs:input});
+  assert(html.includes('1회')&&!html.includes('조건에 따른 수치회'),'cooldown placeholder '+id);
+ }
+
 
  new Function('window',fs.readFileSync(path.join(__dirname,'../data/wiki-inner-energy-ko.js'),'utf8'))(sandbox);
  const inner=Object.values(sandbox.NANGMAN_INNER_ENERGY_KO);
