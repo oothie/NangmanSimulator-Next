@@ -244,7 +244,7 @@ function shifangTraining(role,equipment,remaining){
    audit.spawns++;
    let id=null,color=null;
    if(name==='제릉'){
-    const reward=choose(state,[{kind:'other',weight:25},{kind:'none',weight:35},{kind:'equipment',weight:40}]);
+    const reward=choose(state,[{kind:'other',weight:25},{kind:'equipment',weight:40},{kind:'none',weight:35}]);
     if(reward.kind==='equipment'){
      color=choose(state,colors).color;
      const pool=[4009,4209,4409,4609,4809,5009,5409,5609],r=draw(state.gear,pool.length);state.gear=r.seed;id=pool[r.value-1];
