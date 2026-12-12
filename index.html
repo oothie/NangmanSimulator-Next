@@ -1464,15 +1464,27 @@ function homeView(){
  '<div class="home-security"><b>개인정보 보호</b><p>HAR에는 계정 식별자·로그인 세션이 포함될 수 있습니다. HAR와 인증정보는 서버로 전송하거나 브라우저 저장소에 보관하지 않습니다. 변환된 JSON은 다운로드 전까지만 메모리에 임시 보관됩니다.</p></div>'+
  (homeNotice?'<div class="home-message" role="status">'+escape(homeNotice)+'</div>':'')+'</section>';
 }
+// All save entry points must invalidate the same save-derived view state.
+function replaceCommonSave(root,name,nextRoles){
+ save=root;filename=root?name:'';roles=nextRoles;selected=0;
+ questModelMemo=null;questIndexMemo=null;questPage=1;questFocusedId=null;
+ accountMapPage=1;accountGrowthPage=1;filter='';characterFilter='';
+ invalidateWashLink();releaseManualWash();
+ if(root)broadcastEquipmentSave();else clearEquipmentSessions();
+ equipDetail=null;equipmentLastOriginalTab=null;
+ if(location.hash==='#equip-detail')history.replaceState(null,'','#'+v);
+ stopMarketStrategy();marketStrategyResults=null;marketSimActions=[];marketSimStep=0;marketAutoStep=0;
+ dropSaveVersion++;clearNativeDropViews();releasePurpleView();applyTigerState();
+ const embedded=$('nativeEngineFrame');
+ if(embedded?.contentWindow)embedded.contentWindow.postMessage({kind:'nangman-save',save:root},location.origin);
+ window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:root}));
+}
 async function clearHomeSave(){
  if(!confirm('이 브라우저의 세이브를 해제하고 삭제할까요?'))return;
  const request=++saveRequestEpoch;++harRequestEpoch;harBusy=false;
- save=null;questModelMemo=null;questIndexMemo=null;accountMapPage=1;accountGrowthPage=1;harDownloadBlob=null;filename='';roles=[];selected=0;invalidateWashLink();releaseManualWash();clearEquipmentSessions();equipDetail=null;stopMarketStrategy();marketStrategyResults=null;marketSimActions=[];marketSimStep=0;marketAutoStep=0;dropSaveVersion++;
- clearNativeDropViews();
- releasePurpleView();
- applyTigerState();
+ harDownloadBlob=null;replaceCommonSave(null,'',[]);
  try{sessionStorage.removeItem('nangman_shared_save_v1')}catch(e){}
- window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:null}));homeNotice='세이브 연결 해제 · 로컬 기록 삭제 중';render();
+ homeNotice='세이브 연결 해제 · 로컬 기록 삭제 중';render();
  let storageCleared=true;try{await queueSaveCache(()=>Promise.all([window.NangmanPrivateSave?.clear(),window.NangmanSearchCache?.clear()]))}catch{storageCleared=false;}
  if(request!==saveRequestEpoch)return;homeNotice=storageCleared?'세이브 연결 및 로컬 기록을 해제했습니다.':'세이브 연결은 해제했지만 브라우저 저장소 삭제를 확인하지 못했습니다. 사이트 데이터 삭제가 필요합니다.';render();
 }
@@ -6769,16 +6781,14 @@ window.addEventListener('nangman-wash-updated',()=>{
   if(!equalWikiRefs(washPaintedStructure,washAutoStructure(current))||!updateWashProgressOnly(current))render();
  },180);
 });window.__nangmanForwardSave=frame=>{if(save)frame.contentWindow.postMessage({kind:'nangman-save',save},location.origin)};$('homeBrand').onclick=()=>navigateMainView('home');$('file').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;const request=++saveRequestEpoch;e.target.value='';try{if(f.size>50e6)throw Error('파일 용량 50MB 초과');const obj=JSON.parse(await f.text());if(request!==saveRequestEpoch)return;const root=normalizeSaveRoot(obj);
- const nextRoles=getRoles(root);save=root;homeNotice='';questModelMemo=null;questIndexMemo=null;accountMapPage=1;accountGrowthPage=1;filename=f.name;roles=nextRoles;selected=0;equipDetail=null;stopMarketStrategy();marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;
+ const nextRoles=getRoles(root);homeNotice='';replaceCommonSave(root,f.name,nextRoles);
  const write=queueSaveCache(async()=>{await window.NangmanPrivateSave.store(root,f.name);try{sessionStorage.removeItem('nangman_shared_save_v1')}catch(_){}});
- try{sendSaveToDrop()}catch(err){console.warn('드랍 세이브 연결 오류',err);}
- const embedded=$('nativeEngineFrame');if(embedded?.contentWindow)embedded.contentWindow.postMessage({kind:'nangman-save',save:root},location.origin);
- window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:root}));render();
+ render();
  try{await write}catch(err){if(request===saveRequestEpoch){homeNotice='현재 세이브는 연결되었으나 브라우저 캐시 저장에 실패했습니다. 새로고침 시 다시 불러와야 할 수 있습니다.';console.warn('브라우저 로컬 세이브 저장 실패',err);if(v==='home')render();}}
  }catch(err){if(request===saveRequestEpoch)alert('불러오기 실패: '+err.message)}};function theme(t){document.documentElement.dataset.theme=t;$('paper').classList.toggle('on',t==='paper');$('ink').classList.toggle('on',t==='ink');for(const frame of equipmentFrames.values())sendThemeToEquipment(frame,t);sendThemeToDrop(t);applyTigerState(t);if(nativeEquipmentView&&nativeEquipmentVisible)try{nativeEquipmentView.apply(save,t)}catch(error){showNativeEquipmentError(error)}if(manualWashVisible)updateManualWash();try{localStorage.setItem('nangman-theme',t)}catch{}}$('paper').onclick=()=>theme('paper');$('ink').onclick=()=>theme('ink');try{theme(localStorage.getItem('nangman-theme')==='ink'?'ink':'paper')}catch{theme('paper')}render();
 // Personal browser saves remain private per visitor; the v1.3.1 bundle
 // contains no preloaded example saves and must not delete visitor data.
-window.NangmanPrivateSave?.read().then(record=>{if(record?.data&&!save&&saveRequestEpoch===0){const root=normalizeSaveRoot(record.data),nextRoles=getRoles(root);save=root;questModelMemo=null;questIndexMemo=null;roles=nextRoles;filename=record.filename||'최근 세이브';selected=0;invalidateWashLink();broadcastEquipmentSave();dropSaveVersion++;sendSaveToDrop();window.dispatchEvent(new CustomEvent('nangman-save-changed',{detail:save}));render()}}).catch(err=>console.warn('로컬 세이브 복구 실패',err))
+window.NangmanPrivateSave?.read().then(record=>{if(record?.data&&!save&&saveRequestEpoch===0){const root=normalizeSaveRoot(record.data),nextRoles=getRoles(root);replaceCommonSave(root,record.filename||'최근 세이브',nextRoles);render()}}).catch(err=>console.warn('로컬 세이브 복구 실패',err))
 })();
 </script>
 <script type="module">
