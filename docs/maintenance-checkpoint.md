@@ -3,7 +3,7 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: item 11. Items 1–10 have scoped validation; recheck current HEAD integration CI and live-game parity as appropriate.
+- Resume: item 15. Items 1–14 have scoped validation; browser/live checks remain where noted.
 - Version: keep 1.5.1 unless requested otherwise.
 
 | # | Area / task | State / evidence |
@@ -18,10 +18,10 @@ This is an ordered engineering work queue, not a list of completed items. All va
 | 8 | 세수 — 수동·자동탐색 상태 연동 | VERIFIED (synthetic): shared save/role identity, stale simulation release and lock normalization; f8ecc75, cf97667. Simulated edits remain independent. |
 | 9 | 암시장 — 희귀 상품 구매 한도·후보 제외 | VERIFIED (synthetic): 180 catalog cap and count-shape boundaries; 4e44029, 4235c55. |
 | 10 | 암시장 — 구매 전략 탐색 속도 | VERIFIED (synthetic): 1,280 exact prepared-weight draws and stream comparisons; 42b9c26, 6f31296. Bound-cache full search integration pending. |
-| 11 | 인물·계정 — 캐릭터별 미복용 단약·남은 수련 | TODO |
-| 12 | 인물·계정 — 현재 문파별 수련 조건 | TODO |
-| 13 | 인물·계정 — 장착 장비·무학 표시 간결화 | TODO |
-| 14 | 인물·계정 — 중복 정보 제거 | TODO |
+| 11 | 인물·계정 — 캐릭터별 미복용 단약·남은 수련 | VERIFIED (synthetic): distinguish missing/unknown vs remaining; account role counts and filter; 180fc2e, b57aee5. |
+| 12 | 인물·계정 — 현재 문파별 수련 조건 | VERIFIED (existing 60014 mapping, synthetic): 16 faction/rank/unlock/level cases; b57aee5. Live-game conditions not independently verified. |
+| 13 | 인물·계정 — 장착 장비·무학 표시 간결화 | VERIFIED (synthetic): compact expandable equipment cards retain data, 9 martial active flag forms; 35d974c, b57aee5. Browser visual check pending. |
+| 14 | 인물·계정 — 중복 정보 제거 | VERIFIED (synthetic): remaining-first account overview, full-data filter retained, individual detail navigation; 39be6ed, b57aee5. Browser navigation pending. |
 | 15 | 임무 — 완료 임무 진행 중 오판 | TODO |
 | 16 | 임무 — 메인·차선 도감 완료 판정 | TODO |
 | 17 | 임무 — 시작 조건·선행 임무 | TODO |
@@ -41,3 +41,5 @@ This is an ordered engineering work queue, not a list of completed items. All va
 Earlier CI at 3b1ca33: engine regression, privacy audits, nine workflows passed; remaining browser suite failed at obsolete maximum-sheet selector, not a confirmed wash engine failure. Retest after 83da7e8.
 
 Browser mobile suite passed at f8ecc75; AWASH integration import query harness fixed at 0a02a57; recheck latest full CI.
+
+At 6f31296, all four triggered workflows completed successfully: synthetic engine regression 48933531254, AWASH adapter 48933531234, deployment privacy audit 48933531246, artifact privacy guard 48933531240.
