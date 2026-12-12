@@ -202,7 +202,7 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
    for(let turn=1;turn<=count;turn++){
      const e=originalDraw(enc,1000);enc=e.seed;const spawn=e.value-boost*10<=score;
      score+=spawn?-200:100;const row={spawn};rows.push(row);if(!spawn)continue;
-     const r=originalDraw(seed,100);seed=r.seed;row.kind=r.value<=25?'other':r.value<=60?'none':'equipment';
+     const r=originalDraw(seed,100);seed=r.seed;row.kind=r.value<=25?'other':r.value<=65?'equipment':'none';
      if(row.kind==='other'){
        const a=originalDraw(seed,10000);seed=a.seed;
        row.other=a.value<=200?8801:a.value<=1100?3026:a.value<=2000?3036:a.value<=8000?null:8802;
