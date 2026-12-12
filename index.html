@@ -2909,7 +2909,7 @@ function wikiFilterRows(src,ko){
  const rows=q?categoryRows.filter(x=>{
   let entry=index.get(x);
   if(!entry){
-   entry={text:[x.id,wikiName(x,ko),x.obj.n,ko.get(x.key)?.desc,x.obj.desc].filter(Boolean).join(' ')};
+   entry={text:[x.id,wikiName(x,ko),x.obj.n,ko.get(x.key)?.desc,x.obj.desc,wikiExactRelationSearchText(x,ko,src)].filter(Boolean).join(' ')};
    index.set(x,entry);
   }
   if(match(entry.text))return true;
@@ -2987,6 +2987,26 @@ function wikiArtsStatusMarkup(x,ko,src){
  const rows=x.source==='arts'?(wikiOriginalArtsBuffLinks[String(x.id)]||[]).map(id=>idx.buffs.get(String(id))).filter(Boolean):
   x.source==='buff'?[idx.byKey.get('arts:'+wikiOriginalBuffArtsLinks.get(String(x.id)))].filter(Boolean):[];
  return rows.length?'<p>'+(x.source==='arts'?'연결 상태':'연결 비기')+' '+rows.map(r=>'<button type="button" class="btn" data-wiki-link="'+escape(r.key)+'">'+escape(wikiName(r,ko))+'</button>').join(' ')+'</p>':'';
+}
+// Include exact source-linked labels in search; the existing per-revision
+// WeakMap caches this text and missing targets never become synthetic rows.
+function wikiExactRelationSearchText(x,ko,src){
+ const index=wikiCatalogueIndex(src),labels=[];
+ const addRow=row=>{if(row)labels.push(row.id,wikiName(row,ko));};
+ if(x.source==='buff'){
+  for(const row of wikiMartialStatusRows(x,src))addRow(row);
+  const art=wikiOriginalBuffArtsLinks.get(String(x.id));
+  if(art)addRow(index.byKey.get('arts:'+art));
+  for(const [kind,id,name] of wikiOriginalStatusMoveRefs[String(x.id)]||[]){
+   labels.push(id,name);
+   for(const [uid,un] of wikiOriginalMoveUpgradeRefs[kind+':'+id]||[])labels.push(uid,un);
+  }
+ }else if(x.source==='martial'){
+  for(const row of wikiMartialStatusRows(x,src))addRow(row);
+ }else if(x.source==='arts'){
+  for(const id of wikiOriginalArtsBuffLinks[String(x.id)]||[])addRow(index.buffs.get(String(id)));
+ }
+ return labels.join(' ');
 }
 function wikiStatusRelations(x,ko,src){
  if(x.source==='martial'||x.source==='arts'){
