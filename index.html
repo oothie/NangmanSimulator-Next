@@ -2484,7 +2484,7 @@ window.addEventListener('nangman-v620-wiki-loaded',e=>{
  wikiFallbackSource={
   items:Object.entries(v620Wiki.items||{}).map(([id,info])=>({id:Number(id),n:info[0],desc:info[1]||'',cat:info[2]||'misc',icon:info[3]||Number(id)})),
   equips:Object.entries(v620Wiki.equips||{}).map(([id,info])=>({id:Number(id),n:info[0],desc:info[1]||'',type:info[2]||0,icon:info[3]||Number(id)})),
-  martial:koreanWiki.filter(entry=>['외공','내공','경공'].includes(entry.category)).map(entry=>({id:entry.id,n:entry.name,kind:entry.category,desc:''})),crafts:[],arts:[],buff:Object.entries(window.NANGMAN_V620_BUFF_KO||{}).map(([id,entry])=>({id:Number(id),n:entry[0],desc:entry[1]||'',icon:entry[2]||''}))
+  martial:koreanWiki.filter(entry=>['외공','내공','경공'].includes(entry.category)).map(entry=>({id:entry.id,n:entry.name,kind:entry.category,desc:''})),crafts:[],arts:[]
  };
  wikiRowsMemo=null;wikiKoMemo=null;scheduleWikiRedraw();
 });
@@ -2503,7 +2503,7 @@ function wikiRows(){
   ['items',source.items],['equips',source.equips],['martial',source.martial],
   ['crafts',(Array.isArray(source.crafts)&&source.crafts.length)?source.crafts:localRows(localCrafts,'craft')],
   ['arts',(Array.isArray(source.arts)&&source.arts.length)?source.arts:localRows(localArts,'arts')],
-  ['buff',(Array.isArray(source.buff)&&source.buff.length)?source.buff:Object.entries(window.NANGMAN_V620_BUFF_KO||{}).map(([id,entry])=>({
+  ['buff',(Array.isArray(source.buff)&&source.buff.length)?source.buff:Object.entries(window.NANGMAN_V620_BUFF_KO||{}).filter(([id,entry])=>/^\d+$/.test(id)&&wikiValidBuffName(entry?.[0])).map(([id,entry])=>({
    id:Number(id),n:entry[0],desc:entry[1]||'',icon:entry[2]||''
   }))]
  ];
@@ -2544,7 +2544,7 @@ function wikiKoMap(){
  for(const [id,entry] of Object.entries(window.NANGMAN_54506_BUFF_KO||{})){const key='buff:'+id,prior=m.get(key);m.set(key,{name:entry[0]||prior?.name||'',desc:entry[1]||prior?.desc||'',icon:entry[2]||prior?.icon||null,source:'한국판 54506'});}
  for(const [id,entry] of Object.entries(window.NANGMAN_V620_BUFF_KO||{})){
   const key='buff:'+id,previous=m.get(key),hasDesc=!!String(entry[1]||'').trim();
-  m.set(key,{name:String(entry[0]||'').trim()||previous?.name||'',desc:hasDesc?entry[1]:(previous?.desc||''),icon:entry[2]||null,source:hasDesc?'한국판 V6.20':'한국판 V6.20 명칭 / 직접 번역 설명'});
+  m.set(key,{name:wikiValidBuffName(entry[0])?entry[0].trim():(previous?.name||''),desc:hasDesc?entry[1]:(previous?.desc||''),icon:entry[2]||previous?.icon||null,source:hasDesc?'한국판 V6.20':'한국판 V6.20 명칭 / 직접 번역 설명'});
  }
  // 비기·기예 이름은 원문이 정확히 일치하는 경우에만 나무위키 보조 번역을 연결한다.
  // 한국판 V6.20 ID별 자료가 확인되면 그 결과를 우선하여 덮어쓴다.
@@ -2555,8 +2555,8 @@ function wikiKoMap(){
  for(const row of buffRows){
   const key=String(row.n||'').trim();
   const match=(window.NANGMAN_V620_BUFF_KO||{})[String(row.id)];
-  const value=String(match?.[0]||'').trim();
-  if(!key||!value||wikiHasChinese(value))continue;
+  const value=wikiValidBuffName(match?.[0])?match[0].trim():'';
+  if(!key||!value)continue;
   if(!byChinese.has(key))byChinese.set(key,new Set());
   byChinese.get(key).add(value);
  }
@@ -2584,11 +2584,12 @@ function wikiKoMap(){
 }
 function wikiHasChinese(value){return /[\u3400-\u9fff]/.test(String(value||''))}
 function wikiNormalizeKo(value){return String(value??'').normalize('NFC').replace(/[\u00a0\u3000\t]+/g,' ').replace(/ {2,}/g,' ').trim()}
+function wikiValidBuffName(value){return typeof value==='string'&&/[가-힣]/.test(value)&&!wikiHasChinese(value);}
 function wikiName(x,ko){
  const translated=wikiNormalizeKo(ko.get(x.key)?.name);
- if(translated&&!wikiHasChinese(translated))return translated;
+ if(translated&&!wikiHasChinese(translated)&&(x.source!=='buff'||wikiValidBuffName(ko.get(x.key)?.name)))return translated;
  const original=wikiNormalizeKo(x.obj.n);
- if(original&&!wikiHasChinese(original))return original;
+ if(original&&!wikiHasChinese(original)&&(x.source!=='buff'||wikiValidBuffName(x.obj.n)))return original;
  return '한국판 명칭 미확인';
 }
 function wikiCleanDescription(value){return wikiNormalizeKo(String(value||'').replace(/#[0-9a-fA-F]{6}#/g,'').replace(/\\n/g,'\n')).replace(/초식\s*방어/g,'막기').replace(/회피\s*파기/g,'회피파기').replace(/막기\s*파기/g,'막기파기').replace(/범위\s*피해/g,'천상').replace(/창\s*[·ㆍ]\s*곤/g,'창곤')}
@@ -2637,7 +2638,7 @@ function wikiSourceIcon(x){
   const sources=[(window.NANGMAN_V620_BUFF_KO||{})[id]?.[2],
    (window.NANGMAN_54506_BUFF_KO||{})[id]?.[2],
    (window.NANGMAN_STATUS_KO||{})[id]?.icon,o.icon,o.pic];
-  return sources.find(v=>v!=null&&String(v).trim())||'';
+  return sources.find(v=>typeof v==='string'&&/^icon_buff_[a-zA-Z0-9_-]+(?:\.png)?$/i.test(v.trim().split(/[\\/]/).pop()))||'';
  }
  if(source==='crafts'||source==='arts'){
   // ID is a skill identifier, NOT an icon filename. Use only actual icon fields.
