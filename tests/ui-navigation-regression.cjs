@@ -324,6 +324,19 @@ if(wikiStatusRelations(wrong,new Map(),src)||wikiArtsStatusMarkup(poison,new Map
 console.log('PASS exact move and upgrade references and 21 secret-art status links');
 
 new Function(
+`const window={},escape=String,wikiName=x=>x.obj.n,wikiEquipmentReverse=()=>new Map();`+
+take('const wikiCatalogueIndexes=','function wikiFilterRows(')+
+take('const wikiStatusReverseMemo=','function wikiCategoryLabel(')+
+`const checksum=obj=>{const s=JSON.stringify(Object.entries(obj).sort(([a],[b])=>a<b?-1:a>b?1:0));let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)>>>0;return h.toString(16).padStart(8,'0')};
+if(Object.keys(wikiOriginalInnerEnergyRefs).length!==53||checksum(wikiOriginalInnerEnergyRefs)!=='aad1619b')throw Error('inner energy source mismatch');
+const x={source:'martial',id:'22220',key:'martial:22220',obj:{n:'이화결'}};
+if(!wikiStatusRelations(x,new Map(),[x]).includes('122220')||!wikiExactRelationSearchText(x,new Map(),[x]).includes('이화 내기'))throw Error('inner energy detail and search');
+if(wikiInnerEnergyMarkup({...x,source:'buff'})||wikiInnerEnergyMarkup({...x,id:'122220'})||wikiInnerEnergyMarkup({...x,id:'99999'}))throw Error('inner energy category isolation');
+if(wikiOriginalBuffMartialLinks.has('122220'))throw Error('ordinary status pollution');
+`)();
+console.log('PASS 53 explicit inner energy references and distinct status namespace');
+
+new Function(
 `const window={NANGMAN_V620_BUFF_KO:{'1140':['늑대의 포효','','',{buff_round:0}]},NANGMAN_STATUS_RELATIONS_KO:{'987654':{related:[1140],next:[],skills:[]}}};`+
 take('function wikiHasChinese(','function wikiSourceIcon(')+
 take('const wikiOriginalEquipLinks=','function wikiEquipmentInfo(')+
