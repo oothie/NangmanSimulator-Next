@@ -75,12 +75,37 @@ export function createPurpleView(equipmentData,onDetail){
    cards.push(`<article class="route ${route.ok?'':'unavailable'}"><h3>${k}번째 획득</h3><p>${esc(route.ok?route.ops.join(model.days>1?' / ':' → '):route.why)}</p>${route.ok?`<p class="muted">${line}</p><button type="button" data-ordinal="${k}" ${seed?'':'disabled'}>장비 상세</button>`:''}</article>`);
   }
   $('routes').innerHTML=cards.join('');$('pageInfo').textContent=page+' / '+pages+' 페이지';$('prev').disabled=page<=1;$('next').disabled=page>=pages;
-  for(const b of shadow.querySelectorAll('[data-ordinal]'))b.onclick=()=>{
-   const ordinal=Number(b.dataset.ordinal),seed=engine.eds(target.id,ordinal),c=equipmentData?.equipment?.[String(target.id)],op=seed?engine.options(target.id,seed.value):null;
+  // Navigation stays within the current forecast target, across all ordinal pages.
+  const snapshot=model,sourceSave=saveRef;
+  const max=Math.min(items.length,min+items.filter(e=>e.place!==target.place&&!(target.kind==='gate'&&target.day&&e.kind==='gate'&&e.day>target.day)).length);
+  const valid=()=>!disposed&&model===snapshot&&saveRef===sourceSave&&model?.groups.get(groupId)?.[targetIndex]===target;
+  const detailCache=new Map();
+  function detailAt(ordinal){
+   if(!valid()||!Number.isInteger(ordinal)||ordinal<min||ordinal>max)return null;
+   if(detailCache.has(ordinal))return detailCache.get(ordinal);
+   const route=plans.get(ordinal)||engine.plan(target,ordinal,items),seed=engine.eds(target.id,ordinal),c=equipmentData?.equipment?.[String(target.id)],op=route.ok&&seed?engine.options(target.id,seed.value):null;
    const exts=(op?.slots||[]).slice(0,3).map(x=>({prop:x.key,value:Number(x.value)}));
-   if(!seed||!c||exts.length!==3||exts.some(x=>!x.prop||!Number.isFinite(x.value))){$('status').textContent='장비 옵션 예측 정보가 불완전합니다.';return;}
-   onDetail?.({id:target.id,only_id:990900000+target.id*100+ordinal,name:engine.itemName(target.id),need_lv:Number(c.lv||90),typ:Number(c.type||0),color:4,level:0,lv_prop:0,S:op.equipmentS,MJSeed:seed.mj,CZSeed:seed.cz,XLLevel:0,XLNumber:0,base:{...(op?.base||{})},exts,specials:[],xilian_marks:[],_edsConditional:true,_edsStrengthKnown:Number.isSafeInteger(op.equipmentS)&&op.equipmentS>0,_edsPosition:ordinal},engine.placeRound(target));
-  };
+   const item=route.ok&&seed&&c&&exts.length===3&&exts.every(x=>x.prop&&Number.isFinite(x.value))?{id:target.id,only_id:990900000+target.id*100+ordinal,name:engine.itemName(target.id),need_lv:Number(c.lv||90),typ:Number(c.type||0),color:4,level:0,lv_prop:0,S:op.equipmentS,MJSeed:seed.mj,CZSeed:seed.cz,XLLevel:0,XLNumber:0,base:{...(op?.base||{})},exts,specials:[],xilian_marks:[],_edsConditional:true,_edsStrengthKnown:Number.isSafeInteger(op.equipmentS)&&op.equipmentS>0,_edsPosition:ordinal}:null;
+   detailCache.set(ordinal,item);return item;
+  }
+  function neighbor(ordinal,step){
+   for(let k=ordinal+step;k>=min&&k<=max;k+=step)if(detailAt(k))return k;
+   return null;
+  }
+  function openOrdinal(ordinal){
+   if(!valid())return false;
+   const item=detailAt(ordinal);
+   if(!item){$('status').textContent='장비 옵션 예측 정보가 불완전합니다.';return false;}
+   const previous=neighbor(ordinal,-1),next=neighbor(ordinal,1);
+   const destPage=Math.floor((ordinal-min)/pageSize)+1;
+   if(destPage!==page){page=destPage;renderRoutes();}
+   onDetail?.(item,engine.placeRound(target),{ordinal,min,max,previous,next,move(step){
+    if(!valid()||![-1,1].includes(step))return false;
+    const dest=step<0?previous:next;return dest!=null&&openOrdinal(dest);
+   }});
+   return true;
+  }
+  for(const b of shadow.querySelectorAll('[data-ordinal]'))b.onclick=()=>openOrdinal(Number(b.dataset.ordinal));
  }
  function run(){
   clearResult();
