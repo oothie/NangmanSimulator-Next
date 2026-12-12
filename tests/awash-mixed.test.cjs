@@ -13,7 +13,7 @@ sandbox.Worker=class {
   child.self=child;child.window=child;
   const context=vm.createContext(child);
   child.importScripts=(...files)=>files.forEach(name=>
-   vm.runInContext(fs.readFileSync(path.resolve(dir,name),'utf8'),context,{filename:name}));
+   vm.runInContext(fs.readFileSync(path.resolve(dir,name.split(/[?#]/,1)[0]),'utf8'),context,{filename:name}));
   child.postMessage=data=>queueMicrotask(()=>this.onmessage?.({data}));
   vm.runInContext(fs.readFileSync(path.join(dir,file),'utf8'),context,{filename:file});
   this.child=child;
@@ -24,7 +24,7 @@ sandbox.Worker=class {
 sandbox.self=sandbox;sandbox.window=sandbox;
 const context=vm.createContext(sandbox);
 sandbox.importScripts=(...names)=>names.forEach(name=>{
- const file=path.resolve(dir,name);
+ const file=path.resolve(dir,name.split(/[?#]/,1)[0]);
  vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file});
 });
 vm.runInContext(fs.readFileSync(path.join(dir,'awash-mixed-bridge-worker.js'),'utf8'),context);
