@@ -3,7 +3,7 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: verify latest market CI at d7a9971 and e90ec22; finish mixed wash real-state benchmarking when a private test save/runtime is accessible; continue market strategy optimization and original-data items 18, 20, 21, 23.
+- Resume: verify market policy/stock regression at 4b644bc and final integration at 2b8bbc7; then mixed wash real-state benchmarking when a private test save/runtime is accessible; original-data items 18, 20, 21, 23 remain open. Market future server activation boundaries and measured speed remain unverified.
 - Version: keep 1.5.1 unless requested otherwise.
 
 | # | Area / task | State / evidence |
@@ -108,3 +108,9 @@ At e91909e, eight of ten workflows confirmed successful (browser layout/common s
 - ea26baa/a4c079f compact route page output omits unused prior-item arrays, retains full diagnostic path API and caches bounds per target. f3286c7 direct 360 compact/full ordinal comparisons passed. 6151570 final integration 10/10 passed.
 - 367e4b5 uses cumulative weights and binary lookup for prepared nonnegative market draw weights; nonmonotonic/invalid cases retain original linear behavior. e90ec22 adds 2,400 directly passing draw and final RNG parity tests across 3/6/27/101-item pools and zero/negative cases. d7a9971 activates main/worker revisions; final integration pending. No real elapsed-time/heap benchmark yet.
 - Next queue: final CI; real-state mixed search benchmark; further market strategy and purchase cap validation; hidden pity; missing status descriptions; martial/equipment/status links; quest states; common save isolation; initial lazy loading; duplicate code/events; mobile; themes; icons; timing/memory; privacy; actual deployment. Report next queue with each consolidated result. Version 1.5.1 unchanged. No personal save data added.
+
+## 2026-12-12 follow-up: market policy and stock preflight
+
+- Confirmed prior d7a9971 integration 10/10 and e90ec22 targeted 4/4 all successful, including privacy workflows.
+- 27e2aef reuses prepared cumulative weights and immutable target-excluded pool across all 96 feasible-candidate policies; caches positive-weight presence; rejects goals exceeding saved remaining stock before candidate enumeration. No change to RNG draw ordering or native independent replay. 4b644bc adds three synthetic saved-count boundary checks (0/1/2); existing 1/2/3-copy native replay and 2,400 draw parity checks remain. 426d91a and 2b8bbc7 refresh worker/main cache revisions. New CI pending at time of writing; privacy guard and treasure regression already successful at final revision. No elapsed-time or live-game proof.
+- Next: final market CI and deployment confirmation; real-state mixed wash benchmark (3421 and cost parity); source-supported hidden pity counters, missing status descriptions, martial/equipment reverse links, icon audit; common save isolation, lazy loading, remaining duplicate code, mobile/theme component checks, measured memory/time, privacy and deployment. v1.5.1 unchanged; no personal save data added.
