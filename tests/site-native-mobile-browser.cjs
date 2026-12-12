@@ -333,17 +333,23 @@ const server=http.createServer((req,res)=>{
  assert.equal(await page.locator('#detailNext233').isDisabled(),true);
  await page.locator('#detailPrev233').click();assert.equal(await pos(),'31 / 32');
  await page.locator('#dback233').click();await page.locator('[data-owned-nav="30"]').waitFor();
- assert.equal(await page.locator('[data-owned-nav="0"]').count(),0);
+ assert.equal(await page.locator('[data-owned-nav="0"]').count(),1);assert.equal(await page.locator('[data-owned-nav]').count(),32,'all owned rows visible');
  await page.locator('[data-module-tab="equip:region"]').click();
  await page.locator('#elv button').filter({hasText:/^90급$/}).click();
  await page.locator('#eline button').filter({hasText:'단조 재료'}).click();
  await page.locator('#epart button').first().click();await page.locator('#eeq button').first().click();
  await page.locator('#regionBody225 .region-click231').first().waitFor({timeout:30000});
- await page.locator('[data-region-kind="normal"][data-region-at="9"].region-click231').first().click();
- assert.ok((await pos()).startsWith('10 /'));
- await page.locator('#detailNext233').click();assert.ok((await pos()).startsWith('11 /'));
- await page.locator('#detailPrev233').click();assert.ok((await pos()).startsWith('10 /'));
- await page.locator('#dback233').click();await page.locator('[data-region-kind="normal"][data-region-at="9"].region-click231').first().waitFor();
+ assert.equal(await page.locator('#regionBody225 tr').count(),100,'default region page displays 100 rows');
+ await page.locator('#regionCount225').selectOption('200');
+ await page.locator('[data-region-kind="normal"][data-region-at="99"].region-click231').first().waitFor({timeout:30000});
+ assert.equal(await page.locator('#regionBody225 tr').count(),100,'200 predictions still display 100 at a time');
+ await page.locator('[data-region-kind="normal"][data-region-at="99"].region-click231').first().click();
+ assert.ok((await pos()).startsWith('100 /'));
+ await page.locator('#detailNext233').click();assert.ok((await pos()).startsWith('101 /'));
+ await page.locator('#detailPrev233').click();assert.ok((await pos()).startsWith('100 /'));
+ await page.locator('#detailNext233').click();await page.locator('#dback233').click();
+ await page.locator('[data-region-kind="normal"][data-region-at="100"].region-click231').first().waitFor({timeout:30000});
+ assert.equal(await page.locator('#regionBody225 tr').count(),100);assert.equal(await page.locator('[data-region-kind="normal"][data-region-at="0"]').count(),0);
  await page.locator('#regionPityBody352 .region-click231').first().waitFor();
  await page.locator('#regionPityBody352 .region-click231').first().click();
  assert.equal(await page.locator('#detailPrev233').isDisabled(),true);
@@ -425,14 +431,16 @@ const server=http.createServer((req,res)=>{
  await page.locator('#rgo').click();
  await page.locator('#rmsg .good218').waitFor({timeout:60000});
  const findRows=page.locator('#rresults [data-ri]');
- assert.equal(await findRows.count(),15,'find must have multiple pages');
- await page.locator('[data-ri="14"]').click();assert.ok((await pos()).startsWith('15 /'));
+ const findTotal=Number((await page.locator('#rresults .eq-results-title span').innerText()).replace(/[^0-9]/g,''));
+ assert.equal(await findRows.count(),Math.min(findTotal,100),'find page displays up to 100 rows');
+ assert.ok(findTotal>1);const from=findTotal>100?99:Math.min(14,findTotal-2);
+ await page.locator('[data-ri="'+from+'"]').click();assert.ok((await pos()).startsWith((from+1)+' /'));
  assert.equal(await page.locator('#dxlp .chip.on').innerText(),propLabel);
- await page.locator('#detailNext233').click();assert.ok((await pos()).startsWith('16 /'));
- await page.locator('#detailPrev233').click();assert.ok((await pos()).startsWith('15 /'));
+ await page.locator('#detailNext233').click();assert.ok((await pos()).startsWith((from+2)+' /'));
+ await page.locator('#detailPrev233').click();assert.ok((await pos()).startsWith((from+1)+' /'));
  await page.locator('#detailNext233').click();await page.locator('#dback233').click();
- await page.locator('[data-ri="15"]').waitFor();assert.equal(await page.locator('[data-ri="0"]').count(),0);
- console.log('PASS equipment find selected option and detail traversal across 15-row page boundary');
+ await page.locator('[data-ri="'+(from+1)+'"]').waitFor();assert.equal(await page.locator('[data-ri="0"]').count(),from===99?0:1);
+ console.log('PASS equipment find 100-row pages and selected detail traversal');
  await page.locator('.eq-find-budget summary').click({trial:true});
  if(!await page.locator('#bcraft').isVisible())await page.locator('.eq-find-budget summary').click();
  await page.locator('#bcraft').fill('101');await page.locator('#bcraft').blur();
@@ -464,7 +472,7 @@ const server=http.createServer((req,res)=>{
  await auditDropAction('.native-purple-view #run');
  console.log('DROP_ACTION_CONTRAST '+JSON.stringify(dropActionAudit));
  const page1=await purple.locator('[data-ordinal]:enabled').evaluateAll(rows=>rows.map(x=>Number(x.dataset.ordinal)));
- assert.deepEqual(page1,Array.from({length:12},(_,i)=>19+i),'first feasible ordinal page');
+ assert.deepEqual(page1,Array.from({length:34},(_,i)=>19+i),'all feasible ordinals on first 100-row page');
  await purple.locator('[data-ordinal="19"]').click();
  const purplePos=()=>page.locator('.purple-detail-nav b').innerText();
  assert.equal(await purplePos(),'19번째 획득');
@@ -501,7 +509,7 @@ const server=http.createServer((req,res)=>{
  await page.locator('#purpleDetailNext').click();assert.equal(await purplePos(),'31번째 획득');
  await page.locator('#dback233').click();await purple.locator('[data-ordinal="31"]').waitFor();
  const totalOrdinals=Number((await purple.locator('#targetMeta').innerText()).match(/동일 장비 ID (\d+)개/)[1]);
- assert.equal(await purple.locator('#pageInfo').innerText(),'2 / '+Math.ceil((totalOrdinals-18)/12)+' 페이지');
+ assert.equal(await purple.locator('#pageInfo').innerText(),'1 / '+Math.ceil((totalOrdinals-18)/100)+' 페이지');
  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  const returnedAnchor=await purple.locator('[data-ordinal="31"]').evaluate(el=>{const box=el.getBoundingClientRect();return box.top>=0&&box.bottom<=window.innerHeight});
  assert.equal(returnedAnchor,true,'return scroll restores the selected destination ordinal');
@@ -511,7 +519,7 @@ const server=http.createServer((req,res)=>{
  await page.waitForFunction(async()=> (await window.NangmanPrivateSave.read())?.filename==='synthetic-purple-missing.json');
  await forecastPurple();
  assert.ok(await purple.locator('[data-ordinal]').count()>0);assert.equal(await purple.locator('[data-ordinal]:enabled').count(),0);
- console.log('PASS purple detail traversal across ordinal pages, default refine mode, return and missing Eds isolation');
+ console.log('PASS purple detail traversal within 100-row pages, default refine mode, return and missing Eds isolation');
 
 
  // Remaining main subviews: check actual controls, including nested open
