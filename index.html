@@ -5718,14 +5718,6 @@ function questFilteredRows(index,m,tab,category,region,q,openingFilter='all'){
  const rows=index.rows.filter(entry=>{const x=entry.x;return x.state===tab&&(tab!=='before'||openingFilter==='all'||(x.opening?.status||'unknown')===openingFilter)&&(category==='all'||entry.group[0]===category||(category==='sub'&&x.type===99))&&(region==='all'||entry.region[0]===region)&&(!q||questSearchText(entry,m).includes(q));}).map(entry=>entry.x);
  index.filtered={key,rows};return rows;
 }
-const questCompactMedia=window.matchMedia('(max-width:760px)');
-const questPageSize=()=>questCompactMedia.matches?24:60;
-let questPreviousPageSize=questPageSize();
-function questResizePage(page,oldSize,newSize){return Math.floor((Math.max(1,page)-1)*oldSize/newSize)+1;}
-questCompactMedia.addEventListener('change',()=>{
- const next=questPageSize();questPage=questResizePage(questPage,questPreviousPageSize,next);questPreviousPageSize=next;
- if(v==='quest')render();
-});
 function questView(){
  const api=window.NangmanQuest,original=window.NANGMAN_QUEST_60014?.quests;
  if(!api||!original){
@@ -5758,6 +5750,15 @@ function questView(){
  (rows?'<div class="quest-result-list">'+rows+'</div>':'<p class="notice">'+'조건에 맞는 임무가 없습니다.'+'</p>')+
  pagination+'</div></div>';
 }
+
+const questCompactMedia=window.matchMedia('(max-width:760px)');
+const questPageSize=()=>questCompactMedia.matches?24:60;
+let questPreviousPageSize=questPageSize();
+function questResizePage(page,oldSize,newSize){return Math.floor((Math.max(1,page)-1)*oldSize/newSize)+1;}
+questCompactMedia.addEventListener('change',()=>{
+ const next=questPageSize();questPage=questResizePage(questPage,questPreviousPageSize,next);questPreviousPageSize=next;
+ if(v==='quest')render();
+});
 
 function others(){
  if(v==='equip')return equipView();
