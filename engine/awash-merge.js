@@ -15,8 +15,10 @@ function merge(existing,candidate){
 // route found by the quick search or an earlier expansion phase.
 function verified(route,goals){
  return route?.native_verified===true&&Array.isArray(route.final_slots)&&
-  Number.isFinite(Number(route.pills))&&Number(route.pills)>=0&&
-  Number.isFinite(Number(route.washes))&&Number(route.washes)>=0&&
+  route.pills!=null&&route.washes!=null&&
+  String(route.pills).trim()!==''&&String(route.washes).trim()!==''&&
+  Number.isSafeInteger(Number(route.pills))&&Number(route.pills)>=0&&
+  Number.isSafeInteger(Number(route.washes))&&Number(route.washes)>=0&&
   goals.every(id=>route.final_slots.some(t=>Number(t?.id)===Number(id)));
 }
 function retain(previous,fresh,goals,topN=8){
