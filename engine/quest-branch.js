@@ -2437,7 +2437,11 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    return grouped?.id===id?grouped:originalById.get(id)||null;
   };
   const attachOpening=(row,guide)=>{
-   if(guide?.opening)row.opening={text:guide.opening.text,checks:(guide.opening.checks||[]).map(c=>({label:c.label,actual:c.actual,match:c.match})),source:guide.opening.source};
+   if(guide?.opening){
+    const checks=(guide.opening.checks||[]).map(c=>({label:c.label,actual:c.actual,match:c.match}));
+    const status=row.state!=='before'?'recorded':guide.state!=='before'?'unknown':guide.opening.status==='candidate'&&checks.length&&checks.every(c=>c.match===true)?'candidate':guide.opening.status==='blocked'?'blocked':guide.opening.status==='partial'?'partial':'unknown';
+    row.opening={text:guide.opening.text,checks,source:guide.opening.source,status};
+   }
   };
   const attachStage=(row,guide)=>{
    if(guide?.sourceStage)row.sourceStage={label:guide.sourceStage.label,next:guide.sourceStage.next||''};
@@ -2457,7 +2461,7 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    attachOpening(row,guide);
    if(!row.opening){
     const starts=row.guides.filter(r=>/해금 조건|입문 조건|개방 조건|시작 조건/.test(r.name));
-    if(starts.length)row.opening={text:starts.map(r=>r.detail).join('\n\n'),checks:[]};
+    if(starts.length)row.opening={text:starts.map(r=>r.detail).join('\n\n'),checks:[],status:'unknown'};
    }
    // A raw catalogue entry may be incomplete even when a later source
    // event proves historical completion. Treat that observation as
