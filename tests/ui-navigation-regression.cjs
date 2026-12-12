@@ -349,5 +349,35 @@ preserveWashAlternatives(old,next,{quick,extended},{quick,extended:{}});if(!q2.o
 preserveWashAlternatives(old,next,{quick,extended},{quick,extended});if(!e2.open)throw Error('same report expansion not retained');`)();
 console.log('PASS wash alternate route expansion retained only for identical report');
 
+const mixedBridgeSource=fs.readFileSync(path.join(__dirname,'../vendor/awash/web/shared/awash-mixed-bridge-worker.js'),'utf8');
+const mixedBridgeHarness=async ({beam,forward,targets=[1,2],invalid=false})=>{
+ const messages=[],budgets=[];
+ const self={TALENT_DATA:{1:{pinzhi:4},2:{pinzhi:3}},onmessage:e=>messages.push({upstream:e.data}),postMessage:m=>messages.push(m),NangmanMixedForward:{forward:()=>forward},
+ WashSearchV2:{search:(raw,ids,o)=>{budgets.push(o.budget);if(beam instanceof Error)throw beam;return beam;},
+ replay:(raw,ids,steps)=>({ok:!(invalid&&steps[0]?.bad),pills:steps[0]?.pills,washes:steps[0]?.washes,trace:steps.map(()=>({})),finalTalents:ids})}};
+ new Function('self','importScripts',mixedBridgeSource)(self,()=>{});
+ await self.onmessage({data:{type:'search',id:1,request:{raw:{talents:[]},targets,options:{budget:100}}}});
+ return {m:messages.at(-1),budgets};
+};
+const mixedRoute=(pills,washes,bad=false)=>({pills,washes,steps:[{pills,washes,bad}]});
+let mixedBridgeCases=0;
+for(const [beam,forward,p,w,budget,invalid] of [
+ [{route:mixedRoute(20,3)},{route:mixedRoute(20,5)},20,3,20,false],
+ [{route:mixedRoute(25,3)},{route:mixedRoute(20,5)},20,5,20,false],
+ [new Error('test'),{route:mixedRoute(20,5)},20,5,20,false],
+ [{route:mixedRoute(10,2,true)},{route:mixedRoute(20,5)},20,5,20,true],
+ [{route:mixedRoute(9,2)},null,9,2,100,false],
+ [null,{route:mixedRoute(20,5)},20,5,20,false]
+]){
+ const r=await mixedBridgeHarness({beam,forward,invalid});
+ if(r.m?.result?.route?.pills!==p||r.m.result.route.washes!==w||r.budgets[0]!==budget)throw Error('mixed result preservation');
+ mixedBridgeCases++;
+}
+const purePurpleBridge=await mixedBridgeHarness({targets:[1],beam:new Error('must not run'),forward:null});
+if(!purePurpleBridge.m.upstream||purePurpleBridge.budgets.length)throw Error('purple branch changed');mixedBridgeCases++;
+const noMixedRoute=await mixedBridgeHarness({beam:new Error('test'),forward:null});
+if(noMixedRoute.m.type!=='error')throw Error('error hidden');mixedBridgeCases++;
+console.log('PASS mixed incumbent retention, cost tie and unchanged purple dispatch',mixedBridgeCases,'cases');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
