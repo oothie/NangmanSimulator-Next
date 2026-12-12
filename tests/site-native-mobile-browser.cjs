@@ -14,14 +14,16 @@ const server=http.createServer((req,res)=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const chrome=['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium'].find(fs.existsSync);
  assert.ok(chrome,'Chromium missing');
- const browser=await chromium.launch({executablePath:chrome,headless:true,args:['--no-sandbox']});
+ const browser=await chromium.launch({executablePath:chrome,headless:true,args:['--no-sandbox','--enable-precise-memory-info']});
  try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
+ const metrics={};const time=()=>Number(process.hrtime.bigint())/1e6;const heap=()=>page.evaluate(()=>Number(performance.memory?.usedJSHeapSize)||null);
  const errors=[],leaks=[];let questRequests=0;page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>{if(new URL(r.url()).pathname.endsWith('/data/quest-60014.json'))questRequests++});
  page.on('request',r=>{if((r.postData()||'').includes('SYNTHETIC_NATIVE_UI'))leaks.push(r.url())});
  page.on('dialog',d=>d.accept());
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
  assert.equal(questRequests,0,'home must not request quest catalogue');
+ metrics.home=await page.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return {domInteractiveMs:Math.round(n.domInteractive),domContentLoadedMs:Math.round(n.domContentLoadedEventEnd||n.domContentLoadedEventStart),jsHeapBytes:Number(performance.memory?.usedJSHeapSize)||null};});
  // Dynamic mobile table metadata: header text, spans and opt-out must remain in sync.
  await page.evaluate(()=>{
   const host=document.createElement('div');host.id='responsiveRegression';
@@ -95,18 +97,20 @@ const server=http.createServer((req,res)=>{
  await page.waitForFunction(async()=>!!(await window.NangmanPrivateSave.read())?.data?.MakeRnd);
  await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.getElementById('topSaveStatus').textContent.includes('세이브 연결'));
- await page.locator('[data-view="equip"]').click();
+ const firstEquip=time();await page.locator('[data-view="equip"]').click();
  await page.locator('[data-module-tab="equip:jianwangAuto"]').click();
  await page.locator('#autoJianwangStartSword').waitFor({state:'visible',timeout:30000});
+ metrics.firstEquipmentMs=Math.round(time()-firstEquip);metrics.firstEquipmentHeapBytes=await heap();
  assert.equal(await page.locator('#autoJianwangStartSword').inputValue(),'__provider__');
  assert.equal(await page.locator('#btnAutoJianwangPredict').isEnabled(),true);
  await page.locator('[data-module-tab="equip:jianwang"]').click();
  await page.locator('#jianwangEquipSelect').waitFor({state:'visible'});
  await page.locator('[data-view="character"]').click();
  assert.ok((await page.locator('#topSaveStatus').innerText()).includes('세이브 연결'));
- await page.locator('[data-view="equip"]').click();
+ const warmEquip=time();await page.locator('[data-view="equip"]').click();
  await page.locator('[data-module-tab="equip:jianwangAuto"]').click();
  await page.locator('#autoJianwangStartSword').waitFor({state:'visible'});
+ metrics.warmEquipmentMs=Math.round(time()-warmEquip);metrics.warmEquipmentHeapBytes=await heap();
  assert.equal(await page.locator('#autoJianwangStartSword').inputValue(),'__provider__');
  await page.locator('[data-view="drop"]').click();
  await page.locator('[data-drop-mode="tiger"]').click();
@@ -232,6 +236,14 @@ const server=http.createServer((req,res)=>{
  console.log('PASS original yy-sim worker state, preview, wash, constraints and automatic search parity');
  await page.locator('[data-view="quest"]').click();
  assert.equal(questRequests,1,'returning to quest must use cached catalogue');
+ const second={...fake,MainRole:{...fake.MainRole,Name:'SYNTHETIC_SECOND_UI',EatDrugs:{2617:7}},globalVariable:{...fake.globalVariable,'2633_10044':2}};
+ const switchTime=time();await page.locator('#file').setInputFiles({name:'synthetic-second.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(second))});
+ await page.locator('[data-view="character"]').click();await page.locator('[data-module-tab="character:consumable"]').click();
+ await page.locator('.wr-name').filter({hasText:'SYNTHETIC_SECOND_UI'}).waitFor();
+ assert.equal(await page.locator('.growth-record-tile').filter({hasText:'대력환'}).locator('.account-count').innerText(),'7 / 300');
+ assert.equal(await page.locator('.growth-record-tile').filter({hasText:'용호단'}).locator('.account-count').innerText(),'2 / 5');
+ metrics.replacementToCharacterMs=Math.round(time()-switchTime);metrics.finalHeapBytes=await heap();
+ console.log('BROWSER_METRICS '+JSON.stringify(metrics));
  assert.deepEqual(leaks,[]);
  assert.deepEqual(errors.filter(e=>/SyntaxError|ReferenceError|TypeError/.test(e)),[]);
  console.log('PASS native tiger preview and route, retained results, maximum sheet, 360/390/768 mobile widths');
