@@ -4624,18 +4624,19 @@ function rkMjSequence273(e,mat,count){
  const saved=Array.isArray(e?.specials)&&e.specials.length?Number(e.specials[0]?.S||0):0;
  let seed=Number.isSafeInteger(saved)&&saved>0?saved:Number(e?.MJSeed||0);
  if(!Number.isSafeInteger(seed)||seed<1)return[];
- const lv=rkMjLevelInfo273(e),out=[];
+ const lv=rkMjLevelInfo273(e),out=[],weights=props.map(x=>Number(x.weight||0)),baseCache=new Map();
+ const useTarget=Number((EQUIP_DATA.equipment[String(e?.id)]||{}).lv||e?.need_lv||0)>=lv.toLv;
+ const a=rkMjPerUse273(lv.fromLv),b=rkMjPerUse273(lv.toLv);
  for(let index=1;index<=n;index++){
-   const p=rkWsel228(seed,props.map(x=>Number(x.weight||0)));seed=p.seed;
+   const p=rkWsel228(seed,weights);seed=p.seed;
    const q=rkWsel228(seed,[5000,500,50,5,1]);seed=q.seed;
    const rr=[[85,95],[95,105],[105,115],[115,125],[125,150]][q.index],f=rkIntBetween233(seed,rr[0],rr[1]);seed=f.seed;
    const prop=props[p.index]?.prop,pct=f.value;
-   let b90=0,b100=0;
-   try{b90=specialMaterialBaseValue(mat,lv.fromLv,p.index)}catch(_){}
-   try{b100=specialMaterialBaseValue(mat,lv.toLv,p.index)}catch(_){b100=b90}
+   let bases=baseCache.get(p.index);
+   if(!bases){let b90=0,b100=0;try{b90=specialMaterialBaseValue(mat,lv.fromLv,p.index)}catch(_){}try{b100=specialMaterialBaseValue(mat,lv.toLv,p.index)}catch(_){b100=b90}bases=[b90,b100];baseCache.set(p.index,bases);}
+   const [b90,b100]=bases;
    const v90=b90?scaleSpecialMaterialValue(b90,pct):0,v100=b100?scaleSpecialMaterialValue(b100,pct):v90;
-   const useTarget=(Number((EQUIP_DATA.equipment[String(e?.id)]||{}).lv||e?.need_lv||0)>=lv.toLv);
-   out.push({index,at:index,prop,value:useTarget?v100:v90,v:v90,v90,v100,q:q.index,pct,stones:rkMjStones273(index,e),fromLv:lv.fromLv,toLv:lv.toLv,seed_after:seed});
+   out.push({index,at:index,prop,value:useTarget?v100:v90,v:v90,v90,v100,q:q.index,pct,stones:lv.canAscend?(index-1)*a+b:index*a,fromLv:lv.fromLv,toLv:lv.toLv,seed_after:seed});
  }
  return out
 }
@@ -5095,7 +5096,7 @@ function paintOwned(m){
  };
  field.oninput=e=>{if(!e.isComposing){R.ownedPages?.clear();draw()}};field.oncompositionend=()=>{R.ownedPages?.clear();draw()};draw();
 }
-const oldLoad=window.loadSaveData;if(typeof oldLoad==='function')window.loadSaveData=function(j){const v=oldLoad(j);R.region.cache.clear();R.region.renderToken++;ownedSaveMemo=null;R.owned=[];R.sel=null;R.ownedExpandedGroup=null;R.ownedQuery='';R.ownedPages?.clear();R.region.pageKey=null;R.detailReturn=null;R.uniqueId=null;refreshSel();return v};
+const oldLoad=window.loadSaveData;if(typeof oldLoad==='function')window.loadSaveData=function(j){const v=oldLoad(j);R.region.cache.clear();refineSequenceCache233.clear();refineCurveCache233.clear();R.region.renderToken++;ownedSaveMemo=null;R.owned=[];R.sel=null;R.ownedExpandedGroup=null;R.ownedQuery='';R.ownedPages?.clear();R.region.pageKey=null;R.detailReturn=null;R.uniqueId=null;refreshSel();return v};
 
 /* ===== v2.64 Roboking-native equipment engine (v2.75 keeps this stable base; only budget-max search/cost display patched) =====
    No embedded ZIP/WASM engine. Formulas follow current roboking123/jianghu-helper JS:
@@ -5112,7 +5113,34 @@ function rkIntBetween233(seed,lo,hi){const d=rkWhale228(seed,hi-lo+1);return{see
 function rkXilianMudPct233(mud){return RK_XL_MUD_PCT233[Math.min(RK_XL_MUD_PCT233.length-1,Math.floor(mud/20))]}
 function rkXilianValue233(base,prop,pct,slot,mudPct){const sp=RK_XL_SLOT_PCT233[Math.min(RK_XL_SLOT_PCT233.length-1,slot-1)];let v=base*pct/100*sp/100*mudPct/100;if(base>=1||['mp_back','mp_f'].includes(prop))v=Math.max(1,Math.floor(v));return v}
 function rkXilianRoll233(seed,pool,slotCount,mud=1e6){const s1=rkWsel228(seed,new Array(slotCount).fill(100));const names=RK_XL_PROP_ORDER233.filter(p=>pool&&pool[p]);const s2=rkWsel228(s1.seed,names.map(p=>Number(pool[p][1]||0)));const prop=names[s2.index];if(!prop)return{seed:s2.seed,slot:s1.index+1,prop:'',value:0,maxValue:0,tier:0,pct:0};const base=Number(pool[prop][0]||0);const s3=rkWsel228(s2.seed,RK_XL_TIER_W233);const rg=RK_XL_TIER_RANGE233[s3.index];const s4=rkIntBetween233(s3.seed,rg[0],rg[1]);return{seed:s4.seed,slot:s1.index+1,prop,tier:s3.index,pct:s4.value,value:rkXilianValue233(base,prop,s4.value,s1.index+1,rkXilianMudPct233(mud)),maxValue:rkXilianValue233(base,prop,s4.value,s1.index+1,100)}}
-function rkXilianSequence233(eq,total){const cfg=EQUIP_DATA.equipment[String(eq.id)]||{};const pool=cfg.exts||{};const slotCount=Math.max(1,(eq.exts||[]).length||3);let seed=Number(eq.CZSeed||0),out=[];if(!Number.isSafeInteger(seed)||seed<1)return out;for(let i=0;i<total;i++){const x=rkXilianRoll233(seed,pool,slotCount,1e6);seed=x.seed;out.push({at:i+1,...x})}return out}
+// Session-only bounded caches. Never share result objects with editable UI state.
+const refineSequenceCache233=new Map(),refineCurveCache233=new Map();
+function boundedRefineMemo233(cache,key,value,limit){
+ cache.delete(key);cache.set(key,value);
+ while(cache.size>limit)cache.delete(cache.keys().next().value);
+ return value;
+}
+function rkXilianSequence233(eq,total){
+ const cfg=EQUIP_DATA.equipment[String(eq.id)]||{},pool=cfg.exts||{},slotCount=Math.max(1,(eq.exts||[]).length||3),seed=Number(eq.CZSeed||0);
+ if(!Number.isSafeInteger(seed)||seed<1)return [];
+ const count=Math.max(0,Math.ceil(Number(total)||0));
+ if(!Number.isFinite(count))return [];
+ const key=JSON.stringify([String(eq.id),seed,slotCount]);
+ let entry=refineSequenceCache233.get(key)||{rows:[],seed};
+ while(entry.rows.length<count){const x=rkXilianRoll233(entry.seed,pool,slotCount,1e6);entry.seed=x.seed;entry.rows.push({at:entry.rows.length+1,...x});}
+ boundedRefineMemo233(refineSequenceCache233,key,entry,24);
+ return entry.rows.slice(0,count).map(x=>({...x}));
+}
+function refineStateKey233(eq){return JSON.stringify([String(eq.id),Number(eq.CZSeed||0),Number(eq.XLLevel||0),eq.exts||[],eq.xilian_marks||[]]);}
+function rkXlCurve237(eq,prop,mudCap,scan){
+ // Every accepted roll costs at least one material; later rolls cannot
+ // be part of a feasible path, including padding before an accepted hit.
+ const limit=Math.min(scan,Math.max(1,Math.floor(mudCap))),key=JSON.stringify([refineStateKey233(eq),prop,mudCap,limit]);
+ if(refineCurveCache233.has(key)){const value=refineCurveCache233.get(key);boundedRefineMemo233(refineCurveCache233,key,value,96);return clone(value);}
+ const value=rkXlCurveCompute237(eq,prop,mudCap,limit);
+ boundedRefineMemo233(refineCurveCache233,key,clone(value),96);
+ return value;
+}
 function rkXilianPlanNative233(eq,accepts){
  const z=clone(eq),seq=rkXilianSequence233(z,accepts.length),items=[];
  z.exts=(z.exts||[]).map(x=>({prop:x.prop,value:x.value}));
@@ -5177,7 +5205,7 @@ const nativeXlReviews=new WeakMap();
 const RK237={mode:'budget',xlMud:500,xlSlot:0,mjN:20,mjShowAll:false,clMode:'quality',clScan:100,clMinGrade:3,clTargetPct:78,clCostMode:false};
 function rkSeen237(v){return Number(v||0)>=1?Math.floor(Number(v||0)):Math.round(Number(v||0)*10000)/10000}
 function rkUpperHull237(points){const a=points.slice().sort((x,y)=>x.mud-y.mud||x.total-y.total),h=[];for(const p of a){while(h.length>=2&&((h[h.length-1].mud-h[h.length-2].mud)*(p.total-h[h.length-2].total)-(h[h.length-1].total-h[h.length-2].total)*(p.mud-h[h.length-2].mud))>=0)h.pop();h.push(p)}return h}
-function rkXlCurve237(eq,prop,mudCap,scan){const cfg=EQUIP_DATA.equipment[String(eq.id)]||{},pool=cfg.exts||{},base=Number(pool[prop]?.[0]||0),slotCount=Math.max(1,(eq.exts||[]).length||3);if(!base||Number(cfg.lv||0)<90)return null;const marked=new Set((eq.xilian_marks||[]).map(Number).filter(x=>x>=1&&x<=slotCount)),mud0=Number(eq.XLLevel||0),native={},keep={};for(let i=1;i<=slotCount;i++){native[i]=(eq.exts||[])[i-1]||null;keep[i]=native[i]?.prop===prop?Number(native[i].value||0):0}const seq=rkXilianSequence233(eq,scan),hits={},onSlot={};for(let i=1;i<=slotCount;i++){hits[i]=[];onSlot[i]=[]}for(const x of seq){if(onSlot[x.slot])onSlot[x.slot].push(x);if(x.prop===prop&&hits[x.slot])hits[x.slot].push(x)}
+function rkXlCurveCompute237(eq,prop,mudCap,scan){const cfg=EQUIP_DATA.equipment[String(eq.id)]||{},pool=cfg.exts||{},base=Number(pool[prop]?.[0]||0),slotCount=Math.max(1,(eq.exts||[]).length||3);if(!base||Number(cfg.lv||0)<90)return null;const marked=new Set((eq.xilian_marks||[]).map(Number).filter(x=>x>=1&&x<=slotCount)),mud0=Number(eq.XLLevel||0),native={},keep={};for(let i=1;i<=slotCount;i++){native[i]=(eq.exts||[])[i-1]||null;keep[i]=native[i]?.prop===prop?Number(native[i].value||0):0}const seq=rkXilianSequence233(eq,scan),hits={},onSlot={};for(let i=1;i<=slotCount;i++){hits[i]=[];onSlot[i]=[]}for(const x of seq){if(onSlot[x.slot])onSlot[x.slot].push(x);if(x.prop===prop&&hits[x.slot])hits[x.slot].push(x)}
  // Search across the whole affordable RNG horizon, not just its first ten matching rolls.
  for(const slot of Object.keys(hits)){
   const all=hits[slot].filter(x=>x.at<=Math.max(1,mudCap)),chosen=new Map();
@@ -5390,8 +5418,8 @@ function rkPaintXl237(h,o,e,cfg){
  if(o._rkXlProp!==null&&o._rkXlProp!==undefined&&!props.includes(o._rkXlProp))o._rkXlProp=null;
  const prop=o._rkXlProp??null;
  const reviewKey=JSON.stringify([baseEq.id,baseEq.CZSeed,baseEq.XLLevel,baseEq.exts,baseEq.xilian_marks,o._rkXlChosen360||[]]);
- const memo=nativeXlReviews.get(o),review=memo?.key===reviewKey?memo.value:rkXlReview360(baseEq,o._rkXlChosen360||[]);
- nativeXlReviews.set(o,{key:reviewKey,value:review});
+ const needsReview=RK237.mode==='all'||!!o._rkXlChosen360?.length,memo=nativeXlReviews.get(o),review=needsReview?(memo?.key===reviewKey?memo.value:rkXlReview360(baseEq,o._rkXlChosen360||[])):{selected:0};
+ if(needsReview)nativeXlReviews.set(o,{key:reviewKey,value:review});
  const priorSearchCost=h?.previousElementSibling;if(priorSearchCost?.classList?.contains('search-path271'))priorSearchCost.hidden=review.selected>0;
  let rows=[];
  if(RK237.mode==='all') rows=review.display.filter(x=>(!prop||x.prop===prop)&&(!RK237.xlSlot||x.slot===RK237.xlSlot)).map(x=>({raw:x}));
@@ -5403,7 +5431,7 @@ function rkPaintXl237(h,o,e,cfg){
    body=rows.slice(xlPage.from,xlPage.to).map(z=>{const x=z.raw,d=review.display[x.at-1];return `<tr><td><label><input type="checkbox" data-rkxl-check="${x.at}" ${d?.accepted?'checked':''}> ${x.at}</label></td><td>${x.slot}</td><td>${esc(propLabel218(x.prop))}</td><td><b>${esc(formatPropValue(x.prop,d?.actual??x.value))}</b> <small>(${esc(formatPropValue(x.prop,x.maxValue))})</small></td><td>${x.pct}%</td></tr>`}).join('')||'<tr><td colspan="5">해당 슬롯·옵션 결과가 없습니다.</td></tr>';
  }else if(!prop){
    if(RK237.mode==='budget'){
-     const cacheKey=String(baseEq.CZSeed)+'|'+String(baseEq.XLLevel)+'|'+RK237.xlMud+'|'+JSON.stringify(baseEq.exts||[]);
+     const cacheKey=JSON.stringify([refineStateKey233(baseEq),RK237.xlMud]);
      let data=o._rkBudgetAll360?.key===cacheKey?o._rkBudgetAll360.data:null;
      if(!data){
        data=props.map(p=>{
@@ -5764,8 +5792,8 @@ function paintOwnedDetailPage(m,e,nav){showDetailTop233(e,'owned',undefined,nav)
  }
  function makeFlags339(base,prop){
    const start=clone(base),curve=rkXlCurve237(start,prop,A.mud,Math.max(1,Math.floor(A.mud)));if(!curve||!curve.front?.length)return null;
-   const pool=curve.front.filter(x=>x.steps?.length);if(!pool.length)return null;
-   pool.sort((a,b)=>b.total-a.total||a.mud-b.mud);const best=pool[0],max=Math.max(0,...best.steps.map(x=>Number(x.at)||0));if(!max)return null;
+   const best=curve.front.reduce((b,x)=>x.steps?.length&&(!b||x.total>b.total||(x.total===b.total&&x.mud<b.mud))?x:b,null);if(!best)return null;
+   const max=Math.max(0,...best.steps.map(x=>Number(x.at)||0));if(!max)return null;
    const flags=Array(max).fill(false);for(const s of best.steps){const i=Number(s.at)-1;if(i>=0)flags[i]=true}
    try{
      const p=rkXilianPlanNative233(toWasmEquip(start),flags),items=p.items||[];
@@ -5782,11 +5810,13 @@ function paintOwnedDetailPage(m,e,nav){showDetailTop233(e,'owned',undefined,nav)
    const mat=EQUIP_DATA.special?.[String(A.specialId)],info=rkMjLevelInfo273(base);if(!mat)return null;
    const allowed=specialMaterialsForEquip(base).some(x=>Number(x.id)===Number(A.specialId));if(!allowed)return null;
    let seq=[];try{seq=rkMjSequence273(base,mat,A.mj)}catch(_){return null}
-   let best=null;
+   let winner=null;
    for(const z of seq){const value=info.canAscend?Number(z.v100??z.value):Number(z.value),score=Number(z.pct||0)*1000000+Math.abs(value||0);
-     if(!best||score>best.score){const ne=clone(base);ne.specials=[{prop:z.prop,value}];best={score,equip:ne,base:clone(base),mat,roll:{...z,value},seq,attempts:Number(z.index||z.at||0),stones:Number(z.stones||0),fromLv:info.fromLv,toLv:info.toLv,optimized90to100:info.canAscend}}
+     if(!winner||score>winner.score)winner={z,value,score};
    }
-   return best
+   if(!winner)return null;
+   const {z,value,score}=winner,ne=clone(base);ne.specials=[{prop:z.prop,value}];
+   return {score,equip:ne,base:clone(base),mat,roll:{...z,value},seq,attempts:Number(z.index||z.at||0),stones:Number(z.stones||0),fromLv:info.fromLv,toLv:info.toLv,optimized90to100:info.canAscend};
  }
  function autoCostSummary346(o){
    let silver=0,mud=0,mat=0,matName='';
