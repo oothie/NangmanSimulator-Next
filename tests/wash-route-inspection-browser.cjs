@@ -85,7 +85,8 @@ const server=http.createServer((req,res)=>{
     stepCounters:actions.map((a)=>({wash:a.wash_no,pills:a.pills_after}))
    };
    window.dispatchEvent(new Event('nangman-wash-snapshots-updated'));
-   await new Promise(resolve=>setTimeout(resolve,30));
+   const deadline=performance.now()+3000;
+   while(![...document.querySelectorAll('.wash-dual-panel')][1]?.textContent.includes('잠금을 모두 해제한 상태에서 시작합니다')&&performance.now()<deadline)await new Promise(resolve=>setTimeout(resolve,20));
    const latestPanel=[...document.querySelectorAll('.wash-dual-panel')][1];
    result.unlockSnippet=(latestPanel?.textContent||'').slice(0,1600);
    result.unlockInstruction=latestPanel?.textContent.includes('잠금을 모두 해제한 상태에서 시작합니다');
