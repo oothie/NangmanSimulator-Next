@@ -31,6 +31,21 @@ const server=http.createServer((req,res)=>{
   assert.equal(workerEvents.filter(x=>x.kind===kind&&x.closed!==null).length,count,'worker closure count '+kind);
   assert.equal(page.workers().filter(w=>w.url().includes(kind+'-worker.js')).length,0,'live worker after calculation '+kind);
  }
+
+ const dropActionAudit=[];
+ async function auditDropAction(selector){
+  for(const theme of ['paper','ink']){
+   await page.locator('#'+theme).click();
+   const ratio=await page.locator(selector).evaluate(el=>{
+    const style=getComputedStyle(el),lum=v=>v.match(/[0-9.]+/g).slice(0,3).map(Number).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
+    const a=lum(style.color),b=lum(style.backgroundColor);
+    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+   });
+   dropActionAudit.push({selector,theme,ratio});
+   assert.ok(ratio>=4.5,'drop action contrast '+selector+' '+theme+' '+ratio);
+  }
+  await page.locator('#paper').click();
+ }
  const errors=[],leaks=[];let questRequests=0;page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>{if(new URL(r.url()).pathname.endsWith('/data/quest-60014.json'))questRequests++});
  page.on('request',r=>{if((r.postData()||'').includes('SYNTHETIC_NATIVE_UI'))leaks.push(r.url())});
  page.on('dialog',d=>d.accept());
@@ -138,6 +153,7 @@ const server=http.createServer((req,res)=>{
  await page.locator('#tigerDropHost #resultContent').waitFor({timeout:30000});
  assert.ok(await page.locator('#tigerDropHost #resultList').innerText());
  await assertWorkerClosed('tiger-native',2);
+ await auditDropAction('#tigerDropHost #btnSearch');
  for(const width of [360,390,768]){
  await page.setViewportSize({width,height:844});
  await page.waitForTimeout(100);
@@ -220,6 +236,7 @@ const server=http.createServer((req,res)=>{
  }
  metrics.nonWashWorkerLifetimes=workerEvents.map(x=>({kind:x.kind,lifetimeMs:Math.round(x.closed-x.started)}));
  console.log('NON_WASH_WORKER_LIFETIMES '+JSON.stringify(metrics.nonWashWorkerLifetimes));
+ await auditDropAction('#treasureRun');
 
  assert.equal(await page.locator('#dropWorkspace iframe').count(),0);
  for(const width of [360,390,768]){
@@ -444,6 +461,8 @@ const server=http.createServer((req,res)=>{
   await purple.locator('#target').selectOption(target);
  };
  await forecastPurple();
+ await auditDropAction('.native-purple-view #run');
+ console.log('DROP_ACTION_CONTRAST '+JSON.stringify(dropActionAudit));
  const page1=await purple.locator('[data-ordinal]:enabled').evaluateAll(rows=>rows.map(x=>Number(x.dataset.ordinal)));
  assert.deepEqual(page1,Array.from({length:12},(_,i)=>19+i),'first feasible ordinal page');
  await purple.locator('[data-ordinal="19"]').click();
