@@ -1,5 +1,5 @@
 /* Native purple drop view: only the selected target and ordinal page are rendered. */
-import {createPurpleForecast} from './purple-forecast-native.js?rev=20261212-shared-gate';
+import {createPurpleForecast} from './purple-forecast-native.js?rev=20261212-compact-route';
 import {forecastGateEquipment} from './dungeon-test.js?rev=20261212-gate-projection';
 const gates=['연왕부','창옥','벽유교','유씨별원'],fields=['제릉','새북','십방집'],places=[...gates,...fields];
 const colors=['백색','녹색','청색','자색'];
@@ -37,7 +37,7 @@ function createRoutePageReader(engine,target,items,min,pageSize){
   const start=min+Math.floor((ordinal-min)/pageSize)*pageSize;
   if(!Number.isInteger(ordinal)||ordinal<min||ordinal>items.length)return null;
   let batch=pages.get(start);
-  if(!batch)batch=engine.planPage(target,start,Math.min(items.length,start+pageSize-1),items);
+  if(!batch)batch=engine.planPage(target,start,Math.min(items.length,start+pageSize-1),items,true);
   pages.delete(start);pages.set(start,batch);
   while(pages.size>4)pages.delete(pages.keys().next().value);
   return batch.get(ordinal)||null;
@@ -152,12 +152,18 @@ export function createPurpleView(equipmentData,onDetail){
  }
  function renderRoutes(){
   const target=model?.groups.get(groupId)?.[targetIndex];if(!target)return;
-  const items=model.allById.get(groupId),min=1+items.filter(e=>e.place===target.place&&(e.turn<target.turn||(e.turn===target.turn&&e._seq<target._seq))).length;
+  const items=model.allById.get(groupId);
+  if(routeReader?.target!==target){
+   let forced=0,extra=0;
+   for(const e of items){if(e.place===target.place){if(e.turn<target.turn||(e.turn===target.turn&&e._seq<target._seq))forced++;}else if(!(target.kind==='gate'&&target.day&&e.kind==='gate'&&e.day>target.day))extra++;}
+   const min=forced+1,max=Math.min(items.length,min+extra);
+   routeReader={target,min,max,read:createRoutePageReader(engine,target,items,min,pageSize)};
+  }
+  const {min,max,read:readRoute}=routeReader;
   const total=Math.max(0,items.length-min+1),pages=Math.max(1,Math.ceil(total/pageSize));page=Math.max(1,Math.min(page,pages));
   const start=min+(page-1)*pageSize,end=Math.min(items.length,start+pageSize-1);
   $('targetMeta').textContent='동일 장비 ID '+items.length+'개 · '+min+'~'+items.length+'번째 획득 검토';
-  if(routeReader?.target!==target)routeReader={target,read:createRoutePageReader(engine,target,items,min,pageSize)};
-  const readRoute=routeReader.read,cards=[];
+  const cards=[];
   for(let k=start;k<=end;k++){
    const route=readRoute(k),seed=route.ok?engine.eds(target.id,k):null,op=seed?engine.options(target.id,seed.value):null;
    const line=op?.slots?.length?op.slots.map(x=>'옵션 '+x.position+' '+esc(x.name)+' '+esc(format(x.key,Number(x.value)))).join(' · '):'옵션 후보 계산 불가';
@@ -166,7 +172,6 @@ export function createPurpleView(equipmentData,onDetail){
   $('routes').innerHTML=cards.join('');$('pageInfo').textContent=page+' / '+pages+' 페이지';$('prev').disabled=page<=1;$('next').disabled=page>=pages;
   // Navigation stays within the current forecast target, across all ordinal pages.
   const snapshot=model,sourceSave=saveRef;
-  const max=Math.min(items.length,min+items.filter(e=>e.place!==target.place&&!(target.kind==='gate'&&target.day&&e.kind==='gate'&&e.day>target.day)).length);
   const valid=()=>!disposed&&model===snapshot&&saveRef===sourceSave&&model?.groups.get(groupId)?.[targetIndex]===target;
   const detailCache=new Map();
   function detailAt(ordinal){
