@@ -35,11 +35,12 @@ export class LocalEngine {
    frame.onerror=()=>reject(Error('로컬 계산 엔진 페이지를 불러오지 못했습니다'));
    document.body.append(frame);
   });
-  try{await this.mountPromise}
+  const mounted=this.mountPromise;
+  try{await mounted}
   catch(error){
    if(this.frame===frame){frame.remove();this.frame=null}
    throw error;
-  }finally{if(this.frame===frame){this.mountPromise=null;this.mountReject=null;}}
+  }finally{if(this.mountPromise===mounted){this.mountPromise=null;this.mountReject=null;}}
  }
  async call(op,payload,onProgress){
   const isBoot=op==='init',epoch=this.epoch;
