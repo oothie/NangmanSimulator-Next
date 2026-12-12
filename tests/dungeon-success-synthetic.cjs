@@ -193,3 +193,27 @@ console.log('PASS: '+mixedChecks+' mixed field/gate lane comparisons, purple and
  }
  assert.equal(compactChecks,360);
  console.log('PASS: '+compactChecks+' compact/full purple route ordinal comparisons');
+
+ // Equivalent save envelopes must retain all mixed-lane drop positions and
+ // grades. Switching to a different save must invalidate prior Eds chains.
+ let envelopeChecks=0;
+ const allLanes={'연왕부':2,'창옥':1,'벽유교':1,'유씨별원':2,'십방집':50,'새북':50,'제릉':50};
+ for(let k=1;k<=12;k++){
+  const sv={...sample,Rnds:{Sds:{...sample.Rnds.Sds,seed_32224:k*347+1,seed_32299:k*571+1,seed_35256:k*773+1,rollenemy_sfj:k*913+1,rollenemy_mobei:k*127+1,rollenemy_tomb:k*211+1},Eds:{4009:k*113+1}},globalVariable:{...sample.globalVariable,rollenemy_sfj2:1000,rollenemy_mobei2:1000,rollenemy_tomb2:1000,get_reward_byj:1},Items:[{ID:8915,Num:1}]};
+  const wrapped={data:[{rnds:{seeds:Object.entries(sv.Rnds.Sds).map(([Name,Value])=>({Name,Value:String(Value)})),eds:[{Key:'4009',Value:String(sv.Rnds.Eds[4009])}]},GlobalVariables:Object.entries(sv.globalVariable).map(([Key,Value])=>({Key,Value:String(Value)})),Branch:{byj_bz:{Step:'-1'}},Items:{one:sv.Items[0]}}]};
+  const before=JSON.stringify(wrapped);
+  for(const days of [1,3,7]){
+   sharedPurple.setSave(sv);
+   const plain=sharedPurple.forecast(allLanes,days).all;
+   const expected=sharedPurple.eds(4009,5);
+   sharedPurple.setSave({...sv,Rnds:{...sv.Rnds,Eds:{4009:sv.Rnds.Eds[4009]+10}}});
+   assert.notDeepEqual(sharedPurple.eds(4009,5),expected,'changed save resets Eds chain');
+   sharedPurple.setSave(wrapped);
+   assert.deepEqual(sharedPurple.forecast(allLanes,days).all,plain,'mixed drop order/grade across envelopes');
+   assert.deepEqual(sharedPurple.eds(4009,5),expected,'wrapped Eds sequence');
+   envelopeChecks++;
+  }
+  assert.equal(JSON.stringify(wrapped),before);
+ }
+ assert.equal(envelopeChecks,36);
+ console.log('PASS: 36 mixed-lane envelope and Eds cache-switch comparisons');
