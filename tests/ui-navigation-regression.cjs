@@ -257,13 +257,13 @@ for(const input of [root,{data:root},{save:root},[{meta:true},root],{data:[{},ro
 for(const input of [null,{},[],{MainRole:{}},{MainRole:[]},{account:root},{data:[{account:root}]}]){let failed=false;try{normalizeSaveRoot(input)}catch{failed=true}assert(failed,'invalid JSON rejected');}`)();
 console.log('PASS shared save normalization and invalid JSON rejection');
 new Function(
-`let save={},filename='old',roles=[{}],selected=2,questModelMemo={},questIndexMemo={},questPage=5,questFocusedId='old',accountMapPage=6,accountGrowthPage=3,filter='old',characterFilter='old',equipDetail={},equipmentLastOriginalTab='old',marketStrategyResults={},marketSimActions=[1],marketSimStep=5,marketAutoStep=6,dropSaveVersion=4,v='equip',characterSearchComposing=true,characterRenderDeferred=true,questIme=true,questRenderDeferred=true,washSearchComposing=true,washRenderDeferred=true,accountJianghuLists={},equipmentReturnScroll=400;
+`let save={},filename='old',roles=[{}],selected=2,questModelMemo={},questIndexMemo={},questPage=5,questFocusedId='old',accountMapPage=6,accountGrowthPage=3,filter='old',characterFilter='old',equipDetail={},equipmentLastOriginalTab='old',marketStrategyResults={},marketSimActions=[1],marketSimStep=5,marketAutoStep=6,marketListPage=7,dropSaveVersion=4,v='equip',characterSearchComposing=true,characterRenderDeferred=true,questIme=true,questRenderDeferred=true,washSearchComposing=true,washRenderDeferred=true,accountJianghuLists={},equipmentReturnScroll=400;
 const calls=[],events=[],location={hash:'#equip-detail',origin:'https://example.invalid'},history={replaceState(a,b,hash){location.hash=hash}},window={dispatchEvent(e){events.push(e.detail)}},$=()=>null;
 class CustomEvent{constructor(type,options){this.detail=options.detail}}
 const invalidateWashLink=()=>calls.push('wash'),releaseManualWash=()=>calls.push('manual'),broadcastEquipmentSave=()=>calls.push('equipment'),clearEquipmentSessions=()=>calls.push('clearEquipment'),stopMarketStrategy=()=>calls.push('market'),clearNativeDropViews=()=>calls.push('drop'),releaseDungeonNativeView=()=>calls.push('dungeon'),releasePurpleView=()=>calls.push('purple'),applyTigerState=()=>calls.push('tiger');`+
 take('function replaceCommonSave(','async function clearHomeSave(')+
 `const next={MainRole:{ID:1}},nextRoles=[{id:1}];replaceCommonSave(next,'next',nextRoles);
-if(save!==next||roles!==nextRoles||filename!=='next'||selected||questModelMemo||questIndexMemo||questPage!==1||questFocusedId||accountMapPage!==1||accountGrowthPage!==1||filter||characterFilter||equipDetail||equipmentLastOriginalTab||marketStrategyResults||marketSimActions.length||marketSimStep||marketAutoStep||characterSearchComposing||characterRenderDeferred||questIme||questRenderDeferred||washSearchComposing||washRenderDeferred||accountJianghuLists||equipmentReturnScroll!==null||dropSaveVersion!==5||location.hash!=='#equip')throw Error('replacement retained old account state');
+if(save!==next||roles!==nextRoles||filename!=='next'||selected||questModelMemo||questIndexMemo||questPage!==1||questFocusedId||accountMapPage!==1||accountGrowthPage!==1||filter||characterFilter||equipDetail||equipmentLastOriginalTab||marketStrategyResults||marketSimActions.length||marketSimStep||marketAutoStep||marketListPage!==1||characterSearchComposing||characterRenderDeferred||questIme||questRenderDeferred||washSearchComposing||washRenderDeferred||accountJianghuLists||equipmentReturnScroll!==null||dropSaveVersion!==5||location.hash!=='#equip')throw Error('replacement retained old account state');
 if(calls.join(',')!=='wash,manual,equipment,market,drop,dungeon,purple,tiger'||events.length!==1||events[0]!==next)throw Error('replacement invalidation');
 calls.length=0;replaceCommonSave(null,'',[]);
 if(save||roles.length||filename||dropSaveVersion!==6||calls.join(',')!=='wash,manual,clearEquipment,market,drop,dungeon,purple,tiger'||events.length!==2||events[1]!==null)throw Error('clear invalidation');`)();
@@ -1239,3 +1239,29 @@ console.log('PASS account growth all-record total-only summary');
 
 new Function("const assert=(v,m)=>{if(!v)throw Error(m)};"+eqTake('function eqPageBounds(','function paintResults()')+`for(const total of [0,1,99,100,101,199,200,201,1000]){const pages=Math.max(1,Math.ceil(total/100));let rows=[];for(let page=1;page<=pages;page++){const p=eqPageBounds(page,total,100);assert(p.to-p.from<=100,'page size');for(let n=p.from;n<p.to;n++)rows.push(n);}assert(rows.length===total&&rows.every((n,i)=>n===i),'no loss or duplicate');assert(eqPageBounds(pages+1,total,100).page===pages,'last clamp');} `)();
 console.log('PASS equipment 100-row pagination boundary coverage');
+
+
+{
+ const source=take('function marketListBounds(','function dailyMarketView()');
+ const api=new Function(source+'return {bounds:marketListBounds,pager:marketListPager};')();
+ for(const total of [0,1,99,100,101,199,200,273,1000]){
+  let rows=[];const pages=Math.max(1,Math.ceil(total/100));
+  for(let page=1;page<=pages;page++){
+   const b=api.bounds(total,page);if(b.to-b.from>100||b.page!==page)throw Error('market page size');
+   for(let n=b.from;n<b.to;n++)rows.push(n);
+   const markup=api.pager(b);if(pages>1&&(!markup.includes('data-market-page="next"')||!markup.includes('data-market-page="prev"')))throw Error('market page controls');
+  }
+  if(rows.length!==total||rows.some((n,i)=>n!==i)||api.bounds(total,pages+1).page!==pages)throw Error('market page loss/overlap');
+ }
+ console.log('PASS 100-item market forecast/candidate page coverage and bounds');
+}
+{
+ const innerSandbox={};new Function('window',fs.readFileSync(path.join(__dirname,'../data/wiki-inner-energy-ko.js'),'utf8'))(innerSandbox);const src=Object.values(innerSandbox.NANGMAN_INNER_ENERGY_KO||{}),refs=src.filter(r=>r.statusRef!=null).map(r=>[r.id,r.statusRef]);
+ assert(JSON.stringify(refs)===JSON.stringify([[122540,1671],[123440,1013],[155160,7565]]),'three exact inner status references');
+ const code=take('const wikiCatalogueIndexes=','function wikiFilterRows(');
+ new Function('refs',code+`const inner=refs.map(([id,statusRef])=>({id:String(id),key:'inner:'+id,source:'inner',cat:'buff',obj:{statusRef}}));
+ const buffs=refs.map(([,id])=>({id:String(id),key:'buff:'+id,source:'buff',cat:'buff',obj:{}})),rows=[...inner,...buffs],idx=wikiCatalogueIndex(rows);
+ for(let i=0;i<refs.length;i++){if(idx.innerStatusForward.get(inner[i].key)!==buffs[i]||idx.innerStatusReverse.get(buffs[i].key)[0]!==inner[i])throw Error('inner status relation');}
+ const missing=wikiCatalogueIndex(inner);if(missing.innerStatusForward.size||missing.innerStatusReverse.size)throw Error('missing related status must fail closed');`)(refs);
+ console.log('PASS exact inner status references and missing-target isolation');
+}
