@@ -85,7 +85,7 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
  const view=fs.readFileSync(path.join(root,'engine/purple-view-native.js'),'utf8');
  const start=view.indexOf(' function renderCounts(){'),end=view.indexOf(' function selectGroup(',start);
  assert.ok(start>=0&&end>start);
- const renderCounts=new Function("model","$","engine","esc","colors",view.slice(start,end)+';renderCounts();');
+ const renderCounts=new Function("model","$","engine","esc","colors",'let countRenderedModel=null;'+view.slice(start,end)+';renderCounts();');
  for(const grade of [1,2,3,4]){
   const table={innerHTML:''};
   renderCounts({all:[{id:5609,grade}]},id=>id==='countDetails'?{open:true}:table,{itemName:()=> '청운추'},String,['백색','녹색','청색','자색']);
