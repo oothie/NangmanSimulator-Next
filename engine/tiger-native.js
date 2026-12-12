@@ -6,7 +6,7 @@ function create(){
  const node=document.createElement('section');node.className='tiger-native-host';
  const view=node.attachShadow({mode:'open'});view.innerHTML='<style>'+STYLE+'</style>'+TEMPLATE;
  const $=id=>view.getElementById(id);let saveState=null,version=-1,worker=null,request=0,busy=false;
- const pageSize=30;
+ const pageSize=100;
  function mountPages(host,rows,markup){
   let page=0;const pages=Math.max(1,Math.ceil(rows.length/pageSize));
   const content=document.createElement('div'),nav=document.createElement('div');
