@@ -234,7 +234,7 @@ console.log('PASS repeated theme selection skips engine work and preserves acces
 new Function(
 `let questPage=3,v='quest',renders=0,change;const media={matches:false,addEventListener(k,fn){change=fn}},window={matchMedia(){return media}},render=()=>renders++;`+
 take('const questCompactMedia=','function others(){')+
-`if(questPageSize()!==60||questResizePage(3,60,24)!==6)throw Error('desktop page anchor');media.matches=true;change();if(questPage!==6||questPageSize()!==24||renders!==1)throw Error('mobile page anchor');media.matches=false;change();if(questPage!==3||questPageSize()!==60||renders!==2)throw Error('desktop return');v='home';media.matches=true;change();if(questPage!==6||renders!==2)throw Error('off-tab render');`)();
+`if(questPageSize()!==100||questResizePage(3,100,100)!==3)throw Error('desktop page anchor');media.matches=true;change();if(questPage!==3||questPageSize()!==100||renders!==1)throw Error('mobile page anchor');media.matches=false;change();if(questPage!==3||questPageSize()!==100||renders!==2)throw Error('desktop return');v='home';media.matches=true;change();if(questPage!==3||renders!==2)throw Error('off-tab render');`)();
 console.log('PASS compact quest pagination and viewport anchor retention');
 
 
@@ -788,21 +788,21 @@ console.log('PASS wiki classic source validation and in-flight deduplication');
 
 
 new Function(
-`let calls=0;const RK237={clMode:'all',clScan:100,clCostMode:false},rkClSeq237=(seed,n)=>{calls++;return Array.from({length:n},(_,i)=>i%4+1)},nativeDetailCards=()=>{},chips=()=>{},esc=String;
+`let calls=0;const RK237={clMode:'all',clScan:200,clCostMode:false},rkClSeq237=(seed,n)=>{calls++;return Array.from({length:n},(_,i)=>i%4+1)},nativeDetailCards=()=>{},chips=()=>{},esc=String;
 const buttons=[{dataset:{eqPage:'detail-cl:prev'}},{dataset:{eqPage:'detail-cl:next'}}],fields=new Map(),h={innerHTML:'',querySelectorAll:()=>buttons,querySelector(k){if(!fields.has(k))fields.set(k,{});return fields.get(k);}},o={},e={S:1,level:0},cfg={lv:100};`+
 eqTake('function eqPageBounds(','function paintResults()')+
 eqTake('function rkPaintCl237(','function searchPenInfo270(')+
-`rkPaintCl237(h,o,e,cfg);if(calls!==1||!h.innerHTML.includes('일반 25 · 양호 25 · 우수 25 · 완벽 25'))throw Error('strength summary');
-buttons[1].onclick();if(calls!==1||o._nativeClPage!==2||!h.innerHTML.includes('<td>31</td>'))throw Error('strength next page replay');
+`rkPaintCl237(h,o,e,cfg);if(calls!==1||!h.innerHTML.includes('일반 50 · 양호 50 · 우수 50 · 완벽 50'))throw Error('strength summary');
+buttons[1].onclick();if(calls!==1||o._nativeClPage!==2||!h.innerHTML.includes('<td>101</td>'))throw Error('strength next page replay');
 buttons[0].onclick();if(calls!==1||o._nativeClPage!==1)throw Error('strength previous page replay');
 fields.get('#dclscan').onchange({target:{value:40}});if(calls!==2||!h.innerHTML.includes('앞 40회'))throw Error('strength range invalidation');`)();
 new Function(
-`let calls=0;const RK237={mjN:40,mjShowAll:true},mat={id:1,name:'합성 재료'},specialMaterialsForEquip=()=>[mat],specialMaterialProperties=()=>[{prop:'atk_add'}],rkPreferredMjMaterial242=()=>({prop:'atk_add',mat}),clone=x=>({...x}),EQUIP_DATA={equipment:{}},rkMjLevelInfo273=()=>({canAscend:false}),rkMjSequence273=(e,m,n)=>{calls++;return Array.from({length:n},(_,i)=>({at:i+1,value:i+1,prop:'atk_add',stones:i+1,pct:100,q:0}))},nativeDetailCards=()=>{},esc=String,formatPropValue=(p,v)=>String(v),propLabel218=String;
+`let calls=0;const RK237={mjN:150,mjShowAll:true},mat={id:1,name:'합성 재료'},specialMaterialsForEquip=()=>[mat],specialMaterialProperties=()=>[{prop:'atk_add'}],rkPreferredMjMaterial242=()=>({prop:'atk_add',mat}),clone=x=>({...x}),EQUIP_DATA={equipment:{}},rkMjLevelInfo273=()=>({canAscend:false}),rkMjSequence273=(e,m,n)=>{calls++;return Array.from({length:n},(_,i)=>({at:i+1,value:i+1,prop:'atk_add',stones:i+1,pct:100,q:0}))},nativeDetailCards=()=>{},esc=String,formatPropValue=(p,v)=>String(v),propLabel218=String;
 const buttons=[{dataset:{eqPage:'detail-mj:prev'}},{dataset:{eqPage:'detail-mj:next'}}],fields=new Map(),h={innerHTML:'',querySelectorAll:()=>buttons,querySelector(k){if(!fields.has(k))fields.set(k,{});return fields.get(k);}},o={},e={id:1},cfg={};`+
 eqTake('function eqPageBounds(','function paintResults()')+
 eqTake('function rkPaintMj237(','function rkClPerfectMinCost259(')+
 `rkPaintMj237(h,o,e,cfg);if(calls!==1||o._nativeMjPage!==1)throw Error('mangjing initial');
-buttons[1].onclick();if(calls!==1||o._nativeMjPage!==2||!h.innerHTML.includes('<td>16</td>'))throw Error('mangjing next page replay');
+buttons[1].onclick();if(calls!==1||o._nativeMjPage!==2||!h.innerHTML.includes('<td>101</td>'))throw Error('mangjing next page replay');
 buttons[0].onclick();if(calls!==1||o._nativeMjPage!==1)throw Error('mangjing previous page replay');
 fields.get('#dmjn').onchange({target:{value:20}});if(calls!==2)throw Error('mangjing range invalidation');`)();
 console.log('PASS detail pagination reuses current sequences and recalculates changed range');
@@ -825,13 +825,13 @@ console.log('PASS strength perfect path parity',strengthCases,'cases; cost looku
 const tigerSource=fs.readFileSync(path.join(__dirname,'../engine/tiger-native.js'),'utf8');
 const tigerTake=(a,b)=>{const i=tigerSource.indexOf(a),j=tigerSource.indexOf(b,i);if(i<0||j<0)throw Error('Missing tiger source: '+a);return tigerSource.slice(i,j);};
 new Function(`const document={createElement:()=>({style:{},children:[],append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=nodes},setAttribute(){}})};let worker={terminate(){terminated++}},terminated=0;`+
-tigerTake(' const pageSize=30;','    function root(data)')+
+tigerTake(' const pageSize=100;','    function root(data)')+
 `const host=document.createElement('div');let paints=0;mountPages(host,Array.from({length:200},(_,i)=>i+1),rows=>{paints++;return rows.join(',')});
 const [content,nav]=host.children,[prev,status,next]=nav.children;
-if(content.innerHTML.split(',').length!==30||!prev.disabled||next.disabled)throw Error('first page');
-for(let i=0;i<6;i++)next.onclick();
-if(content.innerHTML!=='181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200'||!next.disabled||status.textContent!=='7 / 7 페이지 · 200회')throw Error('last page');
-next.onclick();if(paints!==7)throw Error('page boundary');prev.onclick();if(content.innerHTML.split(',')[0]!=='151')throw Error('previous page');
+if(content.innerHTML.split(',').length!==100||!prev.disabled||next.disabled)throw Error('first page');
+next.onclick();
+if(content.innerHTML!==Array.from({length:100},(_,i)=>101+i).join(',')||!next.disabled||status.textContent!=='2 / 2 페이지 · 200회')throw Error('last page');
+next.onclick();if(paints!==2)throw Error('page boundary');prev.onclick();if(content.innerHTML.split(',')[0]!=='1')throw Error('previous page');
 releaseWorker();releaseWorker();if(terminated!==1||worker!==null)throw Error('worker release');`)();
 console.log('PASS tiger 200-round pagination boundaries and idempotent worker release');
 const dropWorkerSource=fs.readFileSync(path.join(__dirname,'../engine/drop-native.js'),'utf8');
@@ -897,10 +897,10 @@ targetIndex=0;detailReturn={snapshot:{},target,ordinal:13};if(restoreListPositio
 detailReturn={snapshot:model,target,ordinal:13};button.disabled=true;if(restoreListPosition())throw Error('disabled route restored');
 button.disabled=false;detailReturn={snapshot:model,target,ordinal:13};disposed=true;if(restoreListPosition()||scrolled!==1)throw Error('disposed route restored');`)();
 console.log('PASS purple selected ordinal return and stale target/save guards');
-new Function(`const target={id:4022,place:'새북',kind:'field',turn:1,_seq:0},items=[target,...Array.from({length:29},(_,i)=>({id:4022,place:'십방집',kind:'field',turn:i+1,_seq:i+1}))];
+new Function(`const target={id:4022,place:'새북',kind:'field',turn:1,_seq:0},items=[target,...Array.from({length:229},(_,i)=>({id:4022,place:'십방집',kind:'field',turn:i+1,_seq:i+1}))];
 let model={days:1,groups:new Map([[4022,[target]]]),allById:new Map([[4022,items]])},saveRef={},groupId=4022,targetIndex=0,page=1,disposed=false,routeReader=null,detailReturn=null,opened=null,buttons=[],scrolls=[];
-const pageSize=12,equipmentData={equipment:{4022:{lv:90,type:1}}},esc=String,format=(k,v)=>String(v);
-const engine={itemName:()=> '합성 장비',placeRound:()=> '새북 1회',planPage:(t,first,last)=>new Map(Array.from({length:last-first+1},(_,i)=>[first+i,{ok:true,ops:['합성 경로']} ])),eds:(id,n)=>n===13?null:{value:n,cz:n,mj:n},options:(id,n)=>({equipmentS:n,slots:Array.from({length:n===14?2:3},(_,i)=>({key:'atk',name:'공격',position:i+1,value:n+i}))})};
+const pageSize=100,equipmentData={equipment:{4022:{lv:90,type:1}}},esc=String,format=(k,v)=>String(v);
+const engine={itemName:()=> '합성 장비',placeRound:()=> '새북 1회',planPage:(t,first,last)=>new Map(Array.from({length:last-first+1},(_,i)=>[first+i,{ok:true,ops:['합성 경로']} ])),eds:(id,n)=>n===101?null:{value:n,cz:n,mj:n},options:(id,n)=>({equipmentS:n,slots:Array.from({length:n===102?2:3},(_,i)=>({key:'atk',name:'공격',position:i+1,value:n+i}))})};
 const nodes={targetMeta:{},pageInfo:{},prev:{},next:{},status:{},routes:{set innerHTML(html){buttons=[...html.matchAll(/data-ordinal="([0-9]+)"([^>]*)>/g)].map(m=>({dataset:{ordinal:m[1]},disabled:m[2].includes('disabled'),isConnected:true,scrollIntoView(){scrolls.push(Number(this.dataset.ordinal))}}))}}};
 const $=id=>nodes[id],shadow={querySelectorAll:()=>buttons,querySelector:selector=>buttons.find(b=>selector==='[data-ordinal="'+b.dataset.ordinal+'"]')};
 const onDetail=(item,place,nav)=>{opened={item,place,nav}};
@@ -908,14 +908,14 @@ const onDetail=(item,place,nav)=>{opened={item,place,nav}};
 purpleTake('function createRoutePageReader(','export function createPurpleView(')+
 purpleTake(' function renderRoutes(){',' function run(){')+
 purpleTake(' function restoreListPosition(){',' let forecastDirty=false;')+
-`renderRoutes();buttons.find(b=>b.dataset.ordinal==='12').onclick();
-if(opened.nav.ordinal!==12||opened.nav.next!==15||nodes.pageInfo.textContent!=='1 / 3 페이지')throw Error('cross-page initial neighbor');
-if(!opened.nav.move(1)||opened.nav.ordinal!==15||opened.item._edsPosition!==15||nodes.pageInfo.textContent!=='2 / 3 페이지')throw Error('cross-page move or invalid ordinal skipped');
-if(!restoreListPosition()||scrolls.join()!=='15')throw Error('destination route not restored');
-if(!opened.nav.move(-1)||opened.nav.ordinal!==12||nodes.pageInfo.textContent!=='1 / 3 페이지')throw Error('reverse cross-page move');
+`renderRoutes();buttons.find(b=>b.dataset.ordinal==='100').onclick();
+if(opened.nav.ordinal!==100||opened.nav.next!==103||nodes.pageInfo.textContent!=='1 / 3 페이지')throw Error('cross-page initial neighbor');
+if(!opened.nav.move(1)||opened.nav.ordinal!==103||opened.item._edsPosition!==103||nodes.pageInfo.textContent!=='2 / 3 페이지')throw Error('cross-page move or invalid ordinal skipped');
+if(!restoreListPosition()||scrolls.join()!=='103')throw Error('destination route not restored');
+if(!opened.nav.move(-1)||opened.nav.ordinal!==100||nodes.pageInfo.textContent!=='1 / 3 페이지')throw Error('reverse cross-page move');
 const stale=opened.nav;saveRef={};if(stale.move(1))throw Error('stale forecast navigation allowed');
 `)();
-console.log('PASS purple cross-page 12→15→12 detail movement, missing Eds/slots skipped, return and stale-save guard');
+console.log('PASS purple cross-page 100→103→100 detail movement, missing Eds/slots skipped, return and stale-save guard');
 
 
 
@@ -1236,3 +1236,6 @@ main().catch(error=>{console.error(error);process.exitCode=1;});
 const accountGrowthCardsSource=take('function accountCharacterGrowthCards(','function bindAccountGrowthCards(');
 if(/상한 미달|상한 도달|미확인|data-growth-filter/.test(accountGrowthCardsSource)||!accountGrowthCardsSource.includes('전체 <b>')||!accountGrowthCardsSource.includes('groups.map(g=>yyGrowthRecordCard(g,mode))'))throw Error('account growth must render all records and only the total summary');
 console.log('PASS account growth all-record total-only summary');
+
+new Function("const assert=(v,m)=>{if(!v)throw Error(m)};"+eqTake('function eqPageBounds(','function paintResults()')+`for(const total of [0,1,99,100,101,199,200,201,1000]){const pages=Math.max(1,Math.ceil(total/100));let rows=[];for(let page=1;page<=pages;page++){const p=eqPageBounds(page,total,100);assert(p.to-p.from<=100,'page size');for(let n=p.from;n<p.to;n++)rows.push(n);}assert(rows.length===total&&rows.every((n,i)=>n===i),'no loss or duplicate');assert(eqPageBounds(pages+1,total,100).page===pages,'last clamp');} `)();
+console.log('PASS equipment 100-row pagination boundary coverage');
