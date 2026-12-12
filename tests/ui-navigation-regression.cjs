@@ -52,6 +52,12 @@ async function main(){
   }
  }
  assert(skillCount===76&&skillParents===61,'skill links across player martial list');
+ let conditionCount=0;for(const row of rows)for(const m of [...row.moves,...row.variants]){const id=api.sourceStatusReference(m);if(id!=null){conditionCount++;assert(id===m.fields.req2[1],'exact original condition reference');}}
+ assert(conditionCount===16,'condition references count');
+ assert(api.sourceStatusReference({id:40915,fields:{req2:[45,1740,5]}})===null,'mismatched source tuple rejected');
+ const conditionHtml=api.render(data['20560'],{buffLookup:id=>({key:'buff:'+id,name:'상태 '+id})});
+ assert(conditionHtml.includes('발동 조건 관련 상태효과</small>')&&conditionHtml.includes('data-wiki-link="buff:2090"'),'conditional card shown independently');
+
  assert(api.skillCalc('buff',[1,305,40],input)===null&&api.skillCalc('req2',[1,305,40],input)===null,'do not confuse buff/condition tuples');
  assert(api.skillCalc('parry',[1,306,32],{skill306:320})===32&&api.skillCalc('parry',[1,306,32],{skill306:0})===1,'skill calculator endpoints');
  assert(api.render(data['20090'],{attrs:{...input,skill306:320}}).includes('막기가 32점 증가'),'skill linked desc');
@@ -137,6 +143,7 @@ async function main(){
  const ids=new Set();
  for(const r of rows){for(const m of [...r.moves,...r.variants]){const raw=m.fields.buff;if(Array.isArray(raw))raw.forEach(x=>ids.add(x));else if(Number.isInteger(raw))ids.add(raw);}
  for(const u of r.upgrades){const raw=u.buff;if(Number.isInteger(raw))ids.add(raw);else if(Array.isArray(raw)){if(raw.length===3&&raw.every(Number.isInteger))ids.add(raw[0]);else raw.forEach(x=>ids.add(Array.isArray(x)?x[0]:x));}}}
+ for(const r of rows)for(const m of [...r.moves,...r.variants]){const id=window.NangmanWikiMartial.sourceStatusReference(m);if(id!=null)ids.add(id);}
  const br=[...ids].filter(Number.isInteger).map(id=>({id:String(id),cat:'buff',source:'buff',key:'buff:'+id,obj:{n:'검증 '+id}}));
  const src=[...mr,...br],idx=wikiCatalogueIndex(src),before=window.NangmanWikiMartial;delete window.NangmanWikiMartial;
  if(wikiSourceMartialLinks(idx).forward.size)throw Error('unloaded renderer should not derive links');
@@ -144,7 +151,13 @@ async function main(){
  let pairs=0;for(const r of mr)for(const id of links.forward.get(r.id)||[]){const b=idx.buffs.get(id);if(!wikiMartialStatusRows(r,src).includes(b)||!wikiMartialStatusRows(b,src).includes(r))throw Error('source forward/reverse parity');pairs++;}
  if(pairs<400||links.forward.size<150||links.reverse.size<200)throw Error('source move/upgrade coverage');
  if(wikiSourceMartialLinks(idx)!==links)throw Error('cached relationship index');
- const noTarget=wikiCatalogueIndex(mr);if(wikiSourceMartialLinks(noTarget).forward.size)throw Error('missing target must not create link');
+ let conditionPairs=0;
+ for(const [id,items] of links.conditionReverse)for(const {row,move} of items){
+  if(!wikiConditionStatusRows(row,src).includes(idx.buffs.get(id))||!wikiConditionStatusRows(idx.buffs.get(id),src).some(x=>x.row===row&&x.move===move))throw Error('condition parity');
+  conditionPairs++;
+ }
+ if(conditionPairs!==16)throw Error('condition index count '+conditionPairs);
+ const noTarget=wikiCatalogueIndex(mr);if(wikiSourceMartialLinks(noTarget).forward.size||wikiSourceMartialLinks(noTarget).conditionForward.size)throw Error('missing target must not create link');
  const mixed=br.find(b=>b.id==='4011'),parent=mr.find(r=>r.obj.upgrades.some(u=>Array.isArray(u.buff)&&u.buff.some(v=>v===4011)));
  if(!mixed||!parent||!wikiMartialStatusRows(mixed,src).includes(parent))throw Error('mixed upgrade reverse link');
  return {pairs,parents:links.forward.size,buffs:links.reverse.size};`);

@@ -78,6 +78,13 @@ function sourceMoveReference(m,names){
  if(!Array.isArray(a)||a.length!==2||a[0]!==1||!Number.isInteger(a[1])||a[1]===m.id)return '';
  return names.get(String(a[1]))||'';
 }
+// These exact source tuples were cross-checked against the Korean buff table.
+// Do not interpret the third number as a stack count: 40915 demonstrates a conflict.
+const conditionStatusRefs={"20397":[45,2370,50],"20404":[49,2404,1],"20405":[49,2415,1],"20407":[45,2404,1],"20565":[49,2090,4],"21578":[45,470,4],"21579":[45,470,6],"21684":[73,2602,5],"21743":[49,2804,1],"21744":[49,2805,1],"21745":[49,2806,1],"21753":[45,3361,9],"21754":[45,3357,9],"21864":[45,1505,2],"21865":[45,1505,3],"40915":[45,1740,1]};
+function sourceStatusReference(m){
+ const a=m.fields?.req2,expected=conditionStatusRefs[m.id];
+ return expected&&Array.isArray(a)&&a.length===3&&a.every((v,j)=>v===expected[j])?expected[1]:null;
+}
 function moveConditionText(key,v,description){
  if(key==='req2'&&Array.isArray(v)&&v.length===2&&v[0]===1&&Number.isFinite(v[1])&&v[1]>=0&&v[1]<=1&&/(기혈|체력)이 \{req2\} 미만/.test(description))return number(v[1]*100)+'%';
  return '';
@@ -187,10 +194,10 @@ function render(row,opts={}){
   return '<div class="wiki-move-buff"><div class="wiki-effect-head">'+(b.icon||'')+'<button type="button" class="wiki-link" data-wiki-link="'+e(b.key)+'">'+e(b.name)+'</button></div>'+(b.description?'<p class="wiki-linked-desc">'+e(b.description)+'</p>':'')+(b.effect&&b.effect!==b.description?'<p class="wiki-linked-values">'+e(b.effect)+'</p>':'')+'</div>';
  }).join('');
  const moveCard=m=>{
-  const f=moveDisplayFields(m),desc=cleanDesc(m.desc,f,kind,clean,inputs),entries=stats(f,kind,moveNames,inputs),links=buffs(f.buff);
+  const f=moveDisplayFields(m),desc=cleanDesc(m.desc,f,kind,clean,inputs),entries=stats(f,kind,moveNames,inputs),links=buffs(f.buff),conditionLinks=buffs(sourceStatusReference(m));
   const condition=moveConditionText('req2',f.req2,String(m.desc||''));if(condition)entries.push(['발동 조건','기혈 '+condition+' 미만']);
   const reference=sourceMoveReference(m,moveNames);if(reference)entries.push(['연결 초식',reference]);
-  return '<article class="wiki-move-card"><div class="wiki-move-head">'+icon(m)+'<div><strong>'+e(m.name||'이름 미확인')+'</strong>'+(m.layer>0?'<small>'+e(m.layer)+'중</small>':'')+'</div></div>'+(desc?'<p class="wiki-move-desc">'+e(desc)+'</p>':'')+grid(entries)+(links?'<div class="wiki-move-links"><small>연결 상태효과</small>'+links+'</div>':'')+'</article>';
+  return '<article class="wiki-move-card"><div class="wiki-move-head">'+icon(m)+'<div><strong>'+e(m.name||'이름 미확인')+'</strong>'+(m.layer>0?'<small>'+e(m.layer)+'중</small>':'')+'</div></div>'+(desc?'<p class="wiki-move-desc">'+e(desc)+'</p>':'')+grid(entries)+(conditionLinks?'<div class="wiki-move-links"><small>발동 조건 관련 상태효과</small>'+conditionLinks+'</div>':'')+(links?'<div class="wiki-move-links"><small>연결 상태효과</small>'+links+'</div>':'')+'</article>';
  };
  const sortMoves=arr=>[...(arr||[])].sort((a,b)=>(Number(a.layer)||0)-(Number(b.layer)||0)||a.id-b.id);
  const baseKeys=['atk','parry','hp','mp_back','dodge','speed','distance','wxxw','atk_monster2'];
@@ -249,5 +256,5 @@ function innerMarkup(r,escape=esc,neij=null){
  const formula=(r.effects||[]).some(([,v])=>Array.isArray(v))||Array.isArray(r.pro)||Array.isArray(r.enter);
  return '<div class="wiki-inner-details">'+(lines.length?'<div class="wiki-move-effect-grid">'+lines.map(s=>'<div class="wiki-field"><span>'+e(s)+'</span></div>').join('')+'</div>':'')+(formula?'<p class="micro">내경 연동: 기본값 × [1 + (계수−1) × 3 × 내경 ÷ (4000+내경)] · 원본 정리 자료 기준</p>':'')+(r.uncertain&&lines.length?'<p class="micro">원본 수치는 확인되지만 정확한 발동 조건 및 해석은 미확인입니다.</p>':'')+'</div>';
 }
-root.NangmanWikiMartial={render,searchText,value,refs,stats,kindLabel,attrCalc,skillNames,skillLinked,skillCalc,skillInputs,sourceMoveReference,upgradeDescription,upgradeValues,innerCalc,innerValue,innerDetails,innerDescription,innerMarkup};
+root.NangmanWikiMartial={render,searchText,value,refs,stats,kindLabel,attrCalc,skillNames,skillLinked,skillCalc,skillInputs,sourceMoveReference,sourceStatusReference,upgradeDescription,upgradeValues,innerCalc,innerValue,innerDetails,innerDescription,innerMarkup};
 })(typeof window!=='undefined'?window:globalThis);

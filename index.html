@@ -2456,7 +2456,7 @@ function ensureWikiData(){
  }).catch(()=>window.dispatchEvent(new Event('nangman-wiki-source-error')));
 }
 // Feature-only classic scripts are loaded once, in dependency order.
-const featureScripts={"referenceNames":[["./data/wiki-martial-54506-ko.js","NANGMAN_54506_MARTIAL_KO"],["./data/wiki-skills-54506-ko.js","NANGMAN_54506_SKILLS_KO"],["./data/wiki-craft-ko.js","NANGMAN_WIKI_CRAFT_KO"],["./data/wiki-arts-ko.js","NANGMAN_WIKI_ARTS_KO"],["./data/wiki-craft-id-ko.js","NANGMAN_CRAFT_ID_KO"],["./data/wiki-arts-id-ko.js","NANGMAN_ARTS_ID_KO"]],"wikiEquip":[["./vendor/yysim/equip_data.js","NANGMAN_YY_EQUIP_DATA","EQUIP_DATA"]],"combat":[["./vendor/yysim/kongfu_data.js","NANGMAN_YY_KONGFU_DATA","KONGFU_DATA"],["./vendor/yysim/equip_data.js","NANGMAN_YY_EQUIP_DATA","EQUIP_DATA"],["./vendor/yysim/extra_attr_data.js","EXTRA_ATTR_DATA"],["./engine/yysim-combat-original.js?rev=v0102","NangmanYYCombat"]],"wikiMartial":[["./data/wiki-martial-player-ko.js?rev=20261213-restored-fields","NANGMAN_MARTIAL_PLAYER_KO"],["./data/wiki-inner-energy-ko.js?rev=20261213-source","NANGMAN_INNER_ENERGY_KO"],["./engine/wiki-martial.js?rev=20261213-skill-calculator","NangmanWikiMartial"]],"wikiStatus":[["./data/wiki-status-effects-ko.js?rev=20261212-source-guide-expansion","NANGMAN_STATUS_EFFECTS_KO"],["./data/wiki-status-dictionary-ko.js","NANGMAN_STATUS_DICTIONARY_KO"],["./data/wiki-status-ko.js","NANGMAN_STATUS_KO"],["./data/wiki-status-ko-256-315.js","NANGMAN_STATUS_KO_BATCH_2"],["./data/wiki-status-ko-316-374.js","NANGMAN_STATUS_KO_BATCH_3"],["./data/wiki-status-54506-ko.js","NANGMAN_54506_BUFF_KO"],["./data/wiki-status-v620.js","NANGMAN_V620_BUFF_KO"],["./data/wiki-status-v620-additional.js?rev=1.5.1",null],["./data/wiki-status-relations-ko.js?rev=20261212-kill-stack","NANGMAN_STATUS_RELATIONS_KO"]],"quest":[["./engine/quest-branch.js?rev=20261212-tiandao-exchange","NangmanQuest"]],"market":[["./vendor/yysim/daily_data.js","DAILY_DATA"],["./data/market-item-ko.js?rev=20261121a","NANGMAN_MARKET_ITEM_KO"],["./engine/daily-market.js?rev=market-policy-memo-b-20261212","NangmanMarket"]],"tiger":[["./engine/tiger-native.js?rev=20261212-drop-action-contrast","NangmanTigerNative"]],"drop":[["./vendor/sanbujin/drops/wild-data.js?rev=20261212-field-json-branch-order","SBJWildCatalog"],["./vendor/sanbujin/drops/wild-core.js?rev=20261212-field-view-lite","SBJWildDrop"],["./vendor/sanbujin/drops/tomb-core.js?rev=20261212-field-view-lite","SBJTombDrop"],["./vendor/sanbujin/drops/treasure-v7-core.js?rev=20261211-server-restricted","SBJTreasureV7"],["./engine/drop-native.js?rev=20261212-drop-action-contrast","NangmanNativeDrop"]],"max":[["./engine/equipment-max-native.js?rev=20261212-responsive-container","NangmanNativeMaxSheet"]],"map":[["./data/map-loot-60014.js?rev=60014a",null]]};
+const featureScripts={"referenceNames":[["./data/wiki-martial-54506-ko.js","NANGMAN_54506_MARTIAL_KO"],["./data/wiki-skills-54506-ko.js","NANGMAN_54506_SKILLS_KO"],["./data/wiki-craft-ko.js","NANGMAN_WIKI_CRAFT_KO"],["./data/wiki-arts-ko.js","NANGMAN_WIKI_ARTS_KO"],["./data/wiki-craft-id-ko.js","NANGMAN_CRAFT_ID_KO"],["./data/wiki-arts-id-ko.js","NANGMAN_ARTS_ID_KO"]],"wikiEquip":[["./vendor/yysim/equip_data.js","NANGMAN_YY_EQUIP_DATA","EQUIP_DATA"]],"combat":[["./vendor/yysim/kongfu_data.js","NANGMAN_YY_KONGFU_DATA","KONGFU_DATA"],["./vendor/yysim/equip_data.js","NANGMAN_YY_EQUIP_DATA","EQUIP_DATA"],["./vendor/yysim/extra_attr_data.js","EXTRA_ATTR_DATA"],["./engine/yysim-combat-original.js?rev=v0102","NangmanYYCombat"]],"wikiMartial":[["./data/wiki-martial-player-ko.js?rev=20261213-restored-fields","NANGMAN_MARTIAL_PLAYER_KO"],["./data/wiki-inner-energy-ko.js?rev=20261213-source","NANGMAN_INNER_ENERGY_KO"],["./engine/wiki-martial.js?rev=20261213-condition-links","NangmanWikiMartial"]],"wikiStatus":[["./data/wiki-status-effects-ko.js?rev=20261212-source-guide-expansion","NANGMAN_STATUS_EFFECTS_KO"],["./data/wiki-status-dictionary-ko.js","NANGMAN_STATUS_DICTIONARY_KO"],["./data/wiki-status-ko.js","NANGMAN_STATUS_KO"],["./data/wiki-status-ko-256-315.js","NANGMAN_STATUS_KO_BATCH_2"],["./data/wiki-status-ko-316-374.js","NANGMAN_STATUS_KO_BATCH_3"],["./data/wiki-status-54506-ko.js","NANGMAN_54506_BUFF_KO"],["./data/wiki-status-v620.js","NANGMAN_V620_BUFF_KO"],["./data/wiki-status-v620-additional.js?rev=1.5.1",null],["./data/wiki-status-relations-ko.js?rev=20261212-kill-stack","NANGMAN_STATUS_RELATIONS_KO"]],"quest":[["./engine/quest-branch.js?rev=20261212-tiandao-exchange","NangmanQuest"]],"market":[["./vendor/yysim/daily_data.js","DAILY_DATA"],["./data/market-item-ko.js?rev=20261121a","NANGMAN_MARKET_ITEM_KO"],["./engine/daily-market.js?rev=market-policy-memo-b-20261212","NangmanMarket"]],"tiger":[["./engine/tiger-native.js?rev=20261212-drop-action-contrast","NangmanTigerNative"]],"drop":[["./vendor/sanbujin/drops/wild-data.js?rev=20261212-field-json-branch-order","SBJWildCatalog"],["./vendor/sanbujin/drops/wild-core.js?rev=20261212-field-view-lite","SBJWildDrop"],["./vendor/sanbujin/drops/tomb-core.js?rev=20261212-field-view-lite","SBJTombDrop"],["./vendor/sanbujin/drops/treasure-v7-core.js?rev=20261211-server-restricted","SBJTreasureV7"],["./engine/drop-native.js?rev=20261212-drop-action-contrast","NangmanNativeDrop"]],"max":[["./engine/equipment-max-native.js?rev=20261212-responsive-container","NangmanNativeMaxSheet"]],"map":[["./data/map-loot-60014.js?rev=60014a",null]]};
 const featureLoads=new Map(),featureScriptPromises=new Map();
 function parseFeatureReference(text,sourceVariable){
  // These two upstream assets are pure var declarations of JSON objects.
@@ -2977,16 +2977,25 @@ for(const [parent,ids] of Object.entries(wikiOriginalMartialBuffLinks)){
 function wikiSourceMartialLinks(idx){
  const api=window.NangmanWikiMartial;
  if(idx.sourceMartialLinks&&idx.sourceMartialLinks.api===api)return idx.sourceMartialLinks;
- const forward=new Map(),reverse=new Map();
+ const forward=new Map(),reverse=new Map(),conditionForward=new Map(),conditionReverse=new Map();
  const lookup=id=>idx.buffs.get(String(id));
  if(api?.refs)for(const row of idx.categories.get('martial')||[]){
-  const ids=new Set();
-  for(const m of [...(row.obj.moves||[]),...(row.obj.variants||[])])for(const id of api.refs(m.fields?.buff,lookup))ids.add(String(id));
+  const ids=new Set(),conditions=new Set();
+  for(const m of [...(row.obj.moves||[]),...(row.obj.variants||[])]){
+   for(const id of api.refs(m.fields?.buff,lookup))ids.add(String(id));
+   const target=api.sourceStatusReference?.(m);
+   if(target!=null&&lookup(target)){
+    const id=String(target);conditions.add(id);
+    if(!conditionReverse.has(id))conditionReverse.set(id,[]);
+    conditionReverse.get(id).push({row,move:m});
+   }
+  }
+  if(conditions.size)conditionForward.set(String(row.id),[...conditions]);
   for(const u of row.obj.upgrades||[])for(const id of api.refs(u.buff,lookup,true))ids.add(String(id));
   if(ids.size)forward.set(String(row.id),[...ids]);
   for(const id of ids){if(!reverse.has(id))reverse.set(id,[]);reverse.get(id).push(row);}
  }
- return idx.sourceMartialLinks={api,forward,reverse};
+ return idx.sourceMartialLinks={api,forward,reverse,conditionForward,conditionReverse};
 }
 function wikiMartialStatusRows(x,src){
  const idx=wikiCatalogueIndex(src),links=wikiSourceMartialLinks(idx);
@@ -2998,6 +3007,17 @@ function wikiMartialStatusRows(x,src){
  return [];
 }
 
+function wikiConditionStatusRows(x,src){
+ const idx=wikiCatalogueIndex(src),links=wikiSourceMartialLinks(idx);
+ if(x.source==='martial')return (links.conditionForward.get(String(x.id))||[]).map(id=>idx.buffs.get(id)).filter(Boolean);
+ if(x.source==='buff')return (links.conditionReverse.get(String(x.id))||[]);
+ return [];
+}
+function wikiConditionStatusMarkup(x,ko,src){
+ if(x.source!=='buff')return '';
+ const rows=wikiConditionStatusRows(x,src);
+ return rows.length?'<p>발동 조건 관련 무학 '+rows.map(({row,move})=>'<button type="button" class="btn" data-wiki-link="'+escape(row.key)+'">'+escape(wikiName(row,ko)+' · '+move.name)+'</button>').join(' ')+'</p>':'';
+}
 function wikiLinkedEffectData(row,ko){
  const description=typeof wikiDescription==='function'?wikiDescription(row,ko):String(row.obj.desc||'');
  if(row.source==='inner')return {key:row.key,name:wikiName(row,ko),description,effect:(window.NangmanWikiMartial?.innerDetails(row.obj,typeof wikiCalcStats!=='undefined'?wikiCalcStats.neij:null)||[]).join(' · '),icon:typeof wikiImgTag==='function'?wikiImgTag(row):''};
@@ -3127,6 +3147,7 @@ function wikiExactRelationSearchText(x,ko,src){
   labels.push('내기 효과',x.obj.desc,...(window.NangmanWikiMartial?.innerDetails(x.obj)||[]));
  }else if(x.source==='buff'){
   for(const row of wikiMartialStatusRows(x,src))addRow(row);
+  for(const {row,move} of wikiConditionStatusRows(x,src)){addRow(row);labels.push(move.name,move.id);}
   for(const row of wikiEquipmentReverse(src).get(String(x.id))||[])addRow(row);
   const relations=window.NANGMAN_STATUS_RELATIONS_KO;
   if(relations&&typeof relations==='object'){
@@ -3147,6 +3168,7 @@ function wikiExactRelationSearchText(x,ko,src){
   }
  }else if(x.source==='martial'){
   for(const row of wikiMartialStatusRows(x,src))addRow(row);
+  for(const row of wikiConditionStatusRows(x,src))addRow(row);
   const inner=wikiOriginalInnerEnergyRefs[String(x.id)];if(inner){labels.push(...inner);const summary=wikiOriginalInnerEnergySummaries[String(x.id)];if(summary)labels.push(summary);}
  }else if(x.source==='arts'){
   for(const id of wikiOriginalArtsBuffLinks[String(x.id)]||[])addRow(index.buffs.get(String(id)));
@@ -3174,7 +3196,7 @@ function wikiStatusRelations(x,ko,src){
  const equipment=wikiEquipmentReverse(src).get(String(x.id))||[];
  const equipmentHtml=equipment.length?'<p>연결 장비 '+equipment.map(r=>'<button type="button" class="btn" data-wiki-link="'+escape(r.key)+'">'+escape(wikiName(r,ko))+'</button>').join(' ')+'</p>':'';
  const direct=new Set([...(relation.related||[]),...(relation.next||[]),...(relation.cleanseNext||[]),...(relation.stackNext||[])].map(String));
- const html=buttons('연동 상태',relation.related)+buttons('후속 상태',relation.next)+buttons('정화 후속 참조',relation.cleanseNext)+buttons(escape(relation.stackCondition||'조건부 중첩 부여'),relation.stackNext)+buttons('이 상태를 참조하는 효과',(reverse?.related||[]).filter(id=>!direct.has(id)))+buttons('선행 상태',reverse?.previous)+buttons('정화 선행 참조',reverse?.cleansePrevious)+buttons('중첩 부여 선행 상태',reverse?.stackPrevious)+wikiStatusMoveMarkup(x,skills)+wikiDirectUpgradeStatusMarkup(x)+equipmentHtml+wikiMartialStatusMarkup(x,ko,src)+wikiArtsStatusMarkup(x,ko,src);
+ const html=buttons('연동 상태',relation.related)+buttons('후속 상태',relation.next)+buttons('정화 후속 참조',relation.cleanseNext)+buttons(escape(relation.stackCondition||'조건부 중첩 부여'),relation.stackNext)+buttons('이 상태를 참조하는 효과',(reverse?.related||[]).filter(id=>!direct.has(id)))+buttons('선행 상태',reverse?.previous)+buttons('정화 선행 참조',reverse?.cleansePrevious)+buttons('중첩 부여 선행 상태',reverse?.stackPrevious)+wikiStatusMoveMarkup(x,skills)+wikiDirectUpgradeStatusMarkup(x)+equipmentHtml+wikiMartialStatusMarkup(x,ko,src)+wikiConditionStatusMarkup(x,ko,src)+wikiArtsStatusMarkup(x,ko,src);
  return html?'<section class="wiki-equip-section"><h3>연동 효과</h3>'+html+'</section>':'';
 }
 function wikiLinkedPageOffset(src,target,size){
