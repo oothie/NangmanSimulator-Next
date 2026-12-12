@@ -152,8 +152,8 @@ function normalizeDropSave(input){
     return {encounter, encounterRoll: rolled.value, scoreBefore, scoreAfter: state.encounterScore};
   }
 
-  function equipmentSeed(state, cfg, id, unix, persistent) {
-    if (!persistent) return output(raw(BigInt(unix))) % 2047483645 + 1;
+  function equipmentSeed(state, cfg, id) {
+    // Normal battle rewards without a preconstructed object use Eds or mdrop.
     const perItem = Number(cfg.type) < 10 && Number(cfg.lv) > 80;
     const map = perItem ? state.eds : state.sds;
     const key = perItem ? String(id) : 'mdrop';
@@ -168,28 +168,34 @@ function normalizeDropSave(input){
     return next.value;
   }
 
-  function affixes(cfg, color, initial) {
-    let seed = choose(initial, [74, 20, 5, 1]).seed;
-    for (const key of ['atk', 'def', 'hit', 'hp', 'speed', 'dodge', 'parry', 'neijin', 'gangqi']) {
-      if (Number(cfg.base?.[key === 'gangqi' ? 'gq_base' : key] ?? cfg.base?.[key]) > 0) seed = draw(seed, 1).seed;
-    }
-    const pool = PROP_ORDER.filter(prop => cfg.exts?.[prop]);
-    const weights = pool.map(prop => Number(cfg.exts[prop][1]) || 0);
-    const result = [];
-    for (let slot = 0; slot < Math.min(3, color - 1) && weights.some(Boolean); slot++) {
-      const type = choose(seed, weights);
-      const prop = pool[type.index], base = Number(cfg.exts[prop][0]) || 0;
-      const quality = choose(type.seed, [70, 25, 4, 1]);
-      const [min, max] = AFFIX_RANGES[quality.index];
-      const factor = draw(quality.seed, max - min + 1);
-      seed = factor.seed;
-      const multiplier = (min + factor.value - 1) * [100, 75, 50][slot] / 10000;
-      const fixed = base > 1 && base < 2 || base === 1 && (prop === 'mp_f' || prop === 'mp_back');
-      const value = fixed ? base : base > 1 ? Math.max(1, base * multiplier) : base * multiplier;
-      result.push({prop, value: value > 1 ? Math.floor(value) : value});
-    }
-    return result;
-  }
+// Korean 60014 JHEquipData.initWithID proto12: normal reward with explicit grade.
+function generateDropEquipment(cfg,color,initial,roll){
+ if(!cfg||!Number.isSafeInteger(initial)||initial<=0||![1,2,3,4].includes(color))return null;
+ const keysInOrder='atk_add hit_add def_add hp_add speed_add dodge_add parry_add def_ign unarmed_add sword_add blade_add stick_add hp_back mp_back mp_f dmg_off dmg_ref blood renxing po_parry po_dodge atk_extend xx_prob xx_crit'.split(' ');
+ const ranges=[[75,95],[95,110],[110,120],[120,125]],slotPct=[100,75,50],basePct=[0,100,102,105,108];
+ let seed=initial;const trace=[],slots=[],base={};
+ const next=(bound,kind,key)=>{const r=roll(seed,bound);seed=r.seed??r.after;trace.push({kind,key,bound,value:r.value});return r.value;};
+ const pick=(weights,kind)=>{let v=next(weights.reduce((a,b)=>a+b,0),kind);for(let i=0;i<weights.length;i++)if((v-=weights[i])<=0)return i;throw Error('드랍 옵션 가중치 순회 오류');};
+ pick([74,20,5,1],'grade'); // Explicit color remains unchanged; original consumes the draw.
+ for(const key of ['atk','def','hit','hp','speed','dodge','parry','neijin','gangqi']){
+  const aliases=key==='neijin'?['nj_base','neijin','neij']:key==='gangqi'?['gq_base','gangqi']:[key];
+  const v=Number(aliases.map(k=>cfg.base?.[k]??cfg[k]).find(x=>x!=null)??0);
+  if(v>0){next(1,'base',key);base[key]=Math.floor(v*basePct[color]/100);}
+ }
+ const keys=keysInOrder.filter(key=>Array.isArray(cfg.exts?.[key])),weights=keys.map(key=>Number(cfg.exts[key][1])||0);
+ if(color>1&&!weights.some(w=>w>0))return null;
+ for(let i=0;i<color-1;i++){
+  const key=keys[pick(weights,'property')],v=Number(cfg.exts[key][0]);
+  if(!Number.isFinite(v))throw Error('드랍 옵션 원본 수치 누락');
+  const q=pick([70,25,4,1],'quality'),[lo,hi]=ranges[q],factor=lo+next(hi-lo+1,'factor',key)-1;
+  const pct=factor*slotPct[i]/100; // PC593–594; multiply/divide again at PC615–616.
+  const fixed=v>1&&v<2||v===1&&(key==='mp_f'||key==='mp_back');
+  const val=fixed?v:v>1?Math.max(1,v*pct/100):v*pct/100;
+  slots.push({position:i+1,key,value:val>1?Math.floor(val):val,quality:q+1,S:null});
+ }
+ return {base,slots,trace,seedAfter:seed};
+}
+  function affixes(cfg,color,initial){return (generateDropEquipment(cfg,color,initial,draw)?.slots||[]).map(x=>({prop:x.key,value:x.value}));}
 
   function predictWithState(input, target, options, equipment) {
     if (!usable(input.seed) || target.kind === 'tigerbone' && !usable(input.tigerSeed) ||
@@ -220,9 +226,7 @@ function normalizeDropSave(input){
       if (row.color) {
         row.itemName = row.itemName || cfg?.name || '장비 ' + row.itemId;
         if (cfg) {
-          const persistent = target.kind === 'story';
-          row.time = persistent ? null : options.time + index * options.interval;
-          const seed = equipmentSeed(state, cfg, row.itemId, row.time, persistent);
+          const seed = equipmentSeed(state, cfg, row.itemId);
           if (seed != null) row.affixes = affixes(cfg, row.color, seed);
         }
       }
@@ -239,5 +243,5 @@ function normalizeDropSave(input){
     return predictWithState(input,target,options,equipment).rows;
   }
 
-  root.SBJWildDrop = {open,predict,predictWithState,usable,draw,choose,generateAffixes:affixes};
+  root.SBJWildDrop = {open,predict,predictWithState,usable,draw,choose,generateAffixes:affixes,generateDropEquipment:(cfg,color,initial)=>generateDropEquipment(cfg,color,initial,draw)};
 })(window);

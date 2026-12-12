@@ -1,5 +1,5 @@
 /* Native purple drop view: only the selected target and ordinal page are rendered. */
-import {createPurpleForecast} from './purple-forecast-native.js?rev=20261212-gate-source-audit';
+import {createPurpleForecast} from './purple-forecast-native.js?rev=20261212-drop-option-source';
 const gates=['연왕부','창옥','벽유교','유씨별원'],fields=['제릉','새북','십방집'],places=[...gates,...fields];
 const colors=['백색','녹색','청색','자색'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -79,7 +79,7 @@ export function createPurpleView(equipmentData,onDetail){
    const ordinal=Number(b.dataset.ordinal),seed=engine.eds(target.id,ordinal),c=equipmentData?.equipment?.[String(target.id)],op=seed?engine.options(target.id,seed.value):null;
    const exts=(op?.slots||[]).slice(0,3).map(x=>({prop:x.key,value:Number(x.value)}));
    if(!seed||!c||exts.length!==3||exts.some(x=>!x.prop||!Number.isFinite(x.value))){$('status').textContent='장비 옵션 예측 정보가 불완전합니다.';return;}
-   onDetail?.({id:target.id,only_id:990900000+target.id*100+ordinal,name:engine.itemName(target.id),need_lv:Number(c.lv||90),typ:Number(c.type||0),color:4,level:0,lv_prop:0,S:0,MJSeed:seed.mj,CZSeed:seed.cz,XLLevel:0,XLNumber:0,base:{},exts,specials:[],xilian_marks:[],_edsConditional:true,_edsPosition:ordinal},engine.placeRound(target));
+   onDetail?.({id:target.id,only_id:990900000+target.id*100+ordinal,name:engine.itemName(target.id),need_lv:Number(c.lv||90),typ:Number(c.type||0),color:4,level:0,lv_prop:0,S:0,MJSeed:seed.mj,CZSeed:seed.cz,XLLevel:0,XLNumber:0,base:{...(op?.base||{})},exts,specials:[],xilian_marks:[],_edsConditional:true,_edsPosition:ordinal},engine.placeRound(target));
   };
  }
  function run(){

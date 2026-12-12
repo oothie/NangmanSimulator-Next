@@ -264,3 +264,39 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
  const zeroMedicine={...noMedicine,globalVariable:{...noMedicine.globalVariable,eat_2659:0}};
  assert.equal(JSON.stringify(tomb.predict(tomb.open(noMedicine),{count:100})),JSON.stringify(tomb.predict(tomb.open(zeroMedicine),{count:100})));
  native.setSave(noMedicine);const m=JSON.stringify(native.forecast({'제릉':100},1).all);native.setSave(zeroMedicine);assert.equal(JSON.stringify(native.forecast({'제릉':100},1).all),m);
+
+ // Explicit grade, fixed base order, 2-stage option arithmetic, independent RNG.
+ const creationCfg={type:1,lv:90,base:{gq_base:90,nj_base:50,hit:99,atk:103,def:0},exts:{mp_f:[1,40],atk_add:[120,100],def_add:[1.5,70],dmg_off:[.025,100],hit_add:[79,60]}};
+ const creationEngine=new Function('cfg',nativeSource.replace('export function createPurpleForecast','function createPurpleForecast')+';return createPurpleForecast({equipment:{4009:cfg}});')(creationCfg);
+ function originalCreation(cfg,color,seed){
+  const take=b=>{const r=originalDraw(seed,b);seed=r.seed;return r.value;};
+  const pick=a=>{let r=take(a.reduce((x,y)=>x+y,0));let i=0;while((r-=a[i])>0)i++;return i;};
+  take(100);const base={};
+  for(const [k,v] of [['atk',103],['hit',99],['neijin',50],['gangqi',90]]){take(1);base[k]=Math.floor(v*[0,100,102,105,108][color]/100);}
+  const ks=['atk_add','hit_add','def_add','mp_f','dmg_off'],slots=[];
+  for(let i=0;i<color-1;i++){
+   const k=ks[pick([100,60,70,40,100])],v=cfg.exts[k][0],q=pick([70,25,4,1]),[a,b]=[[75,95],[95,110],[110,120],[120,125]][q];
+   const pct=(a+take(b-a+1)-1)*[100,75,50][i]/100;
+   let value=(v>1&&v<2||v===1&&k==='mp_f')?v:v>1?Math.max(1,v*pct/100):v*pct/100;
+   if(value>1)value=Math.floor(value);
+   slots.push([k,value,q+1]);
+  }
+  return {base,slots,seed};
+ }
+ let optionChecks=0;
+ for(const color of [1,2,3,4])for(let k=1;k<=256;k++){
+  const seed=k*713981%99999999+1,expected=originalCreation(creationCfg,color,seed);
+  for(const actual of [engine.generateDropEquipment(creationCfg,color,seed),creationEngine.options(4009,seed,color)]){
+   assert.equal(JSON.stringify(actual.base),JSON.stringify(expected.base));assert.equal(actual.seedAfter,expected.seed);
+   assert.equal(JSON.stringify(actual.slots.map(s=>[s.key,s.value,s.quality])),JSON.stringify(expected.slots));
+   assert.equal(actual.slots.length,color-1);assert.ok(actual.slots.every(s=>s.S===null));
+   assert.equal(actual.trace.length,1+4+3*(color-1));optionChecks++;
+  }
+ }
+ const lowTarget={kind:'aidrop',npcId:1,seedKey:'aidrop1',drop:[{id:4009,weight:100,isEquip:true}]};
+ const lowSave={Rnds:{Sds:{aidrop1:101,mdrop:202},Eds:{}}};
+ const lowCfg={...creationCfg,lv:70};
+ const lowResult=engine.predictWithState(engine.open(lowSave,lowTarget),lowTarget,{pad:0,count:2,time:123,interval:1},{4009:lowCfg});
+ assert.equal(lowResult.final.sds.mdrop,originalDraw(originalDraw(202,99999999).seed,99999999).seed);
+ assert.equal(JSON.stringify(lowResult.rows),JSON.stringify(engine.predict(engine.open(lowSave,lowTarget),lowTarget,{pad:0,count:2,time:999,interval:20},{4009:lowCfg})));
+ console.log('PASS: '+optionChecks+' original creation checks, exact four-grade options, mdrop time invariance');

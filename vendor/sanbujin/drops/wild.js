@@ -44,7 +44,7 @@
 
   function configure() {
     reset();
-    const target = targets[Number(picker.value)], tiger = target.kind === 'tigerbone', timed = target.kind === 'aidrop', isTomb = target.kind === 'tomb';
+    const target = targets[Number(picker.value)], tiger = target.kind === 'tigerbone', timed = false, isTomb = target.kind === 'tomb';
     input = isTomb ? tomb.open(archive) : engine.open(archive, target);
     const storyCalls=target.kind==='story' && !target.encounter;
     const normalHunts=!!target.encounter;

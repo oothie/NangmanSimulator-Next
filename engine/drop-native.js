@@ -14,7 +14,7 @@ function createWild(){
  const current=()=>targets[Number(picker.value)]||targets[0];
  function reset(){shown=[];page=0;$('wildResults').replaceChildren();$('wildStatus').textContent='';$('wildPages').hidden=true;}
  function configure(){
-  reset();const target=current(),story=target.kind==='story'&&!target.encounter,timed=target.kind==='aidrop';
+  reset();const target=current(),story=target.kind==='story'&&!target.encounter,timed=false;
   input=open(target);const valid=!!archive&&ready(target,input);
   $('wildPadLabel').textContent=story?'선행 특수몹 보상 함수 호출 횟수':'선행 사냥 횟수';
   $('wildCountLabel').textContent=story?'특수몹 보상 함수 예측 호출 횟수':target.encounter?'일반 사냥 횟수':'예측 횟수';
@@ -38,7 +38,7 @@ function createWild(){
  $('wildPrev').onclick=()=>{page--;paint()};$('wildNext').onclick=()=>{page++;paint()};
  $('wildForm').onsubmit=e=>{e.preventDefault();reset();if(!archive)return;const target=current(),pad=Number($('wildPad').value),count=Number($('wildCount').value),interval=Number($('wildInterval').value),time=Math.floor(Date.parse($('wildTime').value+'+08:00')/1000);
   if(!Number.isInteger(pad)||pad<0||!Number.isInteger(count)||count<1||pad+count>2000){$('wildStatus').textContent='선행 사냥과 예측 횟수의 합계는 최대 2000회입니다.';return;}
-  try{if(target.kind==='aidrop'&&!engine.usable(time))throw Error('올바른 첫 사냥 판정 시각을 입력하세요.');
+  try{
    const rows=target.kind==='tomb'?tomb.predict(input,{pad,count,order:'verified',equipment}):engine.predict(input,target,{pad,count,interval,bait:'normal',time},equipment);
    shown=rows.filter(row=>!row.padding&&row.itemId&&Number(row.color)>=1&&Number(row.color)<=4);
    const played=rows.filter(row=>!row.padding);$('wildStatus').textContent=target.encounter?played.length+'회 일반 사냥 · 특수몹 '+played.filter(row=>row.spawn).length+'회 · 장비 '+shown.length+'개':target.kind==='story'?'특수몹 보상 함수 '+played.length+'회 호출 · 장비 '+shown.length+'개':played.length+'회 사냥 · 장비 '+shown.length+'개';paint();
