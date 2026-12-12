@@ -4,10 +4,10 @@
 const source={encounterNpc:35255,specialNpc:35256,level:100,dropLevel:90,
  pool:[4009,4209,4409,4609,4809,5009,5409,5609],
  reward:[{kind:'equipment',weight:40},{kind:'other',weight:25},{kind:'none',weight:35}],
- color:[{color:1,weight:6490},{color:2,weight:3000},{color:3,weight:500},{color:4,weight:10}],
- // Native pairs slots: 200, '900 ', 900, 6000, 2000; preserve distinct 900 keys.
- other:[{itemId:8801,weight:200},{itemId:3026,weight:900},{itemId:3036,weight:900},
-        {itemId:'history',weight:6000},{itemId:8802,weight:2000}]};
+ color:[{color:3,weight:500},{color:4,weight:10},{color:2,weight:3000},{color:1,weight:6490}],
+ // Post-JSON string-key pairs: 6000, '900 ', 900, 2000, 200; preserve distinct 900 keys.
+ other:[{itemId:'history',weight:6000},{itemId:3026,weight:900},{itemId:3036,weight:900},
+        {itemId:8802,weight:2000},{itemId:8801,weight:200}]};
 const draw=root.SBJWildDrop.draw,usable=root.SBJWildDrop.usable;
 const number=value=>value==null||value===''?NaN:Number(value?.Value??value?.value??value?.V??value?.v??value?.Num??value?.num??value);
 // 3007 is stamina, not a progression condition. Normal hunt forecasts assume stamina is spent on every battle.
@@ -63,8 +63,8 @@ function simulate(input,options={}){
  // Lua pairs() traversal is not necessarily a weight sort. These candidates are not proof of the native order.
  const configured={
   // FightTo CloneTable changes the reward slots; replay uses 25,40,35.
-  // The separate grade order is not verified by reward-state continuity.
-  verified:{reward:['other','equipment','none'],color:[2,1,4,3]},
+  // FightTo JSON round-trip converts numeric grade weights to string keys: 500,10,3000,6490.
+  verified:{reward:['other','equipment','none'],color:[3,4,2,1]},
   descending:{reward:['equipment','none','other'],color:[1,2,3,4]},
   ascending:{reward:['other','none','equipment'],color:[4,3,2,1]},
   candidateC:{reward:['none','equipment','other'],color:[2,1,3,4]},
