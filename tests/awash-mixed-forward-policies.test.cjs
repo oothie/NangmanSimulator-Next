@@ -47,3 +47,14 @@ assert.equal(result.metrics.deferredTarget,101);
 assert.deepEqual(Array.from(result.route.finalTalents),[101,201]);
 assert.ok(result.metrics.forwardPoliciesTried>=2);
 console.log('PASS: mixed-grade alternative-lock original replay, minimal synthetic case');
+
+assert.equal(result.metrics.forwardPrefixWashesReused,1,'the deferred policy must reuse the shared initial roll');
+assert.equal(runtime.NangmanMixedForward.forward({},talentIds,{budget:5,mixedHorizon:3}),null,'a complete but over-budget result is not feasible');
+// No-goal-lock divergence: all policies follow the same history, so repeat
+// runs cannot improve the answer. This should invoke only the baseline.
+let noGoalCalls=0;
+const noGoalRuntime={WashSearchV2:{createRuleAdapter:()=>({start:{state:{talents:[1,2],time:0}},wash(state){noGoalCalls++;return {state:{talents:[1,2],time:state.time+1},cost:1};}}),replay(){throw Error('no result to replay')}}};
+vm.runInNewContext(source,{self:noGoalRuntime});
+assert.equal(noGoalRuntime.NangmanMixedForward.forward({},talentIds,{budget:100,mixedHorizon:50}),null);
+assert.equal(noGoalCalls,50);
+console.log('PASS: shared-prefix reuse, exact material cap, no-divergence skip');
