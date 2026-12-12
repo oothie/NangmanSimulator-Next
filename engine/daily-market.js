@@ -93,7 +93,7 @@ function marketPool(source,shop,save,now,extraPurchases){
 function prepareWeights(weights){
  let total=0;const cumulative=[];let ordered=true;
  for(const w of weights){if(!Number.isFinite(w)||w<0)ordered=false;total+=w;cumulative.push(total);}
- return {weights,total,cumulative,ordered};
+ return {weights,total,cumulative,ordered,hasPositive:weights.some(w=>w>0)};
 }
 function weightedPrepared(rng,key,prepared){
  if(!prepared?.ordered||!Number.isFinite(prepared.total))return rng.weighted(key,prepared.weights);
@@ -111,7 +111,8 @@ function draw(rng,pool,gold,rare,slots,prepared=null){
  const used=new Set,result=[];let attempts=0,i=0;
  // All item rolls in this shelf share the same fixed catalog weights.
  const weights=prepared?(gold?prepared.paidWeights:prepared.freeWeights):pool.map(x=>n(gold?x.weightGold:x.weight));
- const hasWeights=weights.some(x=>x>0),preparedNormal=gold?prepared?.paid:prepared?.free;
+ const preparedNormal=gold?prepared?.paid:prepared?.free;
+ const hasWeights=preparedNormal?.hasPositive??weights.some(x=>x>0);
  const rarePool=rare?(prepared?.rarePool||pool.filter(x=>x.rare===1)):[];
  const rareWeights=rare?(prepared?.rareWeights||rarePool.map(x=>n(x.weightGold))):[];
  for(let rareNext=rare;i<6&&attempts++<8000&&pool.length&&used.size<pool.length;){
@@ -457,9 +458,13 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
    const deadline=nextHalfDay(now)+(horizon-1)*43200;
    const current=(today||[]).find(x=>ids.has(x.id)&&n(x.buyed)!==1);
    const prior=countsMap(shop.Counts)[chosen.id]||0;
-   const poolFor=qty=>chosen.stock!=null&&prior+qty>=chosen.stock?
-    available.filter(x=>x.id!==chosen.id):available;
-   const candidates=[],policies=[];
+   const remaining=chosen.stock==null?null:Math.max(0,chosen.stock-prior);
+   if(remaining!=null&&goal>remaining)return {mode:'candidate',found:false,proven:false,unavailable:true,
+    required:goal,remaining,error:'남은 구매 상한보다 많은 수량을 요청했습니다.'};
+   const withoutTarget=available.filter(x=>x.id!==chosen.id);
+   const poolFor=qty=>chosen.stock!=null&&prior+qty>=chosen.stock?withoutTarget:available;
+   const preparedPools=new Map([[available,prepareDrawPool(available)],[withoutTarget,prepareDrawPool(withoutTarget)]]);
+   const policies=[];
    for(const first of [0,.25,.5,1])
     for(const after of [0,.25,.5,1])
      for(const gap of [1,2,3,4,6,8])
@@ -475,7 +480,7 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
     const paidOnce=()=>{
      const chance=16.666666666666668+luck,rare=r.chance('guishishop',chance);
      luck=rare?chance-100:chance;
-     const items=draw(r,poolFor(got),true,rare,slots);
+     const pool=poolFor(got),items=draw(r,pool,true,rare,slots,preparedPools.get(pool));
      const acquired=items.some(x=>ids.has(x.id))?1:0;
      got+=acquired;used++;paid++;
      const e={kind:'paid',time,index:used,phase:paidRefreshPhase(time),
@@ -496,7 +501,7 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
       if(got>=goal)break;
      }
      time=auto;tick++;
-     const items=draw(r,poolFor(got),false,false,slots);
+     const pool=poolFor(got),items=draw(r,pool,false,false,slots,preparedPools.get(pool));
      const acquired=items.some(x=>ids.has(x.id))?1:0;
      got+=acquired;
      const e={kind:'auto',time,items,acquired,totalAcquired:got};
