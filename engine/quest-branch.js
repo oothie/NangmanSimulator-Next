@@ -1497,7 +1497,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     if(step===4||scalar(flags.td_wumingdao)===1){
      finish([step===4?'신비여인 이야기 종료 후 비기 교환 단계':'후속 무명도 임무 개방 기록'],r.conditions.find(c=>c.key==='td_blademaster'));
      describe('이야기 완료 · 비기 교환 및 감시 단계','');
-     if(step===4){r.sourceJournalSuppressed=['td_blademaster'];for(const c of r.conditions)if(c.key==='td_blademaster')c.progress=false;}
+     // Step 4 completes the story milestone, but the repeatable technique exchange remains an in-game journal record.
     }else if(step===2)describe('비기 수련 감시','선택한 비기를 수련');
     else if(step===3)describe('수련 후 대화 가능','만인굴 노인과 대화');
     else if(step===-1)describe('신비여인 이야기 종료 기록','');
