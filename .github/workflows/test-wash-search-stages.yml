@@ -6,6 +6,9 @@ on:
       - index.html
       - tests/wash-search-stage-browser.cjs
       - tests/wash-route-inspection-browser.cjs
+      - tests/site-native-mobile-browser.cjs
+      - engine/equipment-native.js
+      - shared/responsive-layout.css
       - .github/workflows/test-wash-search-stages.yml
   workflow_dispatch:
 jobs:
