@@ -279,27 +279,6 @@ const server=http.createServer((req,res)=>{
  assert.ok((await page.locator('.rk-detail-head233').innerText()).includes('천장'));
  await page.locator('#dback233').click();
  console.log('PASS owned and regional normal/pity detail navigation, list restoration and boundary controls');
- await page.locator('[data-module-tab="equip:auto"]').click();
- await page.locator('#a339equip').waitFor();
- const actualAuto=await page.locator('#a339equip').evaluate(el=>({value:el.value,options:el.options.length}));
- assert.ok(actualAuto.value&&actualAuto.options>0,'actual automatic catalogue');
- await page.locator('#a339regions button[data-rid]:not([data-rid="all"])').first().click();
- const autoProp=await page.locator('#a339prop').evaluate(el=>el.selectedOptions[0]?.textContent);assert.ok(autoProp);
- await page.locator('#a339count').fill('100');await page.locator('#a339mud').fill('0');await page.locator('#a339mj').fill('1');
- await page.locator('#a339go').click();
- await page.locator('#a339prog').filter({hasText:'완료 ·'}).waitFor({timeout:30000});
- const autoRows=page.locator('#a339res [data-a339]');
- assert.ok(await autoRows.count()>=2,'synthetic automatic route must give multiple results');
- const autoFirst=await autoRows.first().innerText(),autoSecond=await autoRows.nth(1).innerText();
- await autoRows.first().click();assert.ok((await pos()).startsWith('1 /'));
- assert.equal(await page.locator('#detailPrev233').isDisabled(),true);
- assert.equal(await page.locator('#dxlp .chip.on').innerText(),autoProp);
- await page.locator('#detailNext233').click();assert.ok((await pos()).startsWith('2 /'));
- await page.locator('#detailPrev233').click();assert.ok((await pos()).startsWith('1 /'));
- await page.locator('#dback233').click();
- assert.equal(await autoRows.first().innerText(),autoFirst);assert.equal(await autoRows.nth(1).innerText(),autoSecond);
- console.log('PASS automatic equipment detail navigation and selected property retention');
-
  // Additional actual subview geometry; no wash engine changes.
  const matrices=[
  ['character','[data-module-tab^="character:"]'],
@@ -335,6 +314,28 @@ const server=http.createServer((req,res)=>{
  for(let i=0;i<6;i++){cycleMs.push(await cycle());gcSamples.push(await afterGC());}
  await cdp.detach();metrics.repeatedNavigation={gcBaseline,cycleMs,gcSamples};
  console.log('REPEATED_NAVIGATION '+JSON.stringify(metrics.repeatedNavigation));
+ await page.locator('[data-view="equip"]').click();
+ await page.locator('[data-module-tab="equip:auto"]').click();
+ await page.locator('#a339equip').waitFor();
+ const actualAuto=await page.locator('#a339equip').evaluate(el=>({value:el.value,options:el.options.length}));
+ assert.ok(actualAuto.value&&actualAuto.options>0,'actual automatic catalogue');
+ await page.locator('#a339regions button[data-rid]:not([data-rid="all"])').first().click();
+ const autoProp=await page.locator('#a339prop').evaluate(el=>el.selectedOptions[0]?.textContent);assert.ok(autoProp);
+ await page.locator('#a339count').fill('100');await page.locator('#a339mud').fill('0');await page.locator('#a339mj').fill('1');
+ await page.locator('#a339go').click();
+ await page.locator('#a339prog').filter({hasText:'완료 ·'}).waitFor({timeout:30000});
+ const autoRows=page.locator('#a339res [data-a339]');
+ assert.ok(await autoRows.count()>=2,'synthetic automatic route must give multiple results');
+ const autoFirst=await autoRows.first().innerText(),autoSecond=await autoRows.nth(1).innerText();
+ await autoRows.first().click();assert.ok((await pos()).startsWith('1 /'));
+ assert.equal(await page.locator('#detailPrev233').isDisabled(),true);
+ assert.equal(await page.locator('#dxlp .chip.on').innerText(),autoProp);
+ await page.locator('#detailNext233').click();assert.ok((await pos()).startsWith('2 /'));
+ await page.locator('#detailPrev233').click();assert.ok((await pos()).startsWith('1 /'));
+ await page.locator('#dback233').click();
+ assert.equal(await autoRows.first().innerText(),autoFirst);assert.equal(await autoRows.nth(1).innerText(),autoSecond);
+ console.log('PASS automatic equipment detail navigation and selected property retention');
+
  metrics.finalHeapBytes=await heap();
  console.log('BROWSER_METRICS '+JSON.stringify(metrics));
  assert.deepEqual(leaks,[]);
