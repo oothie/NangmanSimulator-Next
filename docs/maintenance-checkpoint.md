@@ -5,6 +5,7 @@ This is an ordered engineering work queue, not a list of completed items. All va
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
 - Resume: verify compact quest pagination CI 0756558/7ce75f0 and status reverse links 5b2dafd/435e79c; then source-backed missing descriptions and martial links, hidden pity counters and private mixed wash benchmark, further mobile/theme and measured performance. Actual deployment revision remains unverified.
 - Version: keep 1.5.1 unless requested otherwise.
+- Maintenance workflow: treat continuation requests as a request to resume the checkpoint and execute consecutive implementation, regression, and fixes across multiple tasks, aiming for at least ten minutes of substantive work when runtime permits. Do not stop merely after one small change or wait artificially to fill time. Record verified results, outstanding limitations, and the next ordered queue before ending each batch. Never claim unmeasured duration or background execution.
 
 | # | Area / task | State / evidence |
 |---|---|---|
