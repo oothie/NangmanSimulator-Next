@@ -1300,3 +1300,54 @@ console.log('PASS equipment 100-row pagination boundary coverage');
  const missing=wikiCatalogueIndex(inner);if(missing.innerStatusForward.size||missing.innerStatusReverse.size)throw Error('missing related status must fail closed');`)(refs);
  console.log('PASS exact inner status references and missing-target isolation');
 }
+
+
+{
+ const marketSandbox={};
+ new Function('window',fs.readFileSync(path.join(__dirname,'../engine/daily-market.js'),'utf8'))(marketSandbox);
+ const api=marketSandbox.NangmanMarket,source={shops:{guishi:Array.from({length:10},(_,i)=>({id:i+1,item:i+1,weight:10,weightGold:10,rare:i===0?1:0}))}};
+ const unix=s=>Date.parse(s)/1000,t=unix('2026-12-12T19:59:00+09:00'),now=unix('2026-12-12T20:01:00+09:00'),reset=unix('2026-12-13T05:00:00+09:00');
+ const base={UploadTime:t,RandShop:{Time:t,Buy:0,Items:[{ID:1,Buyed:0},{ID:2,Buyed:0},{ID:3,Buyed:0}],Lucky:0},Rnds:{Sds:{guishishop:12345}}};
+ const snapshot=JSON.stringify(base);
+ const build=(s,n)=>{const v=api.assumeAllFreeVisits(s,source,n),ss=v.applied?v.save:s;return {state:api.predict(ss,source,n),anchor:n,sourceSave:ss};};
+ const sim=new Function('window','marketSimActions',take('function marketSimulatedTimeline(','function marketListBounds(')+'return marketSimulatedTimeline;');
+ let checks=0;
+ for(const value of [undefined,null,'',-1,1.5,0,2,3,9]){
+  const s={...base,RandShop:{...base.RandShop,Fresh:value}},ctx=build(s,now),known=Number.isInteger(value)&&value>=0;
+  for(const vip of [0,1,5]){
+   const allowance=ctx.state.paidAllowance(vip),run=actions=>sim({...marketSandbox,DAILY_DATA:source},actions)(ctx,vip,2);
+   if(allowance.known!==known)throw Error('quota source availability');
+   const initial=run([]);
+   if(initial.quotaKnown!==known||initial.paidLeft!==(known?Math.max(0,allowance.max-value):0))throw Error('initial quota');
+   if(!known&&run(['paid']).paidCount!==0)throw Error('unknown paid quota accepted');
+   const r=run(['reset','paid']);
+   if(!r.quotaKnown||r.paidCount!==1||r.paidLeft!==allowance.max-1)throw Error('reset paid quota');
+   const u=run(['auto','paid']);
+   if(!u.quotaKnown||u.paidCount!==1)throw Error('automatic reset paid quota');
+   if(!build(s,reset).state.paidAllowance(vip).known)throw Error('actual daily reset quota');
+   checks+=5;
+  }
+ }
+ if(JSON.stringify(base)!==snapshot)throw Error('market source mutated');
+ console.log('PASS unknown quota and 05:00 reset',checks,'checks');
+ let calls=0;
+ const wrapper={...api,assumeAllFreeVisits(...args){calls++;return api.assumeAllFreeVisits(...args);}};
+ const harness=new Function('api','source','initial','time','let save=initial,now=time,marketSlotsOverride=0;const Date={now:()=>now*1000},window={NangmanMarket:api,DAILY_DATA:source};'+take('function marketEffectiveSlots(','// Read-only interactive ghost-market journey.')+'return {run:()=>marketForecastContext(),time:n=>{now=n},save:n=>{save=n},slots:n=>{marketSlotsOverride=n},source:n=>{window.DAILY_DATA=n}};');
+ const h=harness(wrapper,source,base,now),first=h.run();
+ if(!first.assumed||calls!==1)throw Error('memo setup');
+ for(let i=1;i<=30;i++){
+  h.time(now+i);
+  const current=h.run(),expected=build(base,now+i);
+  if(current.anchor!==now+i||JSON.stringify(current.sourceSave)!==JSON.stringify(expected.sourceSave)||JSON.stringify(current.state.today)!==JSON.stringify(expected.state.today))throw Error('memo scenario differs from fresh replay');
+ }
+ if(calls!==1)throw Error('redundant free visits replay');
+ h.time(reset);const next=h.run();if(calls!==2||!next.state.paidAllowance(0).known)throw Error('daily boundary invalidation');
+ h.time(unix('2026-12-13T08:01:00+09:00'));h.run();if(calls!==3)throw Error('rotation boundary invalidation');
+ h.slots(4);h.run();if(calls!==4)throw Error('slot invalidation');
+ h.save({...base,RandShop:{...base.RandShop,Fresh:2}});h.run();if(calls!==5)throw Error('save replacement invalidation');
+ h.source({...source});h.run();if(calls!==6)throw Error('catalogue identity invalidation');
+ h.time(now);h.run();if(calls!==7)throw Error('clock rollback invalidation');
+ const broken=harness({...wrapper,assumeAllFreeVisits(){throw Error('synthetic replay failure')}},source,base,now).run();
+ if(broken.assumed||broken.state.seedOk||!broken.assumptionError.includes('synthetic replay failure'))throw Error('failed replay must not enable prediction');
+ console.log('PASS historical market cache 30 repeated renders, five invalidation boundaries and failed replay guard');
+}
