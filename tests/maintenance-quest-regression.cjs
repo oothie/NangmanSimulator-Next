@@ -22,3 +22,34 @@ for(const [key,step,flags,expect] of [['sfj_cuicuiend',51,{'32200_cuicui':1},fal
  assert.equal(m.rows.some(x=>x.id==='game:branch:'+key),expect,key);
 }
 console.log('PASS '+checked+' independent catalogue conditions and 4 historical journal cases');
+
+const rewardRows=Object.values(source).filter(r=>api.rewardList(r.special_reward).length);
+let rewardChecks=0;
+for(const complete of [false,true]){
+ const save={MainRole:{ID:1,Equips:[],Taolus:[],Neis:[],Qings:[],LifeSkills:[],LifeProps:[]},Task:{id:1},Branch:{},globalVariable:{},Items:[]};
+ if(complete){save.Equips=[];save.Roles=[];save.EncryptDepots=[];}
+ const knownItems=new Map();
+ for(const r of rewardRows)for(const reward of api.rewardList(r.special_reward)){
+  if(Number(reward.id)%3!==0)continue;
+  const id=Number(reward.id);
+  if(reward.kind===1)knownItems.set(id,Math.max(knownItems.get(id)||0,Number(reward.count)||1));
+  else if(reward.kind===2)save.MainRole.Taolus.push({ID:id});
+  else save.MainRole.LifeSkills.push({ID:id,Level:1});
+ }
+ save.Items=[...knownItems].map(([ID,Num])=>({ID,Num}));
+ const original=JSON.stringify(save),m=api.gameCatalogueModel(save,source);
+ for(const r of rewardRows){
+  const row=m.rowMap.get(String(r.id)),expected=api.rewardList(r.special_reward);
+  assert.equal(row.rewardStatus.length,expected.length,'exact reward rows '+r.id);
+  for(let i=0;i<expected.length;i++){
+   const v=expected[i],x=row.rewardStatus[i],id=Number(v.id);
+   const qty=v.kind===1?knownItems.get(id)||0:Number(id%3===0);
+   assert.equal(x.kind,v.kind);assert.equal(x.id,v.id);assert.equal(x.quantity,qty);
+   assert.equal(x.known,complete);assert.equal(x.complete,qty>=Math.max(1,v.count||0));
+   if(v.kind===1&&qty)assert.equal(x.location,'가방');
+   rewardChecks++;
+  }
+ }
+ assert.equal(JSON.stringify(save),original);
+}
+console.log('PASS '+rewardChecks+' exact raw reward rows with complete and incomplete collections');
