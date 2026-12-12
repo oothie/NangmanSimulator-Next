@@ -174,3 +174,22 @@ console.log('PASS: '+mixedChecks+' mixed field/gate lane comparisons, purple and
  assert.equal(sharedPlans,72);
  assert.deepEqual(forecastGateEquipment(sample,{},1),{events:[],warnings:[]});
  console.log('PASS: '+sharedPlans+' shared daily/purple plans, '+sharedGear+' equipment drops, 96 reduced/full state comparisons');
+
+ // The route list needs summary operations, not the complete preceding
+ // equipment array for each ordinal. Preserve the full diagnostic API.
+ const routeItems=[];
+ for(const [place,kind] of [['연왕부','gate'],['창옥','gate'],['새북','field'],['십방집','field']])
+  for(let i=1;i<=30;i++)routeItems.push({place,kind,turn:i,day:kind==='gate'?Math.ceil(i/5):undefined,dayTurn:i,boss:'합성 보스',id:4009,grade:4,_seq:routeItems.length});
+ let compactChecks=0;
+ for(const target of [routeItems[12],routeItems[44],routeItems[85]]){
+  const full=sharedPurple.planPage(target,1,routeItems.length,routeItems);
+  const lite=sharedPurple.planPage(target,1,routeItems.length,routeItems,true);
+  for(const [ordinal,result] of full){
+   const {before,...summary}=result;
+   assert.deepEqual(lite.get(ordinal),summary,'compact route summary');
+   if(result.ok)assert.equal(before.length,ordinal-1);
+   compactChecks++;
+  }
+ }
+ assert.equal(compactChecks,360);
+ console.log('PASS: '+compactChecks+' compact/full purple route ordinal comparisons');
