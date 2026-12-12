@@ -30,7 +30,7 @@ async function main(){
  assert(icons===247&&moveIcons===1151,'original martial icon coverage');
  assert(api.searchText(data['20650']).includes('일월경천'),'move-name search');
  const sourceRecords=new Map(rows.flatMap(r=>[...r.moves,...r.variants,...r.upgrades]).map(m=>[m.id,m]));
- for(const [id,k,v] of [[20192,"weapon",0.08],[20345,"weapon",0.09],[203802,"buff_pro",[[0.25,0.075],1]],[20444,"weapon",0.1],[205802,"red_cool",[[20581,2],[20585,2]]],[211201,"buff_pro",[[0.2,0.03],1]],[213902,"buff_pro",[[0,0.05],1]],[21612,"weapon",0.02],[21622,"weapon",0.04],[21632,"weapon",0.04],[21642,"weapon",0.08],[21652,"weapon",0.08],[21662,"weapon",0.12],[21672,"weapon",0.12],[21734,"xineinum",[5,"int",3]],[218302,"buff_pro",[[0.2,0.05],1]],[22355,"ref_buff",[0.4,"int",2]],[23043,"str",20],[23055,"int",24],[23166,"int",30],[236203,"buff_pro",[[0,0.05],[1,0],[1,0]]],[249402,"buff_pro",[[0,0.05],1]]])assert.deepEqual(sourceRecords.get(id).fields[k],v,'source placeholder '+id+' '+k);
+ for(const [id,k,v] of [[20192,"weapon",0.08],[20345,"weapon",0.09],[203802,"buff_pro",[[0.25,0.075],1]],[20444,"weapon",0.1],[205802,"red_cool",[[20581,2],[20585,2]]],[211201,"buff_pro",[[0.2,0.03],1]],[213902,"buff_pro",[[0,0.05],1]],[21612,"weapon",0.02],[21622,"weapon",0.04],[21632,"weapon",0.04],[21642,"weapon",0.08],[21652,"weapon",0.08],[21662,"weapon",0.12],[21672,"weapon",0.12],[21734,"xineinum",[5,"int",3]],[218302,"buff_pro",[[0.2,0.05],1]],[22355,"ref_buff",[0.4,"int",2]],[23043,"str",20],[23055,"int",24],[23166,"int",30],[236203,"buff_pro",[[0,0.05],[1,0],[1,0]]],[249402,"buff_pro",[[0,0.05],1]]])assert(JSON.stringify(sourceRecords.get(id).fields[k])===JSON.stringify(v),'source placeholder '+id+' '+k);
  assert(api.upgradeDescription(sourceRecords.get(203602),5).includes('10%'),'linear boost description');
  assert(api.upgradeDescription(sourceRecords.get(203802),5).includes('62.5% / 100%'),'nested probability without invented target');
  assert(api.upgradeDescription(sourceRecords.get(230703),10).includes('20점')&&api.upgradeDescription(sourceRecords.get(230703),10).includes('150점'),'mixed flat attribute and gangqi upgrade');
@@ -40,6 +40,8 @@ async function main(){
  assert(api.upgradeValues(sourceRecords.get(205802),5,new Map()).some(([k,v])=>v.includes('#20581 2턴')&&v.includes('#20585 2턴')),'explicit cooldown targets separately');
  assert(api.render(data['20190'],{attrs:{str:200,dex:200,con:200,int:200}}).includes('8%'),'weapon coefficient restored');
  const input={str:200,dex:200,con:200,int:200};
+ const flatHit=api.render({kind:'외공',moves:[sourceRecords.get(21841)]},{attrs:input});
+ assert(flatHit.includes('<span>명중</span><b>1500</b>')&&!flatHit.includes('0.15%'),'exact special flat accuracy');
  for(const [id,expected] of [[20397,'69.333333%'],[21753,'88.4%'],[21754,'87.2%']]){
   const m=sourceRecords.get(id),html=api.render({kind:'외공',moves:[m]},{attrs:input});
   assert(html.includes(expected+' 확률로')&&html.includes('발동 확률 설정')&&!html.includes('<span>방어력</span>'),'overloaded probability field '+id);

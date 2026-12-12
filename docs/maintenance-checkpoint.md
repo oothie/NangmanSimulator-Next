@@ -389,3 +389,22 @@ At e91909e, eight of ten workflows confirmed successful (browser layout/common s
 
 ## Contextual martial display corrections and consolidated reporting
 - User requested each progress report list completed/partial/blocked and remaining patches with next resume location. Use current ordered queue, not a stale count or claimed blanket completion. 35b20f2 source patch had 9/11 workflows successful at first recheck; dedicated martial and common browser both passed. New patch corrects three explicit def-as-probability moves (20397,21753,21754), four confirmed source health-threshold placeholders and three cooldown descriptions, preserving target settings separately. No speculative req codes. Removed duplicated one-point upgrade prose; each point row still has original description and numeric settings. Wash stays paused. CI/live to check.
+
+- 35b20f2 final CI 10/11: UI synthetic harness used assert.deepEqual on its local boolean assertion function; not a runtime error. Corrected exact source patch equality to JSON structural equality. Additional exact original 21841 검린각투 hit=1500 is described as accuracy, not penetration (only low scalar external hit record among current catalogue). Render as flat 명중 1500 instead of 0.15% 회피파기. Recheck latest CI.
+
+## Current reporting queue (supersedes stale states above, 2026-12-13)
+| Patch | State |
+|---|---|
+| Wiki player martial list, 무공 label, stat and inner calculators, no internal scroll, 50/75/100 paging | Implemented; scoped browser tests passed. 274 parents, 1370 moves, 300 upgrades; exact V6.20 standalone and actual live learnability of every entry not confirmed. |
+| Account all pill/training records, faction source selection, caps | Implemented; d76fceb 11/11, no status filters. Actual per-save independent checks remain. |
+| Status and martial descriptions/relations | Partial: 53 inner effects and 34 exact PNGs, 22 recovered source fields, point scaling and contextual corrections. Missing source values and runtime trigger interpretation remain. |
+| Martial icons | Blocked on original assets: 247/274 parent, 1151/1370 moves; 150 move rows reference 142 unavailable IDs, 69 source icon absent. |
+| Quest r94, completion/journal mismatch | Partial: r94 regression passed, original 714 catalogue predicates; unresolved completion vs reward evidence and real-save comparisons. |
+| Drop field/gate/purple | Partial: synthetic order/grade consistency passed; independent multi-save actual drop comparison remains. |
+| Equipment navigation, region normal/pity and budget default | Implemented, scoped browser verification 0548ff9; find and purple full click matrix, actual quality comparison remain. |
+| Market quota/strategy | Implemented scoped synthetic/browser checks and bounded cache; observed purchases and long real-game schedule verification remain. |
+| Common save/cache | Implemented scoped import and worker isolation tests; additional cross-tab edge cases remain. |
+| Mobile/theme/performance | Partial: scoped 168 layout checks and 6-cycle heap baseline; component contrast, controlled cold/warm comparison and long worker/WASM lifetime remain. |
+| Public privacy and deployment | Repeat at latest commit; previous scans zero heuristic findings. |
+| Wash engine, item 9 tiger/gate empirical comparison | Paused/skipped as requested. Earlier deferred hidden-pity/quest/source and treasure/quality items 2,4,8,10 remain deferred. |
+Next resume: latest CI/live audit, remaining exact source description and icon audit without fabricated values, quest residuals, then drop/equipment/common validation as in selected queue. Report remaining tasks after each batch.
