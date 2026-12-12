@@ -3,7 +3,7 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: verify final full integration CI at 16bcdd2 and targeted test commit d4aa690, then continue event/engine lifecycle and large-result rendering improvements; resume original-data items 18, 20, 21, 23. All 29 ordered tasks addressed at least in part; scoped validation is not full game parity.
+- Resume: verify final CI at f06b6a4, d2a6fa3 and 93e9abe; continue consecutive event/engine lifecycle and large-result rendering improvements, then original-data items 18, 20, 21, 23. All 29 ordered tasks addressed at least in part; scoped validation is not full game parity.
 - Version: keep 1.5.1 unless requested otherwise.
 
 | # | Area / task | State / evidence |
@@ -85,3 +85,10 @@ At e91909e, eight of ten workflows confirmed successful (browser layout/common s
 - 4bf1854 prepares the ordered refinement property/weight/slot arrays once per sequence extension and reuses a numeric accepted-slot set within the same refinement plan. Exact previous/new sequence and complete plan objects compared on 384 fabricated cases (1/2/3 slots, mixed numeric/string marks, 1–250 rolls). All identical. Five workflows passed, including the previous equipment auto-grade fixture correction and native browser integration.
 - 3bd0f93 indexes equipment-to-paper selection once per catalogue reference, retaining orange-paper priority, existing excluded IDs and special Linghu restriction. Craftsman list sorting is cached by catalogue reference and callers receive a fresh array. d4aa690 adds persistent refinement parity and catalogue tests; both directly executed successfully. 16bcdd2 updates the module revision. At observation six of ten final workflows passed; remaining pending.
 - Version 1.5.1 unchanged. No change to RNG draw order or search rules; no personal save data added. Whole-site timing and live deployment not verified.
+
+## 2026-12-12 follow-up: observer and engine lifecycle, wash rendering
+
+- 16bcdd2 final integration 10/10 passed, including previous refinement parity. 59b8522 adds responsive observer/media listener disposal on frame reload/removal, 9cdbe86 connects cleanup to common-save replacement, e23ce2a adds directly passing lifecycle regression.
+- ccd2c7c invalidates queued WASM commands after initialized worker failure, 21de653 preserves one shared boot promise during retry. 3de8a97/3b7cdfc protect fallback iframe mount cancellation and clear only the owning mount promise. 38c96ea/00889c7/4092c7d add direct passing mocked worker and iframe race tests. f06b6a4 refreshes bridge revision; eight of ten workflows passed at observation.
+- d2a6fa3 batches optional wash route snapshot updates at 80ms, cancels redundant pending paints when a full render already consumed snapshots, and reuses analyzed routes for export. Main quick/expanded result delivery stays immediate. 93e9abe synthetic 20-event burst, full-paint and navigation cancellation regression passed directly. Final full CI pending.
+- User's standing maintenance instruction: interpret ㄱ as continue immediately from latest cache/checkpoint, do consecutive related tasks and validation (target at least ten minutes of useful work when session permits), do not stop to ask for another approval after each task, and consolidate the report. Do not claim elapsed time or unverified deployment. Keep v1.5.1 unless specifically requested and never add personal save/account/seed data.
