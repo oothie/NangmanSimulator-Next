@@ -8,7 +8,6 @@ function candidates(scope){
  return tables;
 }
 function reset(table){
- if(!table.classList.contains('responsive-rows'))return;
  table.classList.remove('responsive-rows');
  for(const el of table.querySelectorAll('[data-mobile-header],[data-mobile-label],[data-mobile-span]')){
   if(el.closest('table')!==table)continue;
@@ -25,6 +24,8 @@ function decorateTable(table){
  const bodyRows=rows.filter(r=>r!==header);
  if(bodyRows.some(r=>Array.from(r.cells).some(c=>c.rowSpan!==1)||r.cells.length!==labels.length&&!(r.cells.length===1&&r.cells[0].colSpan===labels.length)||r.cells.length===labels.length&&Array.from(r.cells).some(c=>c.colSpan!==1))){reset(table);return;}
  table.classList.add('responsive-rows');
+ // A replaced or promoted header may leave generated metadata on old rows.
+ for(const row of rows)if(row!==header&&row.hasAttribute('data-mobile-header'))delete row.dataset.mobileHeader;
  if(!header.hasAttribute('data-mobile-header'))header.dataset.mobileHeader='';
  for(const cell of header.cells){delete cell.dataset.mobileLabel;delete cell.dataset.mobileSpan;}
  for(const row of bodyRows){
@@ -56,7 +57,11 @@ function observe(scope){
     // Body text changes do not change table labels or structure.
     if(r.type==='characterData'&&!target.closest('thead,th')&&!target.closest('tr')?.hasAttribute('data-mobile-header'))continue;
     if(r.type==='childList'&&target.closest('td')&&target.closest('tr')!==owner.tHead?.rows[0]&&!target.closest('tr')?.hasAttribute('data-mobile-header')&&[...r.addedNodes,...r.removedNodes].every(n=>n.nodeType!==1))continue;
-    pending.add(owner);continue;
+    pending.add(owner);
+    // A formerly top-level decorated table can be moved inside another
+    // table. Recheck added descendants even when the mutation has an owner.
+    if(r.type==='childList')for(const n of r.addedNodes)if(n.nodeType===1)for(const t of candidates(n))pending.add(t);
+    continue;
    }
    for(const n of r.addedNodes)if(n.nodeType===1)for(const t of candidates(n))pending.add(t);
   }
@@ -64,7 +69,7 @@ function observe(scope){
   scheduled=true;if(typeof win.requestAnimationFrame==='function')win.requestAnimationFrame(flush);else win.setTimeout(flush,0);
  });
  observer.observe(scope,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['colspan','rowspan','data-mobile-optout']});
- const onMedia=e=>{if(!disposed&&e.matches)decorate(scope)};media?.addEventListener?.('change',onMedia);
+ const onMedia=e=>{if(disposed)return;if(e.matches)decorate(scope);else{pending.clear();for(const table of candidates(scope))reset(table);}};media?.addEventListener?.('change',onMedia);
  observed.set(scope,()=>{disposed=true;observer.disconnect();media?.removeEventListener?.('change',onMedia);pending.clear();});
 }
 function unobserve(scope){const release=observed.get(scope);if(release){release();observed.delete(scope);}}
