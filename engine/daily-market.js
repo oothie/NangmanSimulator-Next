@@ -496,6 +496,26 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
    if(remaining!=null&&goal>remaining)return {mode:'candidate',found:false,proven:false,unavailable:true,
     required:goal,remaining,error:'남은 구매 상한보다 많은 수량을 요청했습니다.'};
    const poolFor=targetPool(chosen.id,chosen.stock,prior);
+   // Policies often share long RNG prefixes. Memoize only exact draw inputs
+   // within this invocation, scoped to the actual ordered candidate pool.
+   // Keep the first entries rather than clearing hot prefixes at the cap.
+   const policyDraws=new WeakMap();
+   let policyDrawCount=0;
+   const policyDraw=(r,luck,paid,qty,time)=>{
+    const pool=poolFor(qty,time);
+    let cache=policyDraws.get(pool);
+    if(!cache){cache=new Map();policyDraws.set(pool,cache);}
+    const key=paid?'p|'+r.seeds.guishishop+'|'+luck:'f|'+r.seeds.guishishop;
+    let result=cache.get(key);
+    if(!result){
+     const chance=paid?16.666666666666668+luck:0;
+     const rare=paid?r.chance('guishishop',chance):false;
+     const items=draw(r,pool,paid,rare,slots,preparedFor(pool));
+     result={seed:r.seeds.guishishop,rare,items,lucky:paid?(rare?chance-100:chance):0};
+     if(policyDrawCount<8192){cache.set(key,result);policyDrawCount++;}
+    }else r.seeds.guishishop=result.seed;
+    return {items:result.items,rare:result.rare,lucky:paid?result.lucky:luck};
+   };
    const policies=[];
    for(const first of [0,.25,.5,1])
     for(const after of [0,.25,.5,1])
@@ -510,9 +530,8 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
     if(current){const e={kind:'current',time,items:today,acquired:1,totalAcquired:1};
       steps.push(e);purchases.push(e)}
     const paidOnce=()=>{
-     const chance=16.666666666666668+luck,rare=r.chance('guishishop',chance);
-     luck=rare?chance-100:chance;
-     const pool=poolFor(got,time),items=draw(r,pool,true,rare,slots,preparedFor(pool));
+     const result=policyDraw(r,luck,true,got,time),{items,rare}=result;
+     luck=result.lucky;
      const acquired=items.some(x=>ids.has(x.id))?1:0;
      got+=acquired;used++;paid++;
      const e={kind:'paid',time,index:used,phase:paidRefreshPhase(time),
@@ -533,7 +552,7 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
       if(got>=goal)break;
      }
      time=auto;tick++;
-     const pool=poolFor(got,time),items=draw(r,pool,false,false,slots,preparedFor(pool));
+     const {items}=policyDraw(r,luck,false,got,time);
      const acquired=items.some(x=>ids.has(x.id))?1:0;
      got+=acquired;
      const e={kind:'auto',time,items,acquired,totalAcquired:got};
