@@ -1,6 +1,6 @@
 /* Mobile tables: batch structural changes and keep generated labels in sync. */
 (function(root){'use strict';
-const observed=new WeakMap(),frames=new WeakSet();
+const observed=new WeakMap(),frames=new WeakMap();
 function candidates(scope){
  if(!scope?.querySelectorAll)return [];
  const tables=new Set(scope.matches?.('table')?[scope]:scope.querySelectorAll('table'));
@@ -45,10 +45,10 @@ function observe(scope){
  const mobile=()=>!media||media.matches;
  if(mobile())decorate(scope);
  if(typeof win.MutationObserver!=='function')return;
- const pending=new Set();let scheduled=false;
- const flush=()=>{scheduled=false;if(mobile())for(const t of pending)decorateTable(t);pending.clear();};
+ const pending=new Set();let scheduled=false,disposed=false;
+ const flush=()=>{scheduled=false;if(!disposed&&mobile())for(const t of pending)decorateTable(t);pending.clear();};
  const observer=new win.MutationObserver(records=>{
-  if(!mobile())return;
+  if(disposed||!mobile())return;
   for(const r of records){
    const target=r.target.nodeType===1?r.target:r.target.parentElement;
    const owner=target?.closest('table');
@@ -63,23 +63,27 @@ function observe(scope){
   if(!pending.size||scheduled)return;
   scheduled=true;if(typeof win.requestAnimationFrame==='function')win.requestAnimationFrame(flush);else win.setTimeout(flush,0);
  });
- observer.observe(scope,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['colspan','rowspan','data-mobile-optout']});observed.set(scope,observer);
- media?.addEventListener?.('change',e=>{if(e.matches)decorate(scope)});
+ observer.observe(scope,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['colspan','rowspan','data-mobile-optout']});
+ const onMedia=e=>{if(!disposed&&e.matches)decorate(scope)};media?.addEventListener?.('change',onMedia);
+ observed.set(scope,()=>{disposed=true;observer.disconnect();media?.removeEventListener?.('change',onMedia);pending.clear();});
 }
+function unobserve(scope){const release=observed.get(scope);if(release){release();observed.delete(scope);}}
+function detachFrame(frame){const entry=frames.get(frame);if(!entry)return;frame.removeEventListener('load',entry.install);if(entry.body)unobserve(entry.body);frames.delete(frame);}
 function attachFrame(frame){
  if(!frame||frames.has(frame))return;
- frames.add(frame);
+ const entry={body:null,install:null};frames.set(frame,entry);
  const install=()=>{
   try{
    const doc=frame.contentDocument;if(!doc?.head||!doc.body||doc.URL==='about:blank')return;
    if(!doc.getElementById('nangman-responsive-legacy')){
     const link=doc.createElement('link');link.id='nangman-responsive-legacy';link.rel='stylesheet';link.href=new URL('./shared/responsive-layout.css?rev=3',document.baseURI).href;doc.head.append(link);
    }
+   if(entry.body!==doc.body){if(entry.body)unobserve(entry.body);entry.body=doc.body;}
    observe(doc.body);
   }catch{/* Same-origin engines only. */}
  };
- frame.addEventListener('load',install);
+ entry.install=install;frame.addEventListener('load',install);
  if(frame.contentDocument?.readyState==='complete')install();
 }
-root.NangmanResponsive=Object.freeze({decorate,observe,attachFrame});
+root.NangmanResponsive=Object.freeze({decorate,observe,unobserve,attachFrame,detachFrame});
 })(window);
