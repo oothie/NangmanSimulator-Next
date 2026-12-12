@@ -309,6 +309,24 @@ if(wikiEffects.resolve(1,'{buff_fudu_1}',null,{fx:[['atk',0.2]]})!=='20%')throw 
 if(wikiEffects.resolve(1,'{buff_round}턴',sparseBuff,{}).includes('999')||wikiEffects.resolve(1,'{buff_round}턴',{buff_round:5},{})!=='5턴')throw Error('duration sentinel');
 console.log('PASS exact buff placeholder slots and conservative duration formatting');
 
+for(const [key,value,expected] of [['atk',1,'100%'],['mp_back',2,'2점'],['gangqi',-200,'−200점']]){
+ if(wikiEffects.resolve(1,'{buff_fudu_1}점수',{buff_type_1:key,buff_fudu_1:value},{})!==expected)throw Error('full Korean point suffix '+key);
+}
+new Function('api',
+`const window={NANGMAN_STATUS_EFFECTS_KO:api,NANGMAN_V620_BUFF_KO:{'1':['검증','','',{buff_type_1:'atk',buff_fudu_1:0.2,buff_round:2}]}},escape=String,wikiOriginalEquipEffects={};`+
+take('function wikiHasChinese(','function wikiSourceIcon(')+
+take('function wikiEffectDescription(','function wikiFormatField(')+
+`const row=(id,desc,fx,round)=>({id:String(id),key:'buff:'+id,source:'buff',obj:{desc,fx,round}}),ko=new Map();
+if(wikiDescription(row(1,'공격 {buff_fudu_1}',[['atk',0.3]],3),ko)!=='공격 20%')throw Error('verified source priority');
+if(!wikiDescription(row(2,'공격 {buff_fudu_1}',[['atk',0.3]],3),ko).includes('다른 버전 참고 수치'))throw Error('unverified inline value');
+const x=row(3,'',[['atk',0.3]],3),description=wikiDescription(x,ko);
+if(!description.startsWith('다른 버전의 참고 효과:'))throw Error('unverified fallback value');
+if(wikiEffectDescription(x,description).includes('<p>공격력 30% 증가</p>'))throw Error('duplicate fallback effect');
+if(!wikiEffectDescription(row(4,'',[],3)).includes('지속 시간 미확인'))throw Error('unverified duration alone');
+`)(wikiEffects);
+console.log('PASS Korean unit suffix and reference-only status provenance');
+
+
 
 
 
