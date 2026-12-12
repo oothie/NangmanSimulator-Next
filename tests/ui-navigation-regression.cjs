@@ -309,6 +309,18 @@ if(wikiEffects.resolve(1,'{buff_fudu_1}',null,{fx:[['atk',0.2]]})!=='20%')throw 
 if(wikiEffects.resolve(1,'{buff_round}턴',sparseBuff,{}).includes('999')||wikiEffects.resolve(1,'{buff_round}턴',{buff_round:5},{})!=='5턴')throw Error('duration sentinel');
 console.log('PASS exact buff placeholder slots and conservative duration formatting');
 
+const mismatchedStatusSlots=[
+ [754,'방어가 {buff_fudu_1} 감소',{buff_type_1:'yun',buff_type_2:'def',buff_fudu_2:-0.2},'방어가 20% 감소'],
+ [31038,'명중이 {buff_fudu_3} 증가',{buff_type_1:'hp_max',buff_type_2:'rating',buff_fudu_2:0.06},'명중률이 6% 증가'],
+ [31039,'명중이 {buff_fudu_4} 증가',{buff_type_1:'hp_max',buff_type_2:'rating',buff_fudu_2:0.08},'명중률이 8% 증가']
+];
+for(const [id,desc,meta,expected] of mismatchedStatusSlots){
+ if(wikiEffects.resolve(id,desc,meta,{})!==expected)throw Error('source-confirmed status slot '+id);
+ if(!wikiEffects.resolve(99999,desc,meta,{}).includes('조건에 따른'))throw Error('unrelated status slot '+id);
+}
+if(!wikiEffects.resolve(754,'방어가 {buff_fudu_1} 감소',{buff_type_1:'yun',buff_type_2:'atk',buff_fudu_2:-0.2},{}).includes('조건에 따른'))throw Error('mismatched field guard');
+console.log('PASS source-confirmed status slot corrections');
+
 for(const [key,value,expected] of [['atk',1,'100%'],['mp_back',2,'2점'],['gangqi',-200,'−200점']]){
  if(wikiEffects.resolve(1,'{buff_fudu_1}점수',{buff_type_1:key,buff_fudu_1:value},{})!==expected)throw Error('full Korean point suffix '+key);
 }
