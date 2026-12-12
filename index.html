@@ -2794,26 +2794,37 @@ function wikiEquipmentInfo(x,ko,src){
  return html;
 }
 
-const wikiIconGroupsStarted=new Set();
+// Track successful icon shards separately from failed ones. Retry only failures
+// on explicit request, without reloading the successful data or looping renders.
+const wikiIconGroups=new Map();
+function wikiIconGroup(){return wikiSelectedCategory==='buff'?'buff':wikiSelectedCategory==='craft'||wikiSelectedCategory==='arts'?'skill':null;}
+function wikiIconLoadError(){return Boolean(wikiIconGroups.get(wikiIconGroup())?.failed.size);}
+function retryWikiIcons(){
+ const state=wikiIconGroups.get(wikiIconGroup());
+ if(state&&!state.loading&&state.failed.size)state.started=false;
+}
 function ensureWikiOriginalBuffIcons(){
- const category=wikiSelectedCategory;
- const group=category==='buff'?'buff':category==='craft'||category==='arts'?'skill':null;
- if(!group||wikiIconGroupsStarted.has(group))return;
- wikiIconGroupsStarted.add(group);
- if(group==='buff')window.__nangmanBuffIconsStarted=true;
+ const group=wikiIconGroup();
+ if(!group)return;
+ let state=wikiIconGroups.get(group);
  const count=group==='buff'?19:6;
- const sources=Array.from({length:count},(_,i)=>'./data/wiki-'+group+'-icons-'+String(i).padStart(2,'0')+'.js?rev=v110');
- const tasks=sources.map(src=>new Promise(resolve=>{
+ if(!state){state={started:false,loading:false,loaded:new Set(),failed:new Set()};wikiIconGroups.set(group,state);}
+ if(state.started||state.loading)return;
+ state.started=true;state.loading=true;
+ if(group==='buff')window.__nangmanBuffIconsStarted=true;
+ const pending=Array.from({length:count},(_,i)=>i).filter(i=>!state.loaded.has(i));
+ const tasks=pending.map(i=>new Promise(resolve=>{
   const script=document.createElement('script');
-  script.src=src;
-  script.onload=()=>resolve(true);script.onerror=()=>resolve(false);
+  script.src='./data/wiki-'+group+'-icons-'+String(i).padStart(2,'0')+'.js?rev=v110';
+  script.onload=()=>{state.loaded.add(i);state.failed.delete(i);resolve();};
+  script.onerror=()=>{script.remove();state.failed.add(i);resolve();};
   document.head.appendChild(script);
  }));
- Promise.all(tasks).then(result=>{
-  const loaded=result.filter(Boolean).length;
-  if(group==='buff')window.__nangmanBuffIconsLoaded=loaded;
-  else window.__nangmanSkillIconsLoaded=loaded;
-  if(v==='wiki'&&(group==='buff'?wikiSelectedCategory==='buff':wikiSelectedCategory==='craft'||wikiSelectedCategory==='arts'))scheduleWikiRedraw();
+ Promise.all(tasks).then(()=>{
+  state.loading=false;
+  if(group==='buff')window.__nangmanBuffIconsLoaded=state.loaded.size;
+  else window.__nangmanSkillIconsLoaded=state.loaded.size;
+  if(v==='wiki'&&wikiIconGroup()===group)scheduleWikiRedraw();
  });
 }
 // One immutable catalogue revision, one lookup index; no per-query accumulation.
@@ -2914,7 +2925,7 @@ function wikiView(){
  }
  return '<div class="module-wrap wiki-module">'+
  '<div class="wiki-main-heading"><strong>백과</strong><span>'+escape(catLabel)+' '+rows.length+'건</span></div>'+
- ((wikiSourceError||wikiReferenceState.error||featureLoads.get('wikiStatus')?.error||featureLoads.get('referenceNames')?.error)?'<p class="notice">'+escape(wikiSourceError||wikiReferenceState.error||featureLoads.get('wikiStatus')?.error||featureLoads.get('referenceNames')?.error)+' <button class="btn" id="wikiRetrySource">다시 불러오기</button></p>':(!wikiSource||featureLoads.get('wikiStatus')?.status==='loading'||featureLoads.get('referenceNames')?.status==='loading')?'<p class="micro" role="status">백과 자료 불러오는 중…</p>':'')+catbar+'<div class="wiki-browser">'+(showList?'<aside class="wiki-list-column">'+search+list+'</aside>':'')+(showDetail?detail:'')+'</div>'+
+ ((wikiSourceError||wikiReferenceState.error||featureLoads.get('wikiStatus')?.error||featureLoads.get('referenceNames')?.error||wikiIconLoadError())?'<p class="notice">'+escape(wikiSourceError||wikiReferenceState.error||featureLoads.get('wikiStatus')?.error||featureLoads.get('referenceNames')?.error||'일부 아이콘을 불러오지 못했습니다.')+' <button class="btn" id="wikiRetrySource">다시 불러오기</button></p>':(!wikiSource||featureLoads.get('wikiStatus')?.status==='loading'||featureLoads.get('referenceNames')?.status==='loading')?'<p class="micro" role="status">백과 자료 불러오는 중…</p>':'')+catbar+'<div class="wiki-browser">'+(showList?'<aside class="wiki-list-column">'+search+list+'</aside>':'')+(showDetail?detail:'')+'</div>'+
  '</div>';
 }
 
@@ -5827,7 +5838,7 @@ if($('retryCombatEngine'))$('retryCombatEngine').onclick=()=>{featureLoads.delet
  if(v==='account'&&accountTab==='jianghu')bindAccountJianghuLists();
  if(v==='account'&&accountTab==='growth')bindAccountGrowthCards();
  if(v==='account'&&accountTab==='map')document.querySelectorAll('[data-map-detail]').forEach(el=>el.addEventListener('toggle',()=>{if(!el.isConnected||!el.open||el.querySelector('.account-map-detail')||!save)return;const root=Array.isArray(save)?save[0]:save,original=window.NangmanMapLoot60014;if(!root||!Array.isArray(original))return;const m=accountMapModel(root,original,yyAccountMapName).byMap.get(el.dataset.mapDetail);if(m)el.insertAdjacentHTML('beforeend',accountMapDetail(m));}));
-if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{retryWikiReferences();if(wikiSourceError){wikiOriginalLoad=null;wikiSourceError='';}if(featureLoads.get('wikiStatus')?.status==='error')featureLoads.delete('wikiStatus');ensureWikiData();render()};
+if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{retryWikiIcons();retryWikiReferences();if(wikiSourceError){wikiOriginalLoad=null;wikiSourceError='';}if(featureLoads.get('wikiStatus')?.status==='error')featureLoads.delete('wikiStatus');ensureWikiData();render()};
 if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
 if($('homeClearJson'))$('homeClearJson').onclick=clearHomeSave;
 if($('harFile'))$('harFile').onchange=e=>{const file=e.target.files?.[0];if(file)convertHomeHar(file)};
