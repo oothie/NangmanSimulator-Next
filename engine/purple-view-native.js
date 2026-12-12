@@ -28,6 +28,20 @@ function forecastTimeline(model,gateNames,fieldNames){
  }
  return {days,fields};
 }
+// Cache only the current target's last four route pages. The model and
+// save identity are checked by the caller; no persistent storage is used.
+function createRoutePageReader(engine,target,items,min,pageSize){
+ const pages=new Map();
+ return ordinal=>{
+  const start=min+Math.floor((ordinal-min)/pageSize)*pageSize;
+  if(!Number.isInteger(ordinal)||ordinal<min||ordinal>items.length)return null;
+  let batch=pages.get(start);
+  if(!batch)batch=engine.planPage(target,start,Math.min(items.length,start+pageSize-1),items);
+  pages.delete(start);pages.set(start,batch);
+  while(pages.size>4)pages.delete(pages.keys().next().value);
+  return batch.get(ordinal)||null;
+ };
+}
 export function createPurpleView(equipmentData,onDetail){
  const node=document.createElement('section');node.className='native-purple-view';
  const shadow=node.attachShadow({mode:'open'}),engine=createPurpleForecast(equipmentData);
@@ -58,7 +72,7 @@ export function createPurpleView(equipmentData,onDetail){
  <section class="panel" id="timelinePanel" hidden><h2>일차별 드랍 목록</h2><div id="timeline"></div></section>
  <section class="panel" id="groupsPanel" hidden><h2>자색 장비 선택</h2><div id="groups" class="groups"></div></section>
  <section class="panel" id="routesPanel" hidden><h2 id="targetTitle"></h2><label>예상 획득처<select id="target"></select></label><p class="muted" id="targetMeta"></p><div id="routes"></div><div class="pager"><button id="prev" type="button">이전</button><span id="pageInfo"></span><button id="next" type="button">다음</button></div></section>`;
- const $=id=>shadow.getElementById(id),cfg=Object.fromEntries(places.map(g=>[g,0]));let days=1,saveRef=null,model=null,groupId=null,targetIndex=0,page=1,disposed=false;const pageSize=12;
+ const $=id=>shadow.getElementById(id),cfg=Object.fromEntries(places.map(g=>[g,0]));let days=1,saveRef=null,model=null,groupId=null,targetIndex=0,page=1,disposed=false,routeReader=null;const pageSize=12;
  function gateTotal(){return gates.reduce((sum,g)=>sum+cfg[g],0);}
  function invalidatePlan(){clearResult();if(saveRef)$('status').textContent='횟수가 변경되었습니다. 드랍 예측을 다시 실행하세요.';}
  function renderInputs(){
@@ -69,7 +83,7 @@ export function createPurpleView(equipmentData,onDetail){
   for(const el of shadow.querySelectorAll('[data-field]')){const change=()=>{const g=el.dataset.field,n=Math.max(0,Math.min(2000,Math.floor(Number(el.value)||0)));if(cfg[g]!==n){cfg[g]=n;invalidatePlan();}};el.oninput=change;el.onchange=()=>{change();el.value=String(cfg[el.dataset.field]);};}
   $('days').onchange=e=>{const n=Number(e.target.value);if(n!==days){days=n;invalidatePlan();}refresh()};refresh();
  }
- function clearResult(){model=null;groupId=null;targetIndex=0;page=1;for(const id of ['results','timelinePanel','groupsPanel','routesPanel'])$(id).hidden=true;for(const id of ['summary','timeline','groups','routes','countTable'])$(id).replaceChildren();}
+ function clearResult(){routeReader=null;model=null;groupId=null;targetIndex=0;page=1;for(const id of ['results','timelinePanel','groupsPanel','routesPanel'])$(id).hidden=true;for(const id of ['summary','timeline','groups','routes','countTable'])$(id).replaceChildren();}
  function renderCounts(){
   if(!model||!$('countDetails').open)return;
   const by=new Map();for(const e of model.all){if(!by.has(e.id))by.set(e.id,[0,0,0,0]);by.get(e.id)[e.grade-1]++;}
@@ -140,9 +154,10 @@ export function createPurpleView(equipmentData,onDetail){
   const total=Math.max(0,items.length-min+1),pages=Math.max(1,Math.ceil(total/pageSize));page=Math.max(1,Math.min(page,pages));
   const start=min+(page-1)*pageSize,end=Math.min(items.length,start+pageSize-1);
   $('targetMeta').textContent='동일 장비 ID '+items.length+'개 · '+min+'~'+items.length+'번째 획득 검토';
-  const cards=[],plans=engine.planPage(target,start,end,items);
+  if(routeReader?.target!==target)routeReader={target,read:createRoutePageReader(engine,target,items,min,pageSize)};
+  const readRoute=routeReader.read,cards=[];
   for(let k=start;k<=end;k++){
-   const route=plans.get(k),seed=engine.eds(target.id,k),op=seed?engine.options(target.id,seed.value):null;
+   const route=readRoute(k),seed=route.ok?engine.eds(target.id,k):null,op=seed?engine.options(target.id,seed.value):null;
    const line=op?.slots?.length?op.slots.map(x=>'옵션 '+x.position+' '+esc(x.name)+' '+esc(format(x.key,Number(x.value)))).join(' · '):'옵션 후보 계산 불가';
    cards.push(`<article class="route ${route.ok?'':'unavailable'}"><h3>${k}번째 획득</h3><p>${esc(route.ok?route.ops.join(model.days>1?' / ':' → '):route.why)}</p>${route.ok?`<p class="muted">${line}</p><button type="button" data-ordinal="${k}" ${seed?'':'disabled'}>장비 상세</button>`:''}</article>`);
   }
@@ -155,9 +170,9 @@ export function createPurpleView(equipmentData,onDetail){
   function detailAt(ordinal){
    if(!valid()||!Number.isInteger(ordinal)||ordinal<min||ordinal>max)return null;
    if(detailCache.has(ordinal))return detailCache.get(ordinal);
-   const route=plans.get(ordinal)||engine.plan(target,ordinal,items),seed=engine.eds(target.id,ordinal),c=equipmentData?.equipment?.[String(target.id)],op=route.ok&&seed?engine.options(target.id,seed.value):null;
+   const route=readRoute(ordinal),seed=route?.ok?engine.eds(target.id,ordinal):null,c=equipmentData?.equipment?.[String(target.id)],op=seed?engine.options(target.id,seed.value):null;
    const exts=(op?.slots||[]).slice(0,3).map(x=>({prop:x.key,value:Number(x.value)}));
-   const item=route.ok&&seed&&c&&exts.length===3&&exts.every(x=>x.prop&&Number.isFinite(x.value))?{id:target.id,only_id:990900000+target.id*100+ordinal,name:engine.itemName(target.id),need_lv:Number(c.lv||90),typ:Number(c.type||0),color:4,level:0,lv_prop:0,S:op.equipmentS,MJSeed:seed.mj,CZSeed:seed.cz,XLLevel:0,XLNumber:0,base:{...(op?.base||{})},exts,specials:[],xilian_marks:[],_edsConditional:true,_edsStrengthKnown:Number.isSafeInteger(op.equipmentS)&&op.equipmentS>0,_edsPosition:ordinal}:null;
+   const item=route?.ok&&seed&&c&&exts.length===3&&exts.every(x=>x.prop&&Number.isFinite(x.value))?{id:target.id,only_id:990900000+target.id*100+ordinal,name:engine.itemName(target.id),need_lv:Number(c.lv||90),typ:Number(c.type||0),color:4,level:0,lv_prop:0,S:op.equipmentS,MJSeed:seed.mj,CZSeed:seed.cz,XLLevel:0,XLNumber:0,base:{...(op?.base||{})},exts,specials:[],xilian_marks:[],_edsConditional:true,_edsStrengthKnown:Number.isSafeInteger(op.equipmentS)&&op.equipmentS>0,_edsPosition:ordinal}:null;
    detailCache.set(ordinal,item);return item;
   }
   function neighbor(ordinal,step){
