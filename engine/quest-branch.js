@@ -497,7 +497,8 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   const rewardStatus=v=>{
    const id=Number(v.id),required=v.count>0?v.count:1,quantity=v.kind===1?(quantities.get(id)||0):v.kind===2?Number(learned.has(id)):Number(masteredSkills.has(id));
    const former=v.kind===2?formerArts.has(id):v.kind===3?formerSkills.has(id):false;
-   return {...v,required,quantity,complete:quantity>=required,former,location:v.kind===1?itemLocation(id):quantity>0?'보유 인물 습득':null};
+   const known=v.kind===1?inventoryKnown:collectionKnown(s?.Roles)&&currentRoles.every(r=>(v.kind===2?['Taolus','Neis','Qings']:['LifeSkills','LifeProps']).every(k=>collectionKnown(r[k])));
+   return {...v,required,quantity,complete:quantity>=required,former,known,location:v.kind===1?itemLocation(id):quantity>0?'보유 인물 습득':null};
   };
   r.rewardStatus=r.reward.map(rewardStatus);
   r.rewardEvidence=r.rewardStatus.filter(v=>v.complete);
@@ -2453,6 +2454,11 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
     const allowed=new Set(row.reward.map(r=>r.kind+':'+r.id));
     row.rewardEvidence=(guide.rewardEvidence||[]).filter(r=>allowed.has(r.kind+':'+r.id)).map(r=>({...r}));
     row.partialReward=(guide.partialReward||[]).filter(r=>allowed.has(r.kind+':'+r.id)).map(r=>({...r}));
+    row.formerReward=(guide.formerReward||[]).filter(r=>allowed.has(r.kind+':'+r.id)).map(r=>({...r}));
+    row.rewardStatus=guide.rewardStatus.filter(r=>allowed.has(r.kind+':'+r.id)).map(r=>({...r}));
+    row.rewardReviewCount=row.rewardStatus.filter(r=>r.known&&!r.complete&&!r.former).length;
+    row.rewardUnknownCount=row.rewardStatus.filter(r=>!r.known&&!r.complete&&!r.former).length;
+    row.rewardReview=row.state==='before'&&row.rewardReviewCount>0;
    }
   };
   for(const row of allRows){
