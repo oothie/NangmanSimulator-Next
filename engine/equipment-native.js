@@ -4386,11 +4386,6 @@ function paintUniqueRegionSeq(h,id){
    showDetailTop233(obj,'unique','route',{index:ri,size:Math.min(col.items.length,col.detailItems.length),get:i=>uniqueDetailAt(col,i),valid:()=>window.__EQUIP_SAVE_ROOT__===detailSave,anchor:n=>q('[data-urow="'+n+'"][data-ucol="'+ci+'"]')});
  });
 }
-function paintOwnedDetailPage(m,e){
- m.innerHTML=`<button type="button" class="back218" id="oback">← 보유 장비</button><div id="ownedDetailPage"></div>`;
- q('#oback').onclick=()=>open('owned'); paintDetail(q('#ownedDetailPage'),e);
-}
-
 function jianwangTargetIds(){return [5710,5711,5712,5713].filter(id=>EQUIP_DATA.equipment[String(id)])}
 function jianwangProps(id){return Object.keys(EQUIP_DATA.equipment[String(id)]?.exts||{}).filter(p=>KO_PROP_EXACT[p]).sort((a,b)=>propLabel218(a).localeCompare(propLabel218(b),'ko'))}
 function jianwangPropCount231(e,prop){return (e?.exts||[]).filter(x=>x.prop===prop).length}
@@ -4786,7 +4781,6 @@ function groupResultHtml258(g){
  const normal=propsHtml(first.equip);const cost=searchCostText269(first);
  return `<div class="res group-result258"><div class="reshead"><div class="resname">${esc(ename(g.cfg))}</div><span class="tag">제작 #${z.index}</span></div><div class="meta">${g.cfg.lv}급 ${esc(tname(g.cfg.type))} · ${qualityHtml226(z.color)}${z.pity?' <span class="pity-badge239">천장</span>':''}</div>${grades?`<div class="rk-grade-row256">${grades}</div>`:''}<div class="meta"><b>최종 완성 옵션</b></div><div class="props">${normal}</div><div class="meta search-cost263"><b>실제 소모</b> ${esc(cost)}</div><div class="city-list258">${g.items.sort((a,b)=>routeDisplayName(a.x.rt).localeCompare(routeDisplayName(b.x.rt),'ko')).map(it=>cityRegionHtml258(it.x,it.i)).join('')}</div></div>`
 }
-function paintResults(){const h=q('#rresults');if(!h)return;if(!R.results.length){h.innerHTML='';return}const groups=groupedResults258();h.innerHTML=`<details class="box218" open><summary>검색 결과 · ${groups.length}개 그룹</summary><div class="bbody results">${groups.map(groupResultHtml258).join('')}</div></details><div id="rdetail"></div>`;qa('[data-ri]',h).forEach(x=>x.onclick=()=>{const z=R.results[+x.dataset.ri];R.sel=z;refreshSel();qa('[data-ri]',h).forEach(y=>y.classList.toggle('on',y===x));x.classList.add('on');paintDetail(q('#rdetail'),z)})}
 function searchCraftMaterial275(o){
  const n=Math.max(0,Number(o?.make?.index||0)),p=o?.rt?.p?.paper||null,mid=Number(p?.dz_mat||0);
  if(!n||![3025,3035].includes(mid))return'';
@@ -4834,67 +4828,6 @@ async function rerunOneSearch264(obj,h){
   if(r.reqs.some(x=>['spec','total'].includes(x.where))&&mjn>0){mj=await mangTry264(e,r,new Map(),null);if(mj)e=mj.equip}
   obj.equip=e;obj.xl=xl;obj.mj=mj;obj.cost263={xl:xlCostSummary263(xl),mj:mangCostSummary263(mj)};obj.searchBudget264={mud,mj:mjn};obj._rkXlFlags=xl?.flags?.slice()||[];obj._rkXlN=Math.max(100,xl?.items?.length||0);obj._rkMjN=Math.max(100,mjn);paintDetail(h,obj)
  }finally{R.bud.mud=oldMud;R.bud.mj=oldMj}
-}
-function paintDetail(h,obj){
- if(!h||!obj)return;
- const e=obj.equip||obj,cfg=EQUIP_DATA.equipment[String(e.id)]||{};
- const actualCost=obj.make?searchCostText269(obj):'';
- const sb=obj.make&&recipeTier256(obj.recipe)===100?`<div class="detail-controls218 search-detail-budget264"><label><b>정련 예산</b><input class="rinput" id="dsearchmud264" type="number" min="0" max="2500" value="${Number(obj.searchBudget264?.mud??obj.xl?.mud??0)}"> 연금니</label><label><b>망정 범위</b><input class="rinput" id="dsearchmj264" type="number" min="0" max="200" value="${Number(obj.searchBudget264?.mj??obj.mj?.attempts??0)}"> 회</label><button type="button" class="rbtn primary" id="dsearchgo264">예산으로 다시 계산</button></div>`:'';
- h.innerHTML=`<details class="box218" open><summary>${esc(e.name||ename(cfg))} 상세</summary><div class="bbody">${sb}${actualCost?`<div class="search-cost263"><b>실제 소모량</b> ${esc(actualCost)}</div>`:''}
- <div class="grid218"><div class="mini"><b>${esc(e.name||ename(cfg))}</b><div class="meta">${cfg.lv||e.need_lv}급 · ${esc(tname(cfg.type||e.typ))} · ${qualityHtml226(e.color)}</div><div class="props">${propsHtml(e)}</div></div>
- <div class="mini"><b>현재 경로</b><div class="route">${obj.make?`<span class="tag">제작 #${obj.make.index}</span>`:'<span class="tag">보유 장비</span>'}${obj.xl?.flags?.some(Boolean)?`<span class="arrow218">→</span><span class="tag">정련 보존 ${obj.xl.flags.filter(Boolean).length}</span>`:''}${obj.mj?`<span class="arrow218">→</span><span class="tag">망정 #${obj.mj.roll.index}</span>`:''}</div></div></div>
- <div class="tabs218" id="dtabs"></div><div id="dpanel"></div></div></details>`;
- const tabs=[['route','제작 경로'],['xl','정련 옵션'],['mj','망정 테이블']];
- if([1,2,3,4].includes(Number(cfg.type||e.typ)))tabs.push(['cl','촉련']);
- const th=h.querySelector('#dtabs');chips(th,tabs.map(x=>({v:x[0],n:x[1]})),v=>R.detailTab===v,v=>{R.detailTab=v;paintDetail(h,obj)});
- const rbtn=h.querySelector('#dsearchgo264');if(rbtn)rbtn.onclick=()=>rerunOneSearch264(obj,h);
- paintDetailPanel(h.querySelector('#dpanel'),obj,R.detailTab);
-}
-function paintDetailPanel(h,o,tab){
- const e=o.equip||o,cfg=EQUIP_DATA.equipment[String(e.id)]||{};
- if(tab==='route'){
-  const route=o.make?`<div class="mini"><b>제작 경로</b><p class="meta">${esc(o.rt?.npc?.place||'')} · ${esc(o.rt?.npc?.name||'')}에서 「${esc(o.rt?.p?.paper?.name||o.rt?.p?.label||ename(cfg))}」 제작 시퀀스의 <b>#${o.make.index}</b> 결과입니다.</p><div class="route"><span class="tag">제작 #${o.make.index}</span>${o.xl?.flags?.some(Boolean)?`<span class="arrow218">→</span><span class="tag">정련 보존 ${o.xl.flags.filter(Boolean).length}</span>`:''}${o.mj?`<span class="arrow218">→</span><span class="tag">${esc(o.mj.mat?.name||'특수재료')} 망정 #${o.mj.roll?.index||''}</span>`:''}</div></div>`:`<div class="mini"><b>보유 장비</b></div>`;
-  h.innerHTML=route+(o.cost263?.xl||o.cost263?.mj?`<div class="mini"><b>검색 경로 실제 소모</b><div class="meta">${o.cost263?.xl?`정련 ${esc(o.cost263.xl)}`:''}${o.cost263?.xl&&o.cost263?.mj?' · ':''}${o.cost263?.mj?`망정 ${esc(o.cost263.mj)}`:''}</div></div>`:'');return;
- }
- if(tab==='xl'){
-  const base=clone(o.xl?.base||rkAscendForRefine218(e)),baseCfg=EQUIP_DATA.equipment[String(base.id)]||cfg;
-  const searchedN=Math.max(0,Number(o.xl?.items?.length||0)),n=Math.max(20,Math.min(1000,Number(o._rkXlN||Math.max(100,searchedN))));o._rkXlN=n;
-  let flags=Array.isArray(o._rkXlFlags)?o._rkXlFlags.slice(0,n):(Array.isArray(o.xl?.flags)?o.xl.flags.slice(0,n):Array(n).fill(false));while(flags.length<n)flags.push(false);o._rkXlFlags=flags;
-  let p;try{p=rkXilianPlanNative233(toWasmEquip(base),flags)}catch(err){h.innerHTML=`<p class="bad218">${esc(err.message)}</p>`;return}
-  const rows=(p.items||[]).slice(0,n),finalEq=p.equip||base;
-  const finalExts=(finalEq.exts||[]).map((x,i)=>`${i+1}. ${propLabel218(x.prop)} +${formatPropValue(x.prop,x.value)}`).join(' · ')||'—';const gradeProps=[...new Set((finalEq.exts||[]).map(x=>x.prop))].filter(p=>rkRefineTheoreticalMax256(EQUIP_DATA.equipment[String(finalEq.id)]||baseCfg,p)>0);const gradeHtml=gradeProps.map(p=>`<span class="rk-grade-line256">${esc(propLabel218(p))} ${rkGradeBadge256(finalEq,p)}</span>`).join('');
-  const kept=flags.filter(Boolean).length;
-  h.innerHTML=`
-  <div class="detail-controls218"><label>옵션별 조회 <select class="rinput" id="dxlslot"><option value="0">전체 옵션</option>${[1,2,3].map(v=>`<option value="${v}" ${Number(o._rkXlSlot)===v?'selected':''}>옵션 ${v}</option>`).join('')}</select></label><label>표시 횟수 <select class="rinput" id="dxln">${[20,50,100,200,500,1000].map(v=>`<option value="${v}" ${v===n?'selected':''}>${v}</option>`).join('')}</select></label><span class="meta">보존 ${kept}회 · 전체 소모 ${esc(rkCostText218(base,rows,o.xl?.lastAccept))}</span></div>
-  <div class="mini"><b>보존 선택 결과</b><div class="meta">최종 XLLevel ${finalEq.XLLevel??finalEq.xl_level??0}</div><div class="props">${esc(finalExts)}</div></div>
-  <div class="scroll218"><table class="tbl218 detail-table218"><thead><tr><th>보존</th><th>#</th><th>슬롯</th><th>기존 옵션 → 새 옵션</th><th>비용</th><th>정련 단계</th></tr></thead><tbody>${rows.map((x,i)=>{if(o._rkXlSlot&&Number(x.slot)!==Number(o._rkXlSlot))return '';const old=x.old_prop?`${propLabel218(x.old_prop.prop)} +${formatPropValue(x.old_prop.prop,x.old_prop.value)}`:'—';const np=x.prop?`${propLabel218(x.prop.prop)} +${formatPropValue(x.prop.prop,x.prop.value)}`:'—';return `<tr class="${flags[i]?'row-keep':''}"><td><input type="checkbox" data-rkxl="${i}" ${flags[i]?'checked':''}></td><td>${x.index||i+1}</td><td>옵션 ${x.slot||''}</td><td>${esc(old)} → <b>${esc(np)}</b></td><td>×${x.cost_mult||1}</td><td>${x.xl_level_before??''} → ${x.xl_level??''}</td></tr>`}).join('')}</tbody></table></div>`;
-  h.querySelector('#dxlslot').onchange=ev=>{o._rkXlSlot=Number(ev.target.value)||0;paintDetailPanel(h,o,'xl')};
-  h.querySelector('#dxln').onchange=ev=>{o._rkXlN=Number(ev.target.value);paintDetailPanel(h,o,'xl')};
-  h.querySelectorAll('[data-rkxl]').forEach(cb=>cb.onchange=()=>{o._rkXlFlags[Number(cb.dataset.rkxl)]=cb.checked;paintDetailPanel(h,o,'xl')});
-  return;
- }
- if(tab==='mj'){
-  const mats=specialMaterialsForEquip(e);if(!mats.length){h.innerHTML='<p class="note218">이 장비 부위에 적용 가능한 특수재료가 없습니다.</p>';return}
-  const mat=mats.find(x=>Number(x.id)===Number(o._rkMjMat||o.mj?.mat?.id))||mats[0];o._rkMjMat=mat.id;
-  const n=Math.max(20,Math.min(200,Number(o._rkMjN||100)));o._rkMjN=n;
-  let seq=[];try{seq=predictSpecialAttachSequence(e,mat,n)}catch(err){h.innerHTML=`<p class="bad218">${esc(err.message)}</p>`;return}
-  h.innerHTML=`<div class="detail-controls218"><div><b>특수재료</b><div class="chips" id="dmat"></div></div><label>표시 횟수 <select class="rinput" id="dmjn">${[20,50,100,200].map(v=>`<option value="${v}" ${v===n?'selected':''}>${v}</option>`).join('')}</select></label></div>
-  <div class="scroll218"><table class="tbl218 detail-table218"><thead><tr><th>#</th><th>특수재료</th><th>옵션</th><th>값</th><th>현재 검색 경로</th></tr></thead><tbody>${seq.map(x=>`<tr><td>${x.index}</td><td>${esc(mat.name)}</td><td class="special-prop226">${esc(propLabel218(x.prop))}</td><td class="special-prop226">${esc(formatPropValue(x.prop,x.value))}</td><td>${o.mj?.roll?.index===x.index?'<span class="tag ok">선택 결과</span>':''}</td></tr>`).join('')}</tbody></table></div>`;
-  const dh=h.querySelector('#dmat');chips(dh,mats.map(x=>({v:x.id,n:x.name})),v=>Number(v)===Number(mat.id),v=>{o._rkMjMat=Number(v);paintDetailPanel(h,o,'mj')});
-  h.querySelector('#dmjn').onchange=ev=>{o._rkMjN=Number(ev.target.value);paintDetailPanel(h,o,'mj')};return;
- }
- const typ=Number(cfg.type||e.typ);if(![1,2,3,4].includes(typ)){h.innerHTML='<p class="note218">촉련은 무기만 가능합니다.</p>';return}
- const n=Math.max(30,Math.min(1000,Number(o._rkClN||120)));o._rkClN=n;
- let resp;try{resp=rkStrongPreviewNative233(toWasmEquip(e),n)}catch(err){h.innerHTML=`<p class="bad218">${esc(err.message)}</p>`;return}
- const items=resp?.items||resp||[],startLv=Number(e.level||0),target=Math.max(startLv+1,Math.min(15,Number(o._rkClTarget||Math.min(15,startLv+3))));o._rkClTarget=target;
- const minG=Math.max(1,Math.min(4,Number(o._rkClGrade||3)));o._rkClGrade=minG;
- let plans=null;try{plans=planStrongPath(items.map(x=>Number(x.grade||0)),startLv,target,minG,Number(e.need_lv||cfg.lv||90))}catch(_){plans=null}
- const minSet=plans?.minCost?.ok?plans.minCost.accepts:new Set(),maxSet=plans?.maxValue?.ok?plans.maxValue.accepts:new Set();
- const gname={1:'일반',2:'양호',3:'우수',4:'완벽'};
- h.innerHTML=`<div class="detail-controls218"><label>목표 단계 <select class="rinput" id="dclt">${Array.from({length:Math.max(0,15-startLv)},(_,i)=>startLv+i+1).map(v=>`<option value="${v}" ${v===target?'selected':''}>+${v}</option>`).join('')}</select></label><label>최저 품질 <select class="rinput" id="dclg">${[1,2,3,4].map(v=>`<option value="${v}" ${v===minG?'selected':''}>${gname[v]}</option>`).join('')}</select></label><label>표시 횟수 <select class="rinput" id="dcln">${[30,60,120,200,500,1000].map(v=>`<option value="${v}" ${v===n?'selected':''}>${v}</option>`).join('')}</select></label></div>
- <div class="grid218"><div class="mini"><b>소모 최소 경로</b><div class="meta">${plans?.minCost?.ok?`시도 ${plans.minCost.attempts}회 · ${rkStrongCostText218(plans.minCost)}`:esc(plans?.minCost?.reason||'경로 없음')}</div></div><div class="mini"><b>수치 최대 경로</b><div class="meta">${plans?.maxValue?.ok?`시도 ${plans.maxValue.attempts}회 · ${rkStrongCostText218(plans.maxValue)}`:esc(plans?.maxValue?.reason||'경로 없음')}</div></div></div>
- <div class="scroll218"><table class="tbl218 detail-table218"><thead><tr><th>#</th><th>품질</th><th>촉련도</th><th>소모 최소</th><th>수치 최대</th></tr></thead><tbody>${items.map((x,i)=>{const idx=Number(x.index||i+1),deg=Number(x.add_lv_prop??x.value??0)/2;return `<tr><td>${idx}</td><td>${esc(x.grade_name||gname[x.grade]||x.grade||'')}</td><td>+${Number.isFinite(deg)?deg:''}%</td><td>${minSet.has(idx)?'<span class="tag ok">수락</span>':'—'}</td><td>${maxSet.has(idx)?'<span class="tag ok">수락</span>':'—'}</td></tr>`}).join('')}</tbody></table></div>`;
- h.querySelector('#dclt').onchange=ev=>{o._rkClTarget=Number(ev.target.value);paintDetailPanel(h,o,'cl')};h.querySelector('#dclg').onchange=ev=>{o._rkClGrade=Number(ev.target.value);paintDetailPanel(h,o,'cl')};h.querySelector('#dcln').onchange=ev=>{o._rkClN=Number(ev.target.value);paintDetailPanel(h,o,'cl')};
 }
 function paintRegion(m){const S=R.region;m.innerHTML=`<details class="box218" open><summary>지역별 제작 목록</summary><div class="bbody"><div class="grp218"><div class="glab">레벨</div><div class="chips" id="elv"></div></div><div class="grp218" id="gline"><div class="glab">재료</div><div class="chips" id="eline"></div></div><div class="grp218" id="gpart"><div class="glab">부위</div><div class="chips" id="epart"></div></div><div class="grp218" id="geq"><div class="glab">장비</div><div class="chips" id="eeq"></div></div></div></details><div id="eseq"></div>`;const lvs=[...new Set(normalCraftCfgs().filter(e=>routeFor(e.id).length).map(e=>Number(e.lv)))].sort((a,b)=>b-a);chips(q('#elv'),lvs.map(v=>({v,n:v+'급'})),v=>S.lv===v,v=>{S.lv=v;S.line=null;S.part=null;S.eq=null;paintRegion(m)});q('#gline').hidden=S.lv==null;if(S.lv!=null){chips(q('#eline'),[{v:'forge',n:'단조 재료'},{v:'sew',n:'봉제 재료'}],v=>S.line===v,v=>{S.line=v;S.part=null;S.eq=null;paintRegion(m)})}q('#gpart').hidden=!S.line;if(S.line){const ps=[...new Set(normalCraftCfgs().filter(e=>e.lv===S.lv&&routeFor(e.id).length&&(S.line==='sew'?isArmor(e.type):!isArmor(e.type))).map(e=>Number(e.type)))];chips(q('#epart'),ps.map(v=>({v,n:tname(v)})),v=>S.part===v,v=>{S.part=v;S.eq=null;paintRegion(m)})}q('#geq').hidden=S.part==null;if(S.part!=null){const es=normalCraftCfgs().filter(e=>e.lv===S.lv&&Number(e.type)===S.part&&routeFor(e.id).length);chips(q('#eeq'),es.map(e=>({v:e.id,n:ename(e)})),v=>Number(S.eq)===Number(v),v=>{S.eq=Number(v);paintRegion(m)})}if(S.eq)paintRegionSeq(q('#eseq'),S.eq)}
 function regionStaticSig226(rt){
