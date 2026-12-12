@@ -3077,7 +3077,7 @@ function wikiExactRelationSearchText(x,ko,src){
   }
  }else if(x.source==='martial'){
   for(const row of wikiMartialStatusRows(x,src))addRow(row);
-  const inner=wikiOriginalInnerEnergyRefs[String(x.id)];if(inner)labels.push(...inner);
+  const inner=wikiOriginalInnerEnergyRefs[String(x.id)];if(inner){labels.push(...inner);const summary=wikiOriginalInnerEnergySummaries[String(x.id)];if(summary)labels.push(summary);}
  }else if(x.source==='arts'){
   for(const id of wikiOriginalArtsBuffLinks[String(x.id)]||[])addRow(index.buffs.get(String(id)));
  }else if(x.source==='equips'){
