@@ -29,6 +29,8 @@ jobs:
           node-version: '22'
       - name: Synthetic field-drop RNG availability
         run: node tests/field-seed-availability-synthetic.cjs
+      - name: Maximum equipment table regression
+        run: node tests/equipment-max-table.cjs
       - name: Synthetic ghost-market strategy
         run: node tests/market-strategy-synthetic.cjs
       - name: Old-save assumed free refresh
