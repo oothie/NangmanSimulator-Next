@@ -851,3 +851,18 @@ for(const item of limitedRows)for(const count of [item.stock-1,item.stock,item.s
 }
 assert.equal(Object.keys(api.countsMap([{One:225,Two:-1}])).length,0);
 console.log('PASS: '+capChecks+' purchase-cap boundaries and collection encodings');
+
+{
+
+const {KeyRng,draw,prepareDrawPool}=api.__test;
+const weightPool=Array.from({length:19},(_,i)=>({id:i+1,weight:i+1,weightGold:20-i,rare:i%4===0?1:0}));
+const preparedPool=prepareDrawPool(weightPool);
+let weightCases=0;
+for(let trial=1;trial<=80;trial++)for(const slots of [3,4,5,6])for(const paid of [false,true])for(const rare of [false,true]){
+ const direct=new KeyRng({guishishop:trial}),cached=direct.clone();
+ assert.deepEqual(Array.from(draw(cached,weightPool,paid,rare,slots,preparedPool),x=>x.id),Array.from(draw(direct,weightPool,paid,rare,slots),x=>x.id));
+ assert.equal(cached.seeds.guishishop,direct.seeds.guishishop);weightCases++;
+}
+console.log('PASS: '+weightCases+' prepared weight draw/stream comparisons');
+
+}
