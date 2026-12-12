@@ -2920,6 +2920,28 @@ function wikiFilterRows(src,ko){
  wikiFilterMemo={refs,rows};return rows;
 }
 const wikiStatusReverseMemo=new WeakMap();
+ // Derived ID links only: Korean 60014 buff_from, tl/ng parent IDs present
+ // in the corresponding original parent table and buff IDs in kongfu_buff.
+ // A source link does not assert activation conditions or move ownership.
+const wikiOriginalMartialBuffLinks={"20060":[204],"20070":[329],"20130":[203],"20150":[313],"20210":[286],"20290":[256],"20300":[309],"20380":[2888],"20410":[1125,1201,1216],"20430":[271,277],"20460":[284,296,297,1558,1560,1596],"20510":[809,831,832],"20530":[945,2887],"20560":[2096],"20630":[990,1402],"20650":[2316],"20660":[992,2914],"20670":[1017,1020,1021,1022],"20680":[2909],"20690":[2167],"20760":[1950,1952],"20790":[2346],"20800":[221],"20810":[215],"20920":[807],"20940":[801],"21050":[314],"21110":[321],"21120":[326,334],"21130":[223,328],"21140":[304],"21170":[324],"21210":[339,2899],"21220":[479,492],"21230":[342],"21380":[506],"21390":[2902],"21460":[702],"21500":[494,496],"21540":[600,606],"21560":[602,613],"21570":[471,472],"21640":[1003],"21660":[1005,1109],"21670":[1008],"21680":[2603,2604,2607,2612,2615],"21720":[2808],"21730":[2823],"21840":[1504],"22070":[218,254],"22090":[411],"22130":[919,920,921],"22200":[345,2092],"22220":[288,1559],"22260":[872],"22290":[419],"22330":[244,2918],"22350":[2915],"22430":[780,782,784,2921],"22520":[1625],"22680":[2243],"22730":[767,770],"22760":[779],"22790":[1542],"22860":[1842],"22870":[360],"22880":[430],"22980":[854],"23040":[301],"23140":[500],"23250":[709,712],"23340":[607],"23540":[1512],"23620":[2816],"29070":[938],"29080":[255],"29090":[936,971,999],"29100":[2322],"29110":[995,2008],"29130":[359],"29200":[1215],"29210":[1202],"29220":[431],"29240":[433],"29250":[444],"29280":[428],"29300":[1206],"29430":[842],"29450":[2187],"29490":[2195],"29500":[1211,1212,1213],"29570":[2301],"29640":[864],"29650":[2229,2234],"29660":[2242],"29680":[2248],"29700":[1214],"29720":[954],"29790":[2011],"29820":[968],"29920":[753,755],"29940":[2139],"30020":[1522,1523],"30030":[2133],"30060":[1540],"30090":[1141,1142],"30110":[2293],"30120":[2468],"30150":[2335],"40210":[2348],"40220":[2353,2354],"40230":[2824],"40260":[2851],"40400":[1615],"40410":[1621],"40420":[1616],"40440":[1618],"40490":[1661],"40520":[1851],"40530":[1852],"40590":[1887],"40610":[2957],"40640":[2958],"40650":[2975],"40690":[2977,2980,2997],"40710":[3010],"40730":[2150],"40810":[2411],"40820":[2418],"40870":[1716],"40880":[1735],"40930":[1751],"41010":[2511],"41270":[3065],"41390":[3230],"43030":[1833],"43070":[2521],"43100":[2541,2542,2543],"43140":[2574],"43190":[2594],"45070":[1863],"45110":[2034],"45160":[2063],"46020":[2869],"46030":[2861],"46040":[2864],"47110":[4042],"53050":[1800],"53060":[1813,1818,1820,1821,1822],"54180":[3212],"54300":[1889],"54310":[1921],"54570":[2062]};
+const wikiOriginalBuffMartialLinks=new Map();
+for(const [parent,ids] of Object.entries(wikiOriginalMartialBuffLinks)){
+ for(const id of ids)wikiOriginalBuffMartialLinks.set(String(id),parent);
+}
+function wikiMartialStatusRows(x,src){
+ const idx=wikiCatalogueIndex(src);
+ if(x.source==='martial')return (wikiOriginalMartialBuffLinks[String(x.id)]||[]).map(id=>idx.buffs.get(String(id))).filter(Boolean);
+ if(x.source==='buff'){
+  const parent=wikiOriginalBuffMartialLinks.get(String(x.id)),row=parent?idx.byKey.get('martial:'+parent):null;
+  return row?[row]:[];
+ }
+ return [];
+}
+function wikiMartialStatusMarkup(x,ko,src){
+ const rows=wikiMartialStatusRows(x,src);
+ return rows.length?'<p>'+(x.source==='martial'?'연결 상태':'연결 무학')+' '+rows.map(r=>'<button type="button" class="btn" data-wiki-link="'+escape(r.key)+'">'+escape(wikiName(r,ko))+'</button>').join(' ')+'</p>':'';
+}
+
 function wikiStatusReverse(relations){
  let index=wikiStatusReverseMemo.get(relations);if(index)return index;
  index=new Map();
@@ -2935,6 +2957,10 @@ function wikiStatusReverse(relations){
  wikiStatusReverseMemo.set(relations,index);return index;
 }
 function wikiStatusRelations(x,ko,src){
+ if(x.source==='martial'){
+  const html=wikiMartialStatusMarkup(x,ko,src);
+  return html?'<section class="wiki-equip-section"><h3>연동 효과</h3>'+html+'</section>':'';
+ }
  if(x.source!=='buff')return '';
  const relations=window.NANGMAN_STATUS_RELATIONS_KO;
  const relation=relations?.[String(x.id)]||{};
@@ -2945,7 +2971,7 @@ function wikiStatusRelations(x,ko,src){
  const equipment=wikiEquipmentReverse(src).get(String(x.id))||[];
  const equipmentHtml=equipment.length?'<p>연결 장비 '+equipment.map(r=>'<button type="button" class="btn" data-wiki-link="'+escape(r.key)+'">'+escape(wikiName(r,ko))+'</button>').join(' ')+'</p>':'';
  const direct=new Set([...(relation.related||[]),...(relation.next||[])].map(String));
- const html=buttons('연동 상태',relation.related)+buttons('후속 상태',relation.next)+buttons('이 상태를 참조하는 효과',(reverse?.related||[]).filter(id=>!direct.has(id)))+buttons('선행 상태',reverse?.previous)+(skills.length?'<p>연결 초식: '+skills.map(escape).join(' · ')+'</p>':'')+equipmentHtml;
+ const html=buttons('연동 상태',relation.related)+buttons('후속 상태',relation.next)+buttons('이 상태를 참조하는 효과',(reverse?.related||[]).filter(id=>!direct.has(id)))+buttons('선행 상태',reverse?.previous)+(skills.length?'<p>연결 초식: '+skills.map(escape).join(' · ')+'</p>':'')+equipmentHtml+wikiMartialStatusMarkup(x,ko,src);
  return html?'<section class="wiki-equip-section"><h3>연동 효과</h3>'+html+'</section>':'';
 }
 function wikiCategoryLabel(){return wikiCategories.find(x=>x[0]===wikiSelectedCategory)?.[1]||'백과'}
