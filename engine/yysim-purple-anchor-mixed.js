@@ -367,7 +367,7 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
    if(['lock','unlock','keep'].includes(action.kind)){
     const id=names.get(String(action.talent));
     if(!id)throw Error('원본 자맥 단계 ID 없음');
-    if(action.kind==='unlock'&&!idsOf(getState()).includes(id))return;
+    if(action.kind==='unlock'&&!idsOf(getState()).includes(id))return false;
     lockId(id,action.kind!=='unlock');
    }else if(action.kind==='exchange'){
     const id=names.get(String(action.from));
@@ -681,11 +681,11 @@ async function run({desiredIds,maxPad=0,horizon=900,topN=8,
      restore(branchState);
     }
     for(let i=next;i<originalActions.length;i++){
-     apply(originalActions[i]);
-     // Actual next native wash steps; the original route may have diverged
-     // and will then fail with an explicit ID/state check.
+     const applied=apply(originalActions[i]);
+     // An obsolete unlock of an absent filler is a no-op, not a replayable
+     // talent action. Keep its actual wash checkpoint, not a phantom unlock.
      const {roll_idx:_obsoleteRoll,...verifiedOriginalStep}=originalActions[i];
-     actions.push({...verifiedOriginalStep,
+     actions.push({...applied===false?{kind:'wash_to',wash_no:count(getState(),'total_wash')}:verifiedOriginalStep,
       pills_after:count(getState(),'total_pills')-count(initial,'total_pills')});
     }
     if(!hasAll(getState(),shape.purple))
