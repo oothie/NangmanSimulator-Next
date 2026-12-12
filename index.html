@@ -1565,13 +1565,13 @@ function diagnosticPanel(){
 function invalidateWashLink(nextRoleId){
  const state=window.__washRuntime;
  if(!state)return;
- if(nextRoleId!=null&&state.origin==='save'&&state.linkedRoleId===nextRoleId)return;
+ if(nextRoleId!=null&&state.origin==='save'&&state.linkedRoleId!=null&&String(state.linkedRoleId)===String(nextRoleId))return;
  state.generation=(state.generation||0)+1;
  window.dispatchEvent(new Event('nangman-wash-release'));
  window.dispatchEvent(new Event('nangman-wash-cancel-inspection'));
  window.dispatchEvent(new Event('nangman-wash-cancel-extended'));
  if(nextRoleId==null)state.autoOwnedPills=null;
- state.active=false;state.origin=null;state.linkedRoleId=null;state.nativeState=null;state.autoLinkRequested=null;state.lastConflict=null;state.bagPills=null;state.preview=null;state.autoResult=null;state.autoProgress=null;state.autoExpandedResult=null;state.autoExpandedStatus='idle';state.yyLinkedResult=null;state.yySelectedWashNos=[];state.previewNameIds=null;state.pathReports=null;state.constraints=null;state.constraintsDisplay='';state.constraintsError='';state.liveTalents=[];state.autoExpandedProgress=null;state.autoExpandedError='';state.autoExpandedAWashNotice='';state.autoQuickReady=false;state.error='';state.seed=null;state.roleId=null;
+ state.active=false;state.origin=null;state.linkedRoleId=null;state.nativeState=null;state.autoStartState=null;state.autoLinkRequested=null;state.lastConflict=null;state.bagPills=null;state.preview=null;state.autoResult=null;state.autoProgress=null;state.autoExpandedResult=null;state.autoExpandedStatus='idle';state.yyLinkedResult=null;state.yySelectedWashNos=[];state.previewNameIds=null;state.pathReports=null;state.constraints=null;state.constraintsDisplay='';state.constraintsError='';state.liveTalents=[];state.autoExpandedProgress=null;state.autoExpandedError='';state.autoExpandedAWashNotice='';state.autoQuickReady=false;state.error='';state.seed=null;state.roleId=null;
  state.undoStates=[];state.log=[];state.historyHiddenBefore=0;state.historyPage=1;state.output='';
 }
 function yyWashStateFromSave(root,role,original){
@@ -1583,7 +1583,7 @@ function yyWashStateFromSave(root,role,original){
  const num=(v,defaultValue=0)=>Number.isFinite(Number(v))&&v!=null?Number(v):defaultValue;
  const luck=raw.LuckTalent?.S;
  const tal=characterEntries(raw.Talents).filter(x=>x&&Number.isInteger(Number(x.ID))&&Number(x.ID)>0)
-  .map(x=>({id:Number(x.ID),locked:x.Lock===true}));
+  .map(x=>({id:Number(x.ID),locked:x.Lock===true||x.Lock===1||x.Lock==='1'||x.Lock==='true'}));
  const nGift=key=>num(raw[key]);
  const attr=key=>Math.floor((num(raw[key])+num(raw['Born'+key]))*(1+0.00006*nGift(key+'Gift')));
  const bag=characterEntries(root.Items).filter(x=>Number(x?.ID)===2601).reduce((sum,x)=>sum+num(x.Num),0);
@@ -5729,13 +5729,14 @@ function releaseManualWash(){
 function updateManualWash(){
  const host=$('manualWashHost');
  if(manualWashView&&manualWashSave!==save)releaseManualWash();
- if(!host||!save){
-  if(host&&!save)host.innerHTML='<p class="micro">세이브를 불러온 후 인물을 선택하세요.</p>';
+ const roleId=roles[selected]?.id;
+ if(!host||!save||roleId==null){
+  if(host&&(!save||roleId==null)){releaseManualWash();host.innerHTML='<p class="micro">세이브를 불러온 후 인물을 선택하세요.</p>'; }
   if(manualWashVisible){manualWashView?.pause();manualWashVisible=false;}
   return;
  }
  const attach=()=>{
-  if(!$('manualWashHost')||v!=='wash'||sub!=='sim'||!save||!manualWashView)return;
+  if(!$('manualWashHost')||v!=='wash'||sub!=='sim'||!save||roles[selected]?.id==null||!manualWashView)return;
   const target=$('manualWashHost');
   if(manualWashView.node.parentNode!==target)target.replaceChildren(manualWashView.node);
   manualWashVisible=true;manualWashSave=save;
@@ -5745,7 +5746,7 @@ function updateManualWash(){
  if(manualWashView){attach();return;}
  if(manualWashPending)return;
  manualWashPending=import('./engine/manual-wash-native.js?rev=20261211-native-v1').then(module=>{
-  if(!$('manualWashHost')||v!=='wash'||sub!=='sim'||!save)return;
+  if(!$('manualWashHost')||v!=='wash'||sub!=='sim'||!save||roles[selected]?.id==null)return;
   manualWashView=module.createManualWash();attach();
  }).catch(error=>{
   const target=$('manualWashHost');if(!target)return;
