@@ -1230,7 +1230,7 @@ html[data-theme="ink"] :is(
 </style>
 <style id="equipment-adaptive-engine-height-v2">
 .equipment-host iframe,.equipment-host[data-equipment-tab="nangman-v350"] iframe{min-height:360px!important;height:750px}
-</style><style>.native-equipment-host{width:100%;min-width:0;max-width:100%;padding:0 0 12px}.native-equipment-host[hidden]{display:none!important}.native-equipment-host>.btn{margin:8px 8px 0 0;min-height:40px}</style><style id="character-account-compact-v151">
+</style><style>.native-equipment-host{width:100%;min-width:0;max-width:100%;padding:0 0 12px}.native-equipment-host[hidden]{display:none!important}.native-equipment-host>.btn{margin:8px 8px 0 0;min-height:40px}.purple-detail-nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);gap:8px;align-items:center;text-align:center;margin:0 0 12px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel)}.purple-detail-nav .btn{min-width:0;min-height:44px;padding:7px 4px;white-space:normal}.purple-detail-nav .btn:disabled{opacity:.45;cursor:default}.purple-detail-nav span{min-width:0;font-size:13px;overflow-wrap:anywhere}.purple-detail-nav small{display:block;color:var(--sub);font-size:11px;margin-top:2px}</style><style id="character-account-compact-v151">
 .mobile-role-picker{display:none}
 .yy-role-workspace .role-page-main,.account-workspace{min-width:0;gap:10px}
 .yy-role-workspace .role-section,.account-workspace .role-section{min-width:0}
@@ -2314,7 +2314,14 @@ function equipDetailView(){
  '<p class="equipment-runtime-status" id="equipDetailStatus" role="status">선택한 장비의 계산 결과를 불러오는 중입니다.</p></section>';
 }
 function equipView(){
- if(equipDetail)return ''; // The embedded equipment result is the single detail view.
+ if(equipDetail){
+  const nav=equipDetail.purpleNav;
+  if(!nav)return '';
+  return '<nav class="purple-detail-nav" aria-label="예측 장비 이동">'+
+   '<button type="button" class="btn" id="purpleDetailPrev" '+(nav.previous==null?'disabled':'')+'>← 이전 장비</button>'+
+   '<span aria-live="polite"><b>'+escape(nav.ordinal)+'번째 획득</b><small>'+escape(nav.min)+'~'+escape(nav.max)+'회차</small></span>'+
+   '<button type="button" class="btn" id="purpleDetailNext" '+(nav.next==null?'disabled':'')+'>다음 장비 →</button></nav>';
+ }
  return '<div class="module-wrap">'+moduleHero('장비','')+
  '<nav class="simple-tabs equip-primary-tabs" role="tablist">'+
  equipmentTabs.map(([id,label])=>'<button role="tab" aria-selected="'+(equipTab===id)+'" data-module-tab="equip:'+id+'" class="'+(equipTab===id?'active':'')+'">'+label+'</button>').join('')+'</nav>'+
@@ -5941,6 +5948,8 @@ const openDetail=(eq,source)=>{
 };
 document.querySelectorAll('[data-equip-id]').forEach(x=>x.onclick=()=>openDetail({ID:Number(x.dataset.equipId),catalogOnly:true},'장비 도감'));
 document.querySelectorAll('[data-equip-owned]').forEach(x=>x.onclick=()=>{const e=equipInventory()[Number(x.dataset.equipOwned)];if(e)openDetail(e.eq,e.source)});
+if($('purpleDetailPrev'))$('purpleDetailPrev').onclick=()=>equipDetail?.purpleNav?.move(-1);
+if($('purpleDetailNext'))$('purpleDetailNext').onclick=()=>equipDetail?.purpleNav?.move(1);
 if($('equipBack'))$('equipBack').onclick=()=>{if(location.hash==='#equip-detail')history.back();else{equipDetail=null;equipTab=equipPrevious;v=equipPreviousView;render();restoreEquipmentReturn()}};
 if($('equipCount'))$('equipCount').onchange=e=>{if(equipDetail)equipDetail.count=Math.max(1,Math.min(200,Number(e.target.value)||20))};
 document.querySelectorAll('[data-equip-action]').forEach(b=>b.onclick=()=>{
@@ -6519,9 +6528,9 @@ function updateDungeonVisibility(){
 // Native purple forecast: direct save reference; no duplicate equipment data or iframe.
 let purpleNativeView=null,purpleNativePending=null,purpleNativeSave=null;
 function releasePurpleView(){purpleNativeView?.dispose();purpleNativeView=null;purpleNativeSave=null;}
-function openPurpleEquipmentDetail(item,place){
+function openPurpleEquipmentDetail(item,place,purpleNav){
  if(!equipDetail){equipPrevious=equipTab;equipPreviousView=v;rememberEquipmentReturn();history.pushState({equipmentDetail:true,previousView:v,previousTab:equipTab},'','#equip-detail');}
- equipDetail={eq:item,source:'자색 드랍 예측 · '+place,count:100,mode:'refine'};
+ equipDetail={eq:item,source:'자색 드랍 예측 · '+place,count:100,mode:equipDetail?.purpleNav?equipDetail.mode:'refine',purpleNav};
  equipmentLastOriginalTab=null;v='equip';render();sendEquipmentFocus();window.scrollTo(0,0);
 }
 // Native view retains form/results across tab changes without a browsing context.
@@ -6549,7 +6558,7 @@ function updatePurpleVisibility(){
  if(!active)return;
  if(purpleNativePending)return;
  host.textContent='자색 드랍 계산 화면 준비 중…';
- purpleNativePending=import('./engine/purple-view-native.js?rev=20261212-field-json-order').then(module=>{
+ purpleNativePending=import('./engine/purple-view-native.js?rev=20261212-purple-detail-nav').then(module=>{
   if(v!=='drop'||dropSelectedMode!=='purple')return;
   const data=window.EQUIP_DATA;if(!data?.equipment)throw Error('장비 데이터 로드 실패');
   purpleNativeView=module.createPurpleView(data,openPurpleEquipmentDetail);
