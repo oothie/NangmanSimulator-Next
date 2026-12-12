@@ -274,5 +274,28 @@ eqTake(' function invalidateAutoResults339(){',' function autoColor339(){')+
 `invalidateAutoResults339();if(generation!==6||A.results.length||A.top.length||A.filterRegionIds.length||A.page!==1||autoSortMemo339!==null||fields.get('#a339res').cleared!==1)throw Error('stale auto result');`)();
 console.log('PASS changed automatic equipment conditions discard old results');
 
+const refineCore=eqTake('function rkXilianPool233(','function rkMakeExts233(');
+const refineOriginal=refineCore.replace(/^function rkXilianPool233[^\n]*\n/,'').replace('mud=1e6,prepared=null){const {names,weights,slots}=prepared||rkXilianPool233(pool,slotCount);const s1=rkWsel228(seed,slots);const s2=rkWsel228(s1.seed,weights);','mud=1e6){const s1=rkWsel228(seed,new Array(slotCount).fill(100));const names=RK_XL_PROP_ORDER233.filter(p=>pool&&pool[p]);const s2=rkWsel228(s1.seed,names.map(p=>Number(pool[p][1]||0)));').replace('const prepared=entry.rows.length<count?rkXilianPool233(pool,slotCount):null;\n ','').replace('pool,slotCount,1e6,prepared)','pool,slotCount,1e6)').replace(';const marks=new Set(z.xilian_marks.map(Number));',';').replace('Math.min(3,marks.size)','Math.min(3,new Set(z.xilian_marks.map(Number)).size)').replace('if(!marks.has(slot)){marks.add(slot);z.xilian_marks.push(slot);}','if(!z.xilian_marks.map(Number).includes(slot))z.xilian_marks.push(slot);');
+if(refineOriginal.includes('rkXilianPool233')||refineOriginal.includes('marks.has(slot)'))throw Error('refinement baseline setup');
+const refineHarness=body=>new Function('EQUIP_DATA',eqSource.split('\n').find(x=>x.startsWith('const RK_RNG_MUL228='))+'\n'+eqTake('function rkWhale228(','function rkAdvanceUniqueSeed228(')+eqTake('const RK_XL_SLOT_PCT233=','function rkXilianPool233(')+'const clone=x=>JSON.parse(JSON.stringify(x));'+body+'return {seq:rkXilianSequence233,plan:rkXilianPlanNative233};')({equipment:{1:{exts:{atk_add:[100,50],def_ign:[0.04,30],mp_back:[0.3,20]}}}});
+const refineOld=refineHarness(refineOriginal),refineNew=refineHarness(refineCore);let refineCases=0;
+for(const seed of [1,7,21,91,111,10001,99999,1000003])for(const slots of [1,2,3])for(const marks of [[],[1],['1',1,2],[1,2,3]]){
+ const e={id:1,CZSeed:seed,XLLevel:7,exts:Array.from({length:slots},()=>({prop:'atk_add',value:20})),xilian_marks:marks};
+ for(const count of [1,20,100,250]){
+  const flags=Array.from({length:count},(_,i)=>i%7===0||i%11===0);
+  if(JSON.stringify(refineOld.seq(e,count))!==JSON.stringify(refineNew.seq(e,count))||JSON.stringify(refineOld.plan(e,flags))!==JSON.stringify(refineNew.plan(e,flags)))throw Error('refinement sequence or path changed');
+  refineCases++;
+ }
+}
+console.log('PASS refinement prepared pool and slot mark parity',refineCases,'cases');
+
+new Function(`const EQUIP_DATA={papers:{1:{id:1,dz_equip:10,min_color:1,max_color:4},2:{id:2,dz_equip:10,min_color:5,max_color:5},3:{id:3,dz_equip:20,min_color:1,max_color:4},3455:{id:3455,dz_equip:30,min_color:5,max_color:5}},craftsman:{2:{id:2,place:'가',pf:[1,3,3455]},1:{id:1,place:'가',pf:[]},3:{id:3,place:'나',pf:[]}}};`+
+eqTake('let sortedCraftsmenMemo=null;','function papersForNpc(')+
+eqTake('const NOT_REAL_PAPER_IDS218=','function actualCraftCfgs218()')+
+`if(realPaperForEquip218(10).id!==2||realPaperForEquip218(20).id!==3||realPaperForEquip218(30)!==null||realPaperForEquip218(5021)!==null)throw Error('paper priority');
+const sorted=sortedCraftsmen();if(sorted.map(x=>x.id).join(',')!=='1,2,3')throw Error('craftsman ordering');sorted.pop();if(sortedCraftsmen().length!==3)throw Error('sort cache mutation');
+EQUIP_DATA.papers={9:{id:9,dz_equip:40,min_color:1,max_color:4}};EQUIP_DATA.craftsman={4:{id:4,place:'다',pf:[9]}};if(realPaperForEquip218(40).id!==9||realPaperForEquip218(10)!==null||sortedCraftsmen()[0].id!==4)throw Error('catalogue replacement');`)();
+console.log('PASS equipment catalogue paper priority, sorted list isolation and replacement');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
