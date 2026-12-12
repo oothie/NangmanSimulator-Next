@@ -3,7 +3,7 @@
  * engine with the all-grade goal acceptance in wash_search_core.js.
  * All computation stays inside this same-origin Web Worker. */
 'use strict';
-importScripts('./awash-browser-worker.js','./awash-mixed-forward.js');
+importScripts('./awash-browser-worker.js','./awash-mixed-forward.js?rev=20261212-prefix-reuse');
 const upstreamHandler=self.onmessage;
 self.onmessage=async event=>{
  const message=event.data||{};
