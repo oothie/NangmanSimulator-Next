@@ -190,7 +190,8 @@ export function createPurpleView(equipmentData,onDetail){
   const cards=[];
   for(let k=start;k<=end;k++){
    const {route,op,item,error}=readDetail(k)||{};
-   const line=error?'옵션 예측 실패: '+esc(error):op?.slots?.length?op.slots.map(x=>'옵션 '+x.position+' '+esc(x.name)+' '+esc(format(x.key,Number(x.value)))).join(' · '):'옵션 후보 계산 불가';
+   const slots=Array.isArray(op?.slots)?op.slots.filter(x=>x?.key&&x.value!=null&&x.value!==''&&Number.isFinite(Number(x.value))):[];
+   const line=error?'옵션 예측 실패: '+esc(error):slots.length?slots.map(x=>'옵션 '+x.position+' '+esc(x.name)+' '+esc(format(x.key,Number(x.value)))).join(' · ')+(item?'':' · 상세 계산 불가'):'옵션 후보 계산 불가';
    cards.push(`<article class="route ${route?.ok?'':'unavailable'}"><h3>${k}번째 획득</h3><p>${esc(route?.ok?route.ops.join(model.days>1?' / ':' → '):(route?.why||'획득 경로 계산 불가'))}</p>${route?.ok?`<p class="muted">${line}</p><button type="button" data-ordinal="${k}" ${item?'':'disabled'}>장비 상세</button>`:''}</article>`);
   }
   $('routes').innerHTML=cards.join('');$('pageInfo').textContent=page+' / '+pages+' 페이지';$('prev').disabled=page<=1;$('next').disabled=page>=pages;
