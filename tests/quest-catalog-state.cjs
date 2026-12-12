@@ -2183,3 +2183,41 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   for(const key of ['gs_ghost','ly_liuruyi_zhaomu'])assert.ok(!run({[key]:{step:0,hint:false}},[]).rowMap.has('game:branch:'+key));
  }
  console.log('PASS: r94 thirteen original stage guides, ten bag boundaries, closure and hidden journal separation');
+
+ // Verify the indexed counter against the former per-ID scanning rules.
+ // Each counter owns one input only; invalid quantity is per ID, invalid
+ // identifier invalidates the whole bag. No imported player records.
+ {
+  const code=fs.readFileSync('engine/quest-branch.js','utf8');
+  const core=code.slice(code.indexOf('const own='),code.indexOf('function titleText('));
+  const {make,scalar}=new Function(core+'return {make:createBagCounter,scalar};')();
+  function scan(items,id,strict){
+   const key=strict?scalar(id):id;
+   if(items===null||typeof items!=='object'||strict&&(!Number.isSafeInteger(key)||key<=0))return null;
+   let total=0;
+   for(const item of Object.values(items)){
+    const k=scalar(item?.ID??item?.id);
+    if(k===null||strict&&(!Number.isSafeInteger(k)||k<=0))return null;
+    if(k!==key)continue;
+    const n=scalar(item?.Num??item?.num);
+    if(!Number.isSafeInteger(n)||n<0||!Number.isSafeInteger(total+n))return null;
+    total+=n;
+   }
+   return total;
+  }
+  const cases=[undefined,null,[],{},[{ID:1,Num:0},{ID:1,Num:3}],{a:{ID:'1',Num:{Value:2}},b:{id:2,num:-1}},[{ID:1,Num:Number.MAX_SAFE_INTEGER},{ID:1,Num:1},{ID:2,Num:5}],[{ID:1,Num:3},{ID:null,Num:1}],[{ID:0,Num:2},{ID:-1,Num:1},{ID:1.5,Num:2}]];
+  let checked=0;
+  for(const items of cases)for(const strict of [true,false]){
+   const count=make(items,strict);
+   for(const id of [-1,0,1,1.5,2,9]){assert.equal(count(id),scan(items,id,strict));checked++;}
+  }
+  let reads=0;
+  const bag=Array.from({length:1500},(_,i)=>({get ID(){reads++;return 1000+i%600},Num:i%20}));
+  const count=make(bag,true);
+  const targets=Array.from({length:600},(_,i)=>1000+i);
+  const expected=targets.map(id=>scan(bag,id,true));const scanReads=reads;reads=0;
+  assert.deepEqual(targets.map(count),expected);
+  assert.equal(reads,1500);assert.equal(scanReads,900000);
+  const fresh=make([{ID:1000,Num:7}],true);assert.equal(fresh(1000),7);assert.equal(fresh(1001),0);
+  console.log('PASS: quest bag counter '+checked+' parity cases; '+scanReads+' -> '+reads+' ID reads for 600 lookups on 1500 generated entries');
+ }
