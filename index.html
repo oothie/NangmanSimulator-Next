@@ -177,6 +177,13 @@ body{background:var(--bg)!important}
 .wiki-field{border:1px solid var(--border);padding:9px;border-radius:4px;overflow-wrap:anywhere;font-size:12px}
 .wiki-field span{display:block;color:var(--sub);margin-bottom:5px}.wiki-field b{font-weight:500}
 .wiki-footnote{margin-top:18px}
+.wiki-move-card{border:1px solid var(--border);border-radius:6px;padding:12px;margin:8px 0;min-width:0;overflow-wrap:anywhere}
+.wiki-move-head{display:flex;gap:10px;align-items:center}.wiki-move-head>div{min-width:0}.wiki-move-head small{display:block;color:var(--sub);margin-top:4px;font-size:12px}.wiki-move-head strong{font-size:14px}
+.wiki-move-desc{white-space:pre-wrap;line-height:1.75;margin:9px 0;font-size:13px}
+.wiki-move-effect-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,142px),1fr));gap:6px;margin:8px 0}
+.wiki-move-more>summary{cursor:pointer;color:var(--text);padding:9px 0;font-weight:600;font-size:13px}
+.wiki-move-links{display:grid;gap:5px;margin-top:9px}.wiki-move-links>small,.wiki-move-buff span{font-size:12px;color:var(--sub)}.wiki-move-buff{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.wiki-move-buff .wiki-link{border:1px solid var(--border);background:var(--panel);color:var(--text);padding:5px 9px;border-radius:4px;cursor:pointer;max-width:100%}
+
 @media(max-width:690px){.wiki-browser{grid-template-columns:1fr}.wiki-list-column{border-right:0;border-bottom:1px solid var(--border);padding-right:0;padding-bottom:12px}.wiki-list-scroll{max-height:260px}.wiki-browser-detail{max-height:none}}
 
 .native-engine-shell{margin-top:14px}.native-engine-desc{display:flex;align-items:center;gap:15px;border-bottom:1px solid var(--border);padding:12px 2px}.native-engine-desc strong{font-size:15px}.native-engine-desc span{font-size:12px;color:var(--sub)}
@@ -2421,6 +2428,7 @@ function ensureWikiData(){
   wikiLoadPromise=Promise.allSettled(jobs).then(results=>{wikiReferenceState.error=results.some(r=>r.status==='rejected')?'한국어 백과 자료 일부를 불러오지 못했습니다.':'';scheduleWikiRedraw();});
  }
  if(v!=='wiki')return;
+ ensureFeatureScripts('wikiMartial',()=>{wikiRowsMemo=null;wikiKoMemo=null;wikiFilterMemo=null;wikiSearchIndexMemo=null;if(v==='wiki')scheduleWikiRedraw();});
  ensureFeatureScripts('wikiStatus',()=>{
   wikiRowsMemo=null;wikiKoMemo=null;wikiFilterMemo=null;wikiSearchIndexMemo=null;
   if(v==='wiki')scheduleWikiRedraw();
@@ -2432,7 +2440,7 @@ function ensureWikiData(){
  }).catch(()=>window.dispatchEvent(new Event('nangman-wiki-source-error')));
 }
 // Feature-only classic scripts are loaded once, in dependency order.
-const featureScripts={"referenceNames":[["./data/wiki-martial-54506-ko.js","NANGMAN_54506_MARTIAL_KO"],["./data/wiki-skills-54506-ko.js","NANGMAN_54506_SKILLS_KO"],["./data/wiki-craft-ko.js","NANGMAN_WIKI_CRAFT_KO"],["./data/wiki-arts-ko.js","NANGMAN_WIKI_ARTS_KO"],["./data/wiki-craft-id-ko.js","NANGMAN_CRAFT_ID_KO"],["./data/wiki-arts-id-ko.js","NANGMAN_ARTS_ID_KO"]],"wikiEquip":[["./vendor/yysim/equip_data.js","NANGMAN_YY_EQUIP_DATA","EQUIP_DATA"]],"combat":[["./vendor/yysim/kongfu_data.js","NANGMAN_YY_KONGFU_DATA","KONGFU_DATA"],["./vendor/yysim/equip_data.js","NANGMAN_YY_EQUIP_DATA","EQUIP_DATA"],["./vendor/yysim/extra_attr_data.js","EXTRA_ATTR_DATA"],["./engine/yysim-combat-original.js?rev=v0102","NangmanYYCombat"]],"wikiStatus":[["./data/wiki-status-effects-ko.js?rev=20261212-source-guide-expansion","NANGMAN_STATUS_EFFECTS_KO"],["./data/wiki-status-dictionary-ko.js","NANGMAN_STATUS_DICTIONARY_KO"],["./data/wiki-status-ko.js","NANGMAN_STATUS_KO"],["./data/wiki-status-ko-256-315.js","NANGMAN_STATUS_KO_BATCH_2"],["./data/wiki-status-ko-316-374.js","NANGMAN_STATUS_KO_BATCH_3"],["./data/wiki-status-54506-ko.js","NANGMAN_54506_BUFF_KO"],["./data/wiki-status-v620.js","NANGMAN_V620_BUFF_KO"],["./data/wiki-status-v620-additional.js?rev=1.5.1",null],["./data/wiki-status-relations-ko.js?rev=20261212-kill-stack","NANGMAN_STATUS_RELATIONS_KO"]],"quest":[["./engine/quest-branch.js?rev=20261212-tiandao-exchange","NangmanQuest"]],"market":[["./vendor/yysim/daily_data.js","DAILY_DATA"],["./data/market-item-ko.js?rev=20261121a","NANGMAN_MARKET_ITEM_KO"],["./engine/daily-market.js?rev=market-policy-memo-b-20261212","NangmanMarket"]],"tiger":[["./engine/tiger-native.js?rev=20261212-drop-action-contrast","NangmanTigerNative"]],"drop":[["./vendor/sanbujin/drops/wild-data.js?rev=20261212-field-json-branch-order","SBJWildCatalog"],["./vendor/sanbujin/drops/wild-core.js?rev=20261212-field-view-lite","SBJWildDrop"],["./vendor/sanbujin/drops/tomb-core.js?rev=20261212-field-view-lite","SBJTombDrop"],["./vendor/sanbujin/drops/treasure-v7-core.js?rev=20261211-server-restricted","SBJTreasureV7"],["./engine/drop-native.js?rev=20261212-drop-action-contrast","NangmanNativeDrop"]],"max":[["./engine/equipment-max-native.js?rev=20261212-responsive-container","NangmanNativeMaxSheet"]],"map":[["./data/map-loot-60014.js?rev=60014a",null]]};
+const featureScripts={"referenceNames":[["./data/wiki-martial-54506-ko.js","NANGMAN_54506_MARTIAL_KO"],["./data/wiki-skills-54506-ko.js","NANGMAN_54506_SKILLS_KO"],["./data/wiki-craft-ko.js","NANGMAN_WIKI_CRAFT_KO"],["./data/wiki-arts-ko.js","NANGMAN_WIKI_ARTS_KO"],["./data/wiki-craft-id-ko.js","NANGMAN_CRAFT_ID_KO"],["./data/wiki-arts-id-ko.js","NANGMAN_ARTS_ID_KO"]],"wikiEquip":[["./vendor/yysim/equip_data.js","NANGMAN_YY_EQUIP_DATA","EQUIP_DATA"]],"combat":[["./vendor/yysim/kongfu_data.js","NANGMAN_YY_KONGFU_DATA","KONGFU_DATA"],["./vendor/yysim/equip_data.js","NANGMAN_YY_EQUIP_DATA","EQUIP_DATA"],["./vendor/yysim/extra_attr_data.js","EXTRA_ATTR_DATA"],["./engine/yysim-combat-original.js?rev=v0102","NangmanYYCombat"]],"wikiMartial":[["./data/wiki-martial-player-ko.js?rev=20261212-player","NANGMAN_MARTIAL_PLAYER_KO"],["./engine/wiki-martial.js?rev=20261212-player","NangmanWikiMartial"]],"wikiStatus":[["./data/wiki-status-effects-ko.js?rev=20261212-source-guide-expansion","NANGMAN_STATUS_EFFECTS_KO"],["./data/wiki-status-dictionary-ko.js","NANGMAN_STATUS_DICTIONARY_KO"],["./data/wiki-status-ko.js","NANGMAN_STATUS_KO"],["./data/wiki-status-ko-256-315.js","NANGMAN_STATUS_KO_BATCH_2"],["./data/wiki-status-ko-316-374.js","NANGMAN_STATUS_KO_BATCH_3"],["./data/wiki-status-54506-ko.js","NANGMAN_54506_BUFF_KO"],["./data/wiki-status-v620.js","NANGMAN_V620_BUFF_KO"],["./data/wiki-status-v620-additional.js?rev=1.5.1",null],["./data/wiki-status-relations-ko.js?rev=20261212-kill-stack","NANGMAN_STATUS_RELATIONS_KO"]],"quest":[["./engine/quest-branch.js?rev=20261212-tiandao-exchange","NangmanQuest"]],"market":[["./vendor/yysim/daily_data.js","DAILY_DATA"],["./data/market-item-ko.js?rev=20261121a","NANGMAN_MARKET_ITEM_KO"],["./engine/daily-market.js?rev=market-policy-memo-b-20261212","NangmanMarket"]],"tiger":[["./engine/tiger-native.js?rev=20261212-drop-action-contrast","NangmanTigerNative"]],"drop":[["./vendor/sanbujin/drops/wild-data.js?rev=20261212-field-json-branch-order","SBJWildCatalog"],["./vendor/sanbujin/drops/wild-core.js?rev=20261212-field-view-lite","SBJWildDrop"],["./vendor/sanbujin/drops/tomb-core.js?rev=20261212-field-view-lite","SBJTombDrop"],["./vendor/sanbujin/drops/treasure-v7-core.js?rev=20261211-server-restricted","SBJTreasureV7"],["./engine/drop-native.js?rev=20261212-drop-action-contrast","NangmanNativeDrop"]],"max":[["./engine/equipment-max-native.js?rev=20261212-responsive-container","NangmanNativeMaxSheet"]],"map":[["./data/map-loot-60014.js?rev=60014a",null]]};
 const featureLoads=new Map(),featureScriptPromises=new Map();
 function parseFeatureReference(text,sourceVariable){
  // These two upstream assets are pure var declarations of JSON objects.
@@ -2508,7 +2516,7 @@ window.addEventListener('nangman-wiki-source-ready',e=>{wikiSource=e.detail;wiki
 window.addEventListener('nangman-wiki-source-error',()=>{wikiSourceError='백과 원본 자료를 불러오지 못했습니다.';scheduleWikiRedraw()});
 function wikiRows(){
  const sourceData=wikiSource||wikiFallbackSource;
- const refs=[sourceData,sourceData?.martial,sourceData?.buff,window.NANGMAN_ARTS_ID_KO,window.NANGMAN_CRAFT_ID_KO,window.NANGMAN_V620_BUFF_KO];
+ const refs=[sourceData,sourceData?.martial,sourceData?.buff,window.NANGMAN_MARTIAL_PLAYER_KO,window.NANGMAN_ARTS_ID_KO,window.NANGMAN_CRAFT_ID_KO,window.NANGMAN_V620_BUFF_KO];
  if(equalWikiRefs(wikiRowsMemo?.refs,refs))return wikiRowsMemo.rows;
  const source=sourceData||{},rows=[],seen=new Set();
  const localArts=(window.NANGMAN_ARTS_ID_KO||{}),localCrafts=(window.NANGMAN_CRAFT_ID_KO||{});
@@ -2516,7 +2524,7 @@ function wikiRows(){
   id:Number(id),n:String(entry.name||''),desc:String(entry.desc||''),icon:entry.icon??entry.pic??entry.img??null,kind
  }));
  const sources=[
-  ['items',source.items],['equips',source.equips],['martial',source.martial],
+  ['items',source.items],['equips',source.equips],['martial',Object.values(window.NANGMAN_MARTIAL_PLAYER_KO||{})],
   ['crafts',(Array.isArray(source.crafts)&&source.crafts.length)?source.crafts:localRows(localCrafts,'craft')],
   ['arts',(Array.isArray(source.arts)&&source.arts.length)?source.arts:localRows(localArts,'arts')],
   ['buff',(Array.isArray(source.buff)&&source.buff.length)?source.buff:Object.entries(window.NANGMAN_V620_BUFF_KO||{}).filter(([id,entry])=>/^\d+$/.test(id)&&wikiValidBuffName(entry?.[0])).map(([id,entry])=>({
@@ -2596,6 +2604,7 @@ function wikiKoMap(){
   const translated=(row.source==='arts'?(window.NANGMAN_WIKI_ARTS_KO||{})[key]:(window.NANGMAN_WIKI_CRAFT_KO||{})[key]);
   if(translated&&!m.has(row.key))m.set(row.key,translated);
  }
+ for(const row of rows)if(row.source==='martial')m.set(row.key,{name:row.obj.n,desc:row.obj.desc,source:'한국판 60014 원본'});
  wikiKoMemo={refs,map:m};return m;
 }
 function wikiHasChinese(value){return /[\u3400-\u9fff]/.test(String(value||''))}
@@ -2654,6 +2663,7 @@ function wikiDescription(x,ko){
 }
 function wikiSourceIcon(x){
  const o=x?.obj||{},id=String(x?.id||''),source=x?.source;
+ if(source==='martial')return (o.icons||[]).find(id=>window.NANGMAN_HOSTED_MARTIAL_ICONS?.has(Number(id)))||'';
  // Priority: verified Korean V6.20 buff sprite > matching 54506 sprite > original source row.
  if(x?.cat==='buff'){
   const sources=[(window.NANGMAN_V620_BUFF_KO||{})[id]?.[2],
@@ -2741,7 +2751,7 @@ function wikiImgTag(x,large=false){
   const folder=x.source==='equips'?'equip':x.source==='martial'?'martial':'item';
   // The source icon field sometimes names a distinct sprite ID.
   // Check that exact sprite first, then the actual item ID as a fallback.
-  const candidates=(raw?[raw]:[String(x.id)]).filter(value=>/^\d+$/.test(value));
+  const candidates=(raw?[raw]:x.source==='martial'?[]:[String(x.id)]).filter(value=>/^\d+$/.test(value));
   const installed=folder==='item'?window.NANGMAN_HOSTED_ITEM_ICONS:
    folder==='equip'?window.NANGMAN_HOSTED_EQUIP_ICONS:
    window.NANGMAN_HOSTED_MARTIAL_ICONS;
@@ -2917,7 +2927,7 @@ function wikiCatalogueIndex(src){
 function wikiFilterRows(src,ko){
  const q=wikiQuery.trim().normalize('NFC').toLowerCase();
  const api=window.NANGMAN_STATUS_EFFECTS_KO;
- const sourceRefs=[src,ko,api,window.NANGMAN_STATUS_RELATIONS_KO,window.NANGMAN_V620_BUFF_KO];
+ const sourceRefs=[src,ko,api,window.NANGMAN_STATUS_RELATIONS_KO,window.NANGMAN_V620_BUFF_KO,window.NangmanWikiMartial];
  const refs=[...sourceRefs,wikiSelectedCategory,q];
  if(equalWikiRefs(wikiFilterMemo?.refs,refs))return wikiFilterMemo.rows;
  if(!equalWikiRefs(wikiSearchIndexMemo?.refs,sourceRefs))wikiSearchIndexMemo={refs:sourceRefs,rows:new WeakMap()};
@@ -2927,7 +2937,7 @@ function wikiFilterRows(src,ko){
  const rows=q?categoryRows.filter(x=>{
   let entry=index.get(x);
   if(!entry){
-   entry={text:[x.id,wikiName(x,ko),x.obj.n,ko.get(x.key)?.desc,x.obj.desc,wikiExactRelationSearchText(x,ko,src)].filter(Boolean).join(' ')};
+   entry={text:[x.id,wikiName(x,ko),x.obj.n,ko.get(x.key)?.desc,x.obj.desc,x.source==='martial'?window.NangmanWikiMartial?.searchText(x.obj):'',wikiExactRelationSearchText(x,ko,src)].filter(Boolean).join(' ')};
    index.set(x,entry);
   }
   if(match(entry.text))return true;
@@ -3157,7 +3167,7 @@ wikiCompactMedia.addEventListener('change',()=>{
  wikiListScrollByCategory[wikiSelectedCategory]=0;wikiSkipCapture=true;render();
 });
 function wikiListMarkup(rows,ko,catLabel,selectedKey){
- return '<section class="wiki-browser-list"><div class="wiki-result-count">'+catLabel+' · '+rows.length+'건</div><div class="wiki-list-scroll">'+(rows.slice(wikiOffset,wikiOffset+wikiPageSize()).map(x=>'<button class="wiki-result-row '+(selectedKey===x.key?'selected':'')+'" data-wiki-detail="'+escape(x.key)+'">'+wikiImgTag(x)+'<span><strong>'+escape(wikiName(x,ko))+'</strong><small>#'+escape(x.id)+' · '+escape(wikiCategories.find(c=>c[0]===x.cat)?.[1]||'한국판 자료')+'</small></span></button>').join('')||'<div class="blank">'+(wikiSourceError?escape(wikiSourceError):'일치하는 항목이 없습니다.')+'</div>')+'</div><div class="wiki-pager"><button data-wiki-paging="prev" '+(wikiOffset===0?'disabled':'')+'>이전</button><span>'+(rows.length?wikiOffset+1:0)+'–'+Math.min(rows.length,wikiOffset+wikiPageSize())+' / '+rows.length+'</span><button data-wiki-paging="next" '+(wikiOffset+wikiPageSize()>=rows.length?'disabled':'')+'>다음</button></div></section>';
+ return '<section class="wiki-browser-list"><div class="wiki-result-count">'+catLabel+' · '+rows.length+'건</div><div class="wiki-list-scroll">'+(rows.slice(wikiOffset,wikiOffset+wikiPageSize()).map(x=>'<button class="wiki-result-row '+(selectedKey===x.key?'selected':'')+'" data-wiki-detail="'+escape(x.key)+'">'+wikiImgTag(x)+'<span><strong>'+escape(wikiName(x,ko))+'</strong><small>#'+escape(x.id)+' · '+escape(x.source==='martial'?[x.obj.kind,x.obj.clan||x.obj.group].filter(Boolean).join(' · '):wikiCategories.find(c=>c[0]===x.cat)?.[1]||'한국판 자료')+'</small></span></button>').join('')||'<div class="blank">'+(wikiSourceError?escape(wikiSourceError):'일치하는 항목이 없습니다.')+'</div>')+'</div><div class="wiki-pager"><button data-wiki-paging="prev" '+(wikiOffset===0?'disabled':'')+'>이전</button><span>'+(rows.length?wikiOffset+1:0)+'–'+Math.min(rows.length,wikiOffset+wikiPageSize())+' / '+rows.length+'</span><button data-wiki-paging="next" '+(wikiOffset+wikiPageSize()>=rows.length?'disabled':'')+'>다음</button></div></section>';
 }
 function bindWikiList(){
  const list=document.querySelector('#view .wiki-browser-list');
@@ -3185,6 +3195,15 @@ function refreshWikiList(){
  wikiListScrollByCategory[wikiSelectedCategory]=0;
  bindWikiList();
 }
+function wikiMartialInfo(x,ko,src){
+ const api=window.NANGMAN_STATUS_EFFECTS_KO, index=wikiCatalogueIndex(src).buffs;
+ return window.NangmanWikiMartial?.render(x.obj,{escape,clean:wikiCleanDescription,
+  icon:m=>wikiImgTag({source:'martial',cat:'martial',id:String(m.id),obj:{icons:[m.icon]}}),
+  buffLookup:id=>{const row=index.get(String(id));if(!row)return null;
+   const meta=wikiBuffMeta(row),effect=meta?(api?.details?.(row.id,meta,row.obj)||[]).join(' · '):'';
+   return {key:row.key,name:wikiName(row,ko),effect};}
+ })||'<p class="micro">무학 초식 자료를 불러오는 중입니다.</p>';
+}
 function wikiView(){
  if(wikiSelectedCategory==='equip')ensureFeatureScripts('wikiEquip',()=>{if(v==='wiki'&&wikiSelectedCategory==='equip')scheduleWikiRedraw();});
  ensureWikiOriginalBuffIcons();
@@ -3205,11 +3224,11 @@ function wikiView(){
   const title=wikiName(selected,ko);
   const desc=wikiDescription(selected,ko);
   detail='<article class="wiki-browser-detail"><button type="button" class="wiki-mobile-back btn" id="wikiMobileBack">목록으로</button><div class="wiki-detail-head">'+wikiImgTag(selected,true)+'<div><h2>'+escape(title)+'</h2><p>'+escape(catLabel)+' · #'+escape(selected.id)+(o.lv?' · '+escape(o.lv)+'레벨':'')+'</p>'+'</div></div>'+'<div class="wiki-description">'+escape(desc)+'</div>'+
-  (selected.cat==='equip'?wikiEquipmentInfo(selected,ko,src):wikiEffectDescription(selected,desc)+wikiStatusRelations(selected,ko,src))+'<div class="wiki-detail-fields">'+Object.entries(o).filter(([key])=>!['id','n','desc','name','koName','origin_desc','origin','acquisition','acquire','source_cn'].includes(key)).map(([key,val])=>selected.cat==='equip'&&['lv','type'].includes(key)?'':wikiFormatField(key,val)).join('')+'</div></article>';
+  (selected.source==='martial'?wikiMartialInfo(selected,ko,src)+wikiStatusRelations(selected,ko,src):selected.cat==='equip'?wikiEquipmentInfo(selected,ko,src):wikiEffectDescription(selected,desc)+wikiStatusRelations(selected,ko,src))+'<div class="wiki-detail-fields">'+Object.entries(selected.source==='martial'?{}:o).filter(([key])=>!['id','n','desc','name','koName','origin_desc','origin','acquisition','acquire','source_cn'].includes(key)).map(([key,val])=>selected.cat==='equip'&&['lv','type'].includes(key)?'':wikiFormatField(key,val)).join('')+'</div></article>';
  }
  return '<div class="module-wrap wiki-module">'+
  '<div class="wiki-main-heading"><strong>백과</strong><span>'+escape(catLabel)+' '+rows.length+'건</span></div>'+
- ((wikiSourceError||wikiReferenceState.error||featureLoads.get('wikiStatus')?.error||featureLoads.get('referenceNames')?.error||(wikiSelectedCategory==='equip'&&featureLoads.get('wikiEquip')?.error)||wikiIconLoadError())?'<p class="notice">'+escape(wikiSourceError||wikiReferenceState.error||featureLoads.get('wikiStatus')?.error||featureLoads.get('referenceNames')?.error||(wikiSelectedCategory==='equip'&&featureLoads.get('wikiEquip')?.error)||'일부 아이콘을 불러오지 못했습니다.')+' <button class="btn" id="wikiRetrySource">다시 불러오기</button></p>':(!wikiSource||featureLoads.get('wikiStatus')?.status==='loading'||featureLoads.get('referenceNames')?.status==='loading'||(wikiSelectedCategory==='equip'&&featureLoads.get('wikiEquip')?.status==='loading'))?'<p class="micro" role="status">백과 자료 불러오는 중…</p>':'')+catbar+'<div class="wiki-browser">'+(showList?'<aside class="wiki-list-column">'+search+list+'</aside>':'')+(showDetail?detail:'')+'</div>'+
+ ((wikiSourceError||wikiReferenceState.error||featureLoads.get('wikiStatus')?.error||featureLoads.get('wikiMartial')?.error||featureLoads.get('referenceNames')?.error||(wikiSelectedCategory==='equip'&&featureLoads.get('wikiEquip')?.error)||wikiIconLoadError())?'<p class="notice">'+escape(wikiSourceError||wikiReferenceState.error||featureLoads.get('wikiStatus')?.error||featureLoads.get('wikiMartial')?.error||featureLoads.get('referenceNames')?.error||(wikiSelectedCategory==='equip'&&featureLoads.get('wikiEquip')?.error)||'일부 아이콘을 불러오지 못했습니다.')+' <button class="btn" id="wikiRetrySource">다시 불러오기</button></p>':(!wikiSource||featureLoads.get('wikiStatus')?.status==='loading'||featureLoads.get('wikiMartial')?.status==='loading'||featureLoads.get('referenceNames')?.status==='loading'||(wikiSelectedCategory==='equip'&&featureLoads.get('wikiEquip')?.status==='loading'))?'<p class="micro" role="status">백과 자료 불러오는 중…</p>':'')+catbar+'<div class="wiki-browser">'+(showList?'<aside class="wiki-list-column">'+search+list+'</aside>':'')+(showDetail?detail:'')+'</div>'+
  '</div>';
 }
 
@@ -6139,7 +6158,7 @@ if($('retryCombatEngine'))$('retryCombatEngine').onclick=()=>{featureLoads.delet
  if(v==='account'&&accountTab==='jianghu')bindAccountJianghuLists();
  if(v==='account'&&accountTab==='growth')bindAccountGrowthCards();
  if(v==='account'&&accountTab==='map')document.querySelectorAll('[data-map-detail]').forEach(el=>el.addEventListener('toggle',()=>{if(!el.isConnected||!el.open||el.querySelector('.account-map-detail')||!save)return;const root=Array.isArray(save)?save[0]:save,original=window.NangmanMapLoot60014;if(!root||!Array.isArray(original))return;const m=accountMapModel(root,original,yyAccountMapName).byMap.get(el.dataset.mapDetail);if(m)el.insertAdjacentHTML('beforeend',accountMapDetail(m));}));
-if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{retryWikiIcons();retryWikiReferences();if(wikiSourceError){wikiOriginalLoad=null;wikiSourceError='';}if(featureLoads.get('wikiStatus')?.status==='error')featureLoads.delete('wikiStatus');if(featureLoads.get('wikiEquip')?.status==='error')featureLoads.delete('wikiEquip');ensureWikiData();render()};
+if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{retryWikiIcons();retryWikiReferences();if(wikiSourceError){wikiOriginalLoad=null;wikiSourceError='';}if(featureLoads.get('wikiStatus')?.status==='error')featureLoads.delete('wikiStatus');if(featureLoads.get('wikiMartial')?.status==='error')featureLoads.delete('wikiMartial');if(featureLoads.get('wikiEquip')?.status==='error')featureLoads.delete('wikiEquip');ensureWikiData();render()};
 if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
 if($('homeClearJson'))$('homeClearJson').onclick=clearHomeSave;
 if($('harFile'))$('harFile').onchange=e=>{const file=e.target.files?.[0];if(file)convertHomeHar(file)};
