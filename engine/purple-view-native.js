@@ -96,7 +96,7 @@ export function createPurpleView(equipmentData,onDetail){
  <section class="panel" id="timelinePanel" hidden><h2>일차별 드랍 목록</h2><div id="timeline"></div></section>
  <section class="panel" id="groupsPanel" hidden><h2>자색 장비 선택</h2><div id="groups" class="groups"></div></section>
  <section class="panel" id="routesPanel" hidden><h2 id="targetTitle"></h2><label>예상 획득처<select id="target"></select></label><p class="muted" id="targetMeta"></p><div id="routes"></div><div class="pager"><button id="prev" type="button">이전</button><span id="pageInfo"></span><button id="next" type="button">다음</button></div></section>`;
- const $=id=>shadow.getElementById(id),cfg=Object.fromEntries(places.map(g=>[g,0]));let days=1,saveRef=null,model=null,groupId=null,targetIndex=0,page=1,disposed=false,routeReader=null,countRenderedModel=null;const pageSize=12;
+ const $=id=>shadow.getElementById(id),cfg=Object.fromEntries(places.map(g=>[g,0]));let days=1,saveRef=null,model=null,groupId=null,targetIndex=0,page=1,disposed=false,routeReader=null,countRenderedModel=null,detailReturn=null;const pageSize=12;
  function gateTotal(){return gates.reduce((sum,g)=>sum+cfg[g],0);}
  function invalidatePlan(){clearResult();if(saveRef)$('status').textContent='횟수가 변경되었습니다. 드랍 예측을 다시 실행하세요.';}
  function renderInputs(){
@@ -107,7 +107,7 @@ export function createPurpleView(equipmentData,onDetail){
   for(const el of shadow.querySelectorAll('[data-field]')){const change=()=>{const g=el.dataset.field,n=Math.max(0,Math.min(2000,Math.floor(Number(el.value)||0)));if(cfg[g]!==n){cfg[g]=n;invalidatePlan();}};el.oninput=change;el.onchange=()=>{change();el.value=String(cfg[el.dataset.field]);};}
   $('days').onchange=e=>{const n=Number(e.target.value);if(n!==days){days=n;invalidatePlan();}refresh()};refresh();
  }
- function clearResult(){routeReader=null;countRenderedModel=null;model=null;groupId=null;targetIndex=0;page=1;for(const id of ['results','timelinePanel','groupsPanel','routesPanel'])$(id).hidden=true;for(const id of ['summary','timeline','groups','routes','countTable'])$(id).replaceChildren();}
+ function clearResult(){detailReturn=null;routeReader=null;countRenderedModel=null;model=null;groupId=null;targetIndex=0;page=1;for(const id of ['results','timelinePanel','groupsPanel','routesPanel'])$(id).hidden=true;for(const id of ['summary','timeline','groups','routes','countTable'])$(id).replaceChildren();}
  function renderCounts(){
   if(!model||!$('countDetails').open||countRenderedModel===model)return;
   const by=new Map(),totals=[0,0,0,0];for(const e of model.all){if(!by.has(e.id))by.set(e.id,[0,0,0,0]);by.get(e.id)[e.grade-1]++;totals[e.grade-1]++;}
@@ -161,7 +161,7 @@ export function createPurpleView(equipmentData,onDetail){
   }
   $('timelinePanel').hidden=!gateSelected&&!fields.some(g=>cfg[g]>0);
  }
- function selectGroup(id,index=0){groupId=id;targetIndex=index;page=1;renderGroups();renderTargets();}
+ function selectGroup(id,index=0){detailReturn=null;groupId=id;targetIndex=index;page=1;renderGroups();renderTargets();}
  function renderGroups(){
   $('groupsPanel').hidden=!model.groups.size;
   $('groups').innerHTML=[...model.groups].map(([id,targets])=>`<button type="button" class="${id===groupId?'active':''}" data-group="${id}" aria-pressed="${id===groupId}"><b>${esc(engine.itemName(id))}</b><small>자색 ${targets.length}개 · 동일 ID ${model.allById.get(id).length}개</small></button>`).join('');
@@ -171,7 +171,7 @@ export function createPurpleView(equipmentData,onDetail){
   const targets=model?.groups.get(groupId);$('routesPanel').hidden=!targets?.length;if(!targets?.length)return;
   $('targetTitle').textContent=engine.itemName(groupId)+' · 획득 경로';
   $('target').innerHTML=targets.map((t,i)=>`<option value="${i}" ${i===targetIndex?'selected':''}>${esc(engine.placeRound(t))}${t.boss?' · '+esc(t.boss):''}</option>`).join('');
-  $('target').onchange=e=>{targetIndex=Number(e.target.value);page=1;renderRoutes()};renderRoutes();
+  $('target').onchange=e=>{detailReturn=null;targetIndex=Number(e.target.value);page=1;renderRoutes()};renderRoutes();
  }
  function renderRoutes(){
   const target=model?.groups.get(groupId)?.[targetIndex];if(!target)return;
@@ -213,6 +213,7 @@ export function createPurpleView(equipmentData,onDetail){
    const previous=neighbor(ordinal,-1),next=neighbor(ordinal,1);
    const destPage=Math.floor((ordinal-min)/pageSize)+1;
    if(destPage!==page){page=destPage;renderRoutes();}
+   detailReturn={snapshot,target,ordinal};
    onDetail?.(item,engine.placeRound(target),{ordinal,min,max,previous,next,move(step){
     if(!valid()||![-1,1].includes(step))return false;
     const dest=step<0?previous:next;return dest!=null&&openOrdinal(dest);
@@ -232,8 +233,15 @@ export function createPurpleView(equipmentData,onDetail){
  }
  $('run').onclick=run;$('reset').onclick=()=>{for(const g of places)cfg[g]=0;days=1;renderInputs();run();};$('countDetails').ontoggle=renderCounts;$('prev').onclick=()=>{page--;renderRoutes();};$('next').onclick=()=>{page++;renderRoutes();};
  renderInputs();run();
+ function restoreListPosition(){
+  const entry=detailReturn;detailReturn=null;
+  if(!entry||disposed||model!==entry.snapshot||model?.groups.get(groupId)?.[targetIndex]!==entry.target)return false;
+  const button=shadow.querySelector('[data-ordinal="'+entry.ordinal+'"]');
+  if(!button?.isConnected||button.disabled)return false;
+  button.scrollIntoView({block:'center',inline:'nearest'});return true;
+ }
  let forecastDirty=false;
- return {node,apply(save,active=true){
+ return {node,restoreListPosition,apply(save,active=true){
   if(disposed)return;
   const next=save||null;
   if(next!==saveRef){saveRef=next;engine.setSave(saveRef);clearResult();forecastDirty=true;$('status').textContent=saveRef?'최신 세이브 적용 · 예측 대기':'오늘의 사냥·관문 시작 전 최신 세이브를 불러오세요.';}
