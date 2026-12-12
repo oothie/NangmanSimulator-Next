@@ -2598,6 +2598,9 @@ function wikiImage(x){
  }
  if(!raw)return '';
  const name=raw.split(/[\\/]/).pop().replace(/\.png$/i,'');
+ // A martial ID is not an item sprite ID. Use verified local martial
+ // assets or the placeholder instead of an unrelated item image.
+ if(x.source==='martial')return '';
  if(x.cat==='buff'){
   // Never use buff ID as image ID, and never replace one sprite with another guessed sprite.
   if(/^icon_buff_[a-zA-Z0-9_-]+$/i.test(name))return root+'buff/'+name+'.png';
@@ -2632,8 +2635,7 @@ function wikiImgTag(x,large=false){
   const folder=x.source==='equips'?'equip':x.source==='martial'?'martial':'item';
   // The source icon field sometimes names a distinct sprite ID.
   // Check that exact sprite first, then the actual item ID as a fallback.
-  const candidates=[raw,String(x.id)].filter((value,index,array)=>
-   /^\d+$/.test(value)&&array.indexOf(value)===index);
+  const candidates=(raw?[raw]:[String(x.id)]).filter(value=>/^\d+$/.test(value));
   const installed=folder==='item'?window.NANGMAN_HOSTED_ITEM_ICONS:
    folder==='equip'?window.NANGMAN_HOSTED_EQUIP_ICONS:
    window.NANGMAN_HOSTED_MARTIAL_ICONS;
