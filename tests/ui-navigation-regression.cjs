@@ -575,6 +575,16 @@ console.log('PASS purple count cache and forecast invalidation');
  const evicted=reads.length;readDetail(1);if(reads.length!==evicted+1)throw Error('detail cache is not bounded');
  console.log('PASS purple detail reader validity, option failure isolation and bounded page reuse');
 }
+new Function(`let target={},other={},model={groups:new Map([[1,[target,other]]])},groupId=1,targetIndex=0,disposed=false,detailReturn=null,scrolled=0;const button={isConnected:true,disabled:false,scrollIntoView(){scrolled++}},shadow={querySelector:s=>s==='[data-ordinal="13"]'?button:null};`+
+purpleTake(' function restoreListPosition(){',' let forecastDirty=false;')+
+`detailReturn={snapshot:model,target,ordinal:13};if(!restoreListPosition()||scrolled!==1||detailReturn!==null)throw Error('selected route not restored');
+if(restoreListPosition()||scrolled!==1)throw Error('return marker consumed twice');
+detailReturn={snapshot:model,target,ordinal:13};targetIndex=1;if(restoreListPosition())throw Error('stale target restored');
+targetIndex=0;detailReturn={snapshot:{},target,ordinal:13};if(restoreListPosition())throw Error('stale model restored');
+detailReturn={snapshot:model,target,ordinal:13};button.disabled=true;if(restoreListPosition())throw Error('disabled route restored');
+button.disabled=false;detailReturn={snapshot:model,target,ordinal:13};disposed=true;if(restoreListPosition()||scrolled!==1)throw Error('disposed route restored');`)();
+console.log('PASS purple selected ordinal return and stale target/save guards');
+
 
 
 new Function(`let tigerNative={apply(...a){calls.push(a)}},tigerAppliedVersion=-1,tigerAppliedTheme=null,dropSaveVersion=1,save={},calls=[];const document={documentElement:{dataset:{theme:'paper'}}};`+
