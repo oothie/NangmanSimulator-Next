@@ -53,8 +53,25 @@ async function main(){
  }
  assert(skillCount===76&&skillParents===61,'skill links across player martial list');
  let conditionCount=0;for(const row of rows)for(const m of [...row.moves,...row.variants]){const id=api.sourceStatusReference(m);if(id!=null){conditionCount++;assert(id===m.fields.req2[1],'exact original condition reference');}}
- assert(conditionCount===16,'condition references count');
+ assert(conditionCount===36,'condition references count');
  assert(api.sourceStatusReference({id:40915,fields:{req2:[45,1740,5]}})===null,'mismatched source tuple rejected');
+
+ const extraConditionRefs=[[20204,13,294],[20385,12,241],[20514,13,831],[20595,13,452],[20675,12,1016],[21127,12,340],[21195,13,370],[21235,12,336],[21707,12,539],[21755,12,3351],[21756,12,3346],[21758,12,3347],[21759,12,3346],[22267,12,869],[22286,12,350],[22296,12,417],[24945,12,4011],[30155,48,2334],[40945,12,3040],[40947,12,3040]];
+ for(const [id,code,buff] of extraConditionRefs){
+  const m=sourceRecords.get(id);
+  assert(api.sourceStatusReference(m)===buff&&JSON.stringify(m.fields.req2)===JSON.stringify([code,buff]),'exact 2-part condition '+id);
+  assert(api.sourceStatusReference({...m,fields:{...m.fields,req2:[code,buff+1]}})===null,'altered condition rejected '+id);
+ }
+ assert(api.sourceStatusReference(sourceRecords.get(20406))===null,'conflicting code 50 condition not mapped');
+ const explicitHealth=[[20354,40],[20355,40],[20575,50],[20585,50],[20643,80],[20644,60],[20645,30],[21685,60],[22196,50],[22205,50],[22315,40],[22364,40],[24334,40],[54185,30,'이하'],[54945,40]];
+ for(const [id,pct,relation='미만'] of explicitHealth){
+  const m=sourceRecords.get(id),expected='기혈 '+pct+'% '+relation+' (설명 기준)';
+  assert(api.sourceHealthCondition(m)===expected&&api.render({kind:'내공',moves:[m]},{attrs:input}).includes(expected),'explicit original health threshold '+id);
+  assert(!api.sourceHealthCondition({...m,fields:{...m.fields,req2:[1,0.01]}}),'changed threshold rejected '+id);
+ }
+ for(const id of [21764,22115,22233,22293,22354,22546,23345,23435,23445])assert(!api.sourceHealthCondition(sourceRecords.get(id)),'ambiguous health condition not inferred '+id);
+ assert(rows.flatMap(r=>[...r.moves,...r.variants]).filter(m=>api.sourceHealthCondition(m)).length===19,'all explicit health conditions');
+
  const conditionHtml=api.render(data['20560'],{buffLookup:id=>({key:'buff:'+id,name:'상태 '+id})});
  assert(conditionHtml.includes('발동 조건 관련 상태효과</small>')&&conditionHtml.includes('data-wiki-link="buff:2090"'),'conditional card shown independently');
 
@@ -156,7 +173,7 @@ async function main(){
   if(!wikiConditionStatusRows(row,src).includes(idx.buffs.get(id))||!wikiConditionStatusRows(idx.buffs.get(id),src).some(x=>x.row===row&&x.move===move))throw Error('condition parity');
   conditionPairs++;
  }
- if(conditionPairs!==16)throw Error('condition index count '+conditionPairs);
+ if(conditionPairs!==36)throw Error('condition index count '+conditionPairs);
  const noTarget=wikiCatalogueIndex(mr);if(wikiSourceMartialLinks(noTarget).forward.size||wikiSourceMartialLinks(noTarget).conditionForward.size)throw Error('missing target must not create link');
  const mixed=br.find(b=>b.id==='4011'),parent=mr.find(r=>r.obj.upgrades.some(u=>Array.isArray(u.buff)&&u.buff.some(v=>v===4011)));
  if(!mixed||!parent||!wikiMartialStatusRows(mixed,src).includes(parent))throw Error('mixed upgrade reverse link');
