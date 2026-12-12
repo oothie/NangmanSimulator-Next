@@ -86,3 +86,10 @@ assert.equal(initial.talents[0].locked,true,'original game save object unchanged
 assert.equal(unlocked(initial).talents[0].locked,false);
 assert.equal(unlocked({talents:[{id:11,Lock:true}]}).talents[0].Lock,false);
 console.log('AWASH adapter checks passed');
+
+const numeric=convert({washes:0,pills:0,steps:[]},{zizhi:154,talents:[271,{ID:272,Lock:1},0,null]},[271,272]);
+assert.deepEqual(numeric.final_slots,[{id:271,locked:false},{id:272,locked:false},{id:0,locked:false},{id:0,locked:false}]);
+const flags=convert({washes:1,pills:1,steps:[{op:'wash',count:1,cost:1,keepIds:[271],after:{talents:[271,{ID:272,Lock:'0'},null],lockIds:[271]}}]},{zizhi:153,talents:[271,9,10]},[271,272]);
+assert.deepEqual(flags.final_slots,[{id:271,locked:true},{id:272,locked:false},{id:0,locked:false}]);
+assert.equal(flags.actions.filter(a=>a.kind==='lock').length,1);
+console.log('PASS empty slots, numeric and legacy ID fields, explicit lock flags and traced lock IDs');
