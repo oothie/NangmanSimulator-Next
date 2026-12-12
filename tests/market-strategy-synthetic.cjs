@@ -970,11 +970,13 @@ console.log('PASS: '+weightedCases+' cumulative weight binary/linear draw parity
    stock:j===24?9:undefined,price:100,money:1,
    ...(j===15?{serverP:'synthetic_policy_switch'}:{})}));
   const src={shops:{guishi:rows}};
+  // Deterministically generate an artificial RNG input, not an account fixture.
+  const artificial=100001+i*12347;
   const save={UploadTime:anchor,VIP:i%6,
    ServerVar:[{name:'synthetic_policy_switch',val:1,beginAt:anchor+43200,endAt:anchor+172800}],
    RandShop:{Time:anchor-10,Buy:i%2?100:0,Fresh:i%3,Lucky:(i%4)*16.666666666666668,
     Items:i%3===0?[{ID:25,Buyed:i%2}]:[],Counts:{25:i%3}},
-   Rnds:{Sds:{guishishop:100001+i*12347}}};
+   Rnds:{Sds:{guishishop:artificial}}};
   const opts={quantity:[1,3,6][i%3],vip:i%6,periods:[8,18,30][i%3]};
   const a=direct.NangmanMarket.predict(save,src,anchor),b=memoized.NangmanMarket.predict(save,src,anchor);
   const before=a.findFeasibleStrategy([25],opts),after=b.findFeasibleStrategy([25],opts);
@@ -982,6 +984,8 @@ console.log('PASS: '+weightedCases+' cumulative weight binary/linear draw parity
   checked++;
   if(after.found){
    const audited=b.auditStrategy(after,{...opts,target:25});
+   const directAudit=a.auditStrategy(before,{...opts,target:25});
+   assert.equal(JSON.stringify(audited),JSON.stringify(directAudit));
    assert.equal(audited.nativeReplayChecked,true);
    replays++;
   }
