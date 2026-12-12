@@ -43,6 +43,8 @@ function createRoutePageReader(engine,target,items,min,pageSize){
   return batch.get(ordinal)||null;
  };
 }
+// Retain one 100-row display page plus a small neighbor margin, so returning
+// from equipment detail does not recompute an already-rendered list.
 // Use the same bounded prediction snapshot for list cards and detail navigation.
 // A route can be feasible while its item-specific Eds/options are unavailable.
 function createPurpleDetailReader(engine,equipmentData,target,readRoute,min,max){
@@ -62,7 +64,7 @@ function createPurpleDetailReader(engine,equipmentData,target,readRoute,min,max)
    }
   }
   const result={route,seed,op,item,error};
-  cache.set(ordinal,result);while(cache.size>48)cache.delete(cache.keys().next().value);
+  cache.set(ordinal,result);while(cache.size>128)cache.delete(cache.keys().next().value);
   return result;
  };
 }
@@ -132,7 +134,7 @@ export function createPurpleView(equipmentData,onDetail){
      for(const title of ['회차','장비','등급'])tr.append(el('th','',title));
      head.append(tr);table.append(head);const tbody=el('tbody','');table.append(tbody);block.append(table);
      const nav=el('div','timeline-pager'),prev=el('button','','이전'),info=el('span',''),next=el('button','','다음');prev.type=next.type='button';nav.append(prev,info,next);block.append(nav);
-     const size=20,pages=Math.max(1,Math.ceil(g.rows.length/size));let page=0;
+     const size=100,pages=Math.max(1,Math.ceil(g.rows.length/size));let page=0;
      function paint(){
       if(model!==snapshot)return;
       tbody.replaceChildren();
