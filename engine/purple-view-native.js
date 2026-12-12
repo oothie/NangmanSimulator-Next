@@ -78,7 +78,7 @@ export function createPurpleView(equipmentData,onDetail){
  label{display:grid;gap:5px;font-size:13px;min-width:0}
  button,input,select{font:inherit;color:var(--text);background:var(--paper);border:1px solid var(--border);border-radius:7px;min-height:40px;padding:7px;max-width:100%;min-width:0}
  input,select{width:100%}button{cursor:pointer;white-space:normal}button:disabled{opacity:.5;cursor:not-allowed}
- .primary{background:var(--gold);color:var(--paper);font-weight:700;border-color:var(--gold)}
+ .primary{background:#805d2e;color:#fffdf7;font-weight:700;border-color:#805d2e}:host-context(html[data-theme=ink]) .primary{background:var(--gold);color:var(--paper);border-color:var(--gold)}
  .actions,.pager,.summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}
  .summary{grid-template-columns:repeat(4,minmax(0,1fr))}.summary>div{background:var(--paper);border:1px solid var(--border);border-radius:6px;padding:8px;min-width:0}.summary b{display:block;font-size:17px}
  details{border-top:1px solid var(--border);padding-top:10px;margin-top:10px}summary{cursor:pointer;font-size:13px;font-weight:650}
