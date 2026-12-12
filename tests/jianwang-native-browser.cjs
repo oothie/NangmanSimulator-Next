@@ -33,6 +33,37 @@ const server=http.createServer((req,res)=>{
    assert.ok(size[0]<=size[1]+2,'character '+name+' overflow '+width+' '+size);
   }
  }
+ // Character and both wash modes must use document scrolling even on short desktop screens.
+ const assertDocumentList=async(selector)=>{
+  const m=await page.locator(selector).evaluate(el=>{const c=getComputedStyle(el);return {overflow:c.overflowY,max:c.maxHeight,position:c.position,scroll:el.scrollHeight,client:el.clientHeight};});
+  assert.equal(m.overflow,'visible',selector+' '+JSON.stringify(m));
+  assert.equal(m.max,'none',selector+' '+JSON.stringify(m));
+  assert.notEqual(m.position,'sticky',selector+' '+JSON.stringify(m));
+  assert.ok(m.scroll<=m.client+2,selector+' '+JSON.stringify(m));
+ };
+ await page.setViewportSize({width:1200,height:300});
+ await assertDocumentList('.role-page-aside');
+ await assertDocumentList('.role-btn-list');
+ const characterSearch=page.locator('#characterSearch');
+ await characterSearch.fill('합성 동료 A');
+ assert.equal(await page.locator('.role-btn[data-character-role]:visible').count(),1);
+ assert.equal(await page.locator('.role-btn-group:visible').count(),1);
+ await characterSearch.fill('');
+ await page.locator('[data-view="wash"]').click();
+ for(const mode of ['sim','auto']){
+  await page.locator('[data-sub="'+mode+'"]').click();
+  await assertDocumentList('.wash-role-aside');
+  await assertDocumentList('.wash-role-aside .roles');
+  const search=page.locator('#search');
+  await search.evaluate(el=>el.dataset.regression='same-node');
+  await search.fill('합성 동료 A'.normalize('NFD'));
+  assert.equal(await page.locator('.wash-role-aside [data-role]:visible').count(),1);
+  assert.equal(await page.locator('.wash-role-aside .role-g:visible').count(),1);
+  assert.equal(await search.getAttribute('data-regression'),'same-node');
+  await search.fill('');
+ }
+ await page.locator('[data-sub="sim"]').click();
+ console.log('PASS role lists follow document scroll and filter without nested scroll');
  await page.setViewportSize({width:390,height:844});
  await page.locator('[data-view="account"]').click();
  await page.locator('[data-account-tab="growth"]').click();
