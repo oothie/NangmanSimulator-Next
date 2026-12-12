@@ -2732,7 +2732,8 @@ function wikiEquipmentInfo(x,ko,src){
    }
    add('한국판 60014 장비 원본에서 해당 연결을 확인하지 못했습니다.');
   }
-  return '<div class="wiki-equip-buff"><strong>'+escape(title)+'</strong>'+paragraphs.join('')+'</div>';
+  const link=status&&lookup.has(bid)?'<button type="button" class="btn" data-wiki-link="'+escape(status.key)+'">상태효과 보기</button>':'';
+  return '<div class="wiki-equip-buff"><strong>'+escape(title)+'</strong>'+paragraphs.join('')+link+'</div>';
  };
  const effects=[];
  for(const buff of buffs){
@@ -2780,6 +2781,15 @@ function wikiFilterRows(src,ko){
   return x.source==='buff'&&match(wikiDescription(x,ko)+' '+(api?.details?.(x.id,wikiBuffMeta(x),x.obj)||[]).join(' '));
  });
  wikiFilterMemo={refs,rows};return rows;
+}
+function wikiStatusRelations(x,ko,src){
+ if(x.source!=='buff')return '';
+ const relation=window.NANGMAN_STATUS_RELATIONS_KO?.[String(x.id)];if(!relation)return '';
+ const lookup=new Map(src.filter(y=>y.source==='buff').map(y=>[String(y.id),y]));
+ const buttons=(label,ids)=>{const rows=[...new Set(ids||[])].map(id=>lookup.get(String(id))).filter(Boolean);return rows.length?'<p>'+label+' '+rows.map(r=>'<button type="button" class="btn" data-wiki-link="'+escape(r.key)+'">'+escape(wikiName(r,ko))+'</button>').join(' ')+'</p>':''};
+ const skills=[...new Set(relation.skills||[])].filter(n=>/[가-힣]/.test(n)&&!wikiHasChinese(n));
+ const html=buttons('연동 상태',relation.related)+buttons('후속 상태',relation.next)+(skills.length?'<p>연결 초식: '+skills.map(escape).join(' · ')+'</p>':'');
+ return html?'<section class="wiki-equip-section"><h3>연동 효과</h3>'+html+'</section>':'';
 }
 function wikiCategoryLabel(){return wikiCategories.find(x=>x[0]===wikiSelectedCategory)?.[1]||'백과'}
 const wikiCompactMedia=window.matchMedia('(max-width:760px)');
@@ -2832,7 +2842,7 @@ function wikiView(){
   const title=wikiName(selected,ko);
   const desc=wikiDescription(selected,ko);
   detail='<article class="wiki-browser-detail"><button type="button" class="wiki-mobile-back btn" id="wikiMobileBack">목록으로</button><div class="wiki-detail-head">'+wikiImgTag(selected,true)+'<div><h2>'+escape(title)+'</h2><p>'+escape(catLabel)+' · #'+escape(selected.id)+(o.lv?' · '+escape(o.lv)+'레벨':'')+'</p>'+'</div></div>'+'<div class="wiki-description">'+escape(desc)+'</div>'+
-  (selected.cat==='equip'?wikiEquipmentInfo(selected,ko,src):wikiEffectDescription(selected,desc))+'<div class="wiki-detail-fields">'+Object.entries(o).filter(([key])=>!['id','n','desc','name','koName','origin_desc','origin','acquisition','acquire','source_cn'].includes(key)).map(([key,val])=>selected.cat==='equip'&&['lv','type'].includes(key)?'':wikiFormatField(key,val)).join('')+'</div></article>';
+  (selected.cat==='equip'?wikiEquipmentInfo(selected,ko,src):wikiEffectDescription(selected,desc)+wikiStatusRelations(selected,ko,src))+'<div class="wiki-detail-fields">'+Object.entries(o).filter(([key])=>!['id','n','desc','name','koName','origin_desc','origin','acquisition','acquire','source_cn'].includes(key)).map(([key,val])=>selected.cat==='equip'&&['lv','type'].includes(key)?'':wikiFormatField(key,val)).join('')+'</div></article>';
  }
  return '<div class="module-wrap wiki-module">'+
  '<div class="wiki-main-heading"><strong>백과</strong><span>'+escape(catLabel)+' '+rows.length+'건</span></div>'+
@@ -5803,7 +5813,7 @@ function render(){
   const washAside=document.querySelector('#view .aside');
   if(washAside)washAside.scrollTop=washAsideScroll;
  }
-if(v==='wiki'){restoreWikiList();if(wikiCaret&&$('wikiSearch')){const field=$('wikiSearch');field.focus({preventScroll:true});if(wikiCaret[0]!=null&&wikiCaret[1]!=null)try{field.setSelectionRange(...wikiCaret)}catch(_){}}const back=$('wikiMobileBack');if(back)back.onclick=()=>{wikiMobileDetailOpen=false;render();requestAnimationFrame(()=>{if(v==='wiki'&&!wikiMobileDetailOpen)window.scrollTo(0,wikiMobileListY);});};}document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigateMainView(b.dataset.view));
+if(v==='wiki'){document.querySelectorAll('[data-wiki-link]').forEach(b=>b.onclick=()=>{const target=wikiRows().find(x=>x.key===b.dataset.wikiLink);if(!target)return;rememberWikiList();wikiSelectedCategory=target.cat;wikiQuery='';wikiDetail=target.key;wikiOffset=0;wikiMobileDetailOpen=wikiCompactMedia.matches;render();});restoreWikiList();if(wikiCaret&&$('wikiSearch')){const field=$('wikiSearch');field.focus({preventScroll:true});if(wikiCaret[0]!=null&&wikiCaret[1]!=null)try{field.setSelectionRange(...wikiCaret)}catch(_){}}const back=$('wikiMobileBack');if(back)back.onclick=()=>{wikiMobileDetailOpen=false;render();requestAnimationFrame(()=>{if(v==='wiki'&&!wikiMobileDetailOpen)window.scrollTo(0,wikiMobileListY);});};}document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigateMainView(b.dataset.view));
 if($('questRetryLoad'))$('questRetryLoad').onclick=()=>{if(featureLoads.get('quest')?.status==='error')featureLoads.delete('quest');loadQuestCatalogue(true);render()};
 if($('retryQuestEngine'))$('retryQuestEngine').onclick=()=>{featureLoads.delete('quest');render()};
 if($('retryMarketEngine'))$('retryMarketEngine').onclick=()=>{featureLoads.delete('market');render()};
