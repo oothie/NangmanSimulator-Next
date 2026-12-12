@@ -250,6 +250,19 @@ wikiQuery='방어력';if(wikiFilterRows(src,ko).length||descriptions!==1)throw E
 wikiSelectedCategory='misc';wikiQuery='약초';if(wikiFilterRows(src,ko)[0]!==b)throw Error('category isolation');
 const newer=[b];if(wikiCatalogueIndex(newer)===idx||wikiCatalogueIndex(newer).buffs.size)throw Error('revision isolation');`)();
 console.log('PASS catalogue category/key indexes and lazy description cache isolation');
+
+new Function(
+`let wikiFilterMemo=null,wikiSearchIndexMemo=null,wikiSelectedCategory='buff',wikiQuery='',descriptions=0;const window={},wikiName=x=>x.obj.n,wikiDescription=x=>{descriptions++;return x.obj.detail||''},wikiBuffMeta=()=>({}),equalWikiRefs=(a,b)=>!!a&&a.length===b.length&&a.every((v,i)=>v===b[i]);`+
+take('const wikiCatalogueIndexes=','function wikiStatusRelations(')+
+`const row=(source,id,n)=>({key:source+':'+id,source,id:String(id),cat:source,obj:{n}});
+const m=row('martial',20650,'복희도법'),b=row('buff',2316,'검증상태'),art=row('arts',394,'침독술'),p=row('buff',1561,'독효과'),src=[m,b,art,p],ko=new Map();
+for(const q of ['일월경천','신점','206501','복희도법']){wikiQuery=q;if(wikiFilterRows(src,ko)[0]!==b)throw Error('move/parent search '+q);}
+wikiQuery='침독술';if(wikiFilterRows(src,ko)[0]!==p)throw Error('art search');
+wikiSelectedCategory='martial';wikiQuery='검증상태';if(wikiFilterRows(src,ko)[0]!==m)throw Error('reverse martial search');
+wikiSelectedCategory='arts';wikiQuery='독효과';if(wikiFilterRows(src,ko)[0]!==art)throw Error('reverse arts search');
+wikiSelectedCategory='buff';wikiQuery='복희도법';if(wikiFilterRows([b],ko).length)throw Error('missing parent');
+`)();
+console.log('PASS linked-name search and missing target isolation');
 new Function(
 `const window={NANGMAN_STATUS_RELATIONS_KO:{}},escape=String,wikiName=x=>x.obj.n;`+
 take('const wikiOriginalEquipLinks=','function wikiEquipmentInfo(')+
