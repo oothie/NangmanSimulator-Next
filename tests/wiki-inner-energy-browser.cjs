@@ -1,0 +1,74 @@
+'use strict';
+// Actual browser using local public game-reference assets, no user save.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const {chromium}=require('playwright-core');
+const root=path.resolve(__dirname,'..');
+const server=http.createServer((req,res)=>{
+ const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+ const file=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
+ if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
+ fs.readFile(file,(error,body)=>{if(error){res.writeHead(404);res.end();return;}
+ res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.wasm':'application/wasm'}[path.extname(file)]||'application/octet-stream'});res.end(body);});
+});
+(async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const chrome=['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium'].find(fs.existsSync);
+ assert.ok(chrome,'Chromium missing');
+ const browser=await chromium.launch({executablePath:chrome,headless:true,args:['--no-sandbox']});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
+  await page.locator('[data-view="wiki"]').click();
+  await page.waitForFunction(()=>window.NangmanWikiMartial?.innerMarkup&&window.NANGMAN_INNER_ENERGY_KO&&window.NANGMAN_STATUS_EFFECTS_KO&&Array.isArray(window.WIKI_DATA?.buff),{},{timeout:30000});
+  const counts=await page.evaluate(()=>{
+   const src=wikiRows(),idx=wikiCatalogueIndex(src),inner=src.filter(r=>r.source==='inner');
+   return {rows:inner.length,status:inner.filter(r=>r.cat==='buff').length,keys:new Set(inner.map(r=>r.key)).size,
+   ordinaryPolluted:inner.some(r=>idx.buffs.get(r.id)===r),linked:inner.filter(r=>idx.byKey.has('martial:'+r.obj.parent)).length};
+  });
+  assert.deepEqual([counts.rows,counts.status,counts.keys,counts.ordinaryPolluted],[53,53,53,false]);
+  assert.ok(counts.linked>20,'learnable parent links');
+  async function select(cat,id){
+   const back=page.locator('#wikiMobileBack');if(await back.isVisible())await back.click();
+   await page.locator('[data-wiki-cat="'+cat+'"]').click();
+   await page.locator('#wikiSearch').fill(String(id));
+   const key=(cat==='martial'?'martial:':cat==='buff'&&id>=100000?'inner:':'buff:')+id;
+   await page.locator('[data-wiki-detail="'+key+'"]').click();
+   await page.locator('.wiki-browser-detail').waitFor({state:'visible'});
+  }
+  async function imageLoaded(locator,sprite){
+   const img=locator.locator('img').first();
+   await img.scrollIntoViewIfNeeded();
+   await page.waitForFunction(el=>el.complete&&el.naturalWidth>0,await img.elementHandle(),{timeout:10000});
+   assert.ok((await img.getAttribute('src')).includes(sprite),'exact original sprite '+sprite);
+  }
+  async function layout(){
+   const r=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth}));
+   assert.ok(r.sw<=r.cw+2,'wiki horizontal overflow '+JSON.stringify(r));
+  }
+  for(const theme of ['paper','ink'])for(const width of [390,768]){
+   await page.setViewportSize({width,height:844});await page.locator('#'+theme).click();
+   await select('martial',22220);
+   const card=page.locator('.wiki-move-buff').filter({has:page.locator('[data-wiki-link="inner:122220"]')});
+   assert.match(await card.locator('.wiki-linked-desc').innerText(),/진원에 비례한 기혈 피해/);
+   assert.match(await card.locator('.wiki-linked-values').innerText(),/내경 1000: -1.6%/);
+   await imageLoaded(card,'icon_buff_122220.png');await layout();
+   await card.locator('button').click();
+   assert.match(await page.locator('.wiki-detail-head').innerText(),/내기 효과 · #122220/);
+   await imageLoaded(page.locator('.wiki-detail-head'),'icon_buff_122220.png');
+   assert.match(await page.locator('.wiki-inner-details').innerText(),/내경 1000: -1.6%/);
+   await page.locator('[data-wiki-link="martial:22220"]').click();
+   assert.match(await page.locator('.wiki-detail-head').innerText(),/#22220/);
+   await select('martial',20650);
+   assert.match(await page.locator('.wiki-browser-detail').innerText(),/분류\s*무공/);
+   const normal=page.locator('.wiki-move-buff:visible').filter({has:page.locator('[data-wiki-link="buff:2316"]')}).first();
+   assert.ok((await normal.locator('.wiki-linked-desc').innerText()).trim().length>4,'normal status description under button');
+   await layout();
+   await select('buff',154180);
+   await imageLoaded(page.locator('.wiki-detail-head'),'icon_buff_154260.png');
+   await layout();
+  }
+  assert.deepEqual(errors.filter(e=>/SyntaxError|ReferenceError|TypeError/.test(e)),[]);
+  console.log('PASS inner-energy catalogue, namespace, exact PNG aliases, mobile/desktop light/dark, ordinary descriptions, reverse navigation '+JSON.stringify(counts));
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

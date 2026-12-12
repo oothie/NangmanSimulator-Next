@@ -1,0 +1,26 @@
+name: Korean martial and inner-energy browser regression
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'engine/wiki-martial.js'
+      - 'data/wiki-martial-player-ko.js'
+      - 'data/wiki-inner-energy-ko.js'
+      - 'data/wiki-status-*.js'
+      - 'tests/wiki-inner-energy-browser.cjs'
+      - '.github/workflows/wiki-inner-energy-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright-core
+      - run: node tests/wiki-inner-energy-browser.cjs

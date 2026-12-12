@@ -42,6 +42,16 @@ async function main(){
  }
  assert(api.innerCalc([-5,'neij',2],1000)===-8&&api.innerCalc([0.3,'neij',2],1000)===0.48,'source inner curve');
  assert(api.innerDetails(sandbox.NANGMAN_INNER_ENERGY_KO[122220]).join(' ').includes('-1.6%'),'Ihwa mana damage scaling');
+ const innerIntegration=new Function('window','take',`let wikiSource={buff:[{id:122220,n:'별도 상태'}]},wikiFallbackSource=null,wikiRowsMemo=null;const equalWikiRefs=(a,b)=>!!a&&a.length===b.length&&a.every((x,i)=>x===b[i]),wikiValidBuffName=()=>true;`+
+ take('function wikiRows(','function wikiKoMap(')+take('const wikiCatalogueIndexes=','function wikiFilterRows(')+`
+ const src=wikiRows(),idx=wikiCatalogueIndex(src),r=idx.byKey.get('inner:122220');
+ if(!r||r.cat!=='buff'||r.source!=='inner'||idx.buffs.get('122220')===r||idx.buffs.get('122220').obj.n!=='별도 상태')throw Error('separate inner namespace and status category');
+ if(src.filter(r=>r.source==='inner').length!==53)throw Error('all source inner rows');
+ const prev=src;delete window.NANGMAN_INNER_ENERGY_KO;
+ if(wikiRows()===prev||wikiRows().some(r=>r.source==='inner'))throw Error('inner catalogue cache invalidation');
+ `);
+ innerIntegration({...sandbox},take);
+
  assert(api.kindLabel('외공')==='무공'&&api.render(data['20650']).includes('<b>무공</b>')&&api.searchText(data['20650']).includes('무공'),'martial Korean display label');
  const linkHtml=api.render(data['20650'],{buffLookup:id=>id===2316?{key:'buff:2316',name:'효과',description:'효과 설명',effect:'수치 20%',icon:'<img src="original.png">'}:null});
  assert(linkHtml.includes('wiki-effect-head')&&linkHtml.includes('wiki-linked-desc')&&linkHtml.includes('효과 설명')&&linkHtml.includes('수치 20%'),'linked effect description below button');
