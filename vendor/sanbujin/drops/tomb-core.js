@@ -1,4 +1,4 @@
-/* Diling ordinary outdoor-field encounter projection. Default traversal follows Korean 60014 native hash-slot reconstruction (fight_outtomb record 6280); live runtime trace not acquired. NPC 35255 is the ordinary field trigger; only special NPC 35256 conditionally rolls level-90 equipment. Read only, no save mutation. */
+/* Diling ordinary outdoor-field encounter projection. Reward traversal follows the cloned event path and saved-state continuity; grade order remains unverified. NPC 35255 is the ordinary field trigger; only special NPC 35256 conditionally rolls level-90 equipment. Read only, no save mutation. */
 (function(root){
 'use strict';
 const source={encounterNpc:35255,specialNpc:35256,level:100,dropLevel:90,
@@ -62,8 +62,9 @@ function simulate(input,options={}){
   throw Error('제릉 분기 순서가 올바르지 않습니다.');
  // Lua pairs() traversal is not necessarily a weight sort. These candidates are not proof of the native order.
  const configured={
-  // 60014 native slots: [25-string,35,key,40]; colors [empty,3000,empty,6490,empty,10,500,key].
-  verified:{reward:['other','none','equipment'],color:[2,1,4,3]},
+  // FightTo CloneTable changes the reward slots; replay uses 25,40,35.
+  // The separate grade order is not verified by reward-state continuity.
+  verified:{reward:['other','equipment','none'],color:[2,1,4,3]},
   descending:{reward:['equipment','none','other'],color:[1,2,3,4]},
   ascending:{reward:['other','none','equipment'],color:[4,3,2,1]},
   candidateC:{reward:['none','equipment','other'],color:[2,1,3,4]},
@@ -166,7 +167,7 @@ function simulate(input,options={}){
  // real saves. It is not confirmation that Lua pairs() uses either ordering.
  rows.final={encounterSeed,equipmentSeed,eds,flags:Object.fromEntries(vars)};
  rows.order=order;
- rows.model=order==='verified'&&!options.rewardOrder&&!options.colorOrder?'kr60014-native-slot-order':'diagnostic-alternative';
+ rows.model=order==='verified'&&!options.rewardOrder&&!options.colorOrder?'kr-reward-clone-continuity':'diagnostic-alternative';
  rows.rewardOrder=[...rewardOrder];
  rows.colorOrder=[...colorOrder];
  return rows;
