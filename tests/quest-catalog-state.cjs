@@ -2100,6 +2100,19 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(live.rowMap.get('1565').state,'before');
   assert.equal(live.rowMap.get('6').state,'done');
   assert.equal(live.rowMap.get('game:branch:td_blademaster').state,'active');
+  const exchange=live.rowMap.get('game:branch:td_blademaster');
+  assert.equal(exchange.name,'천도문 비기 교환');
+  assert.match(exchange.sourceStage.label,/이야기 종료/);
+  assert.match(live.rowMap.get('1565').sourceNote,/이야기 종료/);
+  for(const step of [0,1,2,3,5]){
+   const j=run({td_blademaster:{step,hint:true}}).rowMap.get('game:branch:td_blademaster');
+   assert.notEqual(j.name,'천도문 비기 교환');
+  }
+  assert.ok(!run({td_blademaster:{step:4,hint:false}}).rowMap.has('game:branch:td_blademaster'));
+  const titleStart=html.indexOf('function questUnifiedTitle('),titleEnd=html.indexOf('function questUnifiedDetail(',titleStart);
+  const title=new Function(html.slice(titleStart,titleEnd)+'return questUnifiedTitle;')();
+  assert.equal(title(exchange,live),'천도문 비기 교환');
+
   assert.equal(live.rowMap.has('game:branch:cl_drop'),false);
   assert.equal(live.rowMap.has('game:branch:taz_SunXie'),false);
   const itemModel=(Items,other={})=>api.gameCatalogueModel({MainRole:{},Branch:{},globalVariable:{},Task:{id:1},Items,...other},{
