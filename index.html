@@ -2903,15 +2903,33 @@ function wikiFilterRows(src,ko){
  }):categoryRows;
  wikiFilterMemo={refs,rows};return rows;
 }
+const wikiStatusReverseMemo=new WeakMap();
+function wikiStatusReverse(relations){
+ let index=wikiStatusReverseMemo.get(relations);if(index)return index;
+ index=new Map();
+ for(const [id,relation] of Object.entries(relations)){
+  for(const [key,field] of [['related','related'],['next','previous']]){
+   for(const target of new Set((relation?.[key]||[]).map(String))){
+    if(target===id)continue;
+    if(!index.has(target))index.set(target,{related:[],previous:[]});
+    index.get(target)[field].push(id);
+   }
+  }
+ }
+ wikiStatusReverseMemo.set(relations,index);return index;
+}
 function wikiStatusRelations(x,ko,src){
  if(x.source!=='buff')return '';
- const relation=window.NANGMAN_STATUS_RELATIONS_KO?.[String(x.id)]||{};
+ const relations=window.NANGMAN_STATUS_RELATIONS_KO;
+ const relation=relations?.[String(x.id)]||{};
+ const reverse=relations?wikiStatusReverse(relations).get(String(x.id)):null;
  const lookup=wikiCatalogueIndex(src).buffs;
  const buttons=(label,ids)=>{const rows=[...new Set(ids||[])].map(id=>lookup.get(String(id))).filter(Boolean);return rows.length?'<p>'+label+' '+rows.map(r=>'<button type="button" class="btn" data-wiki-link="'+escape(r.key)+'">'+escape(wikiName(r,ko))+'</button>').join(' ')+'</p>':''};
  const skills=[...new Set(relation.skills||[])].filter(n=>/[가-힣]/.test(n)&&!wikiHasChinese(n));
  const equipment=wikiEquipmentReverse(src).get(String(x.id))||[];
  const equipmentHtml=equipment.length?'<p>연결 장비 '+equipment.map(r=>'<button type="button" class="btn" data-wiki-link="'+escape(r.key)+'">'+escape(wikiName(r,ko))+'</button>').join(' ')+'</p>':'';
- const html=buttons('연동 상태',relation.related)+buttons('후속 상태',relation.next)+(skills.length?'<p>연결 초식: '+skills.map(escape).join(' · ')+'</p>':'')+equipmentHtml;
+ const direct=new Set([...(relation.related||[]),...(relation.next||[])].map(String));
+ const html=buttons('연동 상태',relation.related)+buttons('후속 상태',relation.next)+buttons('이 상태를 참조하는 효과',(reverse?.related||[]).filter(id=>!direct.has(id)))+buttons('선행 상태',reverse?.previous)+(skills.length?'<p>연결 초식: '+skills.map(escape).join(' · ')+'</p>':'')+equipmentHtml;
  return html?'<section class="wiki-equip-section"><h3>연동 효과</h3>'+html+'</section>':'';
 }
 function wikiCategoryLabel(){return wikiCategories.find(x=>x[0]===wikiSelectedCategory)?.[1]||'백과'}
