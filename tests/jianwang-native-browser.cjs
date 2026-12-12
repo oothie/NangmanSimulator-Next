@@ -16,6 +16,7 @@ const server=http.createServer((req,res)=>{
  page.on('pageerror',e=>errors.push(String(e)));page.on('dialog',d=>d.accept());
  const url='http://127.0.0.1:'+server.address().port+'/';
  await page.goto(url,{waitUntil:'domcontentloaded'});
+ assert.equal(await page.evaluate(()=>Boolean(window.NANGMAN_YY_KONGFU_DATA||window.NANGMAN_YY_EQUIP_DATA)),false,'home should not load full combat references');
  const fake=(id)=>({MainRole:{ID:id,Name:'SYNTHETIC_JW_UI',Level:100,ZiZhi:153,Sex:1},Roles:[{ID:201,Name:'합성 동료 A',Level:100},{ID:202,Name:'합성 동료 B',Level:100}],Leavers:[{ID:203,Name:'합성 이탈 인물',Level:100}],Items:[],MakeRnd:{Seeds:{},LuckySeeds:{},IDSeeds:{},MakeLucky:{},RedSeeds:{5707:123456}},Rnds:{Sds:{}},globalVariable:{'2633_201':5,'2633_202':2,'3255_atk':10,'2660_atk_201':30,'2660_hp_201':100,...(id===101?{join_LiuShanMen:1,lv_LiuShanMen:5,lv100_lsm:1}:{join_JuHunGe:1,lv_JuHunGe:5,lv100_jhg:1})},Branch:{},RealTime:1700000000});
  const upload=async(id)=>{await page.locator('#file').setInputFiles({name:'synthetic-jw.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fake(id)))});await page.waitForFunction(id=>document.getElementById('topSaveStatus').textContent.includes('세이브 연결'),id);await page.waitForFunction(async id=>(await window.NangmanPrivateSave.read())?.data?.MainRole?.ID===id,id);};
  const tab=async(name)=>{await page.locator('[data-view="equip"]').click();await page.locator('[data-module-tab="equip:'+name+'"]').click();};
@@ -23,6 +24,8 @@ const server=http.createServer((req,res)=>{
  await upload(101);
  // Character/account pages retain real values while reducing mobile width.
  await page.locator('[data-view="character"]').click();
+ await page.waitForFunction(()=>!!window.NANGMAN_YY_KONGFU_DATA?.taolu&&!!window.NANGMAN_YY_EQUIP_DATA?.equipment&&!!window.NangmanYYCombat);
+ assert.ok(await page.evaluate(()=>window.KONGFU_DATA===window.NANGMAN_SANBUJIN_KONGFU&&window.EQUIP_DATA!==window.NANGMAN_YY_EQUIP_DATA),'deferred references must not replace calculation globals');
  for(const width of [360,390,768,1200]){
   await page.setViewportSize({width,height:844});
   if(width<=850)assert.ok(await page.locator('#mobileCharacterSelect').isVisible());
