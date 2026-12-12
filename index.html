@@ -1002,6 +1002,16 @@ body .top .brand{white-space:nowrap;letter-spacing:0;font-size:16px;line-height:
 .dungeon-131 .dun-daily-place select{max-width:80px}
 .dungeon-131 .dun-table{width:100%;min-width:550px;border-collapse:collapse;table-layout:fixed}
 .dungeon-131 .dun-table th,.dungeon-131 .dun-table td{overflow-wrap:anywhere;padding:8px}
+.dungeon-131 .dun-quality{display:inline-block;border:1px solid currentColor;border-radius:5px;padding:2px 6px;line-height:1.35;font-size:12px;white-space:normal;overflow-wrap:anywhere}
+.dungeon-131 .dun-quality.grade-1{color:#545963;background:#e8eaed}
+.dungeon-131 .dun-quality.grade-2{color:#206b37;background:#e5f4e9}
+.dungeon-131 .dun-quality.grade-3{color:#1c589a;background:#e5efff}
+.dungeon-131 .dun-quality.grade-4{color:#7644a3;background:#f4e9ff}
+html[data-theme="ink"] .dungeon-131 .dun-quality.grade-1{color:#e5e7eb;background:#414752}
+html[data-theme="ink"] .dungeon-131 .dun-quality.grade-2{color:#92e2a2;background:#21472c}
+html[data-theme="ink"] .dungeon-131 .dun-quality.grade-3{color:#9bc4ff;background:#243b60}
+html[data-theme="ink"] .dungeon-131 .dun-quality.grade-4{color:#dab6ff;background:#49305f}
+
 @media(max-width:780px){.dungeon-131 .dun-daily-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:450px){#purpleDropWorkspace{margin:0;padding:0}
 .dungeon-131 .dun-daily-place{padding:8px;font-size:13px}.dungeon-131 .dun-daily-place select{max-width:68px}}
@@ -6805,7 +6815,7 @@ function updateDungeonVisibility(){
  if(dungeonNativeModule){try{attach();}catch(error){target.textContent='관문 계산 화면 오류: '+String(error?.message||error);}return;}
  if(dungeonNativePending)return;
  target.textContent='관문 계산 화면 준비 중…';
- dungeonNativePending=import('./engine/dungeon-test.js?rev=20261212-gate-projection').then(module=>{dungeonNativeModule=module;attach();}).catch(error=>{
+ dungeonNativePending=import('./engine/dungeon-test.js?rev=20261212-theme-grades').then(module=>{dungeonNativeModule=module;attach();}).catch(error=>{
   const host=$('dungeonTestHost');if(!host)return;host.textContent='관문 계산 화면 로드 실패: '+String(error?.message||error);const retry=document.createElement('button');retry.className='btn';retry.textContent='다시 불러오기';retry.onclick=()=>updateDungeonVisibility();host.append(retry);
  }).finally(()=>{dungeonNativePending=null;});
 }
