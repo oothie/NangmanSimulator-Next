@@ -335,6 +335,73 @@ const server=http.createServer((req,res)=>{
  await page.locator('#dback233').click();
  assert.equal(await autoRows.first().innerText(),autoFirst);assert.equal(await autoRows.nth(1).innerText(),autoSecond);
  console.log('PASS automatic equipment detail navigation and selected property retention');
+ // Find uses the actual visible catalogue and a saved option condition.
+ await page.locator('[data-module-tab="equip:find"]').click();
+ await page.locator('#rsave259').waitFor();
+ await page.locator('#rcolors button').filter({hasText:/^청색$/}).click();
+ await page.locator('#rcolors button').filter({hasText:/^녹색$/}).click();
+ const requirement=page.locator('#rreqs .reqsec').first();
+ const prop=await requirement.locator('select').evaluate(el=>Array.from(el.options).find(x=>x.value)?.value);
+ assert.ok(prop,'find option available');
+ await requirement.locator('select').selectOption(prop);
+ const propLabel=await requirement.locator('select').evaluate(el=>el.selectedOptions[0].textContent);
+ await requirement.locator('input').fill('0');await requirement.locator('button').first().click();
+ await page.locator('#rsave259').click();
+ const material=await page.locator('#craftSpecial361').evaluate(el=>Array.from(el.options).find(x=>x.value&&!x.disabled)?.value);
+ assert.ok(material,'find material available');
+ await page.locator('#craftSpecial361').selectOption(material);
+ await page.locator('#bcraft').fill('100');await page.locator('#bmud').fill('0');await page.locator('#bmj').fill('0');
+ await page.locator('#rgo').click();
+ await page.locator('#rmsg .good218').waitFor({timeout:60000});
+ const findRows=page.locator('#rresults [data-ri]');
+ assert.equal(await findRows.count(),15,'find must have multiple pages');
+ await page.locator('[data-ri="14"]').click();assert.ok((await pos()).startsWith('15 /'));
+ assert.equal(await page.locator('#dxlp .chip.on').innerText(),propLabel);
+ await page.locator('#detailNext233').click();assert.ok((await pos()).startsWith('16 /'));
+ await page.locator('#detailPrev233').click();assert.ok((await pos()).startsWith('15 /'));
+ await page.locator('#detailNext233').click();await page.locator('#dback233').click();
+ await page.locator('[data-ri="15"]').waitFor();assert.equal(await page.locator('[data-ri="0"]').count(),0);
+ console.log('PASS equipment find selected option and detail traversal across 15-row page boundary');
+
+ // Purple forecast uses generated Eds for catalogue IDs and two overlapping field pools.
+ const allEds=await page.evaluate(()=>Object.fromEntries(Object.keys(window.EQUIP_DATA.equipment).map((id,i)=>[id,1000+i])));
+ const fourth={...third,Rnds:{...third.Rnds,Sds:{...third.Rnds.Sds,seed_32299:71},Eds:allEds}};
+ await page.locator('#file').setInputFiles({name:'synthetic-purple.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fourth))});
+ await page.waitForFunction(async()=> (await window.NangmanPrivateSave.read())?.filename==='synthetic-purple.json');
+ await page.locator('[data-view="drop"]').click();await page.locator('[data-drop-mode="purple"]').click();
+ const purple=page.locator('.native-purple-view');
+ await purple.locator('#run').waitFor({timeout:30000});
+ await purple.locator('[data-field="새북"]').fill('2000');
+ await purple.locator('[data-field="십방집"]').fill('2000');
+ await purple.locator('#run').click();await purple.locator('#groups button').first().waitFor({timeout:30000});
+ const groups=await purple.locator('[data-group]').evaluateAll(rows=>rows.map(x=>x.dataset.group));
+ let chosen=null;
+ for(const id of groups){
+  await purple.locator('[data-group="'+id+'"]').click();
+  const available=await purple.locator('[data-ordinal]:enabled').evaluateAll(rows=>rows.map(x=>Number(x.dataset.ordinal)));
+  if(available.length>=2){chosen={id,first:available[0],second:available[1]};break;}
+ }
+ assert.ok(chosen,'overlapping field pools must produce two available purple ordinals');
+ await purple.locator('[data-ordinal="'+chosen.first+'"]').click();
+ const purplePos=()=>page.locator('.purple-detail-nav b').innerText();
+ assert.equal(await purplePos(),chosen.first+'번째 획득');
+ assert.equal(await page.locator('#purpleDetailPrev').isDisabled(),true);
+ await page.locator('#dxlp .chip.on').waitFor({timeout:30000});
+ assert.equal(await page.locator('#dxlp .chip.on').innerText(),'전체 옵션');
+ assert.equal(await page.locator('#dxlm .chip.on').innerText(),'예산 내 최고');
+ await page.locator('#purpleDetailNext').click();assert.equal(await purplePos(),chosen.second+'번째 획득');
+ await page.locator('#purpleDetailPrev').click();assert.equal(await purplePos(),chosen.first+'번째 획득');
+ await page.locator('#equipBack').click();
+ await purple.locator('[data-ordinal="'+chosen.first+'"]').waitFor({timeout:30000});
+ assert.equal(await purple.locator('[data-group="'+chosen.id+'"]').getAttribute('aria-pressed'),'true');
+ // Changed save has no item-specific Eds; route remains visible, detail must be unavailable.
+ await page.locator('#file').setInputFiles({name:'synthetic-purple-missing.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...fourth,Rnds:{...fourth.Rnds,Eds:{}}}))});
+ await page.waitForFunction(async()=> (await window.NangmanPrivateSave.read())?.filename==='synthetic-purple-missing.json');
+ await purple.locator('#run').waitFor();await purple.locator('[data-field="새북"]').fill('2000');await purple.locator('[data-field="십방집"]').fill('2000');
+ await purple.locator('#run').click();await purple.locator('[data-group="'+chosen.id+'"]').waitFor();await purple.locator('[data-group="'+chosen.id+'"]').click();
+ assert.ok(await purple.locator('[data-ordinal]').count()>0);assert.equal(await purple.locator('[data-ordinal]:enabled').count(),0);
+ console.log('PASS purple detail traversal, default refine mode, return and missing Eds isolation');
+
 
  metrics.finalHeapBytes=await heap();
  console.log('BROWSER_METRICS '+JSON.stringify(metrics));
