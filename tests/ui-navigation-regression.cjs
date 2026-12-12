@@ -560,6 +560,22 @@ new Function(`let writes=0,countRenderedModel=null,model={all:[{id:1,grade:1},{i
 purpleTake(' function renderCounts(){',' function renderTimeline(){')+
 `renderCounts();if(writes)throw Error('closed count');fields.countDetails.open=true;renderCounts();if(writes!==1||!fields.countTable.html.includes('<tfoot><tr><th>합계</th><td>1</td><td>0</td><td>0</td><td>2</td><td>3</td>'))throw Error('grade totals');fields.countDetails.open=false;renderCounts();fields.countDetails.open=true;renderCounts();if(writes!==1)throw Error('reopen recompute');model={all:[]};renderCounts();if(writes!==2||countRenderedModel!==model)throw Error('new forecast');`)();
 console.log('PASS purple count cache and forecast invalidation');
+{
+ const createDetailReader=new Function(purpleTake('function createPurpleDetailReader(','export function createPurpleView(')+'return createPurpleDetailReader')();
+ const reads=[],rolls=[],options=[];
+ const detailEngine={itemName:()=> '합성 장비',eds:(id,n)=>{rolls.push(n);if(n===2)return null;if(n===7)throw Error('synthetic Eds failure');return {value:n,cz:n===6?0:n,mj:n}},options:(id,n)=>{options.push(n);if(n===8)throw Error('synthetic option failure');return {equipmentS:n,base:{atk:n},slots:Array.from({length:n===3?2:3},(_,i)=>({key:'atk',value:n===5&&i===1?null:n+i}))}}};
+ const readDetail=createDetailReader(detailEngine,{equipment:{4022:{lv:90,type:1}}},{id:4022},n=>{reads.push(n);return n===4?null:n===9?{ok:false,why:'unreachable'}:{ok:true,ops:[]}},1,80);
+ if(readDetail(0)!==null||readDetail(1.5)!==null)throw Error('invalid ordinal accepted');
+ const first=readDetail(1);if(!first.item||first.item._edsPosition!==1||first.item.CZSeed!==1||first.item.exts.length!==3||readDetail(1)!==first)throw Error('detail snapshot mismatch');
+ for(let n=2;n<=9;n++){const x=readDetail(n);if(x.item)throw Error('unavailable detail accepted '+n);}
+ if(!readDetail(7).error||!readDetail(8).error||readDetail(81).item)throw Error('detail failures not isolated');
+ if(reads.filter(n=>n===1).length!==1||rolls.includes(4)||rolls.includes(9)||options.includes(2))throw Error('redundant or invalid option calculation');
+ for(let n=10;n<=80;n++)readDetail(n);
+ const recent=readDetail(80);if(readDetail(80)!==recent)throw Error('recent prediction lost');
+ const evicted=reads.length;readDetail(1);if(reads.length!==evicted+1)throw Error('detail cache is not bounded');
+ console.log('PASS purple detail reader validity, option failure isolation and bounded page reuse');
+}
+
 
 new Function(`let tigerNative={apply(...a){calls.push(a)}},tigerAppliedVersion=-1,tigerAppliedTheme=null,dropSaveVersion=1,save={},calls=[];const document={documentElement:{dataset:{theme:'paper'}}};`+
 take('function applyTigerState(','function updateTigerVisibility()')+
