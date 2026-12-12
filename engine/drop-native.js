@@ -8,8 +8,8 @@ function createWild(){
  const {node,$}=shell('<section class="panel"><h2>필드 드랍</h2><form id="wildForm"><div class="fields"><label>대상 야생 몬스터<select id="wildTarget"></select></label><label><span id="wildPadLabel">선행 사냥 횟수</span><input id="wildPad" type="number" min="0" max="2000" value="0" required></label><label><span id="wildCountLabel">예측 횟수</span><input id="wildCount" type="number" min="1" max="2000" value="30" required></label></div><details id="wildTiming" hidden><summary>옵션 판정 시간</summary><div class="fields"><label>첫 사냥 판정 시각(중국 표준시)<input id="wildTime" type="datetime-local" step="1"></label><label>사냥 간격(초)<input id="wildInterval" type="number" min="1" max="86400" value="30"></label></div><p class="note">일부 저레벨 장비의 옵션 판정에만 사용합니다.</p></details><p id="wildHint" class="note" role="status"></p><button class="primary" id="wildRun" type="submit" disabled>드랍 예측</button></form><p id="wildStatus" role="status"></p><ol id="wildResults" class="results"></ol><div class="pages" id="wildPages" hidden><button id="wildPrev" type="button">이전</button><span id="wildPageText"></span><button id="wildNext" type="button">다음</button></div></section>');
  const targets=root.SBJWildCatalog,engine=root.SBJWildDrop,tomb=root.SBJTombDrop;
  const picker=$('wildTarget'),equipment=root.EQUIP_DATA?.equipment||{},pageSize=60;
- let archive=null,input=null,version=-1,shown=[],page=0;
- const open=target=>target.kind==='tomb'?tomb.open(archive):engine.open(archive,target);
+ let archive=null,prepared=null,input=null,version=-1,shown=[],page=0;
+ const open=target=>target.kind==='tomb'?tomb.openPrepared(prepared):engine.openPrepared(prepared,target);
  const ready=(target,s)=>target.kind==='tomb'?tomb.ready(s):engine.usable(s.seed)&&(!target.encounter||engine.usable(s.encounterSeed)&&Number.isFinite(s.encounterScore)&&Number.isFinite(s.encounterBoost));
  const current=()=>targets[Number(picker.value)]||targets[0];
  function reset(){shown=[];page=0;$('wildResults').replaceChildren();$('wildStatus').textContent='';$('wildPages').hidden=true;}
@@ -39,13 +39,13 @@ function createWild(){
  $('wildForm').onsubmit=e=>{e.preventDefault();reset();if(!archive)return;const target=current(),pad=Number($('wildPad').value),count=Number($('wildCount').value),interval=Number($('wildInterval').value),time=Math.floor(Date.parse($('wildTime').value+'+08:00')/1000);
   if(!Number.isInteger(pad)||pad<0||!Number.isInteger(count)||count<1||pad+count>2000){$('wildStatus').textContent='선행 사냥과 예측 횟수의 합계는 최대 2000회입니다.';return;}
   try{
-   const rows=target.kind==='tomb'?tomb.predict(input,{pad,count,order:'verified',equipment}):engine.predict(input,target,{pad,count,interval,bait:'normal',time},equipment);
-   shown=rows.filter(row=>!row.padding&&row.itemId&&Number(row.color)>=1&&Number(row.color)<=4);
-   const played=rows.filter(row=>!row.padding);$('wildStatus').textContent=target.encounter?played.length+'회 일반 사냥 · 특수몹 '+played.filter(row=>row.spawn).length+'회 · 장비 '+shown.length+'개':target.kind==='story'?'특수몹 보상 함수 '+played.length+'회 호출 · 장비 '+shown.length+'개':played.length+'회 사냥 · 장비 '+shown.length+'개';paint();
+   const rows=target.kind==='tomb'?tomb.predict(input,{pad,count,order:'verified',equipment,includeAffixes:false}):engine.predict(input,target,{pad,count,interval,bait:'normal',time,includeAffixes:false},equipment);
+   let played=0,spawns=0;shown=[];for(const row of rows){if(row.padding)continue;played++;if(row.spawn)spawns++;if(row.itemId&&Number(row.color)>=1&&Number(row.color)<=4)shown.push({serial:row.serial,itemId:row.itemId,color:row.color});}
+   $('wildStatus').textContent=target.encounter?played+'회 일반 사냥 · 특수몹 '+spawns+'회 · 장비 '+shown.length+'개':target.kind==='story'?'특수몹 보상 함수 '+played+'회 호출 · 장비 '+shown.length+'개':played+'회 사냥 · 장비 '+shown.length+'개';paint();
   }catch(error){$('wildStatus').textContent=String(error?.message||'드랍 계산 오류');}
  };
  refresh();
- return {node,apply(data,nextVersion,theme){node.dataset.theme=theme==='ink'?'ink':'paper';if(version===nextVersion)return;version=nextVersion;archive=data||null;refresh();},dispose(){archive=null;input=null;reset();node.remove();}};
+ return {node,apply(data,nextVersion,theme){node.dataset.theme=theme==='ink'?'ink':'paper';if(version===nextVersion)return;version=nextVersion;archive=data||null;prepared=engine.prepare(archive);refresh();},dispose(){archive=null;prepared=null;input=null;reset();node.remove();}};
 }
 const treasureSeedKeys=['rollenemy_mobei','rollenemy_sfj','rollenemy_tomb','battle_cbt_Adventure'];
 const treasureFlagKeys=['treasure_hunting_cbt','advbox_mode','day_cbt_out','normal_Adventure03','eat_2659','rollenemy_mobei2','rollenemy_sfj2','rollenemy_tomb2','hawk_out','plq_sfj','cbs_xiong','cbs_bz_cs','get_reward_byj'];
