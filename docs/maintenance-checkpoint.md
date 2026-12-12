@@ -3,7 +3,7 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: verify final CI at 50d5b69, then continue large-result rendering, event/engine lifecycle improvements and original-data items 18, 20, 21, 23. All 29 ordered tasks addressed at least in part; scoped validation is not full game parity.
+- Resume: verify CI at 48985b6, bd753d3 and 632dcd4, then continue equipment auto responsiveness, remaining event/engine lifecycle and original-data items 18, 20, 21, 23. All 29 ordered tasks addressed at least in part; scoped validation is not full game parity.
 - Version: keep 1.5.1 unless requested otherwise.
 
 | # | Area / task | State / evidence |
@@ -72,3 +72,10 @@ At e91909e, eight of ten workflows confirmed successful (browser layout/common s
 - ecbfd55 paginates tiger optimal route and each bait preview in 30-round pages, retaining original absolute round numbers and cumulative bone totals. Releases worker after success/failure; a new request starts a new worker. Active requests are not canceled just for leaving the tab. 1260e19 avoids redundant tiger apply calls while preserving common-save version and theme invalidation.
 - 1d1383a caches purple count table per forecast, collects grade totals in one pass and limits detail navigation cache to 48 entries; 6eb93d6 updates module revision. a1b557e adds synthetic 200-round paging, worker release, count cache and theme/save invalidation checks; all three directly executed successfully. Existing field-color test needed countRenderedModel initialization in its extracted render function; 50d5b69 fixes that fixture, final CI pending.
 - No RNG, drop order, search algorithm or save contents changed. v1.5.1 unchanged. Actual live deployment and browser memory/latency measurements pending.
+
+## 2026-12-12 follow-up: equipment search isolation and responsiveness
+
+- 50d5b69 final four workflows passed. Prior tiger and purple work retained.
+- 72f8a5c makes equipment search cache keys include the entire item and requested conditions, bounds refine/mangjing caches to 48 entries and craft cache to 16, protects overlapping UI control locks, and yields after each matching automatic simulation candidate. 848e358 invalidates old auto results on changes to equipment, color, material, region, target property or budgets. 48985b6 refreshes module revision.
+- bd753d3 adds and directly passes cache isolation, bounded cache, obsolete lock release, and auto-result invalidation tests. 632dcd4 supplies the new cooperative yield dependency to the existing isolated grade test, after the synthetic workflow failed in that fixture. Final integration validation pending.
+- Maintenance procedure: resume from latest checkpoint, execute consecutive related tasks, verify results, then record a consolidated checkpoint rather than stopping after each isolated edit. Version 1.5.1 unchanged; no personal save data added. Live deployment and whole-site performance remain unmeasured.
