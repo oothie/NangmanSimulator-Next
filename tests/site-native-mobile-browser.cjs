@@ -57,6 +57,38 @@ const server=http.createServer((req,res)=>{
  await page.waitForFunction(()=>document.querySelector('#responsiveRegression td').dataset.mobileLabel==='Desktop');
  await page.locator('#responsiveRegression').evaluate(el=>el.remove());
  console.log('PASS responsive dynamic header, span, opt-out, and breakpoint transitions');
+ // Production styles, no real account data: long comparison/strategy content
+ // must expand the document; every dungeon quality chip must remain readable.
+ await page.evaluate(()=>{
+  const host=document.createElement('section');host.id='responsiveScrollAudit';
+  for(const cls of ['account-compare-scroll','account-account-table','market-strategy-steps']){
+   const node=document.createElement('div');node.className=cls;
+   const content=document.createElement('div');content.style.height='1000px';content.textContent='긴 기록';
+   node.append(content);host.append(node);
+  }
+  const grades=document.createElement('div');grades.className='dungeon-131';
+  ['백색','녹색','청색','자색'].forEach((label,i)=>{
+   const b=document.createElement('b');b.className='dun-quality grade-'+(i+1);b.textContent=label;grades.append(b);
+  });
+  host.append(grades);document.body.append(host);
+ });
+ for(const theme of ['paper','ink']){
+  await page.locator('#'+theme).click();
+  for(const width of [360,390,768]){
+   await page.setViewportSize({width,height:844});
+   const audit=await page.locator('#responsiveScrollAudit').evaluate(host=>{
+    const lum=color=>{const rgb=color.match(/[\\d.]+/g).slice(0,3).map(Number).map(x=>{const v=x/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];};
+    return {scrolls:[...host.children].slice(0,3).map(el=>({overflow:getComputedStyle(el).overflowY,sh:el.scrollHeight,ch:el.clientHeight})),
+     contrast:[...host.querySelectorAll('.dun-quality')].map(el=>{const c=getComputedStyle(el),a=lum(c.color),b=lum(c.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);})};
+   });
+   assert.ok(audit.scrolls.every(x=>x.overflow==='visible'&&x.sh<=x.ch+2),'nested scroll '+theme+'/'+width+': '+JSON.stringify(audit));
+   assert.ok(audit.contrast.every(x=>x>=4.5),'dungeon grade contrast '+theme+'/'+width+': '+JSON.stringify(audit));
+  }
+ }
+ await page.locator('#responsiveScrollAudit').evaluate(el=>el.remove());
+ await page.locator('#paper').click();await page.setViewportSize({width:390,height:844});
+ console.log('PASS 18 mobile scroll wrapper checks and 24 dungeon grade contrast checks');
+
  const fake={MakeRnd:{Seeds:{},LuckySeeds:{},IDSeeds:{},MakeLucky:{},RedSeeds:{5707:123456}},MainRole:{ID:10044,Name:'SYNTHETIC_NATIVE_UI',Level:100,Lv:100,ZiZhi:153,Sex:1},Items:[],Rnds:{Sds:{seed_32600:17,seed_32601:29,seed_32224:41,rollenemy_sfj:43,seed_35256:47,rollenemy_tomb:53,rollenemy_mobei:59,battle_cbt_Adventure:61}},globalVariable:{rollenemy_sfj2:250,rollenemy_mobei2:250,rollenemy_tomb2:300,eat_2659:0},Branch:{},RealTime:1700000000};
  await page.locator('#file').setInputFiles({name:'synthetic-ui.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fake))});
  await page.waitForFunction(()=>document.getElementById('topSaveStatus').textContent.includes('세이브 연결'));
