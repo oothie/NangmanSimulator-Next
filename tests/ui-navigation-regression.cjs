@@ -82,6 +82,19 @@ async function main(){
 
  let moveLinks=0;for(const row of rows){const names=new Map([...row.moves,...row.variants].map(m=>[String(m.id),m.name]));for(const m of [...row.moves,...row.variants]){const ref=api.sourceMoveReference(m,names);if(ref){moveLinks++;assert(m.fields.req1[0]===1&&ref===names.get(String(m.fields.req1[1])),'exact local move reference');}}}
  assert(moveLinks===64,'source move reference count');
+
+ const relatedMoves=[[20466,3,22221],[20469,3,22221],[20486,3,22051],[20632,3,20631],[20666,3,22281],[22206,3,20565],[22229,3,20461],[22226,3,20461],[24376,3,20664],[22365,31,22364]];
+ for(const [id,code,target] of relatedMoves){
+  const m=sourceRecords.get(id);
+  assert(api.sourceRelatedMoveReference(m)===target&&JSON.stringify(m.fields.req2)===JSON.stringify([code,target]),'related move original tuple '+id);
+  assert(api.sourceRelatedMoveReference({...m,fields:{...m.fields,req2:[code,target+1]}})===null,'changed related move rejected '+id);
+  assert(sourceRecords.has(target),'original target exists '+target);
+  const html=api.render({kind:'내공',moves:[m]},{moveLookup:n=>n===target?{key:'martial:target',parent:'연관 무학',name:sourceRecords.get(n).name}:null});
+  assert(html.includes('data-wiki-link="martial:target"')&&html.includes(sourceRecords.get(target).name),'related move markup '+id);
+  assert(!api.render({kind:'내공',moves:[m]}).includes('원본 조건 관련 초식'),'missing related target omitted '+id);
+ }
+ assert(rows.flatMap(r=>[...r.moves,...r.variants]).filter(m=>api.sourceRelatedMoveReference(m)!=null).length===10,'ten exact related moves');
+
  assert(api.render(data['20020'],{attrs:input}).includes('<span>연결 초식</span><b>허중유실</b>'),'linked original move rendered');
  assert(!api.sourceMoveReference({id:1,fields:{req1:[9,0]}},new Map([['0','unconfirmed']])),'no unsupported condition mapping');
  const flatHit=api.render({kind:'외공',moves:[sourceRecords.get(21841)]},{attrs:input});
@@ -174,6 +187,15 @@ async function main(){
   conditionPairs++;
  }
  if(conditionPairs!==36)throw Error('condition index count '+conditionPairs);
+ let relatedPairs=0;
+ for(const [id,entries] of links.moveForward)for(const e of entries){
+  if(String(e.row.id)!==id||idx.moves.get(String(e.targetMove.id))?.row!==e.target||!links.moveReverse.get(String(e.target.id))?.includes(e))throw Error('related move forward/reverse parity');
+  relatedPairs++;
+ }
+ if(relatedPairs!==10)throw Error('related move index count '+relatedPairs);
+ const onlyOne=wikiCatalogueIndex(mr.filter(r=>String(r.id)==='20460'));
+ if(wikiSourceMartialLinks(onlyOne).moveForward.size)throw Error('missing cross-martial target must not link');
+
  const noTarget=wikiCatalogueIndex(mr);if(wikiSourceMartialLinks(noTarget).forward.size||wikiSourceMartialLinks(noTarget).conditionForward.size)throw Error('missing target must not create link');
  const mixed=br.find(b=>b.id==='4011'),parent=mr.find(r=>r.obj.upgrades.some(u=>Array.isArray(u.buff)&&u.buff.some(v=>v===4011)));
  if(!mixed||!parent||!wikiMartialStatusRows(mixed,src).includes(parent))throw Error('mixed upgrade reverse link');
