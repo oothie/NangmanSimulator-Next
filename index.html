@@ -219,7 +219,7 @@ body{background:var(--bg)!important}
 .yy-role-workspace .role-page-body{display:grid;grid-template-columns:minmax(220px,285px) minmax(0,1fr);gap:16px;min-height:630px}
 .yy-role-workspace .role-page-aside{min-width:0;border-right:1px solid var(--border);padding:10px 14px 10px 0}
 .yy-role-workspace .role-selector-toolbar{display:grid;gap:12px;margin-bottom:14px}
-.yy-role-workspace .role-btn-list{max-height:70vh;overflow-y:auto;overscroll-behavior:contain}
+.yy-role-workspace .role-btn-list{max-height:none;overflow:visible;overscroll-behavior:auto}
 .yy-role-workspace .role-btn-group{margin-bottom:16px}
 .yy-role-workspace .role-btn-group-title{font-size:12px;color:var(--sub);padding:8px 6px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between}
 .yy-role-workspace .role-btn{width:100%;display:flex;align-items:center;gap:10px;padding:9px;border:1px solid transparent;background:transparent;border-radius:6px;text-align:left}
@@ -240,7 +240,7 @@ body{background:var(--bg)!important}
 .yy-role-workspace .wr-slot{display:grid;grid-template-columns:minmax(110px,22%) minmax(0,1fr) auto;gap:8px;align-items:start;padding:13px 8px;border-bottom:1px solid var(--border)}
 .yy-role-workspace .wr-slot-name{font-weight:650}.yy-role-workspace .wr-slot-desc{font-size:13px;color:var(--sub);overflow-wrap:anywhere}.yy-role-workspace .wr-slot-ops{font-size:12px;color:var(--gold)}
 .yy-role-workspace .role-status-note{color:var(--sub);font-size:12px;padding:9px;border-left:2px solid var(--gold)}
-@media(max-width:850px){.yy-role-workspace .role-page-body{grid-template-columns:1fr}.yy-role-workspace .role-page-aside{border-right:0;border-bottom:1px solid var(--border);padding:6px 0}.yy-role-workspace .role-btn-list{max-height:230px}.yy-role-workspace .role-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:850px){.yy-role-workspace .role-page-body{grid-template-columns:1fr}.yy-role-workspace .role-page-aside{border-right:0;border-bottom:1px solid var(--border);padding:6px 0}.yy-role-workspace .role-btn-list{max-height:none}.yy-role-workspace .role-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){.yy-role-workspace .role-grid{grid-template-columns:1fr}.yy-role-workspace .wr-slot{grid-template-columns:1fr}.yy-role-workspace .role-subtabs button{padding:7px 9px}}
 
 
@@ -1497,7 +1497,26 @@ async function convertHomeHar(file){
 }
 
 function getRoles(o){let a=[],ids=new Set;function add(r,type){if(!r||typeof r!=='object')return;const id=r.ID??r.Id??r.id;if(id==null||ids.has(String(id)))return;ids.add(String(id));a.push({id,type,name:String(r.Name||r.NickName||r.name||'캐릭터 '+id).trim(),level:r.Lv??r.Level??'',raw:r})}add(o.MainRole,'주인공');for(let [key,type] of [['Roles','동료'],['Leavers','이탈']]){let x=o[key]||[],items=Array.isArray(x)?x:Object.values(typeof x==='object'?x:{});items.forEach(r=>add(r,type))}return a}
-function roleList(){const cats=['주인공','동료','이탈'];let out='';for(const cat of cats){const items=roles.filter(x=>x.type===cat);if(!items.length)continue;out+='<div class="role-g"><div class="role-title">'+cat+'<span>'+items.length+'</span></div>'+items.filter(r=>(r.name+' '+r.id).toLowerCase().includes(filter.toLowerCase())).map(r=>{const i=roles.indexOf(r);return '<button class="role '+(selected===i?'active':'')+'" data-role="'+i+'"><span class="avatar">'+escape(r.name.slice(0,1))+'</span><span><b>'+escape(r.name)+'</b><small>ID '+escape(r.id)+(r.level?' · Lv'+escape(r.level):'')+'</small></span></button>'}).join('')+'</div>'}return out||'<p class="blank">JSON 세이브를 불러오면 캐릭터 목록이 표시됩니다.</p>'}
+function roleList(){
+ const cats=['주인공','동료','이탈'],query=filter.normalize('NFC').toLowerCase();
+ const grouped=new Map(cats.map(cat=>[cat,[]]));
+ roles.forEach((r,i)=>grouped.get(r.type)?.push({r,i,key:characterSearchKey(r)}));
+ let out='';
+ for(const cat of cats){
+  const items=grouped.get(cat);if(!items.length)continue;
+  const shown=items.filter(x=>x.key.includes(query)).length;
+  out+='<div class="role-g" '+(shown?'':'hidden')+'><div class="role-title">'+cat+'<span>'+shown+'</span></div>'+items.map(({r,i,key})=>'<button type="button" class="role '+(selected===i?'active':'')+'" data-role="'+i+'" data-wash-search-key="'+escape(key)+'" '+(key.includes(query)?'':'hidden')+'><span class="avatar">'+escape(r.name.slice(0,1))+'</span><span><b>'+escape(r.name)+'</b><small>ID '+escape(r.id)+(r.level?' · Lv'+escape(r.level):'')+'</small></span></button>').join('')+'</div>';
+ }
+ return out||'<p class="blank">JSON 세이브를 불러오면 캐릭터 목록이 표시됩니다.</p>';
+}
+function filterWashPicker(container,query){
+ const key=query.normalize('NFC').toLowerCase();
+ for(const group of container.querySelectorAll('.wash-role-aside .role-g')){
+  let count=0;
+  for(const item of group.querySelectorAll('[data-wash-search-key]')){item.hidden=!item.dataset.washSearchKey.includes(key);if(!item.hidden)count++;}
+  group.hidden=count===0;const badge=group.querySelector('.role-title span');if(badge)badge.textContent=String(count);
+ }
+}
 const stats=x=>'<div class="stats">'+x.map(([v,t])=>'<div class="stat"><b>'+v+'</b><span>'+t+'</span></div>').join('')+'</div>';
 
 // 세수 엔진 연결 준비: 실제 한국판 세이브에서 확인 가능한 후보 필드만 추출
@@ -1709,7 +1728,7 @@ function wash(){
 if(sub!=='sim'&&sub!=='auto')sub='sim';
 const r=roles[selected];
 const groups=['주인공','동료','이탈'];
-const aside='<aside class="aside"><label class="mobile-wash-picker">인물 선택<select id="mobileWashRoleSelect" '+(!roles.length?'disabled':'')+'>'+(!roles.length?'<option>세이브 미연결</option>':groups.map(type=>{const items=roles.map((r,i)=>({r,i})).filter(x=>x.r.type===type);return items.length?'<optgroup label="'+type+'">'+items.map(({r,i})=>'<option value="'+i+'" '+(selected===i?'selected':'')+'>'+escape(r.name)+' · Lv'+escape(r.level??'—')+'</option>').join('')+'</optgroup>':'';}).join(''))+'</select></label><div class="aside-title"><strong>인물 선택 (총 '+roles.length+'명)</strong></div><input type="search" id="search" placeholder="이름 / 태그 / 소속 / ID 검색" value="'+escape(filter)+'"><div class="roles">'+roleList()+'</div></aside>';
+const aside='<aside class="aside wash-role-aside"><label class="mobile-wash-picker">인물 선택<select id="mobileWashRoleSelect" '+(!roles.length?'disabled':'')+'>'+(!roles.length?'<option>세이브 미연결</option>':groups.map(type=>{const items=roles.map((r,i)=>({r,i})).filter(x=>x.r.type===type);return items.length?'<optgroup label="'+type+'">'+items.map(({r,i})=>'<option value="'+i+'" '+(selected===i?'selected':'')+'>'+escape(r.name)+' · Lv'+escape(r.level??'—')+'</option>').join('')+'</optgroup>':'';}).join(''))+'</select></label><div class="aside-title"><strong>인물 선택 (총 '+roles.length+'명)</strong></div><input type="search" id="search" placeholder="이름 / 소속 / ID 검색" value="'+escape(filter)+'"><div class="roles">'+roleList()+'</div></aside>';
 const meta=r?(escape(r.type)+' · Lv'+escape(r.level||'—')+' · 개방 칸 수 '+escape(washOpenedSlots(r.raw?.ZiZhi))):'세이브를 불러오세요';
 const fig='<div class="figures">'+[
  ['전체 세수 기록',save?.XiSui??'—'],
@@ -2190,7 +2209,7 @@ return '<div class="layout">'+aside+'<div class="work">'+hero +tabbar+body+'</di
 function saveView(){return '<div class="cards">'+card('세이브 관리','<p class="muted">JSON 파일은 브라우저 내부에서만 처리합니다.</p><button id="loadHere" class="btn primary">JSON 불러오기</button><button id="clear" class="btn" '+(!save?'disabled':'')+'>세이브 해제</button>')+card('파일 정보',stats([[String(roles.length),'캐릭터'],[String(save?Object.keys(save).length:0),'최상위 필드']])+'<p class="micro">'+escape(filename||'세이브 없음')+'</p>')+'</div>'}
 
 let equipTab='find',equipSearch='',equipFindLevel='all',equipFindType='all',equipOwnSearch='',equipDetail=null,equipPrevious='find',equipPreviousView='equip',wikiTab='all',dailyTab='ghost',characterTab='panel',accountTab='growth',accountGrowthMode='consumable',accountMapSearch='',accountLootFilter='active',accountMapPage=1,accountGrowthPage=1;let marketQuery='',marketPeriods=6,marketVipOverride=0,marketSimStep=0,marketPanel='current',marketAutoStep=0,marketSimActions=[],marketStrategyTarget=223,marketStrategyQuantity=1,marketStrategyPeriods=120,marketStrategyResults=null,marketSlotsOverride=0,marketStrategyWorker=null,marketStrategyJob=0,marketStrategyProgress='';let questSourceError='';
-let questTab='active',questSearch='',questBranchFilter='all',questVisibleLimit=200,questCatalogLimit=60,questPage=1,questCategory='all',questFocusedId=null,questRegion='all';let questStartOnly='all',questIme=false,questRenderDeferred=false;let characterFilter='',characterSearchComposing=false,characterRenderDeferred=false;
+let questTab='active',questSearch='',questBranchFilter='all',questVisibleLimit=200,questCatalogLimit=60,questPage=1,questCategory='all',questFocusedId=null,questRegion='all';let questStartOnly='all',questIme=false,questRenderDeferred=false;let characterFilter='',characterSearchComposing=false,characterRenderDeferred=false;let washSearchComposing=false,washRenderDeferred=false;
 function tabRow(options,current,key){
 return '<nav class="simple-tabs">'+options.map(([id,name])=>'<button data-module-tab="'+key+':'+id+'" class="'+(current===id?'active':'')+'">'+name+'</button>').join('')+'</nav>'
 }
@@ -5339,7 +5358,11 @@ function characterSearchKey(role){
 }
 function filterCharacterPicker(container,query){
  const key=query.normalize('NFC').toLowerCase();
- for(const item of container.querySelectorAll('[data-character-search-key]'))item.hidden=!item.dataset.characterSearchKey.includes(key);
+ for(const group of container.querySelectorAll('.role-btn-group')){
+  let count=0;
+  for(const item of group.querySelectorAll('[data-character-search-key]')){item.hidden=!item.dataset.characterSearchKey.includes(key);if(!item.hidden)count++;}
+  group.hidden=count===0;const badge=group.querySelector('.role-btn-group-title span');if(badge)badge.textContent=String(count);
+ }
 }
 function characterView(){
  const opts=[['panel','능력치'],['equip','장비'],['talent','재능'],['detail','상세'],['training','수련'],['consumable','단약'],['hengshan','직무'],['other','기타']];
@@ -5353,7 +5376,8 @@ function characterView(){
   const all=roles.map((r,i)=>({r,i})).filter(x=>x.r.type===type);
   const query=characterFilter.normalize('NFC').toLowerCase();
   if(!all.length)return '';
-  return '<div class="role-btn-group"><div class="role-btn-group-title">'+label+' <span>'+all.length+'</span></div>'+
+  const shown=all.filter(({r})=>characterSearchKey(r).includes(query)).length;
+  return '<div class="role-btn-group" '+(shown?'':'hidden')+'><div class="role-btn-group-title">'+label+' <span>'+shown+'</span></div>'+
    all.map(({r,i})=>'<button type="button" data-character-search-key="'+escape(characterSearchKey(r))+'" '+(characterSearchKey(r).includes(query)?'':'hidden')+' class="role-btn '+(characterTab!=='account'&&i===selected?'active':'')+'" data-character-role="'+i+'" aria-pressed="'+(characterTab!=='account'&&i===selected)+'">'+
     '<span class="role-btn-avatar">'+escape(r.name.slice(0,1)||'?')+'</span><span class="role-btn-body"><strong class="role-btn-name">'+escape(r.name)+'</strong>'+
     '<small class="role-btn-meta">Lv'+escape(r.level??'—')+' · '+escape(koreanCharacterSect(r.raw,null,r.type==='주인공')||'ID '+r.id)+'</small></span></button>').join('')+'</div>';
@@ -5723,19 +5747,20 @@ function render(){
  if(v==='quest'&&questIme&&$('questSearch')?.isConnected){questRenderDeferred=true;return;}
  if(v!=='quest')questIme=false;
  questRenderDeferred=false;
- // Auto-search progress replaces the view many times. Preserve the actual
- // scroll container (.aside, not .roles) across those DOM replacements.
- const washAsideScroll=v==='wash'?document.querySelector('#view .aside')?.scrollTop:null;
+ // The role list now follows document scrolling. Preserve the active search caret,
+ // not an obsolete nested scroll position.
+ if(v==='wash'&&washSearchComposing&&$('search')?.isConnected){washRenderDeferred=true;return;}
+ if(v!=='wash')washSearchComposing=false;
+ washRenderDeferred=false;
+ const washField=v==='wash'&&document.activeElement===$('search')?$('search'):null;
+ const washCaret=washField?[washField.selectionStart,washField.selectionEnd]:null;
  if(v==='wiki'&&!wikiSkipCapture&&document.querySelector('.wiki-category-bar button.active')?.dataset.wikiCat===wikiSelectedCategory)rememberWikiList();wikiSkipCapture=false;const nav=$('nav');if(nav.children.length!==tabs.length)nav.innerHTML=tabs.map(([id,t])=>'<button data-view="'+id+'">'+t+((id==='sect'||id==='battle')?'<span class="wip">(미구현)</span>':'')+'</button>').join('');for(const button of nav.children){const active=button.dataset.view===v;button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}const status=$('topSaveStatus'),statusText=save?'세이브 연결 · '+roles.length+'명':'세이브 미연결';if(status.textContent!==statusText)status.textContent=statusText;renderMainView(v==='home'?homeView():v==='wash'?wash():v==='save'?saveView():others());updateEquipmentVisibility();updateDropVisibility();updateDungeonVisibility();updatePurpleVisibility();updateTigerVisibility();updateManualWash();hideInternalExplanationNotes();
  if(v!=='wiki'&&wikiDataViews.has(v)&&featureLoads.get('referenceNames')?.status==='error'){
   const note=document.createElement('p');note.className='notice';note.textContent='한국어 자료 일부를 불러오지 못했습니다. ';
   const retry=document.createElement('button');retry.className='btn';retry.type='button';retry.textContent='다시 불러오기';retry.onclick=()=>{featureLoads.delete('referenceNames');render();};note.append(retry);$('view').prepend(note);
  }
  window.NangmanResponsive?.observe($('view'));recordWashAutoPaint();updateMarketClock();
- if(washAsideScroll!=null){
-  const washAside=document.querySelector('#view .aside');
-  if(washAside)washAside.scrollTop=washAsideScroll;
- }
+ if(washCaret&&$('search')){const field=$('search');field.focus({preventScroll:true});if(washCaret[0]!=null&&washCaret[1]!=null)try{field.setSelectionRange(...washCaret)}catch(_){} }
 if(v==='wiki'){document.querySelectorAll('[data-wiki-link]').forEach(b=>b.onclick=()=>{const target=wikiRows().find(x=>x.key===b.dataset.wikiLink);if(!target)return;rememberWikiList();wikiSelectedCategory=target.cat;wikiQuery='';wikiDetail=target.key;wikiOffset=0;wikiMobileDetailOpen=wikiCompactMedia.matches;render();});restoreWikiList();if(wikiCaret&&$('wikiSearch')){const field=$('wikiSearch');field.focus({preventScroll:true});if(wikiCaret[0]!=null&&wikiCaret[1]!=null)try{field.setSelectionRange(...wikiCaret)}catch(_){}}const back=$('wikiMobileBack');if(back)back.onclick=()=>{wikiMobileDetailOpen=false;render();requestAnimationFrame(()=>{if(v==='wiki'&&!wikiMobileDetailOpen)window.scrollTo(0,wikiMobileListY);});};}document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigateMainView(b.dataset.view));
 if($('questRetryLoad'))$('questRetryLoad').onclick=()=>{if(featureLoads.get('quest')?.status==='error')featureLoads.delete('quest');loadQuestCatalogue(true);render()};
 if($('retryQuestEngine'))$('retryQuestEngine').onclick=()=>{featureLoads.delete('quest');render()};
@@ -5749,7 +5774,7 @@ if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{if(featureLoads.get('r
 if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
 if($('homeClearJson'))$('homeClearJson').onclick=clearHomeSave;
 if($('harFile'))$('harFile').onchange=e=>{const file=e.target.files?.[0];if(file)convertHomeHar(file)};
-if($('homeHarDownload'))$('homeHarDownload').onclick=downloadHomeJson;document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{if(sub===b.dataset.sub)return;sub=b.dataset.sub;render()});if($('mobileWashRoleSelect'))$('mobileWashRoleSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.role);invalidateWashLink(roles[selected]?.id);render()});document.querySelectorAll('[data-character-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.characterRole);characterTab='panel';invalidateWashLink(roles[selected]?.id);render()});const accountAll=document.querySelector('[data-account-all]');if(accountAll)accountAll.onclick=()=>{accountTab='growth';if(v==='account'&&!equipDetail)render();else navigateMainView('account');};if($('downloadAccountCultivation'))$('downloadAccountCultivation').onclick=yyDownloadAccountCultivation;document.querySelectorAll('[data-account-tab]').forEach(b=>b.onclick=()=>{accountTab=b.dataset.accountTab;render()});document.querySelectorAll('[data-account-growth]').forEach(b=>b.onclick=()=>{accountGrowthMode=b.dataset.accountGrowth;accountGrowthPage=1;render()});document.querySelectorAll('[data-loot-filter]').forEach(b=>b.onclick=()=>{accountLootFilter=b.dataset.lootFilter;accountMapPage=1;render()});document.querySelectorAll('[data-account-page]').forEach(b=>b.onclick=()=>{if(b.disabled)return;const [kind,n]=b.dataset.accountPage.split(':');if(kind==='growth')accountGrowthPage=Number(n);else if(kind==='map')accountMapPage=Number(n);render();document.querySelector('.account-growth-switch,.account-loot-filters')?.scrollIntoView({block:'start'});});if($('accountMapSearch')){const field=$('accountMapSearch');const apply=()=>{const value=field.value.normalize('NFC');if(value===accountMapSearch)return;accountMapSearch=value;accountMapPage=1;const pos=field.selectionStart;render();const next=$('accountMapSearch');if(next){next.focus();if(pos!=null)next.setSelectionRange(pos,pos);}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}document.querySelectorAll('[data-character-jump]').forEach(el=>el.onclick=()=>{selected=Number(el.dataset.characterJump);invalidateWashLink(roles[selected]?.id);characterTab='training';if(v==='character'&&!equipDetail)render();else navigateMainView('character')});if($('mobileCharacterSelect'))$('mobileCharacterSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};if($('characterSearch')){const field=$('characterSearch');const apply=()=>{const value=field.value.normalize('NFC');if(characterFilter!==value){characterFilter=value;filterCharacterPicker($('view'),value);}};const finish=()=>{characterSearchComposing=false;apply();if(characterRenderDeferred){characterRenderDeferred=false;requestAnimationFrame(()=>{if(v==='character')render();});}};field.oncompositionstart=()=>{characterSearchComposing=true};field.oncompositionend=finish;field.onblur=finish;field.oninput=e=>{if(!e.isComposing&&!characterSearchComposing)apply()};}if($('search'))$('search').oninput=e=>{filter=e.target.value;const i=e.target.selectionStart;render();const s=$('search');s.focus();s.setSelectionRange(i,i)};if($('marketQuery')){const field=$('marketQuery');const apply=()=>{const nextValue=field.value.normalize('NFC');if(nextValue===marketQuery)return;marketPanel='search';marketQuery=nextValue;const caret=field.selectionStart;render();const next=$('marketQuery');if(next){next.focus();if(caret!=null)next.setSelectionRange(caret,caret)}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}
+if($('homeHarDownload'))$('homeHarDownload').onclick=downloadHomeJson;document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{if(sub===b.dataset.sub)return;sub=b.dataset.sub;render()});if($('mobileWashRoleSelect'))$('mobileWashRoleSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.role);invalidateWashLink(roles[selected]?.id);render()});document.querySelectorAll('[data-character-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.characterRole);characterTab='panel';invalidateWashLink(roles[selected]?.id);render()});const accountAll=document.querySelector('[data-account-all]');if(accountAll)accountAll.onclick=()=>{accountTab='growth';if(v==='account'&&!equipDetail)render();else navigateMainView('account');};if($('downloadAccountCultivation'))$('downloadAccountCultivation').onclick=yyDownloadAccountCultivation;document.querySelectorAll('[data-account-tab]').forEach(b=>b.onclick=()=>{accountTab=b.dataset.accountTab;render()});document.querySelectorAll('[data-account-growth]').forEach(b=>b.onclick=()=>{accountGrowthMode=b.dataset.accountGrowth;accountGrowthPage=1;render()});document.querySelectorAll('[data-loot-filter]').forEach(b=>b.onclick=()=>{accountLootFilter=b.dataset.lootFilter;accountMapPage=1;render()});document.querySelectorAll('[data-account-page]').forEach(b=>b.onclick=()=>{if(b.disabled)return;const [kind,n]=b.dataset.accountPage.split(':');if(kind==='growth')accountGrowthPage=Number(n);else if(kind==='map')accountMapPage=Number(n);render();document.querySelector('.account-growth-switch,.account-loot-filters')?.scrollIntoView({block:'start'});});if($('accountMapSearch')){const field=$('accountMapSearch');const apply=()=>{const value=field.value.normalize('NFC');if(value===accountMapSearch)return;accountMapSearch=value;accountMapPage=1;const pos=field.selectionStart;render();const next=$('accountMapSearch');if(next){next.focus();if(pos!=null)next.setSelectionRange(pos,pos);}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}document.querySelectorAll('[data-character-jump]').forEach(el=>el.onclick=()=>{selected=Number(el.dataset.characterJump);invalidateWashLink(roles[selected]?.id);characterTab='training';if(v==='character'&&!equipDetail)render();else navigateMainView('character')});if($('mobileCharacterSelect'))$('mobileCharacterSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};if($('characterSearch')){const field=$('characterSearch');const apply=()=>{const value=field.value.normalize('NFC');if(characterFilter!==value){characterFilter=value;filterCharacterPicker($('view'),value);}};const finish=()=>{characterSearchComposing=false;apply();if(characterRenderDeferred){characterRenderDeferred=false;requestAnimationFrame(()=>{if(v==='character')render();});}};field.oncompositionstart=()=>{characterSearchComposing=true};field.oncompositionend=finish;field.onblur=finish;field.oninput=e=>{if(!e.isComposing&&!characterSearchComposing)apply()};}if($('search')){const field=$('search');const apply=()=>{const value=field.value.normalize('NFC');if(value!==filter){filter=value;filterWashPicker($('view'),value);}};const finish=()=>{washSearchComposing=false;apply();if(washRenderDeferred){washRenderDeferred=false;requestAnimationFrame(()=>{if(v==='wash')render();});}};field.oncompositionstart=()=>{washSearchComposing=true};field.oncompositionend=finish;field.onblur=finish;field.oninput=e=>{if(!e.isComposing&&!washSearchComposing)apply()};};if($('marketQuery')){const field=$('marketQuery');const apply=()=>{const nextValue=field.value.normalize('NFC');if(nextValue===marketQuery)return;marketPanel='search';marketQuery=nextValue;const caret=field.selectionStart;render();const next=$('marketQuery');if(next){next.focus();if(caret!=null)next.setSelectionRange(caret,caret)}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}
 if($('marketPeriods'))$('marketPeriods').onchange=e=>{marketPeriods=Number(e.target.value);render()};
 if($('marketVipSelect'))$('marketVipSelect').onchange=e=>{stopMarketStrategy();marketStrategyResults=null;marketVipOverride=Number(e.target.value);marketSimStep=0;marketAutoStep=0;marketSimActions=[];render()};
 if($('marketSlotsSelect'))$('marketSlotsSelect').onchange=e=>{stopMarketStrategy();marketStrategyResults=null;marketSlotsOverride=Number(e.target.value);marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;render()};
@@ -7533,5 +7558,9 @@ window.addEventListener('message',e=>{
 })();
 </script>
 
-<style>.role-btn[data-character-search-key][hidden]{display:none!important}</style>
+<style id="role-document-scroll">
+.role-btn[data-character-search-key][hidden],.wash-role-aside [data-wash-search-key][hidden],.wash-role-aside .role-g[hidden],.yy-role-workspace .role-btn-group[hidden]{display:none!important}
+.yy-role-workspace .role-page-aside,.wash-role-aside{position:static;top:auto;height:auto;max-height:none;min-width:0;overflow:visible;overscroll-behavior:auto;align-self:start}
+.wash-role-aside .roles,.yy-role-workspace .role-btn-list{height:auto;max-height:none;overflow:visible;overscroll-behavior:auto}
+</style>
 </body></html>
