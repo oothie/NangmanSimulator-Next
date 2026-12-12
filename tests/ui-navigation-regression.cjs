@@ -1351,3 +1351,32 @@ console.log('PASS equipment 100-row pagination boundary coverage');
  if(broken.assumed||broken.state.seedOk||!broken.assumptionError.includes('synthetic replay failure'))throw Error('failed replay must not enable prediction');
  console.log('PASS historical market cache 30 repeated renders, five invalidation boundaries and failed replay guard');
 }
+
+
+(async()=>{
+ const code=take('function queueSaveCache(','function homeView()');
+ const make=new Function('window','sessionStorage','let saveCacheQueue=Promise.resolve();'+code+'return {queue:queueSaveCache,clear:clearCommonSaveCaches,persist:persistCommonSave};');
+ const log=[];let release,stored='old',failStore=false,failClear=false;
+ const pending=new Promise(resolve=>{release=resolve});
+ const privateCache={async clear(){log.push('private clear start');await pending;if(failClear)throw Error('private clear failed');stored=null;log.push('private clear done')},async store(root,name){log.push('store '+name);if(failStore)throw Error('store failed');stored=root;}};
+ const searchCache={async clear(){log.push('search clear failed');throw Error('search cache unavailable')}};
+ const h=make({NangmanPrivateSave:privateCache,NangmanSearchCache:searchCache},{removeItem(){log.push('legacy remove')}});
+ const first=h.queue(h.clear).then(()=>false,()=>true);
+ const second=h.queue(()=>h.persist('new','new'));
+ await new Promise(resolve=>setImmediate(resolve));
+ if(log.includes('store new')||!log.includes('private clear start')||!log.includes('search clear failed'))throw Error('cache clear did not wait for both operations');
+ release();
+ if(!await first)throw Error('partial clear success incorrectly reported');
+ await second;
+ if(stored!=='new'||log.indexOf('private clear done')>log.indexOf('store new'))throw Error('late delete removed replacement cache');
+ failStore=true;
+ const failed=await h.queue(()=>h.persist('next','next')).then(()=>null,e=>e);
+ if(!failed?.oldCacheCleared||stored!==null)throw Error('failed replacement retained superseded record');
+ failStore=false;await h.queue(()=>h.persist('again','again'));
+ failStore=true;failClear=true;
+ const uncertain=await h.queue(()=>h.persist('last','last')).then(()=>null,e=>e);
+ if(!uncertain||uncertain.oldCacheCleared!==false||stored!=='again')throw Error('failed cleanup incorrectly reported success');
+ const missing=make({NangmanPrivateSave:{async clear(){stored=null}}},{removeItem(){}});
+ if(!await missing.clear().then(()=>false,()=>true)||stored!==null)throw Error('missing search cache skipped private deletion');
+ console.log('PASS common cache deletion ordering, failed replacement cleanup, partial failures and queue recovery');
+})().catch(error=>{console.error(error);process.exitCode=1});
