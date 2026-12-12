@@ -2204,7 +2204,7 @@ if(sub==='path'){
  '<p class="micro">현재 모의 WASM은 충돌 판정 뒤 개별·연속 치환을 실행할 수 있지만, 도맥법의 복수 목표 최단 경로를 따라 잠금 슬롯을 자동 배치하는 단계는 미구현입니다.</p>'+
  '</section>';
 }
-return '<div class="layout">'+aside+'<div class="work">'+hero +tabbar+body+'</div></div>';
+return '<div class="layout wash-role-layout">'+aside+'<div class="work">'+hero +tabbar+body+'</div></div>';
 }
 function saveView(){return '<div class="cards">'+card('세이브 관리','<p class="muted">JSON 파일은 브라우저 내부에서만 처리합니다.</p><button id="loadHere" class="btn primary">JSON 불러오기</button><button id="clear" class="btn" '+(!save?'disabled':'')+'>세이브 해제</button>')+card('파일 정보',stats([[String(roles.length),'캐릭터'],[String(save?Object.keys(save).length:0),'최상위 필드']])+'<p class="micro">'+escape(filename||'세이브 없음')+'</p>')+'</div>'}
 
@@ -5373,12 +5373,12 @@ function characterView(){
  '<div class="role-btn-list">'+
  
  groups.map(([type,label])=>{
-  const all=roles.map((r,i)=>({r,i})).filter(x=>x.r.type===type);
+  const all=roles.map((r,i)=>({r,i})).filter(x=>x.r.type===type).map(({r,i})=>({r,i,key:characterSearchKey(r)}));
   const query=characterFilter.normalize('NFC').toLowerCase();
   if(!all.length)return '';
-  const shown=all.filter(({r})=>characterSearchKey(r).includes(query)).length;
+  const shown=all.filter(({key})=>key.includes(query)).length;
   return '<div class="role-btn-group" '+(shown?'':'hidden')+'><div class="role-btn-group-title">'+label+' <span>'+shown+'</span></div>'+
-   all.map(({r,i})=>'<button type="button" data-character-search-key="'+escape(characterSearchKey(r))+'" '+(characterSearchKey(r).includes(query)?'':'hidden')+' class="role-btn '+(characterTab!=='account'&&i===selected?'active':'')+'" data-character-role="'+i+'" aria-pressed="'+(characterTab!=='account'&&i===selected)+'">'+
+   all.map(({r,i,key})=>'<button type="button" data-character-search-key="'+escape(key)+'" '+(key.includes(query)?'':'hidden')+' class="role-btn '+(characterTab!=='account'&&i===selected?'active':'')+'" data-character-role="'+i+'" aria-pressed="'+(characterTab!=='account'&&i===selected)+'">'+
     '<span class="role-btn-avatar">'+escape(r.name.slice(0,1)||'?')+'</span><span class="role-btn-body"><strong class="role-btn-name">'+escape(r.name)+'</strong>'+
     '<small class="role-btn-meta">Lv'+escape(r.level??'—')+' · '+escape(koreanCharacterSect(r.raw,null,r.type==='주인공')||'ID '+r.id)+'</small></span></button>').join('')+'</div>';
  }).join('')+'</div></aside>';
@@ -7561,6 +7561,7 @@ window.addEventListener('message',e=>{
 <style id="role-document-scroll">
 .role-btn[data-character-search-key][hidden],.wash-role-aside [data-wash-search-key][hidden],.wash-role-aside .role-g[hidden],.yy-role-workspace .role-btn-group[hidden]{display:none!important}
 .yy-role-workspace .role-page-aside,.wash-role-aside{position:static;top:auto;height:auto;max-height:none;min-width:0;overflow:visible;overscroll-behavior:auto;align-self:start}
-.wash-role-aside .roles,.yy-role-workspace .role-btn-list{height:auto;max-height:none;overflow:visible;overscroll-behavior:auto}
+ .wash-role-aside .roles,.yy-role-workspace .role-btn-list{height:auto;max-height:none;overflow:visible;overscroll-behavior:auto}
+@media(max-width:760px){.wash-role-layout{display:block}.wash-role-layout>.work{padding-left:0}.wash-role-aside{border-right:0;border-bottom:1px solid var(--border)}}
 </style>
 </body></html>
