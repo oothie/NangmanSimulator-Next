@@ -362,6 +362,13 @@ const server=http.createServer((req,res)=>{
  await page.locator('#detailNext233').click();await page.locator('#dback233').click();
  await page.locator('[data-ri="15"]').waitFor();assert.equal(await page.locator('[data-ri="0"]').count(),0);
  console.log('PASS equipment find selected option and detail traversal across 15-row page boundary');
+ await page.locator('.eq-find-budget summary').click({trial:true});
+ if(!await page.locator('#bcraft').isVisible())await page.locator('.eq-find-budget summary').click();
+ await page.locator('#bcraft').fill('101');await page.locator('#bcraft').blur();
+ assert.equal(await page.locator('#rresults [data-ri]').count(),0);
+ assert.ok((await page.locator('#rmsg').innerText()).includes('다시 탐색'));
+ console.log('PASS changed find budget invalidates previous detail list');
+
 
  // Synthetic field replay: 5409 purple at Shifang 1122 with 18 prior
  // same-ID drops and 33 additional Diling candidates. No real save values.
@@ -392,12 +399,12 @@ const server=http.createServer((req,res)=>{
  await page.locator('#dxlp .chip.on').waitFor({timeout:30000});
  assert.equal(await page.locator('#dxlp .chip.on').innerText(),'전체 옵션');
  assert.equal(await page.locator('#dxlm .chip.on').innerText(),'예산 내 최고');
- await page.locator('#equipBack').click();await purple.locator('[data-ordinal="19"]').waitFor();
+ await page.locator('#dback233').click();await purple.locator('[data-ordinal="19"]').waitFor();
  await purple.locator('[data-ordinal="30"]').click();assert.equal(await purplePos(),'30번째 획득');
  await page.locator('#purpleDetailNext').click();assert.equal(await purplePos(),'31번째 획득');
  await page.locator('#purpleDetailPrev').click();assert.equal(await purplePos(),'30번째 획득');
  await page.locator('#purpleDetailNext').click();assert.equal(await purplePos(),'31번째 획득');
- await page.locator('#equipBack').click();await purple.locator('[data-ordinal="31"]').waitFor();
+ await page.locator('#dback233').click();await purple.locator('[data-ordinal="31"]').waitFor();
  assert.equal(await purple.locator('#pageInfo').innerText(),'2 / 3 페이지');
  assert.equal(await purple.locator('[data-group="5409"]').getAttribute('aria-pressed'),'true');
  // Changed save has no item-specific Eds; route remains visible, detail must be unavailable.
