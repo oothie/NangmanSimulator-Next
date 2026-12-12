@@ -2423,8 +2423,8 @@ function parseFeatureReference(text,sourceVariable){
  // Parse as data, never execute them or temporarily overwrite shared globals.
  if(!['KONGFU_DATA','EQUIP_DATA'].includes(sourceVariable))throw Error('계산 자료 종류 오류');
  const header=new RegExp('^\\s*(?:/\\*[\\s\\S]*?\\*/\\s*)?var\\s+'+sourceVariable+'\\s*=\\s*');
- if(!header.test(text)||! /;\\s*$/.test(text))throw Error('계산 자료 형식 오류');
- const data=JSON.parse(text.replace(header,'').replace(/;\\s*$/,''));
+ if(!header.test(text)||! /;\s*$/.test(text))throw Error('계산 자료 형식 오류');
+ const data=JSON.parse(text.replace(header,'').replace(/;\s*$/,''));
  if(!data||typeof data!=='object'||Array.isArray(data)||!(sourceVariable==='KONGFU_DATA'?data.nei&&data.taolu:data.equipment))throw Error('계산 자료 초기화 실패');
  return data;
 }
