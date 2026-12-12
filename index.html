@@ -5718,16 +5718,21 @@ function updateManualWash(){
 }
 function renderMainView(html){
  const host=$('view'),frame=$('manualWashHost');
- if(v==='wash'&&sub==='sim'&&save&&frame&&frame.isConnected){
+ const old=v==='wash'?host.firstElementChild:null;
+ if(old?.classList.contains('wash-role-layout')&&host.children.length===1){
   const tpl=document.createElement('template');tpl.innerHTML=html;
-  const next=tpl.content.querySelector('.layout'),old=host.querySelector('.layout');
-  const nextAside=next?.querySelector('.aside'),oldAside=old?.querySelector('.aside');
-  const nextWork=next?.querySelector('.work'),oldWork=old?.querySelector('.work');
-  const wrap=frame.closest('.nangman-v350-wrap');
-  if(nextAside&&oldAside&&nextWork&&oldWork&&wrap?.parentElement===oldWork){
-   oldAside.replaceWith(nextAside);
-   for(const child of Array.from(oldWork.children))if(child!==wrap)child.remove();
-   for(const child of Array.from(nextWork.children))if(!child.classList.contains('nangman-v350-wrap'))oldWork.insertBefore(child,wrap);
+  const next=tpl.content.firstElementChild;
+  const nextAside=next?.querySelector('.wash-role-aside'),oldAside=old.querySelector('.wash-role-aside');
+  const nextWork=next?.querySelector('.work'),oldWork=old.querySelector('.work');
+  if(next?.classList.contains('wash-role-layout')&&nextAside&&oldAside&&nextWork&&oldWork){
+   // Keep an unchanged picker mounted during route delivery or tab switches.
+   // Any changed save, selected role, filter or group count still replaces it.
+   if(!oldAside.isEqualNode(nextAside))oldAside.replaceWith(nextAside);
+   const wrap=frame?.closest('.nangman-v350-wrap');
+   if(sub==='sim'&&save&&frame?.isConnected&&wrap?.parentElement===oldWork){
+    for(const child of Array.from(oldWork.children))if(child!==wrap)child.remove();
+    for(const child of Array.from(nextWork.children))if(!child.classList.contains('nangman-v350-wrap'))oldWork.insertBefore(child,wrap);
+   }else oldWork.replaceWith(nextWork);
    return;
   }
  }
@@ -5738,6 +5743,8 @@ function render(){
  if(v==='character'&&characterSearchComposing&&$('characterSearch')?.isConnected){characterRenderDeferred=true;return;}
  if(v!=='character')characterSearchComposing=false;
  characterRenderDeferred=false;
+ const characterField=v==='character'&&document.activeElement===$('characterSearch')?$('characterSearch'):null;
+ const characterCaret=characterField?[characterField.selectionStart,characterField.selectionEnd]:null;
  // Do not detach the active Korean IME composition input during an asynchronous redraw.
  if(v==='wiki'&&wikiSearchComposing&&$('wikiSearch')?.isConnected){wikiRenderDeferred=true;return;}
  if(v!=='wiki'){wikiSearchComposing=false;wikiRenderDeferred=false;wikiMobileDetailOpen=false;}
@@ -5760,7 +5767,8 @@ function render(){
   const retry=document.createElement('button');retry.className='btn';retry.type='button';retry.textContent='다시 불러오기';retry.onclick=()=>{featureLoads.delete('referenceNames');render();};note.append(retry);$('view').prepend(note);
  }
  window.NangmanResponsive?.observe($('view'));recordWashAutoPaint();updateMarketClock();
- if(washCaret&&$('search')){const field=$('search');field.focus({preventScroll:true});if(washCaret[0]!=null&&washCaret[1]!=null)try{field.setSelectionRange(...washCaret)}catch(_){} }
+ if(washCaret&&$('search')&&$('search')!==washField){const field=$('search');field.focus({preventScroll:true});if(washCaret[0]!=null&&washCaret[1]!=null)try{field.setSelectionRange(...washCaret)}catch(_){} }
+ if(characterCaret&&$('characterSearch')){const field=$('characterSearch');field.focus({preventScroll:true});if(characterCaret[0]!=null&&characterCaret[1]!=null)try{field.setSelectionRange(...characterCaret)}catch(_){} }
 if(v==='wiki'){document.querySelectorAll('[data-wiki-link]').forEach(b=>b.onclick=()=>{const target=wikiRows().find(x=>x.key===b.dataset.wikiLink);if(!target)return;rememberWikiList();wikiSelectedCategory=target.cat;wikiQuery='';wikiDetail=target.key;wikiOffset=0;wikiMobileDetailOpen=wikiCompactMedia.matches;render();});restoreWikiList();if(wikiCaret&&$('wikiSearch')){const field=$('wikiSearch');field.focus({preventScroll:true});if(wikiCaret[0]!=null&&wikiCaret[1]!=null)try{field.setSelectionRange(...wikiCaret)}catch(_){}}const back=$('wikiMobileBack');if(back)back.onclick=()=>{wikiMobileDetailOpen=false;render();requestAnimationFrame(()=>{if(v==='wiki'&&!wikiMobileDetailOpen)window.scrollTo(0,wikiMobileListY);});};}document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigateMainView(b.dataset.view));
 if($('questRetryLoad'))$('questRetryLoad').onclick=()=>{if(featureLoads.get('quest')?.status==='error')featureLoads.delete('quest');loadQuestCatalogue(true);render()};
 if($('retryQuestEngine'))$('retryQuestEngine').onclick=()=>{featureLoads.delete('quest');render()};
@@ -6459,8 +6467,12 @@ function updateDropRuntimeStatus(){}
 function updateDropVisibility(){
  const host=$('dropWorkspace');if(!host)return;
  const active=v==='drop'&&['wild','treasure'].includes(dropSelectedMode);host.hidden=!active;
- if(active)sendSaveToDrop();
- for(const [mode,view] of nativeDropViews)view.node.hidden=!active||mode!==dropSelectedMode;
+ if(active&&nativeDropViews.has(dropSelectedMode)){
+  // Existing inactive views receive new saves through the import/clear paths,
+  // not on unrelated renders or when switching between drop subtabs.
+  try{nativeDropViews.get(dropSelectedMode).apply(save,dropSaveVersion,document.documentElement.dataset.theme);}catch(error){console.warn('드랍 세이브 연결 오류',error);}
+ }
+ for(const [mode,view] of nativeDropViews){const hidden=!active||mode!==dropSelectedMode;if(view.node.hidden!==hidden)view.node.hidden=hidden;}
  if(!active)return;
  if(!nativeDropViews.has(dropSelectedMode)){
   const api=window.NangmanNativeDrop;if(!api){featureLoadNote(host,'drop','드랍 계산 화면',updateDropVisibility);return;}
