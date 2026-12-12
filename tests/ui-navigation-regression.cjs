@@ -199,6 +199,18 @@ const html=wikiStatusRelations(buff,new Map(),src);
 if(!html.includes('data-wiki-link="equips:4412"')||!html.includes('data-wiki-link="equips:4430"')||html.includes('99999'))throw Error('reverse navigation');
 if(wikiEquipmentReverse([b]).get('738').length!==1||wikiEquipmentReverse([]).size)throw Error('reverse index revision isolation');`)();
 console.log('PASS exact equipment-to-status reverse navigation and catalogue revision isolation');
+new Function(
+`const window={NANGMAN_V620_BUFF_KO:{'1140':['늑대의 포효','','',{buff_round:0}]},NANGMAN_STATUS_RELATIONS_KO:{'987654':{related:[1140],next:[],skills:[]}}};`+
+take('function wikiHasChinese(','function wikiSourceIcon(')+
+take('const wikiOriginalEquipLinks=','function wikiEquipmentInfo(')+
+`const row=id=>({id:String(id),key:'buff:'+id,source:'buff',obj:{desc:''}});
+const ko=new Map([['buff:1140',{name:'늑대의 포효'}]]);
+if(!wikiDescription(row(1140),ko).includes('초식 공격량 +10%'))throw Error('restored effect description');
+ko.set('buff:1140',{name:'늑대의 포효',desc:'한국판 설명'});if(wikiDescription(row(1140),ko)!=='한국판 설명')throw Error('primary description priority');
+if(!wikiDescription(row(987654),ko).includes('연동 상태: 늑대의 포효'))throw Error('relation without metadata');
+if(!wikiDescription(row(987655),ko).includes('확인되지 않았습니다'))throw Error('unknown effects must not invent values');`)();
+console.log('PASS shared restored equipment descriptions, Korean source priority and conservative unknown fallback');
+
 
 
 await new Function('return (async()=>{'+
