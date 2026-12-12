@@ -68,7 +68,7 @@ window.NANGMAN_STATUS_EFFECTS_KO=(function buildWikiStatusEffects(){
   const s=String(description||'').trim();
   const pairs=effectPairs(meta,row);
   if(!s)return '';
-  let result=s.replace(/\{buff_fudu_(\d+)\}(%?)(점|칸|턴)?/g,(all,i,percent,unit,offset)=>{
+  let result=s.replace(/\{buff_fudu_(\d+)\}(%?)(점수|점|칸|턴)?/g,(all,i,percent,unit,offset)=>{
    // A missing numbered source slot must not borrow another slot's value.
    const k=meta?meta['buff_type_'+i]:pairs[Number(i)-1]?.[0];
    const val=meta?meta['buff_fudu_'+i]:pairs[Number(i)-1]?.[1];
@@ -76,7 +76,7 @@ window.NANGMAN_STATUS_EFFECTS_KO=(function buildWikiStatusEffects(){
    if(!f||f.dynamic)return '조건에 따른 수치';
    const after=s.slice(offset+all.length,offset+all.length+14);
    const sign=f.num<0&&!/^\s*(?:만큼\s*)?(?:감소|하락|저하|낮아|잃|소모)/.test(after)?'−':'';
-   return sign+fmt(Math.abs(f.num))+(f.unit==='%'?'%':f.unit||unit||'');
+   return sign+fmt(Math.abs(f.num))+(f.unit==='%'?'%':f.unit||(unit==='점수'?'점':unit)||'');
   }).replace(/\{buff_round\}(?:\s*(턴|회|차례))?/g,(all,unit)=>{const n=Number(meta?meta.buff_round:row?.round);return unit&&Number.isFinite(n)&&n>0&&n<=100?String(n)+unit:duration(meta,row)||'조건에 따른 시간'}).replace(/\{[A-Za-z_][A-Za-z0-9_]*\}/g,'조건에 따른 값');
   return result.replace(/초식방어/g,'막기').replace(/회피\s*(?:무시|간파|관통)/g,'회피파기').replace(/막기\s*(?:무시|간파|관통)/g,'막기파기').replace(/기 모으기/g,'집기');
  }
