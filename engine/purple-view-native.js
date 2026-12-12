@@ -43,6 +43,29 @@ function createRoutePageReader(engine,target,items,min,pageSize){
   return batch.get(ordinal)||null;
  };
 }
+// Use the same bounded prediction snapshot for list cards and detail navigation.
+// A route can be feasible while its item-specific Eds/options are unavailable.
+function createPurpleDetailReader(engine,equipmentData,target,readRoute,min,max){
+ const cache=new Map();
+ return ordinal=>{
+  if(!Number.isInteger(ordinal)||ordinal<min)return null;
+  if(cache.has(ordinal)){const hit=cache.get(ordinal);cache.delete(ordinal);cache.set(ordinal,hit);return hit;}
+  const route=readRoute(ordinal);
+  let seed=null,op=null,item=null;
+  if(route?.ok){
+   seed=engine.eds(target.id,ordinal);
+   if(seed)op=engine.options(target.id,seed.value);
+   const c=equipmentData?.equipment?.[String(target.id)];
+   const exts=(op?.slots||[]).slice(0,3).map(x=>({prop:x.key,value:Number(x.value)}));
+   if(ordinal<=max&&seed&&Number.isSafeInteger(seed.cz)&&seed.cz>0&&Number.isSafeInteger(seed.mj)&&seed.mj>0&&c&&exts.length===3&&exts.every(x=>x.prop&&Number.isFinite(x.value))){
+    item={id:target.id,only_id:990900000+target.id*100+ordinal,name:engine.itemName(target.id),need_lv:Number(c.lv||90),typ:Number(c.type||0),color:4,level:0,lv_prop:0,S:op.equipmentS,MJSeed:seed.mj,CZSeed:seed.cz,XLLevel:0,XLNumber:0,base:{...(op?.base||{})},exts,specials:[],xilian_marks:[],_edsConditional:true,_edsStrengthKnown:Number.isSafeInteger(op.equipmentS)&&op.equipmentS>0,_edsPosition:ordinal};
+   }
+  }
+  const result={route,seed,op,item};
+  cache.set(ordinal,result);while(cache.size>48)cache.delete(cache.keys().next().value);
+  return result;
+ };
+}
 export function createPurpleView(equipmentData,onDetail){
  const node=document.createElement('section');node.className='native-purple-view';
  const shadow=node.attachShadow({mode:'open'}),engine=createPurpleForecast(equipmentData,forecastGateEquipment);
@@ -157,30 +180,26 @@ export function createPurpleView(equipmentData,onDetail){
    let forced=0,extra=0;
    for(const e of items){if(e.place===target.place){if(e.turn<target.turn||(e.turn===target.turn&&e._seq<target._seq))forced++;}else if(!(target.kind==='gate'&&target.day&&e.kind==='gate'&&e.day>target.day))extra++;}
    const min=forced+1,max=Math.min(items.length,min+extra);
-   routeReader={target,min,max,read:createRoutePageReader(engine,target,items,min,pageSize)};
+   const read=createRoutePageReader(engine,target,items,min,pageSize);
+   routeReader={target,min,max,read,detail:createPurpleDetailReader(engine,equipmentData,target,read,min,max)};
   }
-  const {min,max,read:readRoute}=routeReader;
+  const {min,max,detail:readDetail}=routeReader;
   const total=Math.max(0,items.length-min+1),pages=Math.max(1,Math.ceil(total/pageSize));page=Math.max(1,Math.min(page,pages));
   const start=min+(page-1)*pageSize,end=Math.min(items.length,start+pageSize-1);
   $('targetMeta').textContent='동일 장비 ID '+items.length+'개 · '+min+'~'+items.length+'번째 획득 검토';
   const cards=[];
   for(let k=start;k<=end;k++){
-   const route=readRoute(k),seed=route.ok?engine.eds(target.id,k):null,op=seed?engine.options(target.id,seed.value):null;
+   const {route,op,item}=readDetail(k)||{};
    const line=op?.slots?.length?op.slots.map(x=>'옵션 '+x.position+' '+esc(x.name)+' '+esc(format(x.key,Number(x.value)))).join(' · '):'옵션 후보 계산 불가';
-   cards.push(`<article class="route ${route.ok?'':'unavailable'}"><h3>${k}번째 획득</h3><p>${esc(route.ok?route.ops.join(model.days>1?' / ':' → '):route.why)}</p>${route.ok?`<p class="muted">${line}</p><button type="button" data-ordinal="${k}" ${seed?'':'disabled'}>장비 상세</button>`:''}</article>`);
+   cards.push(`<article class="route ${route?.ok?'':'unavailable'}"><h3>${k}번째 획득</h3><p>${esc(route?.ok?route.ops.join(model.days>1?' / ':' → '):(route?.why||'획득 경로 계산 불가'))}</p>${route?.ok?`<p class="muted">${line}</p><button type="button" data-ordinal="${k}" ${item?'':'disabled'}>장비 상세</button>`:''}</article>`);
   }
   $('routes').innerHTML=cards.join('');$('pageInfo').textContent=page+' / '+pages+' 페이지';$('prev').disabled=page<=1;$('next').disabled=page>=pages;
   // Navigation stays within the current forecast target, across all ordinal pages.
   const snapshot=model,sourceSave=saveRef;
   const valid=()=>!disposed&&model===snapshot&&saveRef===sourceSave&&model?.groups.get(groupId)?.[targetIndex]===target;
-  const detailCache=new Map();
   function detailAt(ordinal){
    if(!valid()||!Number.isInteger(ordinal)||ordinal<min||ordinal>max)return null;
-   if(detailCache.has(ordinal)){const item=detailCache.get(ordinal);detailCache.delete(ordinal);detailCache.set(ordinal,item);return item;}
-   const route=readRoute(ordinal),seed=route?.ok?engine.eds(target.id,ordinal):null,c=equipmentData?.equipment?.[String(target.id)],op=seed?engine.options(target.id,seed.value):null;
-   const exts=(op?.slots||[]).slice(0,3).map(x=>({prop:x.key,value:Number(x.value)}));
-   const item=route?.ok&&seed&&c&&exts.length===3&&exts.every(x=>x.prop&&Number.isFinite(x.value))?{id:target.id,only_id:990900000+target.id*100+ordinal,name:engine.itemName(target.id),need_lv:Number(c.lv||90),typ:Number(c.type||0),color:4,level:0,lv_prop:0,S:op.equipmentS,MJSeed:seed.mj,CZSeed:seed.cz,XLLevel:0,XLNumber:0,base:{...(op?.base||{})},exts,specials:[],xilian_marks:[],_edsConditional:true,_edsStrengthKnown:Number.isSafeInteger(op.equipmentS)&&op.equipmentS>0,_edsPosition:ordinal}:null;
-   detailCache.set(ordinal,item);while(detailCache.size>48)detailCache.delete(detailCache.keys().next().value);return item;
+   return readDetail(ordinal)?.item||null;
   }
   function neighbor(ordinal,step){
    for(let k=ordinal+step;k>=min&&k<=max;k+=step)if(detailAt(k))return k;
