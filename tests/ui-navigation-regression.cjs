@@ -231,5 +231,30 @@ for(const seed of [1,2,7,91,1234,99991,1000003])for(const level of [0,5,10,14,15
 if(newStrength.calls()>=oldStrength.calls())throw Error('strength cost memo did not reduce calls');
 console.log('PASS strength perfect path parity',strengthCases,'cases; cost lookups',oldStrength.calls(),'->',newStrength.calls());
 
+const tigerSource=fs.readFileSync(path.join(__dirname,'../engine/tiger-native.js'),'utf8');
+const tigerTake=(a,b)=>{const i=tigerSource.indexOf(a),j=tigerSource.indexOf(b,i);if(i<0||j<0)throw Error('Missing tiger source: '+a);return tigerSource.slice(i,j);};
+new Function(`const document={createElement:()=>({style:{},children:[],append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=nodes},setAttribute(){}})};let worker={terminate(){terminated++}},terminated=0;`+
+tigerTake(' const pageSize=30;','    function root(data)')+
+`const host=document.createElement('div');let paints=0;mountPages(host,Array.from({length:200},(_,i)=>i+1),rows=>{paints++;return rows.join(',')});
+const [content,nav]=host.children,[prev,status,next]=nav.children;
+if(content.innerHTML.split(',').length!==30||!prev.disabled||next.disabled)throw Error('first page');
+for(let i=0;i<6;i++)next.onclick();
+if(content.innerHTML!=='181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200'||!next.disabled||status.textContent!=='7 / 7 페이지 · 200회')throw Error('last page');
+next.onclick();if(paints!==7)throw Error('page boundary');prev.onclick();if(content.innerHTML.split(',')[0]!=='151')throw Error('previous page');
+releaseWorker();releaseWorker();if(terminated!==1||worker!==null)throw Error('worker release');`)();
+console.log('PASS tiger 200-round pagination boundaries and idempotent worker release');
+
+const purpleSource=fs.readFileSync(path.join(__dirname,'../engine/purple-view-native.js'),'utf8');
+const purpleTake=(a,b)=>{const i=purpleSource.indexOf(a),j=purpleSource.indexOf(b,i);if(i<0||j<0)throw Error('Missing purple source: '+a);return purpleSource.slice(i,j);};
+new Function(`let writes=0,countRenderedModel=null,model={all:[{id:1,grade:1},{id:1,grade:4},{id:2,grade:4}]};const fields={countDetails:{open:false},countTable:{set innerHTML(v){writes++;this.html=v}}},$=id=>fields[id],colors=['백색','녹색','청색','자색'],esc=String,engine={itemName:String};`+
+purpleTake(' function renderCounts(){',' function renderTimeline(){')+
+`renderCounts();if(writes)throw Error('closed count');fields.countDetails.open=true;renderCounts();if(writes!==1||!fields.countTable.html.includes('<tfoot><tr><th>합계</th><td>1</td><td>0</td><td>0</td><td>2</td><td>3</td>'))throw Error('grade totals');fields.countDetails.open=false;renderCounts();fields.countDetails.open=true;renderCounts();if(writes!==1)throw Error('reopen recompute');model={all:[]};renderCounts();if(writes!==2||countRenderedModel!==model)throw Error('new forecast');`)();
+console.log('PASS purple count cache and forecast invalidation');
+
+new Function(`let tigerNative={apply(...a){calls.push(a)}},tigerAppliedVersion=-1,tigerAppliedTheme=null,dropSaveVersion=1,save={},calls=[];const document={documentElement:{dataset:{theme:'paper'}}};`+
+take('function applyTigerState(','function updateTigerVisibility()')+
+`applyTigerState();applyTigerState();if(calls.length!==1)throw Error('duplicate update');applyTigerState('ink');if(calls.length!==2)throw Error('theme change');save={};dropSaveVersion++;applyTigerState('ink');if(calls.length!==3||calls[2][0]!==save)throw Error('save change');save=null;dropSaveVersion++;applyTigerState('ink');if(calls.length!==4||calls[3][0]!==null)throw Error('clear');`)();
+console.log('PASS tiger state revision and theme invalidation');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
