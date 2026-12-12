@@ -231,6 +231,26 @@ function readRoot(s){
  return s;
 }
 function flagsOf(s){const x=s?.globalVariable??s?.GlobalVariable??{};if(Array.isArray(x)){const m=new Map();for(const row of x){if(!row||typeof row!=='object'||(row.Key??row.key)==null)continue;const k=String(row.Key??row.key),v=unwrapValue(row);m.set(k,m.has(k)&&!Object.is(m.get(k),v)?null:v);}return Object.fromEntries(m);}return x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,unwrapValue(v)])):{};}
+// A per-model inventory index preserves the two original predicate validation
+// modes and never retains a previous save. Invalid IDs invalidate the table;
+// invalid quantities invalidate only their own item, including overflow.
+function createBagCounter(items,strictIds){
+ let counts=null,valid=false;
+ return id=>{
+  const target=strictIds?scalar(id):id;
+  if(strictIds&&(!Number.isSafeInteger(target)||target<=0))return null;
+  if(counts===null){
+   counts=new Map();valid=items!==null&&typeof items==='object';
+   if(valid)for(const item of Object.values(items)){
+    const key=scalar(item?.ID??item?.id);
+    if(key===null||strictIds&&(!Number.isSafeInteger(key)||key<=0)){valid=false;break;}
+    const amount=scalar(item?.Num??item?.num),sum=counts.has(key)?counts.get(key):0;
+    counts.set(key,sum===null||!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(sum+amount)?null:sum+amount);
+   }
+  }
+  return !valid?null:counts.has(target)?counts.get(target):0;
+ };
+}
 function titleText(v){if(String(v??'').trim()==='劫镖劫匪')return '표차 습격 도적';return String(v??'').replace(/#[0-9a-fA-F]{6}#/g,'').replace(/^(?:\[(?:서브|차선|차선임무|지선임무)\]|「(?:차선|지선)」|차선임무[·・])\s*/,'').replace(/\[소형 세력\]|【작은 세력】/g,' · 소형 세력').replace(/^\[([^\]]+)\]$/,'$1').trim();}
 function rewardList(raw){return terms(raw).filter(a=>[1,2,3].includes(Number(a[0]))).map(a=>({kind:Number(a[0]),id:String(a[1]),count:scalar(a[2]),name:rewardNames[a[0]+':'+a[1]]??null}));}
 const delegatedSpecs={"101":["심원탐초","단풍곡 약초 창고에 필요한 약초를 찾아 전달"],"105":["화안금정","계곡 내 수상한 사람을 조사하여 붙잡기"],"106":["홍로숙주","매령에서 매화 채집",[["class_jilegu",2]]],"107":["책의 향기","유주 서점에서 경화연 최신 호를 구해 전달"],"108":["수선의 길","사투대 절벽 쪽 파손된 목교 수리"],"109":["수선의 길","절벽 끝 강노의 나무집 수리"],"110":["연단기술","담대의 단약 정제 지원",[["class_jilegu",2]]],"111":["보수의 영섬","밤에 설련에서 한빙 누에를 잡아 영수동으로 전달"],"112":["산해진미","유주 사냥꾼 노씨에게 푸른 뱀을 구매해 전달",[["class_jilegu",2],["dtdzhg_szhw",0]]],"113":["풍도애사","강가에서 삼륜화를 채집하여 전달"],"114":["풀리지 않는 수수께끼","백산에서 실종된 산송장 무리의 행방 조사"],"115":["지난날의 원한","백산에서 발견된 공절곡 관련 사건 조사",[["class_jilegu",2]]],"116":["포풍추역","골짜기에서 동료를 살해한 도망자 추적",[["class_jilegu",2]]],"117":["자연의 합주","무은산간 맥상정에서 음률 합주"],"118":["타향 방랑자","고소 연꽃촌의 부친에게 서신 전달"]};
@@ -248,7 +268,7 @@ function recurringModel(input){
  });
  return {delegated,accepted:accepted.length,posted:posted.length,hasSave};
 }
-function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
+function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{},branchLedger=null){
  const s=readRoot(input),hasSave=Boolean(s?.MainRole),branch=s?.Branch||{},flags=flagsOf(s),sect=scalar(s?.MainRole?.MenPai),sectIds={shaolin:1,taiyi:2,tiandao:3,lingyue:4,canglang:5,jianwang:6,jilegu:7};
  // Original 60014 JHDataCenter.branchGetStep returns -2 for absent branches;
  // getGlobalVariable returns the supplied fallback (normally zero) for absent keys.
@@ -264,27 +284,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // JHTaskBranchNote.isOneCondOK type 4 calls getItemCountNoColor,
  // which sums matching item IDs in getItems (bag), not all storage.
  const dbVersion=scalar(s?.DBVersion);
- const bagCountMemo=new Map();
- const computeBagCount=id=>{
-  const items=s?.Items;
-  if(!items||typeof items!=='object')return null;
-  const target=scalar(id);
-  if(!Number.isSafeInteger(target)||target<=0)return null;
-  let n=0;
-  for(const item of Object.values(items)){
-   const itemId=scalar(item?.ID??item?.id);
-   if(!Number.isSafeInteger(itemId)||itemId<=0)return null;
-   if(itemId!==target)continue;
-   const amount=scalar(item?.Num??item?.num);
-   if(!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(n+amount))return null;
-   n+=amount;
-  }
-  return n;
- };
- const bagCount=id=>{
-  const key=scalar(id);if(!bagCountMemo.has(key))bagCountMemo.set(key,computeBagCount(key));
-  return bagCountMemo.get(key);
- };
+ const bagCount=createBagCounter(s?.Items,true);
  // JHDataCenter.getDepotItemCount -> JHDepotData.getDepotItemCount
  // (60014 proto 439 -> proto 7): first matching ID's Num, not DepotCount
  // or the bag. Multiple matches in an unordered save are ambiguous.
@@ -2088,7 +2088,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // The original journal has one entry per Branch key. A catalogue can
  // contain several reward milestones sharing that key. Preserve completion
  // history, but never render duplicate active journal missions for a shared key.
- const linked=new Set(refs.keys()),ledger=model(s).rows,other=ledger.filter(x=>!linked.has(x.id));
+ const linked=new Set(refs.keys()),ledger=branchLedger??model(s).rows,other=ledger.filter(x=>!linked.has(x.id));
  const owners=new Map(),catalogLinks=new Map(),shownKeysByRow=new Map();
  const actualRecords=row=>(row.variants||[row]).flatMap(v=>[...v.conditions,...(v.journalConditions||[])].filter(c=>c.type===2&&c.record));
  for(const row of visible){
@@ -2364,20 +2364,7 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  const flags=flagsOf(s),flagsKnown=validTable(rawFlags)||Array.isArray(rawFlags)&&rawFlags.every(x=>x&&typeof x==='object'&&(x.Key??x.key)!=null);
  const numeric=x=>{x=unwrapValue(x);return typeof x==='number'&&Number.isFinite(x)?x:null;};
  const task=numeric(s?.Task?.id);
- const bag=s?.Items;
- const countItem=id=>{
-  if(bag===null||typeof bag!=='object')return null;
-  let sum=0;
-  for(const x of Object.values(bag)){
-   const k=scalar(x?.ID??x?.id);
-   if(k===null)return null;
-   if(k!==id)continue;
-   const n=scalar(x?.Num??x?.num);
-   if(!Number.isSafeInteger(n)||n<0||!Number.isSafeInteger(sum+n))return null;
-   sum+=n;
-  }
-  return sum;
- };
+ const countItem=createBagCounter(s?.Items,false);
  const labels={1:'주요 이야기',2:'분기 완료 조건',3:'저장 변수 조건',4:'가방 수량 조건'};
  function condition(t){
   const [type,key,op,target]=t,kind=Number(type);
@@ -2437,7 +2424,8 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   const next=allRows.filter(x=>x.type===1&&x.conditions.length===1&&x.conditions[0].type===1&&x.conditions[0].target>task).sort((a,b)=>a.conditions[0].target-b.conditions[0].target)[0];
   journalRows.push({id:'game:main',type:1,type2:next?.type2??null,type2name:null,name:next?.name||'주요 이야기',detail:'저장된 주요 이야기 진행 기록입니다.',conditions:[],parents:next?[next.id]:[],children:[],reward:[],state:'active',evidence:'인게임 주요 임무 기록',journal:true});
  }
- if(hasSave)for(const x of model(s).rows.filter(x=>x.listed)){
+ const branchLedger=hasSave?model(s).rows:[];
+ if(hasSave)for(const x of branchLedger.filter(x=>x.listed)){
   const related=catalogueByBranch.get(x.id)||[];
   const phase=journalStage(x.id,x.step);
   journalRows.push({id:'game:branch:'+x.id,type:related[0]?.type??0,type2:related[0]?.type2??null,type2name:related[0]?.type2name??null,name:phase?.name||related[0]?.name||x.name,detail:phase?.detail||x.detail,conditions:[],parents:related.map(y=>y.id),children:[],reward:[],state:'active',evidence:'인게임 임무 목록 표시 기록',journal:true,journalRecord:x,sourceStage:phase?{label:phase.name,next:phase.detail}:null});
@@ -2447,7 +2435,7 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  // authoritative. Never copy a supplemental inferred completion or a
  // merged variant's verdict into the in-game model.
  if(hasSave){
-  const restored=catalogModel(input,source);
+  const restored=catalogModel(input,source,branchLedger);
   // Retain the exact game catalogue predicate, but do not show a stale
   // journal hint as an accepted quest when a restored source rule explicitly
   // suppresses it and no other actual active owner exists.
@@ -2510,6 +2498,21 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    attachRewards(row,row.id);
    if(guide?.completionOverride?.length)row.sourceNote=guide.completionOverride.join(' · ');
   }
+  const activeOwners=new Map();
+  for(const row of restored.rows){
+   if(row.state!=='active')continue;
+   const keys=new Map();
+   for(const c of [...(row.conditions||[]),...(row.journalConditions||[])]){
+    if(c.type!==2||!c.progress)continue;
+    if(!keys.has(c.key))keys.set(c.key,new Set());
+    keys.get(c.key).add(c.actual);
+   }
+   for(const [key,steps] of keys){
+    if(!activeOwners.has(key))activeOwners.set(key,new Map());
+    const owners=activeOwners.get(key);
+    for(const step of steps){if(!owners.has(step))owners.set(step,[]);owners.get(step).push(row);}
+   }
+  }
   for(const row of journalRows){
    if(!row.journalRecord){
     const parent=row.parents.length===1?rowMap.get(row.parents[0]):null;
@@ -2518,8 +2521,7 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    }
    const key=row.journalRecord.id,step=row.journalRecord.step;
    const standalone=restored.rowMap.get('journal:'+key);
-   const linked=restored.rows.filter(r=>r.state==='active'&&
-    [...(r.conditions||[]),...(r.journalConditions||[])].some(c=>c.type===2&&c.key===key&&c.actual===step&&c.progress));
+   const linked=activeOwners.get(key)?.get(step)||[];
    // Only copy a more specific live guide if the source row is unique.
    const guide=standalone?.journalRecord?.step===step?standalone:linked.length===1?linked[0]:null;
    if(guide?.sourceStage)attachStage(row,guide);
