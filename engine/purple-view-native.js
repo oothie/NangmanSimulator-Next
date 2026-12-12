@@ -94,7 +94,7 @@ export function createPurpleView(equipmentData,onDetail){
        row.append(el('td','',e.kind==='gate'?e.dayTurn:e.turn));
        if(e.grade===4&&model.groups.has(e.id)){
         const button=el('button','grade4',engine.itemName(e.id));button.type='button';button.style.cssText='min-height:36px;padding:4px;width:100%;text-align:left';
-        button.onclick=()=>{if(model!==snapshot)return;selectGroup(e.id);targetIndex=model.groups.get(e.id).indexOf(e);page=0;renderTargets();$('routesPanel').scrollIntoView({block:'start'});};
+        button.onclick=()=>{if(model!==snapshot)return;selectGroup(e.id);targetIndex=model.groups.get(e.id).indexOf(e);renderTargets();$('routesPanel').scrollIntoView({block:'start'});};
         name.append(button);
        }else name.textContent=engine.itemName(e.id);
        if(e.boss)name.append(el('small','muted',' · '+e.boss));
