@@ -95,7 +95,10 @@ const server=http.createServer((req,res)=>{
   for(const card of await page.locator('.growth-role-card').all()){
    const n=await card.locator('.account-count').count();
    assert.equal(await card.locator('.growth-role-summary').innerText(),'전체 '+n+'개');
-   assert.doesNotMatch(await card.innerText(),/상한 미달|상한 도달|미확인/);
+   // Only status summaries/counters are prohibited; an unverified source effect remains factual.
+   for(const counter of await card.locator('.account-count').allTextContents()){
+    assert.doesNotMatch(counter,/상한 미달|상한 도달|미확인/);
+   }
   }
   if(mode==='consumable'){
    const tiles=page.locator('.growth-role-card .growth-record-tile').filter({has:page.locator('.growth-record-name',{hasText:'용호단'})});
@@ -106,6 +109,10 @@ const server=http.createServer((req,res)=>{
    assert.equal(await tiles.nth(0).locator('.account-meter').getAttribute('aria-valuenow'),'5');
    assert.equal(await tiles.nth(0).locator('.account-meter').getAttribute('aria-valuemax'),'5');
    assert.ok(await page.locator('.growth-role-card').first().locator('.account-count.is-zero').count()>0,'zero records visible');
+   const unknown=page.locator('.growth-role-card').first().locator('.growth-record-tile').filter({has:page.locator('.growth-record-name',{hasText:'대력환'})});
+   assert.match(await unknown.locator('.account-count').innerText(),/—\s*\/\s*300/,'known cap retained with unknown consumption');
+   const pill=page.locator('.growth-role-card').first().locator('.growth-record-tile').filter({has:page.locator('.growth-record-name',{hasText:'옥용단'})});
+   assert.match(await pill.innerText(),/증가량 미확인/,'uncertain effect description must not be hidden');
   }
   if(mode==='training'){
    assert.equal(await page.locator('.growth-role-card').getByText('육선문 용두 정련',{exact:true}).count(),0);
