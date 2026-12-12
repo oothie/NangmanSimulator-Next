@@ -1,5 +1,5 @@
 /* Native purple forecast. Source: existing v36 gate/field/Eds models; no legacy UI or duplicate equipment catalogue. */
-export function createPurpleForecast(equipmentData){
+export function createPurpleForecast(equipmentData,sharedGateForecast=null){
  const window={EQUIP_DATA:equipmentData};
  const R=2047483645n,MASK=2147483647n;
  const koEquipName=(id,fallback)=>equipmentData?.equipment?.[String(id)]?.koName||fallback;
@@ -445,7 +445,9 @@ function routeSeedAudit(target,k,occurrences){
     validateDailyGates();
   const counts={};for(const g of gates)counts[g]=cfg[g];
   window.__purpleGateV6.setCounts(counts);
-  const gate=window.__purpleGateV6.forecast(repeatDays);warn=[...gate.warnings];
+  // The production view injects the common gate replay. The independent
+  // legacy model remains available for offline comparison tests only.
+  const gate=sharedGateForecast?sharedGateForecast(localSave,counts,repeatDays):window.__purpleGateV6.forecast(repeatDays);warn=[...gate.warnings];
   all=gate.events.map((x,i)=>({place:x.gate,turn:x.turn,day:x.day,dayTurn:x.dayTurn,boss:x.boss,id:x.id,grade:x.grade,kind:'gate',_seq:i}));
   // The source-derived field replay is the sole selected field producer.
   // Keep candidate arithmetic for offline regression only, never as a fallback
