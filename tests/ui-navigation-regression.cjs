@@ -391,5 +391,12 @@ if(!retainCheapestMixedRoute(routes,keys,route(99,500,102),8)||routes[0].pills!=
 `)();
 console.log('PASS native mixed top-N tie ranking and bounded signature retention');
 
+const costMerge=fs.readFileSync(path.join(__dirname,'../engine/awash-merge.js'),'utf8');
+new Function('const globalThis={},module={exports:{}};'+costMerge+
+`const api=globalThis.NangmanAWashMerge,good={native_verified:true,pills:10,washes:5,final_slots:[{id:1}],actions:[{kind:'wash_to'}]};
+for(const invalid of [null,undefined,'',-1,1.5,NaN,Infinity])for(const field of ['pills','washes'])if(api.verified({...good,[field]:invalid},[1]))throw Error('invalid cost accepted');
+if(!api.verified({...good,pills:0,washes:0},[1])||!api.verified(good,[1]))throw Error('valid cost rejected');`)();
+console.log('PASS verified route cost rejects missing and non-integer values');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
