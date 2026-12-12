@@ -3,7 +3,7 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: item 18 for hidden pity source verification, then item 20. Items 15–17 and 19 have scoped checks; 18 is partial. Browser/live checks remain where noted.
+- Resume: item 25 (whole-site browser checks). Item 18 hidden pity source verification and source-less status effects in item 20 remain open.
 - Version: keep 1.5.1 unless requested otherwise.
 
 | # | Area / task | State / evidence |
@@ -27,11 +27,11 @@ This is an ordered engineering work queue, not a list of completed items. All va
 | 17 | 임무 — 시작 조건·선행 임무 | VERIFIED (synthetic): preserve source opening status, conservative prerequisite filter with separate cached key; 2de3f02, 689ac16. Actual acceptance not asserted. |
 | 18 | 임무 — 미획득 특수 보상·숨겨진 천장 | PARTIAL: exact reward status, former owners, incomplete records distinguished; 1,476 row checks; 3f33b5f, 0d62b59. Hidden pity original counters and thresholds NOT verified. |
 | 19 | 임무 — 미확인 명칭·설명 한국어화 | VERIFIED (scoped): 738 catalogue titles/descriptions have no Chinese ideographs; unknown event title localized without invented name; 6898cf7, 19821c6. Unknown source descriptions still require restoration. |
-| 20 | 백과 — 누락 상태효과 설명 | TODO |
-| 21 | 백과 — 장비·무학 상태효과 연결 | TODO |
-| 22 | 백과 — 한국판 용어·띄어쓰기 | TODO |
-| 23 | 백과 — 누락·오연결 아이콘 | TODO |
-| 24 | 백과 — 유사 명칭·초성 검색 | TODO |
+| 20 | 백과 — 누락 상태효과 설명 | PARTIAL: audit 2,953 Korean status records, 692 blank primary descriptions (400 effect data, 107 relations, 185 no effect/relations); source-less effects remain unknown; d6d3495. |
+| 21 | 백과 — 장비·무학 상태효과 연결 | VERIFIED (scoped): equipment-to-status navigation and source-confirmed related/follow-up statuses; skill names preserved without guessing IDs; f0bf91e. Full martial reverse-link coverage/browser pending. |
+| 22 | 백과 — 한국판 용어·띄어쓰기 | VERIFIED (scoped): NFC, whitespace, Korean combat terminology; f31aa6f. |
+| 23 | 백과 — 누락·오연결 아이콘 | PARTIAL: remove incorrect martial→item icon fallback, exact sprite preference; 28561a1. External host restoration and full visual icon audit pending. |
+| 24 | 백과 — 유사 명칭·초성 검색 | VERIFIED (synthetic): Hangul initials, compatibility jamo, NFD and spacing search; d8d0c27, 2e9bf71. |
 | 25 | 공통 — 360·390·768px 전체 메뉴 | TODO |
 | 26 | 공통 — 밝은·어두운 테마 대비 | TODO |
 | 27 | 공통 — 중복 함수·구형 코드 정리 | TODO |
