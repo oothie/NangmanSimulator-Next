@@ -1,5 +1,14 @@
 // References from Korean 60014 status/skill records. Links only; no invented proc formulas.
+// V6.24 kongfu_buff: scalar buff_next and jinghua_next references kept separate.
+// Array-valued buff_next and other tuple fields are excluded until decoded.
 window.NANGMAN_STATUS_RELATIONS_KO={
+ "209": {
+  "related": [],
+  "next": [
+   210
+  ],
+  "skills": []
+ },
  "343": {
   "related": [
    336
@@ -65,10 +74,73 @@ window.NANGMAN_STATUS_RELATIONS_KO={
   "next": [],
   "skills": []
  },
+ "873": {
+  "related": [],
+  "next": [
+   869
+  ],
+  "skills": []
+ },
  "891": {
   "related": [],
   "next": [
    892
+  ],
+  "skills": []
+ },
+ "1012": {
+  "related": [],
+  "next": [
+   1014
+  ],
+  "skills": []
+ },
+ "1013": {
+  "related": [],
+  "next": [
+   1015
+  ],
+  "skills": []
+ },
+ "1126": {
+  "related": [],
+  "next": [
+   1127
+  ],
+  "skills": []
+ },
+ "1127": {
+  "related": [],
+  "next": [
+   1130
+  ],
+  "skills": []
+ },
+ "1130": {
+  "related": [],
+  "next": [
+   1131
+  ],
+  "skills": []
+ },
+ "1131": {
+  "related": [],
+  "next": [
+   1132
+  ],
+  "skills": []
+ },
+ "1132": {
+  "related": [],
+  "next": [
+   1133
+  ],
+  "skills": []
+ },
+ "1133": {
+  "related": [],
+  "next": [
+   1134
   ],
   "skills": []
  },
@@ -90,11 +162,40 @@ window.NANGMAN_STATUS_RELATIONS_KO={
    "부역률"
   ]
  },
+ "1624": {
+  "related": [],
+  "next": [
+   1623
+  ],
+  "skills": []
+ },
+ "1628": {
+  "related": [],
+  "next": [
+   1633
+  ],
+  "skills": []
+ },
  "1639": {
   "related": [],
   "next": [],
   "skills": [
    "삼시화골"
+  ]
+ },
+ "1677": {
+  "related": [],
+  "next": [
+   1673
+  ],
+  "skills": []
+ },
+ "1727": {
+  "related": [],
+  "next": [],
+  "skills": [],
+  "cleanseNext": [
+   1728
   ]
  },
  "1749": {
@@ -106,6 +207,27 @@ window.NANGMAN_STATUS_RELATIONS_KO={
    "분발하여 날아오르다"
   ]
  },
+ "1752": {
+  "related": [],
+  "next": [
+   1753
+  ],
+  "skills": []
+ },
+ "1753": {
+  "related": [],
+  "next": [
+   1754
+  ],
+  "skills": []
+ },
+ "1754": {
+  "related": [],
+  "next": [
+   1755
+  ],
+  "skills": []
+ },
  "1766": {
   "related": [
    1758
@@ -114,6 +236,27 @@ window.NANGMAN_STATUS_RELATIONS_KO={
   "skills": [
    "귀한"
   ]
+ },
+ "1767": {
+  "related": [],
+  "next": [
+   1768
+  ],
+  "skills": []
+ },
+ "1768": {
+  "related": [],
+  "next": [
+   1769
+  ],
+  "skills": []
+ },
+ "1769": {
+  "related": [],
+  "next": [
+   1767
+  ],
+  "skills": []
  },
  "1796": {
   "related": [],
@@ -129,12 +272,48 @@ window.NANGMAN_STATUS_RELATIONS_KO={
    "노도귀운·양"
   ]
  },
+ "1864": {
+  "related": [],
+  "next": [
+   1863
+  ],
+  "skills": []
+ },
+ "1886": {
+  "related": [],
+  "next": [],
+  "skills": [],
+  "cleanseNext": [
+   1923
+  ]
+ },
+ "1907": {
+  "related": [],
+  "next": [
+   1911
+  ],
+  "skills": []
+ },
  "1971": {
   "related": [
    1962,
    1963
   ],
   "next": [],
+  "skills": []
+ },
+ "2073": {
+  "related": [],
+  "next": [
+   2077
+  ],
+  "skills": []
+ },
+ "2091": {
+  "related": [],
+  "next": [
+   2090
+  ],
   "skills": []
  },
  "2098": {
@@ -164,11 +343,93 @@ window.NANGMAN_STATUS_RELATIONS_KO={
    "홍수첨향"
   ]
  },
+ "2155": {
+  "related": [],
+  "next": [
+   2156
+  ],
+  "skills": []
+ },
+ "2179": {
+  "related": [],
+  "next": [
+   2177
+  ],
+  "skills": []
+ },
+ "2180": {
+  "related": [],
+  "next": [
+   2178
+  ],
+  "skills": []
+ },
+ "2182": {
+  "related": [],
+  "next": [
+   2184
+  ],
+  "skills": []
+ },
  "2267": {
   "related": [
    2263
   ],
   "next": [],
+  "skills": []
+ },
+ "2271": {
+  "related": [],
+  "next": [],
+  "skills": [],
+  "cleanseNext": [
+   2281
+  ]
+ },
+ "2272": {
+  "related": [],
+  "next": [],
+  "skills": [],
+  "cleanseNext": [
+   2282
+  ]
+ },
+ "2273": {
+  "related": [],
+  "next": [],
+  "skills": [],
+  "cleanseNext": [
+   2283
+  ]
+ },
+ "2274": {
+  "related": [],
+  "next": [],
+  "skills": [],
+  "cleanseNext": [
+   2284
+  ]
+ },
+ "2275": {
+  "related": [],
+  "next": [],
+  "skills": [],
+  "cleanseNext": [
+   2285
+  ]
+ },
+ "2328": {
+  "related": [],
+  "next": [
+   2329
+  ],
+  "skills": []
+ },
+ "2329": {
+  "related": [],
+  "next": [
+   2330
+  ],
   "skills": []
  },
  "2371": {
@@ -200,6 +461,27 @@ window.NANGMAN_STATUS_RELATIONS_KO={
    "경궁파몽"
   ]
  },
+ "2465": {
+  "related": [],
+  "next": [
+   2466
+  ],
+  "skills": []
+ },
+ "2466": {
+  "related": [],
+  "next": [
+   2467
+  ],
+  "skills": []
+ },
+ "2467": {
+  "related": [],
+  "next": [
+   2465
+  ],
+  "skills": []
+ },
  "2484": {
   "related": [
    2475
@@ -212,6 +494,27 @@ window.NANGMAN_STATUS_RELATIONS_KO={
    2485
   ],
   "next": [],
+  "skills": []
+ },
+ "2505": {
+  "related": [],
+  "next": [
+   2512
+  ],
+  "skills": []
+ },
+ "2506": {
+  "related": [],
+  "next": [
+   2509
+  ],
+  "skills": []
+ },
+ "2508": {
+  "related": [],
+  "next": [
+   2505
+  ],
   "skills": []
  },
  "2571": {
@@ -275,6 +578,41 @@ window.NANGMAN_STATUS_RELATIONS_KO={
    "죽어라!"
   ]
  },
+ "2692": {
+  "related": [],
+  "next": [
+   2693
+  ],
+  "skills": []
+ },
+ "2693": {
+  "related": [],
+  "next": [
+   2692
+  ],
+  "skills": []
+ },
+ "2704": {
+  "related": [],
+  "next": [
+   2705
+  ],
+  "skills": []
+ },
+ "2705": {
+  "related": [],
+  "next": [
+   2706
+  ],
+  "skills": []
+ },
+ "2706": {
+  "related": [],
+  "next": [
+   2704
+  ],
+  "skills": []
+ },
  "2741": {
   "related": [
    2740
@@ -293,6 +631,13 @@ window.NANGMAN_STATUS_RELATIONS_KO={
    "쇄허파천"
   ]
  },
+ "2815": {
+  "related": [],
+  "next": [
+   2820
+  ],
+  "skills": []
+ },
  "2817": {
   "related": [
    2805
@@ -302,11 +647,25 @@ window.NANGMAN_STATUS_RELATIONS_KO={
    "유사심궁"
   ]
  },
+ "2850": {
+  "related": [],
+  "next": [
+   2852
+  ],
+  "skills": []
+ },
  "2931": {
   "related": [
    2906
   ],
   "next": [],
+  "skills": []
+ },
+ "2961": {
+  "related": [],
+  "next": [
+   2962
+  ],
   "skills": []
  },
  "2964": {
@@ -353,11 +712,32 @@ window.NANGMAN_STATUS_RELATIONS_KO={
   "next": [],
   "skills": []
  },
+ "3029": {
+  "related": [],
+  "next": [
+   3034
+  ],
+  "skills": []
+ },
+ "3039": {
+  "related": [],
+  "next": [
+   3040
+  ],
+  "skills": []
+ },
  "3040": {
   "related": [
    3039
   ],
   "next": [],
+  "skills": []
+ },
+ "3041": {
+  "related": [],
+  "next": [
+   3042
+  ],
   "skills": []
  },
  "3047": {
@@ -367,6 +747,13 @@ window.NANGMAN_STATUS_RELATIONS_KO={
    "나를 따라 천군을 격파하라!",
    "살!"
   ]
+ },
+ "3050": {
+  "related": [],
+  "next": [
+   3051
+  ],
+  "skills": []
  },
  "3054": {
   "related": [],
@@ -389,6 +776,14 @@ window.NANGMAN_STATUS_RELATIONS_KO={
    "피어 앤 헝거!"
   ]
  },
+ "3065": {
+  "related": [],
+  "next": [],
+  "skills": [],
+  "cleanseNext": [
+   3066
+  ]
+ },
  "3095": {
   "related": [],
   "next": [],
@@ -408,6 +803,34 @@ window.NANGMAN_STATUS_RELATIONS_KO={
    3102
   ],
   "next": [],
+  "skills": []
+ },
+ "3105": {
+  "related": [],
+  "next": [
+   3106
+  ],
+  "skills": []
+ },
+ "3107": {
+  "related": [],
+  "next": [
+   3123
+  ],
+  "skills": []
+ },
+ "3118": {
+  "related": [],
+  "next": [
+   3123
+  ],
+  "skills": []
+ },
+ "3121": {
+  "related": [],
+  "next": [
+   3123
+  ],
   "skills": []
  },
  "3188": {
@@ -511,6 +934,13 @@ window.NANGMAN_STATUS_RELATIONS_KO={
   ],
   "skills": []
  },
+ "5005": {
+  "related": [],
+  "next": [
+   5006
+  ],
+  "skills": []
+ },
  "5006": {
   "related": [],
   "next": [
@@ -518,10 +948,31 @@ window.NANGMAN_STATUS_RELATIONS_KO={
   ],
   "skills": []
  },
+ "5007": {
+  "related": [],
+  "next": [
+   5008
+  ],
+  "skills": []
+ },
  "5008": {
   "related": [],
   "next": [
    5009
+  ],
+  "skills": []
+ },
+ "5010": {
+  "related": [],
+  "next": [
+   5011
+  ],
+  "skills": []
+ },
+ "5011": {
+  "related": [],
+  "next": [
+   5010
   ],
   "skills": []
  },
@@ -543,6 +994,20 @@ window.NANGMAN_STATUS_RELATIONS_KO={
    "검풍탄운우"
   ]
  },
+ "5056": {
+  "related": [],
+  "next": [
+   5058
+  ],
+  "skills": []
+ },
+ "5057": {
+  "related": [],
+  "next": [
+   5059
+  ],
+  "skills": []
+ },
  "5062": {
   "related": [
    5048
@@ -551,6 +1016,20 @@ window.NANGMAN_STATUS_RELATIONS_KO={
   "skills": [
    "백인 속에 몸을 맡기다"
   ]
+ },
+ "5067": {
+  "related": [],
+  "next": [
+   5069
+  ],
+  "skills": []
+ },
+ "5068": {
+  "related": [],
+  "next": [
+   5070
+  ],
+  "skills": []
  },
  "5075": {
   "related": [
@@ -633,6 +1112,34 @@ window.NANGMAN_STATUS_RELATIONS_KO={
   "next": [],
   "skills": []
  },
+ "7410": {
+  "related": [],
+  "next": [
+   3106
+  ],
+  "skills": []
+ },
+ "7412": {
+  "related": [],
+  "next": [
+   3106
+  ],
+  "skills": []
+ },
+ "7413": {
+  "related": [],
+  "next": [
+   3106
+  ],
+  "skills": []
+ },
+ "7414": {
+  "related": [],
+  "next": [
+   3106
+  ],
+  "skills": []
+ },
  "7447": {
   "related": [],
   "next": [],
@@ -646,6 +1153,13 @@ window.NANGMAN_STATUS_RELATIONS_KO={
    7405
   ],
   "next": [],
+  "skills": []
+ },
+ "7458": {
+  "related": [],
+  "next": [
+   3106
+  ],
   "skills": []
  },
  "7460": {
@@ -662,6 +1176,13 @@ window.NANGMAN_STATUS_RELATIONS_KO={
   "next": [],
   "skills": []
  },
+ "7487": {
+  "related": [],
+  "next": [
+   3106
+  ],
+  "skills": []
+ },
  "7488": {
   "related": [
    7486
@@ -670,6 +1191,13 @@ window.NANGMAN_STATUS_RELATIONS_KO={
   "skills": [
    "영둔"
   ]
+ },
+ "7496": {
+  "related": [],
+  "next": [
+   3106
+  ],
+  "skills": []
  },
  "7504": {
   "related": [
@@ -741,6 +1269,13 @@ window.NANGMAN_STATUS_RELATIONS_KO={
    7553
   ],
   "next": [],
+  "skills": []
+ },
+ "7565": {
+  "related": [],
+  "next": [
+   7566
+  ],
   "skills": []
  },
  "7569": {
