@@ -358,8 +358,9 @@ console.log('PASS verified equipment and status relation search, revision isolat
  const next=rows('next'),cleanse=rows('cleanseNext');
  if(next.length!==78||checksum(next)!=='7d016200'||cleanse.length!==8||checksum(cleanse)!=='d8dd4678')throw Error('independent V6.24 successor checksum');
  window.NANGMAN_STATUS_RELATIONS_KO=relations;
- const ids=[...new Set([...next,...cleanse].flat())],src=ids.map(id=>({source:'buff',id:String(id),key:'buff:'+id,cat:'buff',obj:{n:'상태'+id}})),lookup=wikiCatalogueIndex(src).buffs,reverse=wikiStatusReverse(relations);
- for(const [field,back,edges] of [['next','previous',next],['cleanseNext','cleansePrevious',cleanse]])for(const [from,to] of edges){
+ const stack=rows('stackNext');if(JSON.stringify(stack)!=='[[1869,1871]]'||relations['1869'].stackCondition!=='적 1명 처치 시 20중첩 부여')throw Error('source-confirmed stack tuple');
+ const ids=[...new Set([...next,...cleanse,...stack].flat())],src=ids.map(id=>({source:'buff',id:String(id),key:'buff:'+id,cat:'buff',obj:{n:'상태'+id}})),lookup=wikiCatalogueIndex(src).buffs,reverse=wikiStatusReverse(relations);
+ for(const [field,back,edges] of [['next','previous',next],['cleanseNext','cleansePrevious',cleanse],['stackNext','stackPrevious',stack]])for(const [from,to] of edges){
   if(!reverse.get(String(to))?.[back]?.includes(String(from)))throw Error('missing reverse '+field+' '+from);
   const a=lookup.get(String(from)),b=lookup.get(String(to));
   if(!wikiStatusRelations(a,new Map(),src).includes('data-wiki-link="buff:'+to+'"')||!wikiStatusRelations(b,new Map(),src).includes('data-wiki-link="buff:'+from+'"'))throw Error('missing link '+field);
@@ -367,6 +368,8 @@ console.log('PASS verified equipment and status relation search, revision isolat
  }
  if(!wikiStatusRelations(lookup.get('1727'),new Map(),src).includes('정화 후속 참조')||!wikiStatusRelations(lookup.get('1728'),new Map(),src).includes('정화 선행 참조'))throw Error('cleanse category');
  if(reverse.get('1728').previous.includes('1727'))throw Error('cleanse confused with normal transition');
+ if(reverse.get('1871').previous.includes('1869')||reverse.get('1871').cleansePrevious.includes('1869'))throw Error('stack confused with normal or cleanse transition');
+ if(!wikiStatusRelations(lookup.get('1869'),new Map(),src).includes('적 1명 처치 시 20중첩 부여')||!wikiStatusRelations(lookup.get('1871'),new Map(),src).includes('중첩 부여 선행 상태')||!wikiExactRelationSearchText(lookup.get('1871'),new Map(),src).includes('20중첩'))throw Error('stack condition and reverse search');
  `)(w.NANGMAN_STATUS_RELATIONS_KO);
  console.log('PASS 78 original status successors and 8 distinct cleanse successors, reverse navigation and search');
 }
