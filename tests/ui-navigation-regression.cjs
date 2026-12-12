@@ -397,20 +397,37 @@ let wikiSelectedCategory='martial',wikiQuery='old',wikiDetail='martial:9',wikiOf
 const wikiCompactMedia={matches:true},wikiPageSize=()=>24,rememberWikiList=()=>{},render=()=>{},requestAnimationFrame=fn=>fn(),moves=[];
 const document={querySelector:sel=>({scrollIntoView:o=>moves.push([sel,o.block])})},window={scrollTo:(x,y)=>moves.push([x,y])};`+
 take('function wikiLinkedPageOffset(','function wikiCategoryLabel(')+
-`for(const row of rows)for(const size of [24,120]){const p=wikiLinkedPageOffset(source,row,size);if(!rows.slice(p,p+size).includes(row))throw Error('linked page index');}
+`for(const row of rows)for(const size of [50,75,100]){const p=wikiLinkedPageOffset(source,row,size);if(!rows.slice(p,p+size).includes(row))throw Error('linked page index');}
 openWikiLinkedRow('buff:251');
 if(wikiSelectedCategory!=='buff'||wikiOffset!==240||wikiOffsetByCategory.martial!==120||wikiDetail!=='buff:251'||wikiQuery||!wikiMobileDetailOpen||!wikiSkipCapture||wikiMobileListY!==null)throw Error('linked navigation');
 closeWikiMobileDetail();if(wikiMobileDetailOpen||moves.at(-1)[0]!=='.wiki-result-row.selected')throw Error('linked mobile return');
 wikiMobileListY=380;wikiMobileDetailOpen=true;closeWikiMobileDetail();if(moves.at(-1)[1]!==380)throw Error('normal mobile return');
 const before=wikiDetail;openWikiLinkedRow('missing');if(wikiDetail!==before)throw Error('missing target navigation');
 `)();
-console.log('PASS linked wiki page offsets (600 cases) and mobile return navigation');
+console.log('PASS linked wiki page offsets (900 cases) and mobile return navigation');
 
 new Function(take('function wikiResizeOffset(','wikiCompactMedia.addEventListener(')+
 `const rows=Array.from({length:300},(_,i)=>({key:'buff:'+i}));
-let n=0;for(let i=0;i<rows.length;i++)for(const [oldSize,newSize] of [[120,24],[24,120]]){const start=Math.floor(i/oldSize)*oldSize,off=wikiResizeOffset(rows,rows[i].key,start,oldSize,newSize);if(i<off||i>=off+newSize)throw Error('resize selected');n++;}
-if(n!==600||wikiResizeOffset(rows,'buff:1',240,120,24)!==240||wikiResizeOffset(rows,'missing',999,120,24)!==288||wikiResizeOffset([],'missing',0,120,24)!==0)throw Error('resize browsing anchor');`)();
-console.log('PASS 600 wiki responsive page selection transitions and browsing anchor');
+let n=0;for(let i=0;i<rows.length;i++)for(const [oldSize,newSize] of [[50,75],[50,100],[75,50],[75,100],[100,50],[100,75]]){const start=Math.floor(i/oldSize)*oldSize,off=wikiResizeOffset(rows,rows[i].key,start,oldSize,newSize);if(i<off||i>=off+newSize)throw Error('resize selected');n++;}
+if(n!==1800||wikiResizeOffset(rows,'buff:1',150,75,50)!==150||wikiResizeOffset(rows,'missing',999,75,50)!==250||wikiResizeOffset([],'missing',0,75,50)!==0)throw Error('resize browsing anchor');`)();
+console.log('PASS 1800 wiki page-size selection transitions and browsing anchor');
+new Function(take('function wikiPageNumbers(','function wikiPagerMarkup(')+`
+let count=0;
+for(let total=1;total<=100;total++)for(let current=1;current<=total;current++){
+ const p=wikiPageNumbers(total,current),numbers=p.filter(x=>x!==null);
+ if(numbers[0]!==1||numbers.at(-1)!==total||!numbers.includes(current)||numbers.some((x,i)=>i&&x<=numbers[i-1])||p.length>9)throw Error('page buttons '+total+'/'+current);
+ count++;
+}
+if(count!==5050)throw Error('page coverage');
+for(const size of [50,75,100]){
+ for(let n=0;n<=500;n++){
+ const last=Math.max(0,Math.ceil(n/size)-1)*size;
+ if(wikiPageOffsetForAction('next',last,size,n)!==last||wikiPageOffsetForAction('prev',0,size,n)!==0||wikiPageOffsetForAction('999',0,size,n)!==last)throw Error('clamp '+n);
+ if(wikiPageOffsetForAction('2',0,size,n)!==Math.min(size,last))throw Error('direct page '+n);
+ }
+}
+`)();
+console.log('PASS 5050 numbered page windows and 1503 bounds/action combinations');
 new Function(
 `const window={NANGMAN_STATUS_RELATIONS_KO:{}},escape=String,wikiName=x=>x.obj.n;`+
 take('const wikiOriginalEquipLinks=','function wikiEquipmentInfo(')+

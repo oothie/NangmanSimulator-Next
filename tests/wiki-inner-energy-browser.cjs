@@ -27,6 +27,7 @@ const server=http.createServer((req,res)=>{
   });
   assert.deepEqual([counts.rows,counts.keys],[53,53]);
   assert.ok(counts.linked>20,'learnable parent links');
+  assert.equal(await page.locator('#wikiPageSize').inputValue(),'50','default page size');
   // The catalogue functions are module-private: exercise the rendered status tab instead.
   await page.locator('[data-wiki-cat="buff"]').click();
   await page.locator('#wikiSearch').fill('내기 효과');
@@ -51,6 +52,34 @@ const server=http.createServer((req,res)=>{
    assert.ok(r.sw<=r.cw+2,'wiki horizontal overflow '+JSON.stringify(r));
   }
   for(const theme of ['paper','ink'])for(const width of [390,768]){
+   await page.setViewportSize({width,height:844});await page.locator('#'+theme).click();
+   await page.locator('[data-wiki-cat="martial"]').click();
+   await page.locator('#wikiSearch').fill('');
+   const size=page.locator('#wikiPageSize'),pager=page.locator('.wiki-pager').first(),rows=page.locator('.wiki-result-row');
+   for(const n of [50,75,100]){
+    await size.selectOption(String(n));
+    await pager.locator('[data-wiki-paging="1"]').click();
+    assert.equal(await rows.count(),n,'full page size '+n);
+    const first=await rows.first().getAttribute('data-wiki-detail');
+    await pager.locator('[data-wiki-paging="2"]').click();
+    assert.equal(await pager.locator('[aria-current="page"]').innerText(),'2');
+    assert.notEqual(await rows.first().getAttribute('data-wiki-detail'),first);
+    await pager.locator('[data-wiki-paging="prev"]').click();
+    assert.equal(await rows.first().getAttribute('data-wiki-detail'),first);
+    await pager.locator('[data-wiki-paging="next"]').click();
+    assert.equal(await pager.locator('[aria-current="page"]').innerText(),'2');
+    await pager.locator('[data-wiki-paging="'+Math.ceil(274/n)+'"]').click();
+    assert.equal(await rows.count(),274-(Math.ceil(274/n)-1)*n,'last page');
+    assert.ok(await pager.locator('[data-wiki-paging="next"]').isDisabled());
+    await layout();
+    await page.locator('#wikiSearch').fill('20010');
+    assert.equal(await pager.locator('[aria-current="page"]').innerText(),'1');
+    assert.ok(await rows.count()<n);
+    await page.locator('#wikiSearch').fill('');
+   }
+   await size.selectOption('50');
+   await page.locator('[data-wiki-cat="buff"]').click();
+   assert.equal(await size.inputValue(),'50');
    await page.setViewportSize({width,height:844});await page.locator('#'+theme).click();
    await select('martial',22220);
    for(const k of ['str','dex','con','int'])await page.locator('[data-wiki-calc="'+k+'"]').waitFor({state:'visible'});
@@ -96,7 +125,7 @@ const server=http.createServer((req,res)=>{
    for(const cat of ['misc','equip','medicine','food','material','martial','craft','arts','buff']){
     await page.locator('[data-wiki-cat="'+cat+'"]').click();
     const list=page.locator('.wiki-list-scroll');await list.waitFor({state:'visible'});
-    assert.ok(await page.locator('.wiki-result-row').count()<=24,'page size');
+    assert.ok(await page.locator('.wiki-result-row').count()<=50,'page size');
     const scrolling=await page.locator('.wiki-category-bar,.wiki-browser,.wiki-list-column,.wiki-list-scroll,.wiki-browser-detail').evaluateAll(els=>els.filter(el=>['auto','scroll'].includes(getComputedStyle(el).overflowY)||['auto','scroll'].includes(getComputedStyle(el).overflowX)).map(el=>el.className));
     assert.deepEqual(scrolling,[],'no nested wiki scrolling');
     const nested=await page.locator('.wiki-module *').evaluateAll(els=>els.filter(el=>['auto','scroll'].includes(getComputedStyle(el).overflowY)&&el.scrollHeight>el.clientHeight+2).map(el=>el.className));
@@ -104,6 +133,6 @@ const server=http.createServer((req,res)=>{
    }
   }
   assert.deepEqual(errors.filter(e=>/SyntaxError|ReferenceError|TypeError/.test(e)),[]);
-  console.log('PASS wiki calculators (four stats and inner energy), 24-row pagination, all categories without nested scrolling, original icons and reverse navigation '+JSON.stringify(counts));
+  console.log('PASS wiki calculators (four stats and inner energy), 50/75/100-row pagination with direct page buttons, all categories without nested scrolling, original icons and reverse navigation '+JSON.stringify(counts));
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());
