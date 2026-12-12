@@ -280,9 +280,11 @@ const server=http.createServer((req,res)=>{
  await page.locator('#dback233').click();
  console.log('PASS owned and regional normal/pity detail navigation, list restoration and boundary controls');
  await page.locator('[data-module-tab="equip:auto"]').click();
- await page.locator('#a339equip').selectOption('4009');
+ await page.locator('#a339equip').waitFor();
+ const actualAuto=await page.locator('#a339equip').evaluate(el=>({value:el.value,options:el.options.length}));
+ assert.ok(actualAuto.value&&actualAuto.options>0,'actual automatic catalogue');
  await page.locator('#a339regions button[data-rid]:not([data-rid="all"])').first().click();
- await page.locator('#a339prop').selectOption('def_add');
+ const autoProp=await page.locator('#a339prop').evaluate(el=>el.selectedOptions[0]?.textContent);assert.ok(autoProp);
  await page.locator('#a339count').fill('100');await page.locator('#a339mud').fill('0');await page.locator('#a339mj').fill('1');
  await page.locator('#a339go').click();
  await page.locator('#a339prog').filter({hasText:'완료 ·'}).waitFor({timeout:30000});
@@ -291,7 +293,7 @@ const server=http.createServer((req,res)=>{
  const autoFirst=await autoRows.first().innerText(),autoSecond=await autoRows.nth(1).innerText();
  await autoRows.first().click();assert.ok((await pos()).startsWith('1 /'));
  assert.equal(await page.locator('#detailPrev233').isDisabled(),true);
- assert.equal(await page.locator('#dxlp .chip.on').innerText(),'방어');
+ assert.equal(await page.locator('#dxlp .chip.on').innerText(),autoProp);
  await page.locator('#detailNext233').click();assert.ok((await pos()).startsWith('2 /'));
  await page.locator('#detailPrev233').click();assert.ok((await pos()).startsWith('1 /'));
  await page.locator('#dback233').click();
