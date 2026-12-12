@@ -63,7 +63,17 @@ const server=http.createServer((req,res)=>{
   await search.fill('');
  }
  await page.locator('[data-sub="sim"]').click();
- console.log('PASS role lists follow document scroll and filter without nested scroll');
+ await page.locator('#search').evaluate(el=>{el.removeAttribute('data-regression');});
+ // First render synchronizes any old filter markup; subsequent unchanged
+ // picker must retain its actual DOM identity when switching wash modes.
+ await page.locator('[data-sub="auto"]').click();
+ await page.locator('#search').evaluate(el=>{el.__pickerIdentity=42;});
+ await page.locator('[data-sub="sim"]').click();
+ assert.equal(await page.locator('#search').evaluate(el=>el.__pickerIdentity),42);
+ await page.locator('[data-sub="auto"]').click();
+ assert.equal(await page.locator('#search').evaluate(el=>el.__pickerIdentity),42);
+ await page.locator('[data-sub="sim"]').click();
+ console.log('PASS role lists follow document scroll, filter and preserve unchanged picker identity');
  await page.setViewportSize({width:390,height:844});
  await page.locator('[data-view="account"]').click();
  await page.locator('[data-account-tab="growth"]').click();
