@@ -253,7 +253,7 @@ roles=[];updateManualWash();if(disposed!==1||manualWashView!==null||!host.innerH
 console.log('PASS manual/auto common save identity, stale state release and saved lock normalization');
 
 new Function(
-`let wikiFilterMemo=null,wikiSearchIndexMemo=null,wikiSelectedCategory='buff',wikiQuery='',descriptions=0;const window={},wikiName=x=>x.obj.n,wikiDescription=x=>{descriptions++;return x.obj.detail||''},wikiBuffMeta=()=>({}),equalWikiRefs=(a,b)=>!!a&&a.length===b.length&&a.every((v,i)=>v===b[i]);`+
+`let wikiFilterMemo=null,wikiSearchIndexMemo=null,wikiSelectedCategory='buff',wikiQuery='',descriptions=0;const window={},wikiEquipmentReverse=()=>new Map(),wikiName=x=>x.obj.n,wikiDescription=x=>{descriptions++;return x.obj.detail||''},wikiBuffMeta=()=>({}),equalWikiRefs=(a,b)=>!!a&&a.length===b.length&&a.every((v,i)=>v===b[i]);`+
 take('const wikiCatalogueIndexes=','function wikiStatusRelations(')+
 `const a={key:'buff:1',id:'1',cat:'buff',source:'buff',obj:{n:'상태',detail:'공격력'}},b={key:'items:1',id:'1',cat:'misc',source:'items',obj:{n:'약초'}},src=[a,b],ko=new Map(),idx=wikiCatalogueIndex(src);
 if(idx!==wikiCatalogueIndex(src)||idx.buffs.get('1')!==a||idx.byKey.get('items:1')!==b)throw Error('catalogue index');
@@ -265,7 +265,7 @@ const newer=[b];if(wikiCatalogueIndex(newer)===idx||wikiCatalogueIndex(newer).bu
 console.log('PASS catalogue category/key indexes and lazy description cache isolation');
 
 new Function(
-`let wikiFilterMemo=null,wikiSearchIndexMemo=null,wikiSelectedCategory='buff',wikiQuery='',descriptions=0;const window={},wikiName=x=>x.obj.n,wikiDescription=x=>{descriptions++;return x.obj.detail||''},wikiBuffMeta=()=>({}),equalWikiRefs=(a,b)=>!!a&&a.length===b.length&&a.every((v,i)=>v===b[i]);`+
+`let wikiFilterMemo=null,wikiSearchIndexMemo=null,wikiSelectedCategory='buff',wikiQuery='',descriptions=0;const window={},wikiEquipmentReverse=()=>new Map(),wikiName=x=>x.obj.n,wikiDescription=x=>{descriptions++;return x.obj.detail||''},wikiBuffMeta=()=>({}),equalWikiRefs=(a,b)=>!!a&&a.length===b.length&&a.every((v,i)=>v===b[i]);`+
 take('const wikiCatalogueIndexes=','function wikiStatusRelations(')+
 `const row=(source,id,n)=>({key:source+':'+id,source,id:String(id),cat:source,obj:{n}});
 const m=row('martial',20650,'복희도법'),b=row('buff',2316,'검증상태'),art=row('arts',394,'침독술'),p=row('buff',1561,'독효과'),src=[m,b,art,p],ko=new Map();
@@ -324,6 +324,29 @@ const html=wikiStatusRelations(src[2],new Map(),src);if(!html.includes('이 상�
 if(wikiStatusRelations(src[1],new Map(),src).includes('이 상태를 참조하는 효과'))throw Error('duplicate related link');
 if(wikiStatusReverse({}).size)throw Error('relation cache isolation');`)();
 console.log('PASS exact status reverse links, deduplication and relation revision isolation');
+
+new Function(
+`let wikiFilterMemo=null,wikiSearchIndexMemo=null,wikiSelectedCategory='buff',wikiQuery='';const window={},escape=String,wikiName=x=>x.obj.n,wikiDescription=()=>'',wikiBuffMeta=()=>({}),equalWikiRefs=(a,b)=>!!a&&a.length===b.length&&a.every((v,i)=>v===b[i]);`+
+take('const wikiOriginalEquipLinks=','function wikiEquipmentInfo(')+
+take('const wikiCatalogueIndexes=','function wikiCategoryLabel(')+
+`const row=(source,id,n)=>({source,id:String(id),key:source+':'+id,cat:source==='equips'?'equip':source,obj:{n}});
+const a=row('buff',738,'복희상태'),b=row('equips',4430,'복희도'),u=row('equips',99999,'미검증장비'),p=row('buff',1,'연계상태'),q=row('buff',2,'후속상태'),r=row('buff',3,'선행상태'),t=row('buff',4,'참조상태');
+u.obj.buffs=[{id:738}];const src=[a,b,u,p,q,r,t],ko=new Map();
+window.NANGMAN_STATUS_RELATIONS_KO={'738':{related:[1,'1',738,99999],next:[2],skills:['검증초식','漢字']},'3':{next:[738]},'4':{related:[738]}};
+for(const name of ['복희도','연계상태','후속상태','선행상태','참조상태','검증초식']){
+ wikiQuery=name;if(!wikiFilterRows(src,ko).includes(a))throw Error('missing verified search '+name);
+}
+for(const name of ['미검증장비','漢字','99999']){
+ wikiQuery=name;if(wikiFilterRows(src,ko).includes(a))throw Error('unverified search '+name);
+}
+wikiSelectedCategory='equip';wikiQuery='복희상태';if(wikiFilterRows(src,ko).length!==1||wikiFilterRows(src,ko)[0]!==b)throw Error('equipment reverse search');
+const html=wikiStatusRelations(a,ko,src);
+if(html.split('data-wiki-link="buff:1"').length!==2||html.includes('data-wiki-link="buff:738"'))throw Error('duplicate/self relation');
+wikiSelectedCategory='buff';wikiQuery='선행상태';window.NANGMAN_STATUS_RELATIONS_KO={};
+if(wikiFilterRows(src,ko).includes(a))throw Error('stale relation search');
+wikiQuery='복희도';if(wikiFilterRows([a],ko).length)throw Error('missing equipment row');
+`)();
+console.log('PASS verified equipment and status relation search, revision isolation and duplicate link prevention');
 
 new Function(
 `const window={},escape=String,wikiName=x=>x.obj.n,wikiEquipmentReverse=()=>new Map();`+
