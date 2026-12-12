@@ -306,5 +306,35 @@ responsiveSource+
 `const api=win.NangmanResponsive,a=body(),b=body();frame.contentDocument=doc(a);api.attachFrame(frame);api.attachFrame(frame);if(created!==1||added!==1)throw Error('duplicate frame observer');frame.contentDocument=doc(b);frame.listener();if(created!==2||disconnected!==1||removed!==1)throw Error('frame navigation cleanup');api.detachFrame(frame);api.detachFrame(frame);if(disconnected!==2||removed!==2||frame.listener!==null)throw Error('frame removal cleanup');api.observe(b);api.unobserve(b);if(created!==3||disconnected!==3||removed!==3)throw Error('direct scope cleanup');`)();
 console.log('PASS responsive frame reload and observer lifecycle cleanup');
 
+const workerSource=fs.readFileSync(path.join(__dirname,'../engine/native-worker-engine.js'),'utf8').replace('export class','class');
+await new Function('return (async()=>{'+
+`const workers=[],document={baseURI:'https://example.invalid/'};
+class Worker{constructor(){workers.push(this);this.messages=[];this.terminated=false}postMessage(m){this.messages.push(m)}terminate(){this.terminated=true}reply(data){const m=this.messages.at(-1);this.onmessage({data:{kind:'test',requestId:m.requestId,ok:true,data}})}}
+const setTimeout=()=>1,clearTimeout=()=>{};`+
+workerSource+
+`const engine=new NativeWorkerEngine('./worker.js','test');
+const boot=engine.call('init');workers[0].reply({ready:true});await boot;
+const active=engine.call('set-state',{}).catch(e=>e.message),queued=engine.call('inspect-route',{}).catch(e=>e.message);await Promise.resolve();
+if(workers[0].messages.at(-1).op!=='set-state')throw Error('state command not active');
+workers[0].onerror();const restarted=engine.call('init');workers[1].reply({ready:true});await restarted;
+if(!(await active).includes('오류')||!(await queued).includes('중단')||workers[1].messages.length!==1)throw Error('stale command executed on new state');
+const valid=engine.call('set-state',{});await Promise.resolve();workers[1].reply({ready:true});await valid;engine.cancel();
+const boot2=engine.call('init');workers[2].onerror();await Promise.resolve();workers[3].reply({ready:true});await boot2;if(!engine.ready)throw Error('bootstrap retry');engine.cancel();
+})()`)();
+console.log('PASS worker failure invalidates queued commands and bootstrap retry remains available');
+
+const legacyBridge=fs.readFileSync(path.join(__dirname,'../engine/local-engine-bridge.js'),'utf8');
+const legacyClass=legacyBridge.slice(legacyBridge.indexOf('export class LocalEngine'),legacyBridge.indexOf('// Independent WASM states')).replace('export class','class');
+await new Function('return (async()=>{'+
+`const frames=[],location={origin:'https://example.invalid'},window={addEventListener(){},removeEventListener(){}},document={createElement(){const frame={style:{},removed:false,remove(){this.removed=true},contentWindow:{postMessage(){}}};frames.push(frame);return frame},body:{append(){}}};const setTimeout=()=>1,clearTimeout=()=>{};`+
+legacyClass+
+`const engine=new LocalEngine('./legacy','test');
+const first=engine.mount().catch(e=>e.message);engine.cancel();const second=engine.mount().catch(e=>e.message);await first;engine.cancel();
+if(!(await second).includes('중단')||!frames[1].removed)throw Error('canceled mount cleared replacement reject');
+const failed=engine.mount().catch(e=>e.message);frames[2].onerror();await failed;if(engine.mountPromise!==null)throw Error('failed mount retained');
+const retry=engine.mount();frames[3].onload();await retry;engine.cancel();
+})()`)();
+console.log('PASS legacy engine canceled mount ownership and failed-mount retry');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
