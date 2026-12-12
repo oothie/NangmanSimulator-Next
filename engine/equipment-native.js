@@ -5506,7 +5506,7 @@ function rkPreferredMjMaterial242(o,e,pairs){
  if(want){const hit=pairs.find(x=>Number(x.mat.id)===want);if(hit)return hit}
  return pairs[0]||null;
 }
-function rkPaintMj237(h,o,e,cfg){
+function rkPaintMj237(h,o,e,cfg,pageData=null){
  const mats=specialMaterialsForEquip(e),pairs=[];for(const m of mats)for(const p of specialMaterialProperties(m))pairs.push({prop:p.prop,mat:m});
  if(!pairs.length){h.innerHTML='<p class="note218">이 부위는 망정 가능한 추가재료 옵션이 없습니다.</p>';return}
  if(!o._rkMjKey||!pairs.some(x=>`${x.mat.id}|${x.prop}`===o._rkMjKey)){
@@ -5516,7 +5516,7 @@ function rkPaintMj237(h,o,e,cfg){
  const pick=pairs.find(x=>`${x.mat.id}|${x.prop}`===o._rkMjKey),needN=Number(o?.mj?.roll?.index||o?.mj?.attempts||0),displayN=Math.min(200,Math.max(RK237.mjN,needN||0));
  const mjEval=clone(e),madeId=Number(o?.make?.equip_id||0),madeCfg=EQUIP_DATA.equipment[String(madeId)]||{},curCfg2=EQUIP_DATA.equipment[String(e?.id)]||{};
  if(Number(madeCfg.lv)===90&&Number(curCfg2.lv||e?.need_lv||0)>=100)mjEval._rkAscendedFrom=madeId;
- const runs=RK237.mjShowAll?rkMjSequence273(mjEval,pick.mat,displayN).map(x=>({...x,v:x.value})):rkMjRuns237(mjEval,pick.mat,pick.prop,displayN),lv=rkMjLevelInfo273(mjEval);
+ const runs=pageData?.runs??(RK237.mjShowAll?rkMjSequence273(mjEval,pick.mat,displayN).map(x=>({...x,v:x.value})):rkMjRuns237(mjEval,pick.mat,pick.prop,displayN)),lv=pageData?.lv??rkMjLevelInfo273(mjEval);
  const sr=(o?.mj&&Number(o.mj.mat?.id)===Number(pick.mat.id)&&o.mj.roll?.prop===pick.prop)?o.mj:null;
  const srRoll=sr?.roll,summary=sr?`<div class="rk237-total search-mj272"><b>달성 · 검색 결과</b> · #${Number(srRoll?.index||sr.attempts||0)} · ${esc(pick.mat.name||pick.mat.id)} · ${esc(propLabel218(srRoll?.prop||pick.prop))} <b>${esc(formatPropValue(srRoll?.prop||pick.prop,srRoll?.value||0))}</b> · 실제 소모 ${esc(mangCostSummary263(sr))}</div>`:'';
  const dual=lv.canAscend;
@@ -5531,7 +5531,7 @@ function rkPaintMj237(h,o,e,cfg){
  }).join('');
  const note=dual?`<div class="note218">Roboking 방식 · 앞 회차는 ${lv.fromLv}급에서 회당 ${rkMjPerUse273(lv.fromLv)}개로 시퀀스를 밀고, 마지막 회차만 ${lv.toLv}급에서 ${rkMjPerUse273(lv.toLv)}개 사용 · 같은 회차라도 등급별 기준값이 달라 수치가 다를 수 있습니다.</div>`:'';
  h.innerHTML=`${summary}${note}<div class="rk237-groups"><div class="picker237"><b>재료·옵션</b><select class="rinput" id="dmjpick">${pairs.map(x=>`<option value="${x.mat.id}|${x.prop}"${`${x.mat.id}|${x.prop}`===o._rkMjKey?' selected':''}>${esc(x.mat.name||x.mat.id)} · ${esc(propLabel218(x.prop))}</option>`).join('')}</select></div><label class="picker237"><b>조회 회차</b><input class="rinput" id="dmjn" type="number" min="1" max="200" value="${displayN}"></label><label class="picker237"><b>모든 회차</b><input id="dmjall" type="checkbox" ${RK237.mjShowAll?'checked':''}> 낮은 수치·다른 옵션도 포함</label></div><div class="scroll218"><table class="tbl218 detail-table218"><thead><tr>${head}</tr></thead><tbody>${rows||`<tr><td colspan="${col}">선택 범위 안에 현재 값보다 높은 결과가 없습니다.</td></tr>`}</tbody></table></div>${mjPage.pages>1?eqPageNav(mjPage,'detail-mj'):''}`;
- h.querySelectorAll('[data-eq-page^="detail-mj:"]').forEach(b=>b.onclick=()=>{o._nativeMjPage+=b.dataset.eqPage.endsWith('next')?1:-1;rkPaintMj237(h,o,e,cfg)});nativeDetailCards(h);
+ h.querySelectorAll('[data-eq-page^="detail-mj:"]').forEach(b=>b.onclick=()=>{o._nativeMjPage+=b.dataset.eqPage.endsWith('next')?1:-1;rkPaintMj237(h,o,e,cfg,{runs,lv})});nativeDetailCards(h);
  h.querySelector('#dmjpick').onchange=x=>{o._rkMjKey=x.target.value;rkPaintMj237(h,o,e,cfg)};
  h.querySelector('#dmjn').onchange=x=>{RK237.mjN=Math.max(1,Math.min(200,+x.target.value||20));rkPaintMj237(h,o,e,cfg)};
  h.querySelector('#dmjall').onchange=x=>{RK237.mjShowAll=x.target.checked;rkPaintMj237(h,o,e,cfg)}
@@ -5560,14 +5560,16 @@ function rkClPerfectMinCost259(e,cfg){
  return{ok:true,steps:best.steps,attempts:best.steps.length?best.steps[best.steps.length-1].roll:0,stones:best.stones,silver:best.silver,rong:best.rong,money:best.money,gain:best.gain,finalGain:Number(e.lv_prop||0)+best.gain};
 }
 function rkClPerfectMinHtml259(e,cfg){const p=rkClPerfectMinCost259(e,cfg),grades=['','일반','양호','우수','완벽'];if(!p.ok)return `<p class="note218">${esc(p.reason||'최소 소모 경로를 찾지 못했습니다.')}</p>`;const rows=(p.steps||[]).map(x=>`<tr><td>${x.roll}</td><td>+${x.level}</td><td class="clg4">${x.raw===3?'우수 → 완벽':'완벽'}</td><td>${x.rongs?'사용':''}</td><td>${esc(EQUIP_DATA.itemNames?.[String(x.cost.mat)]||x.cost.mat)} ${x.cost.num} · ${moneyText271(x.cost.silver)}</td></tr>`).join('');return `<div class="rk237-total"><b>완벽 최소 소모</b> · 마지막 수락 ${p.attempts}회차 · 촉련도 <b>${(p.finalGain/2).toFixed(1).replace(/\\.0$/,'')}%</b> / 실제 가산 <b>${(p.finalGain/10).toFixed(1).replace(/\\.0$/,'')}%</b><br>${rkClFallbackCostHtml254({attempts:p.attempts,stones:p.stones,silver:p.silver,rong:p.rong})}</div><div class="scroll218"><table class="tbl218 detail-table218"><thead><tr><th>몇 번째</th><th>단계</th><th>결과</th><th>용화제</th><th>단계 비용</th></tr></thead><tbody>${rows}</tbody></table></div>`}
-function rkPaintCl237(h,o,e,cfg){
+function rkPaintCl237(h,o,e,cfg,pageData=null){
  const remain=15-Number(e.level||0);if(remain<=0){h.innerHTML='<p class="note218">이미 +15 촉련입니다.</p>';return}
  const grades=['','일반','양호','우수','완벽'],wikiTotals={1:57.5,2:67.5,3:78,4:100};
- let body='';
+ let body='',sequencePage=null;
  if(RK237.clCostMode){body=rkClPerfectMinHtml259(e,cfg)}
  else if(RK237.clMode==='all'){
-   const seq=rkClSeq237(e.S,Math.max(remain,RK237.clScan)),clPage=eqPageBounds(o._nativeClPage,seq.length,30);o._nativeClPage=clPage.page;
-   body=`<p class="note218">앞 ${seq.length}회 · 일반 ${seq.filter(x=>x===1).length} · 양호 ${seq.filter(x=>x===2).length} · 우수 ${seq.filter(x=>x===3).length} · 완벽 ${seq.filter(x=>x===4).length}</p><div class="scroll218"><table class="tbl218 detail-table218"><thead><tr><th>몇 번째</th><th>품질</th></tr></thead><tbody>${seq.slice(clPage.from,clPage.to).map((g,i)=>`<tr><td>${clPage.from+i+1}</td><td class="clg${g}">${grades[g]}</td></tr>`).join('')}</tbody></table></div>${clPage.pages>1?eqPageNav(clPage,'detail-cl'):''}`;
+   const seq=pageData?.seq??rkClSeq237(e.S,Math.max(remain,RK237.clScan));
+   const counts=pageData?.counts??seq.reduce((a,g)=>{a[g]++;return a;},[0,0,0,0,0]);sequencePage={seq,counts};
+   const clPage=eqPageBounds(o._nativeClPage,seq.length,30);o._nativeClPage=clPage.page;
+   body=`<p class="note218">앞 ${seq.length}회 · 일반 ${counts[1]} · 양호 ${counts[2]} · 우수 ${counts[3]} · 완벽 ${counts[4]}</p><div class="scroll218"><table class="tbl218 detail-table218"><thead><tr><th>몇 번째</th><th>품질</th></tr></thead><tbody>${seq.slice(clPage.from,clPage.to).map((g,i)=>`<tr><td>${clPage.from+i+1}</td><td class="clg${g}">${grades[g]}</td></tr>`).join('')}</tbody></table></div>${clPage.pages>1?eqPageNav(clPage,'detail-cl'):''}`;
  }else{
    const p=rkClPlan237(e,cfg);
    if(!p?.ok){body=`<p class="note218">${esc(p?.reason||'계획을 만들 수 없습니다.')}</p>${rkClFallbackHtml252(e,cfg)}`}
@@ -5583,7 +5585,7 @@ function rkPaintCl237(h,o,e,cfg){
  const checkText='<p class="note218">촉련 계산 기준 · '+esc(origin)+' · '+Number(cfg.lv||e.need_lv||0)+'급</p>';
  h.innerHTML=`<div class="rk237-groups"><div class="picker237"><b>찾기 기준</b><div class="chips" id="dclmode"></div></div><label class="picker237"><b>앞 몇 회</b><input class="rinput" id="dclscan" type="number" min="${remain}" max="1000" value="${RK237.clScan}"></label><div class="picker237"><b>완벽 최적화</b><button type="button" class="rbtn${RK237.clCostMode?' primary':''}" id="dclmin259">최소 소모</button></div>${RK237.clMode==='percent'&&!RK237.clCostMode?`<label class="picker237"><b>목표 최종 촉련도</b><input class="rinput" id="dclpct" type="number" min="${currentPct}" max="100" step="0.5" value="${RK237.clTargetPct}"><span>%</span></label>`:''}</div>
  ${body}${checkText}`;
- h.querySelectorAll('[data-eq-page^="detail-cl:"]').forEach(b=>b.onclick=()=>{o._nativeClPage+=b.dataset.eqPage.endsWith('next')?1:-1;rkPaintCl237(h,o,e,cfg)});nativeDetailCards(h);
+ h.querySelectorAll('[data-eq-page^="detail-cl:"]').forEach(b=>b.onclick=()=>{o._nativeClPage+=b.dataset.eqPage.endsWith('next')?1:-1;rkPaintCl237(h,o,e,cfg,sequencePage)});nativeDetailCards(h);
  const modes=[{v:'q1',n:'보통 이상'},{v:'q2',n:'양호 이상'},{v:'q3',n:'우수 이상'},{v:'q4',n:'완벽'},{v:'percent',n:'목표 %'},{v:'all',n:'전체 시퀀스'}];
  chips(h.querySelector('#dclmode'),modes,v=>v==='all'?RK237.clMode==='all':v==='percent'?RK237.clMode==='percent':RK237.clMode==='quality'&&RK237.clMinGrade===Number(v.slice(1)),v=>{RK237.clCostMode=false;if(v==='all')RK237.clMode='all';else if(v==='percent')RK237.clMode='percent';else{RK237.clMode='quality';RK237.clMinGrade=Number(v.slice(1));RK237.clTargetPct=wikiTotals[RK237.clMinGrade]}rkPaintCl237(h,o,e,cfg)});
  const minBtn=h.querySelector('#dclmin259');if(minBtn)minBtn.onclick=()=>{RK237.clCostMode=!RK237.clCostMode;if(RK237.clCostMode){RK237.clMode='quality';RK237.clMinGrade=4;RK237.clTargetPct=100}rkPaintCl237(h,o,e,cfg)};
