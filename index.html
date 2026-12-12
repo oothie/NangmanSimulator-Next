@@ -2223,7 +2223,7 @@ return '<div class="layout wash-role-layout">'+aside+'<div class="work">'+hero +
 function saveView(){return '<div class="cards">'+card('세이브 관리','<p class="muted">JSON 파일은 브라우저 내부에서만 처리합니다.</p><button id="loadHere" class="btn primary">JSON 불러오기</button><button id="clear" class="btn" '+(!save?'disabled':'')+'>세이브 해제</button>')+card('파일 정보',stats([[String(roles.length),'캐릭터'],[String(save?Object.keys(save).length:0),'최상위 필드']])+'<p class="micro">'+escape(filename||'세이브 없음')+'</p>')+'</div>'}
 
 let equipTab='find',equipSearch='',equipFindLevel='all',equipFindType='all',equipOwnSearch='',equipDetail=null,equipPrevious='find',equipPreviousView='equip',wikiTab='all',dailyTab='ghost',characterTab='panel',accountTab='growth',accountGrowthMode='consumable',accountMapSearch='',accountLootFilter='active',accountMapPage=1,accountGrowthPage=1;let marketQuery='',marketPeriods=6,marketVipOverride=0,marketSimStep=0,marketPanel='current',marketAutoStep=0,marketSimActions=[],marketStrategyTarget=223,marketStrategyQuantity=1,marketStrategyPeriods=120,marketStrategyResults=null,marketSlotsOverride=0,marketStrategyWorker=null,marketStrategyJob=0,marketStrategyProgress='';let questSourceError='';
-let questTab='active',questSearch='',questBranchFilter='all',questVisibleLimit=200,questCatalogLimit=60,questPage=1,questCategory='all',questFocusedId=null,questRegion='all';let questStartOnly='all',questIme=false,questRenderDeferred=false;let characterFilter='',characterSearchComposing=false,characterRenderDeferred=false;let washSearchComposing=false,washRenderDeferred=false;
+let questTab='active',questSearch='',questPage=1,questCategory='all',questFocusedId=null,questRegion='all';let questStartOnly='all',questIme=false,questRenderDeferred=false;let characterFilter='',characterSearchComposing=false,characterRenderDeferred=false;let washSearchComposing=false,washRenderDeferred=false;
 function tabRow(options,current,key){
 return '<nav class="simple-tabs">'+options.map(([id,name])=>'<button data-module-tab="'+key+':'+id+'" class="'+(current===id?'active':'')+'">'+name+'</button>').join('')+'</nav>'
 }
@@ -5718,6 +5718,14 @@ function questFilteredRows(index,m,tab,category,region,q,openingFilter='all'){
  const rows=index.rows.filter(entry=>{const x=entry.x;return x.state===tab&&(tab!=='before'||openingFilter==='all'||(x.opening?.status||'unknown')===openingFilter)&&(category==='all'||entry.group[0]===category||(category==='sub'&&x.type===99))&&(region==='all'||entry.region[0]===region)&&(!q||questSearchText(entry,m).includes(q));}).map(entry=>entry.x);
  index.filtered={key,rows};return rows;
 }
+const questCompactMedia=window.matchMedia('(max-width:760px)');
+const questPageSize=()=>questCompactMedia.matches?24:60;
+let questPreviousPageSize=questPageSize();
+function questResizePage(page,oldSize,newSize){return Math.floor((Math.max(1,page)-1)*oldSize/newSize)+1;}
+questCompactMedia.addEventListener('change',()=>{
+ const next=questPageSize();questPage=questResizePage(questPage,questPreviousPageSize,next);questPreviousPageSize=next;
+ if(v==='quest')render();
+});
 function questView(){
  const api=window.NangmanQuest,original=window.NANGMAN_QUEST_60014?.quests;
  if(!api||!original){
@@ -5735,7 +5743,7 @@ function questView(){
  const q=questSearch.trim().normalize('NFC').toLocaleLowerCase('ko'),groups=[['all','전체'],['main','주요 이야기'],['companion','동료'],['regional','지역·지선'],['sect','문파'],['dungeon','관문'],['sub','분기·하위'],['other','기타']];
  const index=questListIndex(m),regions=index.regions;
  const filtered=focus?[focus]:questFilteredRows(index,m,questTab,questCategory,questRegion,q,questStartOnly);
- const pages=Math.max(1,Math.ceil(filtered.length/questCatalogLimit));
+ const questCatalogLimit=questPageSize(),pages=Math.max(1,Math.ceil(filtered.length/questCatalogLimit));
  questPage=focus?1:Math.max(1,Math.min(questPage,pages));
  const first=(questPage-1)*questCatalogLimit,last=Math.min(first+questCatalogLimit,filtered.length);
  const pagination=pages>1&&!focus?'<nav class="quest-pagination" aria-label="임무 목록 페이지"><button type="button" data-quest-page="1" '+(questPage===1?'disabled':'')+'>처음</button><button type="button" data-quest-page="'+(questPage-1)+'" '+(questPage===1?'disabled':'')+'>이전</button>'+Array.from({length:pages},(_,i)=>i+1).filter(i=>i===1||i===pages||Math.abs(i-questPage)<=2).map((i,n,a)=>(n&&i-a[n-1]>1?'<span>…</span>':'')+'<button type="button" data-quest-page="'+i+'" class="'+(i===questPage?'active':'')+'" '+(i===questPage?'aria-current="page"':'')+'>'+i+'</button>').join('')+'<button type="button" data-quest-page="'+(questPage+1)+'" '+(questPage===pages?'disabled':'')+'>다음</button><button type="button" data-quest-page="'+pages+'" '+(questPage===pages?'disabled':'')+'>마지막</button></nav>':'';
@@ -5970,21 +5978,19 @@ if($('marketAutoNext'))$('marketAutoNext').onclick=()=>{marketSimActions.push('a
 if($('marketAutoReset'))$('marketAutoReset').onclick=()=>{const i=marketSimActions.indexOf('auto');if(i>=0)marketSimActions=marketSimActions.slice(0,i);render()};
 if($('marketSimReset'))$('marketSimReset').onclick=()=>{marketSimStep=0;marketAutoStep=0;marketSimActions=[];render()};
 
-if($('questSearch')){const field=$('questSearch');const apply=()=>{const value=field.value.normalize('NFC'),changed=value!==questSearch;if(!changed&&!questRenderDeferred)return;questRenderDeferred=false;if(changed){questSearch=value;questFocusedId=null;questCatalogLimit=60;questPage=1;}const pos=field.selectionStart,focused=document.activeElement===field;render();const next=$('questSearch');if(next&&focused){next.focus({preventScroll:true});if(pos!=null)try{next.setSelectionRange(pos,pos)}catch(_){}}};field.oncompositionstart=()=>{questIme=true};field.oncompositionend=()=>{questIme=false;apply()};field.onblur=()=>{if(questIme){questIme=false;apply();}};field.oninput=e=>{if(!questIme&&!e.isComposing)apply()};}
-document.querySelectorAll('[data-quest-filter]').forEach(el=>el.onclick=()=>{questBranchFilter=el.dataset.questFilter;questVisibleLimit=200;render()});
+if($('questSearch')){const field=$('questSearch');const apply=()=>{const value=field.value.normalize('NFC'),changed=value!==questSearch;if(!changed&&!questRenderDeferred)return;questRenderDeferred=false;if(changed){questSearch=value;questFocusedId=null;questPage=1;}const pos=field.selectionStart,focused=document.activeElement===field;render();const next=$('questSearch');if(next&&focused){next.focus({preventScroll:true});if(pos!=null)try{next.setSelectionRange(pos,pos)}catch(_){}}};field.oncompositionstart=()=>{questIme=true};field.oncompositionend=()=>{questIme=false;apply()};field.onblur=()=>{if(questIme){questIme=false;apply();}};field.oninput=e=>{if(!questIme&&!e.isComposing)apply()};}
 document.querySelectorAll('[data-quest-page]').forEach(el=>el.onclick=()=>{if(el.disabled)return;questPage=Number(el.dataset.questPage)||1;render();$('questPageAnchor')?.scrollIntoView({block:'start'})});
-document.querySelectorAll('[data-quest-start]').forEach(el=>el.onclick=()=>{questStartOnly=el.dataset.questStart;questCatalogLimit=60;questPage=1;render()});
-document.querySelectorAll('[data-quest-category]').forEach(el=>el.onclick=()=>{questCategory=el.dataset.questCategory;questFocusedId=null;questCatalogLimit=60;questPage=1;render()});
-if($('questRegion'))$('questRegion').onchange=el=>{questRegion=el.target.value;questFocusedId=null;questCatalogLimit=60;questPage=1;render()};
-document.querySelectorAll('[data-quest-branch]').forEach(el=>el.onclick=()=>{questTab='branch';questBranchFilter='all';questSearch=String(el.dataset.questBranch);questFocusedId=null;questVisibleLimit=200;render()});
-const bindQuestRelation=scope=>scope.querySelectorAll('[data-quest-open]').forEach(el=>el.onclick=()=>{questFocusedId=String(el.dataset.questOpen);const x=getQuestModel()?.rowMap.get(questFocusedId);if(x)questTab=x.state;questSearch='';questCategory='all';questRegion='all';questStartOnly='all';questCatalogLimit=60;questPage=1;render();const row=document.querySelector('.quest-catalog-item');if(row){row.open=true;row.scrollIntoView({block:'nearest'})}});
+document.querySelectorAll('[data-quest-start]').forEach(el=>el.onclick=()=>{questStartOnly=el.dataset.questStart;questPage=1;render()});
+document.querySelectorAll('[data-quest-category]').forEach(el=>el.onclick=()=>{questCategory=el.dataset.questCategory;questFocusedId=null;questPage=1;render()});
+if($('questRegion'))$('questRegion').onchange=el=>{questRegion=el.target.value;questFocusedId=null;questPage=1;render()};
+const bindQuestRelation=scope=>scope.querySelectorAll('[data-quest-open]').forEach(el=>el.onclick=()=>{questFocusedId=String(el.dataset.questOpen);const x=getQuestModel()?.rowMap.get(questFocusedId);if(x)questTab=x.state;questSearch='';questCategory='all';questRegion='all';questStartOnly='all';questPage=1;render();const row=document.querySelector('.quest-catalog-item');if(row){row.open=true;row.scrollIntoView({block:'nearest'})}});
 bindQuestRelation($('view'));
 if(v==='quest')document.querySelectorAll('[data-quest-detail-id]').forEach(el=>el.addEventListener('toggle',()=>{
  if(!el.open||!el.isConnected||el.querySelector('.quest-unified-content'))return;
  const m=getQuestModel(),x=m?.rowMap.get(el.dataset.questDetailId);if(!x)return;
  el.insertAdjacentHTML('beforeend',questUnifiedDetail(x,m));bindQuestRelation(el);
 }));
-if($('questClearFocus'))$('questClearFocus').onclick=()=>{questFocusedId=null;questSearch='';questCategory='all';questRegion='all';questStartOnly='all';questCatalogLimit=60;questPage=1;render()};
+if($('questClearFocus'))$('questClearFocus').onclick=()=>{questFocusedId=null;questSearch='';questCategory='all';questRegion='all';questStartOnly='all';questPage=1;render()};
 if($('questBranchExport'))$('questBranchExport').onclick=()=>{
  const csv=window.NangmanQuest.csv(window.NangmanQuest.model(save));
  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
@@ -5992,7 +5998,7 @@ if($('questBranchExport'))$('questBranchExport').onclick=()=>{
  link.download='Nangman_Quest_Branches_'+new Date().toISOString().slice(0,10)+'.csv';
  document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
-document.querySelectorAll('[data-module-tab]').forEach(el=>el.onclick=()=>{const [key,id]=el.dataset.moduleTab.split(':');if(key==='equip'){equipTab=id;equipDetail=null;}if(key==='wiki')wikiTab=id;if(key==='daily')dailyTab=id;if(key==='quest'){questTab=id;questSearch='';questFocusedId=null;questRegion='all';questCategory='all';questStartOnly='all';questVisibleLimit=200;questCatalogLimit=60;questPage=1}if(key==='character')characterTab=id;render()});if($('downloadRole'))$('downloadRole').onclick=()=>{const r=roles[selected];if(!r)return;const url=URL.createObjectURL(new Blob([JSON.stringify(r.raw,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nangman_role_'+r.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),500)};if($('exportWashDiagnostic'))$('exportWashDiagnostic').onclick=()=>{const data={version:'v1.5.1',mode:'diagnostic-only',character:roles[selected]?.name??null,roleId:roles[selected]?.id??null,candidates:washCandidates(roles[selected],save)};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nangman_wash_field_diagnostic.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),500)};if($('wikiSearch')){
+document.querySelectorAll('[data-module-tab]').forEach(el=>el.onclick=()=>{const [key,id]=el.dataset.moduleTab.split(':');if(key==='equip'){equipTab=id;equipDetail=null;}if(key==='wiki')wikiTab=id;if(key==='daily')dailyTab=id;if(key==='quest'){questTab=id;questSearch='';questFocusedId=null;questRegion='all';questCategory='all';questStartOnly='all';questPage=1}if(key==='character')characterTab=id;render()});if($('downloadRole'))$('downloadRole').onclick=()=>{const r=roles[selected];if(!r)return;const url=URL.createObjectURL(new Blob([JSON.stringify(r.raw,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nangman_role_'+r.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),500)};if($('exportWashDiagnostic'))$('exportWashDiagnostic').onclick=()=>{const data={version:'v1.5.1',mode:'diagnostic-only',character:roles[selected]?.name??null,roleId:roles[selected]?.id??null,candidates:washCandidates(roles[selected],save)};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nangman_wash_field_diagnostic.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),500)};if($('wikiSearch')){
  const field=$('wikiSearch');
  const apply=()=>{
   const next=field.value.normalize('NFC');
