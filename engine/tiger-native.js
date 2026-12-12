@@ -18,7 +18,7 @@ function create(){
   prev.onclick=()=>{if(page>0){page--;paint();}};next.onclick=()=>{if(page+1<pages){page++;paint();}};
   host.replaceChildren(content);if(pages>1)host.append(nav);paint();
  }
- function releaseWorker(){if(worker){worker.terminate();worker=null;}}
+ function releaseWorker(){const previous=worker;worker=null;if(previous){previous.onmessage=previous.onerror=previous.onmessageerror=null;previous.terminate();}}
     function root(data) { const seen=new Set();while(data&&typeof data==='object'&&!seen.has(data)){seen.add(data);if(Array.isArray(data)){data=data[0];continue;}if(data.Rnds)return data;if(data.data&&typeof data.data==='object'){data=data.data;continue;}break;}return data; }
     function escapeHtml(value) {
         return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
@@ -166,13 +166,17 @@ function create(){
   $('targetBones').value=target;$('previewCount').value=count;
   setBusy(true);const notice=$(op==='route'?'searchMessage':'previewNotice');notice.textContent='계산 중입니다.';
   if(op==='route'){$('resultContent').hidden=true;$('resultEmpty').hidden=false;$('resultEmpty').textContent='최소 먹이 경로를 탐색하고 있습니다.';$('resultMeta').textContent='계산 중';}
-  const fail=message=>{if(id!==request)return;notice.textContent=message;releaseWorker();setBusy(false);if(op==='route'){$('resultMeta').textContent='탐색 실패';$('resultEmpty').textContent=message;}};
+  let current=null;
+  const active=()=>id===request&&worker===current;
+  const finish=()=>{if(!active())return;releaseWorker();setBusy(false);};
+  const fail=message=>{if(!active())return;notice.textContent=message;if(op==='route'){$('resultMeta').textContent='탐색 실패';$('resultEmpty').textContent=message;}else $('previewResults').replaceChildren();finish();};
   try{
    if(!worker)worker=new Worker(new URL('./engine/tiger-native-worker.js?rev=1',document.baseURI));
-   worker.onmessage=e=>{if(id!==request||e.data?.id!==id)return;if(e.data.progress){notice.textContent=e.data.progress;return;}if(e.data.error){fail(e.data.error);return;}try{const result=e.data.result;if(op==='route')render(result.route,target,result.explored,result.exact);else renderTables(result);}catch{fail('계산 결과 표시 오류');}finally{releaseWorker();setBusy(false);}};
-   const currentWorker=worker;
-   worker.onerror=()=>{if(id!==request||worker!==currentWorker)return;currentWorker.terminate();worker=null;fail('호골 계산 엔진을 불러오지 못했습니다.');};
-   worker.postMessage({id,op,state:saveState,target,count});
+   current=worker;
+   current.onmessage=e=>{if(!active()||e.data?.id!==id)return;if(e.data.progress){notice.textContent=e.data.progress;return;}if(e.data.error){fail(e.data.error);return;}try{const result=e.data.result;if(op==='route')render(result.route,target,result.explored,result.exact);else renderTables(result);}catch{fail('계산 결과 표시 오류');}finally{finish();}};
+   current.onerror=()=>fail('호골 계산 엔진을 불러오지 못했습니다.');
+   current.onmessageerror=()=>fail('호골 계산 결과를 읽지 못했습니다.');
+   current.postMessage({id,op,state:saveState,target,count});
   }catch{fail('호골 계산 엔진을 시작하지 못했습니다.');}
  }
  $('btnSearch').onclick=()=>calculate('route');$('btnPreview').onclick=()=>calculate('preview');$('targetBones').onkeydown=e=>{if(e.key==='Enter')calculate('route')};
