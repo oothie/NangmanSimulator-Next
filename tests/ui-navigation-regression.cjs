@@ -705,6 +705,51 @@ for(const purple of [1,2,3])for(const alreadyComplete of [false,true]){
 if(strictMixedCases!==6)throw Error('strict mixed case count');
 console.log('PASS strict mock full mixed search/replay/restoration across 1/2/3 purple goals',strictMixedCases);
 
+ // Real native WASM regression on entirely synthetic, legal four-slot states.
+ // Discover the missing goal from the original native stream, not a fixed result.
+ const mixedNativeVM=require('node:vm');
+ const mixedNativeSandbox={console,TextEncoder,TextDecoder,URL,WebAssembly,atob,btoa,performance,setTimeout,clearTimeout};
+ mixedNativeSandbox.window=mixedNativeSandbox;mixedNativeSandbox.self=mixedNativeSandbox;
+ const mixedNativeContext=mixedNativeVM.createContext(mixedNativeSandbox);
+ const mixedNativeEval=code=>mixedNativeVM.runInContext(code,mixedNativeContext);
+ for(const file of ['wasm_data.js','core_glue.js','data.js'])mixedNativeVM.runInContext(fs.readFileSync(path.join(__dirname,'../vendor/yysim',file),'utf8'),mixedNativeContext,{filename:file});
+ for(const file of ['yysim-native-search-guard.js','yysim-purple-anchor-mixed.js'])mixedNativeVM.runInContext(fs.readFileSync(path.join(__dirname,'../engine',file),'utf8'),mixedNativeContext,{filename:file});
+ if(!await mixedNativeEval('initWasm()')||!mixedNativeEval('wasmInitEngine(TALENT_DATA,ZZ_DATA)'))throw Error('real mixed WASM init');
+ const mixedNativeReport=await mixedNativeEval(`(async()=>{
+ const guard=YYWashNativeSearchGuard,engine=YYWashPurpleAnchorMixed,report=[];
+ const get=()=>wasmGetState(),set=s=>{if(!wasmSetState(s))throw Error('native fixture state rejected');};
+ const names=new Map(Object.entries(TALENT_DATA).map(([id,t])=>[t.name,Number(id)]));
+ const lock=(id,on)=>{const state=get();if(!state.talents.some(t=>Number(t.id)===id))throw Error('native replay missing talent');set({...state,talents:state.talents.map(t=>Number(t.id)===id?{...t,locked:on}:t)});};
+ const cases=[[271,184,204],[271,272,184],[271,272,250]];
+ for(const [i,held] of cases.entries()){
+  const raw={mode:'seed',seed:12345,luck_seed:12345,luck_seed_inited:true,role_id:10044,salt:0,born_rc:0,has_born_talent:true,rng_variant:'73324',zizhi:154,sex:1,vip:1,talents:[...held,173].map(id=>({id,locked:false})),tal_lucky:0,total_wash:0,total_pills:0,total_talent_bars:0,bag_pills:100000,has_bag_pills:true,pity_count:0,gold_count:0,quality_counts:{1:0,2:0,3:0,4:0},exchange_count:0,str_gift:0,con_gift:0,dex_gift:0,int_gift:0,role_level:100,role_stats:{str_val:50,con:50,dex:50,int_val:50},global_vars:{}};
+  set(raw);const initial=get();const families=new Set(held.map(id=>Number(TALENT_DATA[id].type)));
+  for(const id of held)lock(id,true);
+  let target=null,probeCost=null,probeWashes=0;
+  for(let j=0;j<80&&!target;j++){
+   const ret=wasmDoWash();if(!ret||ret.error)throw Error('native probe wash');
+   const current=get();target=current.talents.map(t=>Number(t.id)).find(id=>id!==173&&!held.includes(id)&&[2,3].includes(Number(TALENT_DATA[id]?.pinzhi))&&!families.has(Number(TALENT_DATA[id]?.type)))||null;
+   if(target){probeCost=current.total_pills-initial.total_pills;probeWashes=current.total_wash-initial.total_wash;}
+  }
+  if(!target||!(probeCost>0))throw Error('native mixed missing target probe '+i);
+  set(initial);
+  const desiredIds=[...held,target],out=await engine.run({desiredIds,horizon:Math.max(10,probeWashes+3),maxPad:0,topN:2,talents:TALENT_DATA,getState:get,setState:wasmSetState,search:wasmSearchWashRoutes,doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent,guard,expanded:true});
+  if(!guard.statesEqual(get(),initial))throw Error('native mixed starting state restoration');
+  const route=out.routes[0];if(!route||route.pills>probeCost||route.washes<1)throw Error('native mixed route missing or exceeds known bound '+i);
+  for(const act of route.actions){
+   while(get().total_wash<act.wash_no){const ret=wasmDoWash();if(!ret||ret.error)throw Error('native mixed exported wash');}
+   if(['lock','unlock','keep'].includes(act.kind)){const id=names.get(String(act.talent));if(!id)throw Error('native mixed exported name');lock(id,act.kind!=='unlock');}
+   else if(!['wash_to','skip'].includes(act.kind))throw Error('unexpected operation on pre-opened mixed fixture '+act.kind);
+  }
+  const end=get();if(end.total_wash-initial.total_wash!==route.washes||end.total_pills-initial.total_pills!==route.pills||!guard.statesEqual(end.talents,route.final_slots)||!desiredIds.every(id=>end.talents.some(t=>Number(t.id)===id)))throw Error('native mixed exported replay differs '+i);
+  report.push({purple:i+1,pass:true});
+ }
+ return report;
+ })()`);
+ if(mixedNativeReport.length!==3||mixedNativeReport.some(x=>!x.pass))throw Error('real mixed native case count');
+ console.log('PASS actual original WASM mixed goal acquisition and independent route replay',mixedNativeReport.length,'cases');
+
+
 const costMerge=fs.readFileSync(path.join(__dirname,'../engine/awash-merge.js'),'utf8');
 new Function('const globalThis={},module={exports:{}};'+costMerge+
 `const api=globalThis.NangmanAWashMerge,good={native_verified:true,pills:10,washes:5,final_slots:[{id:1}],actions:[{kind:'wash_to'}]};
