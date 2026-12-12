@@ -65,7 +65,16 @@ window.NANGMAN_STATUS_EFFECTS_KO=(function buildWikiStatusEffects(){
  }
  function resolve(id,description,meta,row){
   if(special[String(id)])return special[String(id)];
-  const s=String(description||'').trim();
+  let s=String(description||'').trim();
+  // Exact Korean source-description mismatches, verified against the named
+  // status row and its numbered effect fields. Never guess another slot globally.
+  if(meta&&String(id)==='754'&&meta.buff_type_1==='yun'&&meta.buff_type_2==='def'&&Number.isFinite(meta.buff_fudu_2)&&meta.buff_fudu_1==null){
+   s=s.replace('방어가 {buff_fudu_1} 감소','방어가 {buff_fudu_2} 감소');
+  }
+  if(meta&&['31038','31039'].includes(String(id))&&meta.buff_type_1==='hp_max'&&meta.buff_type_2==='rating'&&Number.isFinite(meta.buff_fudu_2)){
+   const wrong=String(id)==='31038'?'3':'4';
+   if(meta['buff_fudu_'+wrong]==null&&meta['buff_type_'+wrong]==null)s=s.replace('명중이 {buff_fudu_'+wrong+'} 증가','명중률이 {buff_fudu_2} 증가');
+  }
   const pairs=effectPairs(meta,row);
   if(!s)return '';
   let result=s.replace(/\{buff_fudu_(\d+)\}(%?)(점수|점|칸|턴)?/g,(all,i,percent,unit,offset)=>{
