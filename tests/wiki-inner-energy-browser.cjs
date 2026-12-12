@@ -73,6 +73,17 @@ const server=http.createServer((req,res)=>{
    assert.match(await page.locator('.wiki-martial-calculated').innerText(),/179점의 피해/);
    await page.locator('[data-wiki-calc="str"]').fill('200');
    assert.match(await page.locator('.wiki-martial-calculated').innerText(),/138점의 피해/);
+   const con=page.locator('[data-wiki-calc="con"]');
+   await con.fill('400');assert.match(await page.locator('.wiki-martial-calculated').innerText(),/방어가 49점 증가/);
+   await con.fill('200');assert.match(await page.locator('.wiki-martial-calculated').innerText(),/방어가 33점 증가/);
+   await select('martial',20020);
+   const dex=page.locator('[data-wiki-calc="dex"]');
+   await dex.fill('400');assert.match(await page.locator('.wiki-martial-calculated').innerText(),/42% 확률로/);
+   await dex.fill('200');
+   await select('martial',20060);
+   const int=page.locator('[data-wiki-calc="int"]');
+   await int.fill('400');assert.match(await page.locator('.wiki-martial-calculated').innerText(),/63% 확률로 기절/);
+   await int.fill('200');
    await select('martial',20650);
    assert.match(await page.locator('.wiki-browser-detail').innerText(),/분류\s*무공/);
    const normal=page.locator('.wiki-move-buff:visible').filter({has:page.locator('[data-wiki-link="buff:2316"]')}).first();
@@ -88,9 +99,11 @@ const server=http.createServer((req,res)=>{
     assert.ok(await page.locator('.wiki-result-row').count()<=24,'page size');
     const scrolling=await page.locator('.wiki-category-bar,.wiki-browser,.wiki-list-column,.wiki-list-scroll,.wiki-browser-detail').evaluateAll(els=>els.filter(el=>['auto','scroll'].includes(getComputedStyle(el).overflowY)||['auto','scroll'].includes(getComputedStyle(el).overflowX)).map(el=>el.className));
     assert.deepEqual(scrolling,[],'no nested wiki scrolling');
+    const nested=await page.locator('.wiki-module *').evaluateAll(els=>els.filter(el=>['auto','scroll'].includes(getComputedStyle(el).overflowY)&&el.scrollHeight>el.clientHeight+2).map(el=>el.className));
+    assert.deepEqual(nested,[],'no actual nested vertical scroll containers');
    }
   }
   assert.deepEqual(errors.filter(e=>/SyntaxError|ReferenceError|TypeError/.test(e)),[]);
-  console.log('PASS inner-energy catalogue, namespace, exact PNG aliases, mobile/desktop light/dark, ordinary descriptions, reverse navigation '+JSON.stringify(counts));
+  console.log('PASS wiki calculators (four stats and inner energy), 24-row pagination, all categories without nested scrolling, original icons and reverse navigation '+JSON.stringify(counts));
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());
