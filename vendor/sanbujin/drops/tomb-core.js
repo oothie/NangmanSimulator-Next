@@ -35,8 +35,9 @@ function normalizeDropSave(input){
   ...(isRecord(items)?{Items:Object.values(items)}:{}),
   ...(isRecord(branch)?{Branch:Object.fromEntries(Object.entries(branch).map(([key,v])=>[key,isRecord(v)?{...v,step:scalar(v.step??v.Step)}:v]))}:{})};
 }
-function open(archive){
- const save=normalizeDropSave(archive)||{};
+function open(archive){return openPrepared(normalizeDropSave(archive));}
+function openPrepared(prepared){
+ const save=prepared||{};
  const rnd=save.Rnds??save.rnds??save.m_tRands??save.RandData??{};
  const seeds=rnd.Sds??rnd.sds??rnd.Seeds??rnd.seeds??{};
  const eds=rnd.Eds??rnd.eds??{};
@@ -124,7 +125,7 @@ function simulate(input,options={}){
       const gearRoll=draw(saved,99999999);
       eds[key]=gearRoll.seed;
       row.sharedEdsTracked=true;
-      if(cfg)row.affixes=root.SBJWildDrop.generateAffixes(cfg,row.color,gearRoll.value);
+      if(cfg&&options.includeAffixes!==false)row.affixes=root.SBJWildDrop.generateAffixes(cfg,row.color,gearRoll.value);
     }else{
       row.sharedEdsTracked=false;
     }
@@ -259,5 +260,5 @@ function trace(input,options){
  const rows=simulate(input,options);
  return {rows,final:rows.final,order:rows.order};
 }
-root.SBJTombDrop={source,open,ready,predict:simulate,trace,fitObservations,traceEncounterCalls};
+root.SBJTombDrop={source,open,openPrepared,ready,predict:simulate,trace,fitObservations,traceEncounterCalls};
 })(window);
