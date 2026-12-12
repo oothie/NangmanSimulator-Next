@@ -3032,6 +3032,15 @@ function wikiExactRelationSearchText(x,ko,src){
  const addRow=row=>{if(row)labels.push(row.id,wikiName(row,ko));};
  if(x.source==='buff'){
   for(const row of wikiMartialStatusRows(x,src))addRow(row);
+  for(const row of wikiEquipmentReverse(src).get(String(x.id))||[])addRow(row);
+  const relations=window.NANGMAN_STATUS_RELATIONS_KO;
+  if(relations&&typeof relations==='object'){
+   const relation=relations[String(x.id)]||{},reverse=wikiStatusReverse(relations).get(String(x.id));
+   const ids=new Set([...(relation.related||[]),...(relation.next||[]),...(reverse?.related||[]),...(reverse?.previous||[])].map(String));
+   ids.delete(String(x.id));
+   for(const id of ids)addRow(index.buffs.get(id));
+   for(const name of relation.skills||[])if(typeof name==='string'&&/[가-힣]/.test(name)&&!/[\u3400-\u9fff]/.test(name))labels.push(name);
+  }
   const art=wikiOriginalBuffArtsLinks.get(String(x.id));
   if(art)addRow(index.byKey.get('arts:'+art));
   for(const [kind,id,name] of wikiOriginalDirectUpgradeBuffRefs[String(x.id)]||[])labels.push(id,name);
@@ -3044,8 +3053,10 @@ function wikiExactRelationSearchText(x,ko,src){
   const inner=wikiOriginalInnerEnergyRefs[String(x.id)];if(inner)labels.push(...inner);
  }else if(x.source==='arts'){
   for(const id of wikiOriginalArtsBuffLinks[String(x.id)]||[])addRow(index.buffs.get(String(id)));
+ }else if(x.source==='equips'){
+  for(const [id] of wikiOriginalEquipLinks[String(x.id)]||[])addRow(index.buffs.get(String(id)));
  }
- return labels.join(' ');
+ return [...new Set(labels)].join(' ');
 }
 function wikiStatusRelations(x,ko,src){
  if(x.source==='martial'||x.source==='arts'){
@@ -3057,7 +3068,7 @@ function wikiStatusRelations(x,ko,src){
  const relation=relations?.[String(x.id)]||{};
  const reverse=relations?wikiStatusReverse(relations).get(String(x.id)):null;
  const lookup=wikiCatalogueIndex(src).buffs;
- const buttons=(label,ids)=>{const rows=[...new Set(ids||[])].map(id=>lookup.get(String(id))).filter(Boolean);return rows.length?'<p>'+label+' '+rows.map(r=>'<button type="button" class="btn" data-wiki-link="'+escape(r.key)+'">'+escape(wikiName(r,ko))+'</button>').join(' ')+'</p>':''};
+ const buttons=(label,ids)=>{const rows=[...new Set((ids||[]).map(String))].filter(id=>id!==String(x.id)).map(id=>lookup.get(id)).filter(Boolean);return rows.length?'<p>'+label+' '+rows.map(r=>'<button type="button" class="btn" data-wiki-link="'+escape(r.key)+'">'+escape(wikiName(r,ko))+'</button>').join(' ')+'</p>':''};
  const skills=[...new Set(relation.skills||[])].filter(n=>/[가-힣]/.test(n)&&!wikiHasChinese(n));
  const equipment=wikiEquipmentReverse(src).get(String(x.id))||[];
  const equipmentHtml=equipment.length?'<p>연결 장비 '+equipment.map(r=>'<button type="button" class="btn" data-wiki-link="'+escape(r.key)+'">'+escape(wikiName(r,ko))+'</button>').join(' ')+'</p>':'';
