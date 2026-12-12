@@ -951,3 +951,42 @@ console.log('PASS: '+weightedCases+' cumulative weight binary/linear draw parity
  assert.equal(checks,40);
  console.log('PASS: 40 unknown paid quota planning and native replay cases');
 }
+
+{
+ // The feasible-policy memo must be an exact replay cache, not a shortcut
+ // that changes the RNG stream, lucky threshold, candidate order or stock.
+ const code=fs.readFileSync(path.join(root,'engine/daily-market.js'),'utf8');
+ const needle='if(policyDrawCount<8192)';
+ assert.equal(code.split(needle).length,2,'policy memo cap hook');
+ const instrument=s=>s.replace('function draw(rng,pool,gold,rare,slots,prepared=null){',
+  'function draw(rng,pool,gold,rare,slots,prepared=null){ root.__drawCalls=(root.__drawCalls||0)+1;');
+ const load=s=>{const ctx={window:{}};vm.createContext(ctx);vm.runInContext(instrument(s),ctx);return ctx.window;};
+ const direct=load(code.replace(needle,'if(false)')),memoized=load(code);
+ let checked=0,replays=0;
+ for(let i=0;i<18;i++){
+  const anchor=1800000000+i*11321;
+  const rows=Array.from({length:25},(_,j)=>({id:j+1,item:j+1,name:'합성상품'+j,
+   weight:j===24?1:10+j%4,weightGold:j===24?2:8+j%5,rare:j%5===0?1:0,
+   stock:j===24?9:undefined,price:100,money:1,
+   ...(j===15?{serverP:'synthetic_policy_switch'}:{})}));
+  const src={shops:{guishi:rows}};
+  const save={UploadTime:anchor,VIP:i%6,
+   ServerVar:[{name:'synthetic_policy_switch',val:1,beginAt:anchor+43200,endAt:anchor+172800}],
+   RandShop:{Time:anchor-10,Buy:i%2?100:0,Fresh:i%3,Lucky:(i%4)*16.666666666666668,
+    Items:i%3===0?[{ID:25,Buyed:i%2}]:[],Counts:{25:i%3}},
+   Rnds:{Sds:{guishishop:100001+i*12347}}};
+  const opts={quantity:[1,3,6][i%3],vip:i%6,periods:[8,18,30][i%3]};
+  const a=direct.NangmanMarket.predict(save,src,anchor),b=memoized.NangmanMarket.predict(save,src,anchor);
+  const before=a.findFeasibleStrategy([25],opts),after=b.findFeasibleStrategy([25],opts);
+  assert.equal(JSON.stringify(after),JSON.stringify(before),'policy memo parity '+i);
+  checked++;
+  if(after.found){
+   const audited=b.auditStrategy(after,{...opts,target:25});
+   assert.equal(audited.nativeReplayChecked,true);
+   replays++;
+  }
+ }
+ assert.equal(checked,18);assert.equal(replays,18);
+ assert(memoized.__drawCalls<direct.__drawCalls,'shared policy prefixes must reduce draw calls');
+ console.log('PASS: '+checked+' market policy memo parity and '+replays+' native replays; draw calls '+direct.__drawCalls+' -> '+memoized.__drawCalls);
+}
