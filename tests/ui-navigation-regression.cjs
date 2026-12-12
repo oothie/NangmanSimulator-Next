@@ -383,6 +383,19 @@ console.log('PASS status fallback refresh, Korean name validation and verified i
 const wikiEffectsCode=fs.readFileSync(path.join(__dirname,'../data/wiki-status-effects-ko.js'),'utf8'),wikiEffectsWindow={};
 new Function('window',wikiEffectsCode)(wikiEffectsWindow);
 const wikiEffects=wikiEffectsWindow.NANGMAN_STATUS_EFFECTS_KO;
+const sourceGuideWindow={};
+new Function('window',fs.readFileSync(path.join(__dirname,'../data/wiki-status-v620.js'),'utf8'))(sourceGuideWindow);
+const guideRecords=sourceGuideWindow.NANGMAN_V620_BUFF_KO;
+const sourceGuides={329:'막기',891:'피해면역이 12%',917:'1개',949:'진원 10점',1813:'1.5%',1814:'증가량은 미확인',1815:'집기가 1점',2174:'40% 미만',2823:'기혈 일부',2827:'진원 10점',315:'만법귀일',510:'삼청검기',2808:'50%'};
+for(const [id,fragment] of Object.entries(sourceGuides)){
+ const record=guideRecords[id],meta=record?.[3];
+ if(!meta||record[1]!==''||!wikiEffects.resolve(id,'',meta,{}).includes(fragment))throw Error('missing original status guide '+id);
+ if(wikiEffects.resolve(id,'',null,{})!=='')throw Error('status guide without source metadata '+id);
+ if(wikiEffects.resolve(id,'기존 설명',meta,{})!=='기존 설명')throw Error('status guide overwrote description '+id);
+ if(wikiEffects.resolve(id,'',{...meta,buff_round:999},{})!=='')throw Error('status guide accepted mismatched metadata '+id);
+}
+console.log('PASS 13 exact-source missing status guides and 52 metadata/description guards');
+
 const sparseBuff={buff_type_2:'atk',buff_fudu_2:0.2,buff_round:999};
 if(wikiEffects.resolve(1,'첫째 {buff_fudu_1}, 둘째 {buff_fudu_2}',sparseBuff,{fx:[['def',0.5]]})!=='첫째 조건에 따른 수치, 둘째 20%')throw Error('borrowed absent source slot');
 if(wikiEffects.resolve(1,'{buff_fudu_1}',{buff_type_1:'unknown_key',buff_fudu_1:5},{})!=='조건에 따른 수치')throw Error('unknown effect number');
