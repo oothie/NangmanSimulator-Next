@@ -2333,7 +2333,7 @@ let wikiMobileDetailOpen=false,wikiMobileListY=0,wikiFilterMemo=null;
 function rememberWikiList(){const el=document.querySelector('.wiki-list-scroll');if(el)wikiListScrollByCategory[wikiSelectedCategory]=el.scrollTop}
 function restoreWikiList(){const el=document.querySelector('.wiki-list-scroll');if(el)el.scrollTop=wikiListScrollByCategory[wikiSelectedCategory]||0}
 function rememberEquipmentReturn(){if(!equipDetail)equipmentReturnScroll=window.scrollY}
-function restoreEquipmentReturn(){if(equipmentReturnScroll!=null){const position=equipmentReturnScroll;requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,position)))}}
+function restoreEquipmentReturn(){const position=equipmentReturnScroll;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(equipDetail)return;if(v==='equip'&&nativeEquipmentView?.restoreListPosition?.())return;if(position!=null)window.scrollTo(0,position)}))}
 
 // Load the large reference assets only for views that consume catalogue names.
 const wikiDataViews=new Set(['wiki','quest','daily','character','account']);
@@ -6296,7 +6296,7 @@ function navigateMainView(target,writeHash=true){
  if(writeHash&&location.hash!=='#'+target){if(wasDetail)history.replaceState(null,'','#'+target);else history.pushState(null,'','#'+target);}
  render();
  const y=wasDetail&&target===equipPreviousView?equipmentReturnScroll||0:viewScrollPositions.get(target)||0;
- requestAnimationFrame(()=>{if(v===target&&!equipDetail)window.scrollTo(0,y);});
+ requestAnimationFrame(()=>{if(v===target&&!equipDetail){if(wasDetail&&target==='equip'&&nativeEquipmentView?.restoreListPosition?.())return;window.scrollTo(0,y);}});
 }
 function syncMainHash(){
  const target=location.hash.slice(1)||'home';
@@ -6378,7 +6378,7 @@ function updateNativeEquipment(area){
  if(nativeEquipmentView){apply();return;}
  if(nativeEquipmentPending)return;
  nativeEquipmentHost.textContent='장비 계산 화면 준비 중…';
- nativeEquipmentPending=import('./engine/equipment-native.js?rev=20261212-detail-tab-sync').then(async module=>{
+ nativeEquipmentPending=import('./engine/equipment-native.js?rev=20261212-detail-list-restore').then(async module=>{
   if(nativeEquipmentDisabled||v!=='equip'||!nativeEquipmentVisible)return;
   const instance=await module.createEquipmentView({onOpen:nativeEquipmentOpenDetail,onClose:nativeEquipmentCloseDetail,onTabChange:tab=>{if(equipDetail)equipDetail.mode=({xl:'refine',mj:'mangjing',cl:'strong',route:'route'})[tab]||'route';}});
   if(nativeEquipmentDisabled||v!=='equip'||!nativeEquipmentVisible||!nativeEquipmentHost){instance.dispose();return;}
