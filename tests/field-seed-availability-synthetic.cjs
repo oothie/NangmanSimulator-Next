@@ -193,3 +193,42 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
  console.log('PASS: legacy/native field parity and all four purple count-table grade columns');
  console.log('PASS: 60014 outdoor traversal orders and 6,400 synthetic hunt comparisons');
  console.log('PASS: synthetic field seed coverage; predictable='+valid+', missing='+blocked);
+
+ // Diling 60014 record 6280: independent native-order regression, synthetic states only.
+ vm.runInContext(fs.readFileSync(path.join(root,'vendor/sanbujin/drops/tomb-core.js'),'utf8'),sandbox);
+ const tomb=sandbox.window.SBJTombDrop;
+ function expectedTomb(seed,enc,score,boost,gate,count){
+   const pool=[4009,4209,4409,4609,4809,5009,5409,5609],gear=[],rows=[];
+   for(let turn=1;turn<=count;turn++){
+     if(gate<6){rows.push({spawn:false});continue;}
+     const e=originalDraw(enc,1000);enc=e.seed;const spawn=e.value-boost*10<=score;
+     score+=spawn?-200:100;const row={spawn};rows.push(row);if(!spawn)continue;
+     const r=originalDraw(seed,100);seed=r.seed;row.kind=r.value<=25?'other':r.value<=60?'none':'equipment';
+     if(row.kind==='other'){
+       const a=originalDraw(seed,10000);seed=a.seed;
+       row.other=a.value<=200?8801:a.value<=1100?3026:a.value<=2000?3036:a.value<=8000?null:8802;
+     }else if(row.kind==='equipment'){
+       const c=originalDraw(seed,10000);seed=c.seed;
+       const color=c.value<=3000?2:c.value<=9490?1:c.value<=9500?4:3;
+       const id=originalDraw(seed,8);seed=id.seed;gear.push([turn,pool[id.value-1],color]);
+     }
+   }
+   return {gear,rows,seed,enc,score};
+ }
+ let tombPlans=0,tombGear=0;
+ for(const score of [-200,0,250,1000])for(const boost of [0,1,5])for(const gate of [5,6])for(let k=1;k<=24;k++){
+   const seed=k*98761+3,enc=k*123457+17,count=75;
+   const seeds={seed_35256:seed,rollenemy_tomb:enc};
+   const global={'3007':gate,rollenemy_tomb2:score,eat_2659:boost,get_history:6,get3026_fdepot:0,get3036_fdepot:0,xlrawtomb:0,get_8801_num:0,treasure_hunting_cbt:0};
+   const expected=expectedTomb(seed,enc,score,boost,gate,count);tombGear+=expected.gear.length;
+   for(const mode of [0,1,2]){
+     const sv={save:[{rnds:{seeds:wrapMap(seeds,mode)},GlobalVariables:wrapMap(global,mode)}]};
+     const before=JSON.stringify(sv),actual=tomb.predict(tomb.open(sv),{count});
+     assert.equal(JSON.stringify(actual.filter(x=>x.color).map(x=>[x.serial,x.itemId,x.color])),JSON.stringify(expected.gear));
+     assert.equal(actual.final.equipmentSeed,expected.seed);assert.equal(actual.final.encounterSeed,expected.enc);assert.equal(actual.final.flags.rollenemy_tomb2,expected.score);
+     for(let i=0;i<count;i++){const a=actual[i],b=expected.rows[i];assert.equal(a.spawn,b.spawn);assert.equal(a.rewardKind,b.kind);if(b.kind==='other')assert.equal(a.itemId??null,b.other);}
+     native.setSave(sv);assert.equal(JSON.stringify(native.forecast({'제릉':count},1).all.map(x=>[x.turn,x.id,x.grade])),JSON.stringify(expected.gear));
+     assert.equal(JSON.stringify(sv),before);tombPlans++;
+   }
+ }
+ assert.ok(tombGear>0);console.log('PASS: '+tombPlans+' Diling source-derived plans, three save representations, reward/grade/item and RNG parity');

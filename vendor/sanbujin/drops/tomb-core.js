@@ -1,12 +1,13 @@
-/* Diling ordinary outdoor-field encounter projection. The representative traversal order is a hypothesis, not a proof of native Lua pairs() ordering. NPC 35255 is the ordinary field trigger; only special NPC 35256 conditionally rolls level-90 equipment. Read only, no save mutation. */
+/* Diling ordinary outdoor-field encounter projection. Default traversal follows Korean 60014 native hash-slot reconstruction (fight_outtomb record 6280); live runtime trace not acquired. NPC 35255 is the ordinary field trigger; only special NPC 35256 conditionally rolls level-90 equipment. Read only, no save mutation. */
 (function(root){
 'use strict';
 const source={encounterNpc:35255,specialNpc:35256,level:100,dropLevel:90,
  pool:[4009,4209,4409,4609,4809,5009,5409,5609],
  reward:[{kind:'equipment',weight:40},{kind:'other',weight:25},{kind:'none',weight:35}],
  color:[{color:1,weight:6490},{color:2,weight:3000},{color:3,weight:500},{color:4,weight:10}],
- other:[{itemId:'history',weight:6000},{itemId:8802,weight:2000},
-        {itemId:3026,weight:900},{itemId:3036,weight:900},{itemId:8801,weight:200}]};
+ // Native pairs slots: 200, '900 ', 900, 6000, 2000; preserve distinct 900 keys.
+ other:[{itemId:8801,weight:200},{itemId:3026,weight:900},{itemId:3036,weight:900},
+        {itemId:'history',weight:6000},{itemId:8802,weight:2000}]};
 const draw=root.SBJWildDrop.draw,usable=root.SBJWildDrop.usable;
 const number=value=>value==null||value===''?NaN:Number(value?.Value??value?.value??value?.V??value?.v??value?.Num??value?.num??value);
 // 3007 is an optional story/progression condition, not a mandatory RNG key.
@@ -62,8 +63,8 @@ function simulate(input,options={}){
   throw Error('제릉 분기 순서가 올바르지 않습니다.');
  // Lua pairs() traversal is not necessarily a weight sort. These candidates are not proof of the native order.
  const configured={
-  // Representative candidate order; native Lua pairs() order is not confirmed.
-  verified:{reward:['other','equipment','none'],color:[3,2,1,4]},
+  // 60014 native slots: [25-string,35,key,40]; colors [empty,3000,empty,6490,empty,10,500,key].
+  verified:{reward:['other','none','equipment'],color:[2,1,4,3]},
   descending:{reward:['equipment','none','other'],color:[1,2,3,4]},
   ascending:{reward:['other','none','equipment'],color:[4,3,2,1]},
   candidateC:{reward:['none','equipment','other'],color:[2,1,3,4]},
@@ -169,7 +170,7 @@ function simulate(input,options={}){
  // real saves. It is not confirmation that Lua pairs() uses either ordering.
  rows.final={encounterSeed,equipmentSeed,eds,flags:Object.fromEntries(vars)};
  rows.order=order;
- rows.model='empirical-1121-20261122-h109';
+ rows.model=order==='verified'&&!options.rewardOrder&&!options.colorOrder?'kr60014-native-slot-order':'diagnostic-alternative';
  rows.rewardOrder=[...rewardOrder];
  rows.colorOrder=[...colorOrder];
  return rows;

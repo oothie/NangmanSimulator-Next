@@ -12930,7 +12930,7 @@ function recalc(){const st=$('v6Status'),out=$('v9Groups');out.innerHTML='';if(!
   // that could turn a failed source forecast into apparently valid predictions.
 
   if(gates.some(g=>cfg[g]>0))warn.push('관문: 원본 일부 분기에서 재구성한 후보이며 관문별 모든 특수 보상·LuaJIT 순회는 미검증입니다.');
-  if(cfg['제릉']>0)warn.push('제릉: 과거 실측에 맞춘 보상 순회 후보입니다. 새로운 회차에서 실측 일치가 보장되지 않습니다.');
+  if(cfg['제릉']>0)warn.push('제릉: 한국판 원본의 보상·색상 순회 순서를 적용합니다. 일반 사냥 및 승리 조건 기준입니다.');
   if(cfg['십방집']>0)warn.push('십방집: 특수몹 조우 난수 분기는 원본 전체 구간 검증 전인 잠정 모델입니다.');
   for(const g of places)if(cfg[g]){
    try{
@@ -13077,8 +13077,9 @@ function shifangTraining(role,equipment,remaining){
   if(training>0)notes.push('십방집: 파랑창 수련 '+Math.min(training,count)+'회는 장착 무학·무기와 공력 유지, 승리를 전제로 장비 추첨을 생략합니다.');
   const snapshots=trackStates?[{turn:0,enc:state.enc,gear:state.gear,score:state.score}]:null;
   const events=[],audit={name,source:'public wild-core/tomb-core rules, independently reimplemented',hunts:count,spawns:0,gear:0,white:0,green:0,blue:0,purple:0,missingEds:[],lastEncounterSeed:0,lastRewardSeed:0};
-  const colors=name==='제릉'?[{color:3,weight:500},{color:2,weight:3000},{color:1,weight:6490},{color:4,weight:10}]:[{color:2,weight:3000},{color:1,weight:6490},{color:4,weight:10},{color:3,weight:500}];
-  const other=[{weight:6000},{weight:2000},{weight:900},{weight:900},{weight:200}];
+  // 60014 native hash slots including fight_outtomb record 6280.
+  const colors=[{color:2,weight:3000},{color:1,weight:6490},{color:4,weight:10},{color:3,weight:500}];
+  const other=[{weight:200},{weight:900},{weight:900},{weight:6000},{weight:2000}];
   for(let turn=1;turn<=count;turn++){
    if(name==='제릉'&&Number.isFinite(readNumber(global[3007]))&&readNumber(global[3007])<6){if(snapshots)snapshots.push({turn,enc:state.enc,gear:state.gear,score:state.score});continue;}
    const hit=draw(state.enc,1000);state.enc=hit.seed;
@@ -13094,7 +13095,7 @@ function shifangTraining(role,equipment,remaining){
    audit.spawns++;
    let id=null,color=null;
    if(name==='제릉'){
-    const reward=choose(state,[{kind:'other',weight:25},{kind:'equipment',weight:40},{kind:'none',weight:35}]);
+    const reward=choose(state,[{kind:'other',weight:25},{kind:'none',weight:35},{kind:'equipment',weight:40}]);
     if(reward.kind==='equipment'){
      color=choose(state,colors).color;
      const pool=[4009,4209,4409,4609,4809,5009,5409,5609],r=draw(state.gear,pool.length);state.gear=r.seed;id=pool[r.value-1];
