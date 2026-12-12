@@ -321,6 +321,19 @@ for(const [id,desc,meta,expected] of mismatchedStatusSlots){
 if(!wikiEffects.resolve(754,'방어가 {buff_fudu_1} 감소',{buff_type_1:'yun',buff_type_2:'atk',buff_fudu_2:-0.2},{}).includes('조건에 따른'))throw Error('mismatched field guard');
 console.log('PASS source-confirmed status slot corrections');
 
+new Function('take',
+ `let wikiSource={crafts:[{id:301,icon:301},{id:301,icon:999}],arts:[{id:301,icon:309}]};
+ const wikiFallbackSource=null,window={},escape=String;`+
+ take('function wikiSourceIcon(','window.nangmanWikiIconFallback=function')+
+ `const x={id:'301',cat:'craft',source:'crafts',obj:{}};
+ if(wikiSourceIcon(x)!==301||!wikiImage(x).endsWith('/skill/301.png'))throw Error('skill icon first match');
+ if(wikiSourceIcon({...x,source:'arts'})!==309)throw Error('skill category separation');
+ if(wikiImage({...x,id:'999'}))throw Error('unknown skill icon');
+ wikiSource={crafts:[{id:301,icon:302}]};
+ if(wikiSourceIcon(x)!==302||!wikiImgTag(x).includes('/skill/302.png'))throw Error('skill source revision');
+ `)(take);
+console.log('PASS indexed skill icon source isolation and revision');
+
 for(const [key,value,expected] of [['atk',1,'100%'],['mp_back',2,'2점'],['gangqi',-200,'−200점']]){
  if(wikiEffects.resolve(1,'{buff_fudu_1}점수',{buff_type_1:key,buff_fudu_1:value},{})!==expected)throw Error('full Korean point suffix '+key);
 }
