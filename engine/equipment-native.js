@@ -4498,9 +4498,9 @@ function score(layers,r){
 function virtualFromMake(z,paper){const cfg=EQUIP_DATA.equipment[String(z.equip_id)]||{};return{id:Number(z.equip_id),only_id:990000000+(Number(z.index)||0),name:z.name||ename(cfg),need_lv:Number(cfg.lv||0),typ:Number(cfg.type||0),color:Number(z.color||1),level:0,lv_prop:0,S:Number(z.S??z.s??0),MJSeed:craftedMJSeedFromMakeResult(z,paper),CZSeed:Number(z.CZSeed??z.cz_seed??0),XLLevel:0,XLNumber:0,exts:(z.exts||[]).map(x=>({prop:x.prop,value:x.value})),specials:(z.special||[]).map(x=>({prop:x.prop,value:x.value})),xilian_marks:[],_make_region:clone(z.region||[]),_make_special:clone(z.special||[]),_make_index:Number(z.index||0),_make_pity:!!z.pity,_make_seed_kind:z.pity?'pity':(z.seed_kind||'normal')}}
 function layersOfEquip(e){return layersOfResult({exts:e.exts||[],region:e._make_region||[],special:e.specials||e._make_special||[]})}
 const RK_GRADE256=[{min:96,key:'red',label:'신기'},{min:91,key:'gold',label:'일품'},{min:81,key:'purple',label:'상급'},{min:71,key:'blue',label:'우수'},{min:51,key:'green',label:'보통'},{min:0,key:'white',label:'하급'}];
-function rkRefineTheoreticalMax256(cfg,prop){const a=cfg?.exts?.[prop],base=Number(Array.isArray(a)?a[0]:0);if(!(base>0))return 0;return [1,.75,.5].reduce((sum,m)=>{const v=base*1.25*m;return sum+(base>=1?Math.floor(v):v)},0)}
-function rkRefineGradeFromTotal256(cfg,prop,total){const max=rkRefineTheoreticalMax256(cfg,prop),pct=max>0?Math.min(100,Math.max(0,Number(total||0)/max*100)):0,rounded=Math.round(pct),g=RK_GRADE256.find(x=>rounded>=x.min)||RK_GRADE256[RK_GRADE256.length-1];return{...g,total:Number(total||0),max,pct,rounded}}
-function rkRefineGrade256(e,prop){const cfg=EQUIP_DATA.equipment[String(e?.id)]||{},total=(e?.exts||[]).filter(x=>x.prop===prop).reduce((a,x)=>a+Number(x.value||0),0);return rkRefineGradeFromTotal256(cfg,prop,total)}
+function rkRefineTheoreticalMax256(cfg,prop,slotCount=3){const a=cfg?.exts?.[prop],base=Number(Array.isArray(a)?a[0]:0);if(!(base>0))return 0;return [1,.75,.5].slice(0,slotCount).reduce((sum,m)=>{const v=base*1.25*m;return sum+(base>=1?Math.floor(v):v)},0)}
+function rkRefineGradeFromTotal256(cfg,prop,total,slotCount=3){const max=rkRefineTheoreticalMax256(cfg,prop,slotCount),pct=max>0?Math.min(100,Math.max(0,Number(total||0)/max*100)):0,rounded=Math.round(pct),g=RK_GRADE256.find(x=>rounded>=x.min)||RK_GRADE256[RK_GRADE256.length-1];return{...g,total:Number(total||0),max,pct,rounded}}
+function rkRefineGrade256(e,prop){const cfg=EQUIP_DATA.equipment[String(e?.id)]||{},total=(e?.exts||[]).filter(x=>x.prop===prop).reduce((a,x)=>a+Number(x.value||0),0);return rkRefineGradeFromTotal256(cfg,prop,total,Number(e?.color)===3?2:3)}
 function rkGradeBadge256(e,prop){const g=rkRefineGrade256(e,prop);return g.max>0?`<span class="rk-grade256 is-${g.key}"><b>${g.label}</b><small>${g.rounded}%</small></span>`:''}
 function rkGradeSummary256(e,r){const ps=[...new Set((r?.reqs||[]).filter(x=>['ext1','ext2','ext3','exts','total'].includes(x.where)).map(x=>x.prop))];return ps.map(p=>{const g=rkRefineGrade256(e,p);const total=g.total;return `<span class="rk-grade-line256"><b>${esc(propLabel218(p))} 합 ${esc(formatPropValue(p,total))}</b> ${rkGradeBadge256(e,p)}</span>`}).join('')}
 function searchReqSig263(r,kind){return JSON.stringify((r?.reqs||[]).filter(x=>kind==='xl'?['ext1','ext2','ext3','exts','total'].includes(x.where):['spec','total'].includes(x.where)).map(x=>[x.where,x.prop,Number(x.min||0)]).sort())}
@@ -5352,7 +5352,7 @@ function rkSearchXlHitRow272(o,prop,bcfg){
      steps.push(`${it.index||i+1}번째 · ${it.slot||''}번 슬롯 · ${propLabel218(p)} ${formatPropValue(p,v)} 보존 · 누적 ${cum} 연금니`);
    }
  }
- const mud=Number(o.xl.mud||cum||0),g=rkRefineGradeFromTotal256(bcfg,prop,total),badge=`<span class="rk-grade256 is-${g.key}"><b>${g.label}</b><small>${g.rounded}%</small></span>`;
+ const mud=Number(o.xl.mud||cum||0),g=rkRefineGradeFromTotal256(bcfg,prop,total,Number(finalEq.color)===3?2:3),badge=`<span class="rk-grade256 is-${g.key}"><b>${g.label}</b><small>${g.rounded}%</small></span>`;
  return `<tr class="search-hit272"><td>달성 · 검색 결과</td><td>${mud}</td><td>${esc(formatPropValue(prop,total))} ${badge}</td><td>${steps.map(esc).join('<br>')||'정련 없음'}</td></tr>`;
 }
 function rkXlReview360(eq,chosen){
@@ -5371,7 +5371,7 @@ function rkXlReview360(eq,chosen){
  return{display,items,costs,totalMud,last,current,selected:flags.size};
 }
 function rkPaintXl237(h,o,e,cfg){
- const baseEq=rkAscendForRefine218(e),bcfg=EQUIP_DATA.equipment[String(baseEq.id)]||cfg,props=RK_XL_PROP_ORDER233.filter(p=>bcfg.exts&&bcfg.exts[p]);
+ const baseEq=rkAscendForRefine218(e),bcfg=EQUIP_DATA.equipment[String(baseEq.id)]||cfg,props=RK_XL_PROP_ORDER233.filter(p=>bcfg.exts&&bcfg.exts[p]),slotCount=Math.max(1,(baseEq.exts||[]).length||3);if(RK237.xlSlot>slotCount)RK237.xlSlot=0;
  if(o._rkXlProp!==null&&o._rkXlProp!==undefined&&!props.includes(o._rkXlProp))o._rkXlProp=null;
  const prop=o._rkXlProp??null;
  const reviewKey=JSON.stringify([baseEq.id,baseEq.CZSeed,baseEq.XLLevel,baseEq.exts,baseEq.xilian_marks,o._rkXlChosen360||[]]);
@@ -5402,7 +5402,7 @@ function rkPaintXl237(h,o,e,cfg){
      // CP-value view. Never derive a grade from the budget percentage.
      body=data.map(({prop:p,best})=>{
        if(!best)return '<tr><td>'+esc(propLabel218(p))+'</td><td colspan="3">해당 예산 내 결과 없음</td></tr>';
-       const g=rkRefineGradeFromTotal256(bcfg,p,best.total);
+       const g=rkRefineGradeFromTotal256(bcfg,p,best.total,Number(baseEq.color)===3?2:3);
        const badge=g.max>0?'<span class="rk-grade256 is-'+g.key+'"><b>'+g.label+'</b><small>'+g.rounded+'%</small></span>':'';
        return '<tr><td>'+esc(propLabel218(p))+'</td><td>'+best.mud+'</td><td><b>'+esc(formatPropValue(p,best.total))+'</b> '+badge+'</td><td>'+
        (best.steps.map(t=>t.at+'번째 · '+t.slot+'번 슬롯 · '+esc(propLabel218(t.prop))+' '+esc(formatPropValue(t.prop,t.v))+' · '+t.mud+' 연금니').join('<br>')||'정련 없음')+'</td></tr>';
@@ -5412,19 +5412,19 @@ function rkPaintXl237(h,o,e,cfg){
    if(RK237.mode==='hit'&&o?.xl){
      body=rkSearchXlHitRow272(o,prop,bcfg);
    }else{
-     body=rows.filter(Boolean).map((p,i)=>{const g=rkRefineGradeFromTotal256(bcfg,prop,p.total),badge=`<span class="rk-grade256 is-${g.key}"><b>${g.label}</b><small>${g.rounded}%</small></span>`;return `<tr><td>${RK237.mode==='cp'?`제 ${i+1}단계`:RK237.mode==='budget'?'예산 내 최고':RK237.mode==='top'?'최고':'달성'}</td><td>${p.mud}</td><td>${esc(formatPropValue(prop,p.total))} ${badge}</td><td>${p.steps.map(s=>`${s.at}번째 · ${s.slot}번 슬롯 · ${esc(propLabel218(s.prop))} ${esc(formatPropValue(s.prop,s.v))} · ${s.mud} 연금니`).join('<br>')||'정련 없음'}</td></tr>`}).join('');
+     body=rows.filter(Boolean).map((p,i)=>{const g=rkRefineGradeFromTotal256(bcfg,prop,p.total,Number(baseEq.color)===3?2:3),badge=`<span class="rk-grade256 is-${g.key}"><b>${g.label}</b><small>${g.rounded}%</small></span>`;return `<tr><td>${RK237.mode==='cp'?`제 ${i+1}단계`:RK237.mode==='budget'?'예산 내 최고':RK237.mode==='top'?'최고':'달성'}</td><td>${p.mud}</td><td>${esc(formatPropValue(prop,p.total))} ${badge}</td><td>${p.steps.map(s=>`${s.at}번째 · ${s.slot}번 슬롯 · ${esc(propLabel218(s.prop))} ${esc(formatPropValue(s.prop,s.v))} · ${s.mud} 연금니`).join('<br>')||'정련 없음'}</td></tr>`}).join('');
    }
  }
  const current=(baseEq.exts||[]).map((x,i)=>`<div class="rk240-slot"><b>${i+1}번 슬롯</b>${esc(propLabel218(x.prop))} ${esc(formatPropValue(x.prop,x.value))}${(baseEq.xilian_marks||[]).map(Number).includes(i+1)?' · 보존':''}</div>`).join('')||'<div class="rk240-slot">현재 옵션 없음</div>';
  h.innerHTML=` <div class="rk240-current-slots">${current}</div>
- <div class="rk237-groups"><div class="picker237"><b>옵션</b><div class="chips" id="dxlp"></div></div>${RK237.mode==='all'?`<label class="picker237"><b>정련 슬롯</b><select class="rinput" id="dxslot"><option value="0" ${RK237.xlSlot===0?'selected':''}>옵션 1·2·3 전체</option>${[1,2,3].map(v=>`<option value="${v}" ${RK237.xlSlot===v?'selected':''}>옵션 ${v}</option>`).join('')}</select></label>`:''}<div class="picker237"><b>보기</b><div class="chips" id="dxlm"></div></div><label class="picker237"><b>연금니 예산</b><input class="rinput" id="dxmud" type="number" min="1" max="1000" value="${RK237.xlMud}"></label></div>
+ <div class="rk237-groups"><div class="picker237"><b>옵션</b><div class="chips" id="dxlp"></div></div>${RK237.mode==='all'?`<label class="picker237"><b>정련 슬롯</b><select class="rinput" id="dxslot"><option value="0" ${RK237.xlSlot===0?'selected':''}>옵션 전체</option>${Array.from({length:slotCount},(_,i)=>i+1).map(v=>`<option value="${v}" ${RK237.xlSlot===v?'selected':''}>옵션 ${v}</option>`).join('')}</select></label>`:''}<div class="picker237"><b>보기</b><div class="chips" id="dxlm"></div></div><label class="picker237"><b>연금니 예산</b><input class="rinput" id="dxmud" type="number" min="1" max="1000" value="${RK237.xlMud}"></label></div>
   ${RK237.mode==='all'?`<div class="note218" role="status"><b>직접 선택 ${review.selected}개</b> · ${esc(formatXilianCostText(review.costs))} · ${review.totalMud>RK237.xlMud?'연금니 예산 초과':'연금니 예산 내'}<p>선택 후 옵션: ${review.current.map((x,i)=>x?`${i+1}. ${esc(propLabel218(x.prop))} ${esc(formatPropValue(x.prop,x.value))}`:'—').join(' · ')}</p></div>`:''}<div class="scroll218"><table class="tbl218 detail-table218"><thead><tr>${RK237.mode==='all'?'<th>#</th><th>슬롯</th><th>옵션</th><th>실제 수치 (최대)</th><th>비율</th>':'<th>구분</th><th>총 연금니</th><th>완성 수치</th><th>어떻게 정련</th>'}</tr></thead><tbody>${body}</tbody></table></div>${RK237.mode==='all'&&xlPage.pages>1?eqPageNav(xlPage,'detail-xl'):''}`;
  h.querySelectorAll('[data-eq-page^="detail-xl:"]').forEach(b=>b.onclick=()=>{o._nativeXlPage+=b.dataset.eqPage.endsWith('next')?1:-1;rkPaintXl237(h,o,e,cfg)});
  nativeDetailCards(h);
  const picks=[{v:'__all__',n:'전체 옵션'}].concat(props.map(p=>({v:p,n:propLabel218(p)})));
  chips(h.querySelector('#dxlp'),picks,v=>(v==='__all__'?prop===null:v===prop),v=>{o._rkXlProp=v==='__all__'?null:v;if(RK237.mode!=='all'&&RK237.mode!=='budget'&&o._rkXlProp===null)RK237.mode='all';rkPaintXl237(h,o,e,cfg)});
  chips(h.querySelector('#dxlm'),[['hit','달성'],['cp','CP값'],['budget','예산 내 최고'],['top','최고'],['all','전체']].map(x=>({v:x[0],n:x[1]})),v=>RK237.mode===v,v=>{RK237.mode=v;if(v!=='all'&&v!=='budget'&&!o._rkXlProp)o._rkXlProp=props[0]||null;if(v==='budget'){o._rkXlProp=null;RK237.xlSlot=0}rkPaintXl237(h,o,e,cfg)});
- const slotPicker=h.querySelector('#dxslot');if(slotPicker)slotPicker.onchange=x=>{RK237.xlSlot=Math.max(0,Math.min(3,Number(x.target.value)||0));rkPaintXl237(h,o,e,cfg)};
+ const slotPicker=h.querySelector('#dxslot');if(slotPicker)slotPicker.onchange=x=>{RK237.xlSlot=Math.max(0,Math.min(slotCount,Number(x.target.value)||0));rkPaintXl237(h,o,e,cfg)};
  h.querySelector('#dxmud').onchange=x=>{RK237.xlMud=Math.max(1,Math.min(1000,+x.target.value||500));rkPaintXl237(h,o,e,cfg)};
  h.querySelectorAll('[data-rkxl-check]').forEach(el=>el.onchange=()=>{const scroll=h.querySelector('.scroll218'),prev=scroll?.scrollTop||0,at=Number(el.dataset.rkxlCheck),chosen=new Set(o._rkXlChosen360||[]);if(el.checked)chosen.add(at);else chosen.delete(at);o._rkXlChosen360=[...chosen].sort((a,b)=>a-b);rkPaintXl237(h,o,e,cfg);const next=h.querySelector('.scroll218');if(next)next.scrollTop=prev});
 }
@@ -5688,9 +5688,11 @@ function paintOwnedDetailPage(m,e){showDetailTop233(e,'owned')}
 
 /* auto-equip-v345 */
 (function(){
- const A={lv:90,equipId:0,regionIds:[],filterRegionIds:[],prop:'',specialId:0,count:100,mud:500,mj:20,results:[],top:[],parentScroll:0,sortMode:'region',page:1};
+ const A={lv:90,color:4,equipId:0,regionIds:[],filterRegionIds:[],prop:'',specialId:0,count:100,mud:500,mj:20,results:[],top:[],parentScroll:0,sortMode:'region',page:1};
  const $=s=>document.querySelector(s), esc339=s=>String(s??'').replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));
  function configs339(){return Object.values(EQUIP_DATA.equipment||{}).filter(e=>[90,100].includes(Number(e.lv))&&craftRoutesForEquip218(Number(e.id)).length&&!isUniqueCraft(Number(e.id))).sort((a,b)=>Number(a.type)-Number(b.type)||String(ename(a)).localeCompare(String(ename(b)),'ko'))}
+ function autoColor339(){return A.color===3?3:4}
+ function autoColorName339(){return autoColor339()===3?'청색':'자색'}
  function selectedCfg339(){return EQUIP_DATA.equipment?.[String(A.equipId)]||null}
  function allRoutes339(){const c=selectedCfg339();return c?craftRoutesForEquip218(Number(c.id)):[]}
  function routeKey339(rt){return String(Number(rt?.npc?.id||0))}
@@ -5774,11 +5776,11 @@ function paintOwnedDetailPage(m,e){showDetailTop233(e,'owned')}
  function resultCard339(o,i){
    const z=o.make,e=o.equip,cfg=EQUIP_DATA.equipment[String(e.id)]||{};
    const reg=(z.region||[]).map(x=>`${propLabel218(x.prop)} +${formatPropValue(x.prop,x.value)}`),sp=(z.special||[]).map(x=>`${propLabel218(x.prop)} +${formatPropValue(x.prop,x.value)}`);
-   const exts=e?.exts||[],vals=[0,1,2].map(i=>exts[i]&&exts[i].prop===A.prop?formatPropValue(A.prop,exts[i].value):'—'),total=exts.filter(x=>x.prop===A.prop).reduce((a,x)=>a+Number(x.value||0),0);
+   const exts=e?.exts||[],slots=Number(z.color)===3?2:3,vals=Array.from({length:slots},(_,i)=>exts[i]&&exts[i].prop===A.prop?formatPropValue(A.prop,exts[i].value):'—'),total=exts.filter(x=>x.prop===A.prop).reduce((a,x)=>a+Number(x.value||0),0);
    const regionInline=reg.map(x=>layerChip339('region','지역 '+x)).join(''),materialInline=sp.map(x=>layerChip339('material','재료 '+x)).join('');
    const mj=o.mj?layerChip339('mang',`망정 #${o.mj.roll?.index||o.mj.attempts} ${o.mj.mat?.name||''} · ${propLabel218(o.mj.roll?.prop)} +${formatPropValue(o.mj.roll?.prop,o.mj.roll?.value)}`):layerChip339('mang',A.specialId?`망정 ${A.mj}회 · 선택 재료 결과 없음`:'망정 · 재료 미선택');
    const craft=`<div class="auto345-optionblock"><strong>제작 옵션</strong><span>${(z.exts||[]).map(x=>`${esc339(propLabel218(x.prop))} +${esc339(formatPropValue(x.prop,x.value))}`).join(' · ')||'없음'}</span></div>`;
-   const refined=`<div class="auto345-optionblock"><strong>정련 옵션</strong><span class="auto345-refine-chip"><b>1옵션</b>${esc339(vals[0])}</span><span class="auto345-refine-chip"><b>2옵션</b>${esc339(vals[1])}</span><span class="auto345-refine-chip"><b>3옵션</b>${esc339(vals[2])}</span><span class="auto345-refine-chip total"><b>총합</b>${esc339(formatPropValue(A.prop,total))}</span>${gradeBadge339(e,A.prop)}</div>`;
+   const refined=`<div class="auto345-optionblock"><strong>정련 옵션</strong>${vals.map((v,i)=>`<span class="auto345-refine-chip"><b>${i+1}옵션</b>${esc339(v)}</span>`).join('')}<span class="auto345-refine-chip total"><b>총합</b>${esc339(formatPropValue(A.prop,total))}</span>${gradeBadge339(e,A.prop)}</div>`;
    return `<div class="auto339-result auto346-result" data-a339="${i}"><div class="auto346-main"><div class="auto339-title"><div><b>${esc339(e.name||ename(cfg))}</b><span class="meta"> · 제작 #${z.index} · ${esc339(routeDisplayName(o.rt))}</span></div><div>${qualityHtml226(z.color)}</div></div><div class="auto345-optionrow">${craft}${refined}</div><div class="auto339-inline">${regionInline}${materialInline}${mj}</div></div>${autoCostAside346(o)}</div>`
  }
  function resultRegionIds339(){return [...new Set(A.results.map(o=>routeKey339(o.rt)))]}
@@ -5818,7 +5820,7 @@ function paintOwnedDetailPage(m,e){showDetailTop233(e,'owned')}
    const res=$('#a339res');if(!res)return;
    if(refreshFilter)renderResultFilter339();
    const sorted=autoSortedPage339(),p=eqPageBounds(A.page,sorted.length,12),top=sorted.slice(p.from,p.to);A.page=p.page;A.top=top;
-   res.innerHTML=top.length?'<h3 class="eq-results-title">자동 시뮬레이션 결과 <span>'+p.total.toLocaleString('ko-KR')+'개</span></h3>'+top.map(resultCard339).join('')+eqPageNav(p,'auto'):'<p class="note218">선택한 지역의 자색 제작 결과가 없습니다.</p>';
+   res.innerHTML=top.length?'<h3 class="eq-results-title">자동 시뮬레이션 결과 <span>'+p.total.toLocaleString('ko-KR')+'개</span></h3>'+top.map(resultCard339).join('')+eqPageNav(p,'auto'):'<p class="note218">선택한 지역의 '+autoColorName339()+' 제작 결과가 없습니다.</p>';
    res.querySelectorAll('[data-eq-page]').forEach(b=>b.onclick=()=>{A.page+=b.dataset.eqPage.endsWith('next')?1:-1;renderAutoResults339(false);res.scrollIntoView({block:'start'})});
    res.querySelectorAll('[data-a339]').forEach(el=>{el.tabIndex=0;el.setAttribute('role','button');const open=()=>{const o=top[Number(el.dataset.a339)];if(!o)return;try{A.parentScroll=(window.parent&&window.parent!==window)?window.parent.scrollY:window.scrollY}catch(_){A.parentScroll=0}showDetailTop233(o,'auto','xl')};el.onclick=open;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}};});
  }
@@ -5833,10 +5835,10 @@ function paintOwnedDetailPage(m,e){showDetailTop233(e,'owned')}
      const paper=rt.p?.paper||EQUIP_DATA.papers[String(rt.p?.selectId)]||{},req={equip_id:Number(cfg.id),select_id:Number(rt.p?.selectId||paper.id),npc_id:Number(rt.npc.id),min_color:Number(paper.min_color||1),max_color:Number(paper.max_color||4),special_id:Number(A.specialId||0)};
      const pre=rkMakePreviewNative233(req,A.count);for(const z of (pre.items||[])){
        if(job!==generation)return;
-       done++;if(Number(z.color)!==4){if(done%20===0)await new Promise(r=>setTimeout(r,0));continue}
-       if(prog&&done%10===0)prog.textContent=`자색 제작·정련·망정 분석 중 ${done}/${routes.length*A.count}`;
+       done++;if(Number(z.color)!==autoColor339()){if(done%20===0)await new Promise(r=>setTimeout(r,0));continue}
+       if(prog&&done%10===0)prog.textContent=`${autoColorName339()} 제작·정련·망정 분석 중 ${done}/${routes.length*A.count}`;
        let base=virtualFromMake(z,req.select_id),xl=null,finalEq=base,mj=null;
-       if(Number(z.color)>=4){base=rkAscendForRefine218(base);xl=makeFlags339(base,A.prop);if(xl)finalEq=xl.equip}
+       if(Number(z.color)===3||Number(z.color)===4){base=rkAscendForRefine218(base);finalEq=base;if(canXilian(base)&&A.mud>0){xl=makeFlags339(base,A.prop);if(xl)finalEq=xl.equip}}
        const mjBase=clone(finalEq),madeCfg=EQUIP_DATA.equipment[String(z.equip_id)]||{},finalCfg=EQUIP_DATA.equipment[String(finalEq.id)]||{};
        if(Number(madeCfg.lv)===90&&Number(finalCfg.lv)>=100)mjBase._rkAscendedFrom=Number(z.equip_id);
        mj=bestMang339(mjBase);if(mj)finalEq=mj.equip;
@@ -5847,14 +5849,14 @@ function paintOwnedDetailPage(m,e){showDetailTop233(e,'owned')}
    }
    if(job!==generation)return;
    A.results=results;
-   renderAutoResults339();if(prog)prog.textContent=`완료 · 자색 ${A.results.length}개 · 페이지당 12개 표시 · 선택 재료 망정 ${A.mj}회 자동 검색`;
+   renderAutoResults339();if(prog)prog.textContent=`완료 · ${autoColorName339()} ${A.results.length}개 · 페이지당 12개 표시 · 선택 재료 망정 ${A.mj}회 자동 검색`;
    }catch(error){if(job===generation&&prog)prog.textContent='자동 시뮬레이션 실패: '+String(error?.message||error);}finally{nativeAutoBusy=false;unlock();}
  }
  window.paintAutoEquip339=function(m){
-   m.innerHTML=`<details class="box218 eq-auto-conditions" ${A.results.length?'':'open'}><summary>자동 시뮬레이션 조건</summary><div class="bbody"><div class="auto339-grid"><div class="auto339-box"><b>장비</b><div class="auto339-row"><span class="auto346-base90">90급 제작 기반</span><select class="rinput" id="a339equip"></select></div></div><div class="auto339-box"><b>지역</b><div class="auto345-region-picks" id="a339regions"></div><div class="auto346-region-summary" id="a339regionSummary"><b>현재 선택 지역:</b> 전체 지역</div></div><div class="auto339-box"><b>목표 옵션</b><select class="rinput" id="a339prop"></select></div><div class="auto339-box"><b>최초 특수재료</b><select class="rinput" id="a339mat"></select></div></div><div class="budget" style="margin-top:10px"><label><b>제작</b><input class="num218" id="a339count" type="number" min="1" max="1000" value="${A.count}"> 회</label><label><b>정련</b><input class="num218" id="a339mud" type="number" min="0" max="2500" value="${A.mud}"> 연금니</label><label><b>망정</b><input class="num218" id="a339mj" type="number" min="1" max="100" value="${A.mj}"> 회</label></div><button class="rbtn primary" id="a339go">자동 시뮬레이션 시작</button><button class="rbtn" type="button" id="a339cancelNative" hidden>계산 중단</button><div class="auto339-progress" id="a339prog">조건을 선택하고 시작하세요.</div></div></details><div id="a345filter"></div><div id="a339res" class="auto339-results"></div>`;
+   m.innerHTML=`<details class="box218 eq-auto-conditions" ${A.results.length?'':'open'}><summary>자동 시뮬레이션 조건</summary><div class="bbody"><div class="auto339-grid"><div class="auto339-box"><b>장비</b><div class="auto339-row"><span class="auto346-base90">90급 제작 기반</span><select class="rinput" id="a339equip"></select></div></div><div class="auto339-box"><b>장비 등급</b><select class="rinput" id="a339color" aria-label="장비 등급"><option value="3" ${autoColor339()===3?'selected':''}>청색</option><option value="4" ${autoColor339()===4?'selected':''}>자색</option></select></div><div class="auto339-box"><b>지역</b><div class="auto345-region-picks" id="a339regions"></div><div class="auto346-region-summary" id="a339regionSummary"><b>현재 선택 지역:</b> 전체 지역</div></div><div class="auto339-box"><b>목표 옵션</b><select class="rinput" id="a339prop"></select></div><div class="auto339-box"><b>최초 특수재료</b><select class="rinput" id="a339mat"></select></div></div><div class="budget" style="margin-top:10px"><label><b>제작</b><input class="num218" id="a339count" type="number" min="1" max="1000" value="${A.count}"> 회</label><label><b>정련</b><input class="num218" id="a339mud" type="number" min="0" max="2500" value="${A.mud}"> 연금니</label><label><b>망정</b><input class="num218" id="a339mj" type="number" min="1" max="100" value="${A.mj}"> 회</label></div><button class="rbtn primary" id="a339go">자동 시뮬레이션 시작</button><button class="rbtn" type="button" id="a339cancelNative" hidden>계산 중단</button><div class="auto339-progress" id="a339prog">조건을 선택하고 시작하세요.</div></div></details><div id="a345filter"></div><div id="a339res" class="auto339-results"></div>`;
    refresh339();
-   $('#a339equip').onchange=e=>{A.equipId=Number(e.target.value);A.regionIds=[];A.filterRegionIds=[];A.prop='';A.specialId=0;R.craftSpecialId=0;refresh339()};$('#a339prop').onchange=e=>A.prop=e.target.value;$('#a339mat').onchange=e=>{A.specialId=Number(e.target.value);R.craftSpecialId=A.specialId};$('#a339count').onchange=e=>A.count=Math.max(1,Math.min(1000,Number(e.target.value)||100));$('#a339mud').onchange=e=>A.mud=Math.max(0,Math.min(2500,Number(e.target.value)||0));$('#a339mj').onchange=e=>A.mj=Math.max(1,Math.min(100,Number(e.target.value)||20));$('#a339go').onclick=run339;$('#a339cancelNative').onclick=()=>{generation++;const p=$('#a339prog');if(p)p.textContent='계산 중단 · 미완료 결과는 표시하지 않습니다.';};
-   if(A.results.length){renderAutoResults339();const p=$('#a339prog');if(p)p.textContent=`이전 자동 시뮬레이션 결과 · ${A.results.length}개 · 망정 ${A.mj}회`;requestAnimationFrame(()=>{try{if(window.parent&&window.parent!==window)window.parent.scrollTo(0,A.parentScroll||0);else window.scrollTo(0,A.parentScroll||0)}catch(_){}})}
+   $('#a339color').onchange=e=>{const color=Number(e.target.value)===3?3:4;if(color===A.color)return;generation++;A.color=color;A.results=[];A.top=[];A.filterRegionIds=[];A.page=1;autoSortMemo339=null;$('#a345filter').replaceChildren();$('#a339res').replaceChildren();$('#a339prog').textContent=autoColorName339()+' 선택 · 자동 시뮬레이션을 시작하세요.';};$('#a339equip').onchange=e=>{A.equipId=Number(e.target.value);A.regionIds=[];A.filterRegionIds=[];A.prop='';A.specialId=0;R.craftSpecialId=0;refresh339()};$('#a339prop').onchange=e=>A.prop=e.target.value;$('#a339mat').onchange=e=>{A.specialId=Number(e.target.value);R.craftSpecialId=A.specialId};$('#a339count').onchange=e=>A.count=Math.max(1,Math.min(1000,Number(e.target.value)||100));$('#a339mud').onchange=e=>A.mud=Math.max(0,Math.min(2500,Number(e.target.value)||0));$('#a339mj').onchange=e=>A.mj=Math.max(1,Math.min(100,Number(e.target.value)||20));$('#a339go').onclick=run339;$('#a339cancelNative').onclick=()=>{generation++;const p=$('#a339prog');if(p)p.textContent='계산 중단 · 미완료 결과는 표시하지 않습니다.';};
+   if(A.results.length){renderAutoResults339();const p=$('#a339prog');if(p)p.textContent=`이전 자동 시뮬레이션 결과 · ${autoColorName339()} ${A.results.length}개 · 망정 ${A.mj}회`;requestAnimationFrame(()=>{try{if(window.parent&&window.parent!==window)window.parent.scrollTo(0,A.parentScroll||0);else window.scrollTo(0,A.parentScroll||0)}catch(_){}})}
  };
 })();
 

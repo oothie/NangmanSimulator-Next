@@ -6375,7 +6375,7 @@ function updateNativeEquipment(area){
  if(nativeEquipmentView){apply();return;}
  if(nativeEquipmentPending)return;
  nativeEquipmentHost.textContent='장비 계산 화면 준비 중…';
- nativeEquipmentPending=import('./engine/equipment-native.js?rev=20261212-owned-cache-v7').then(async module=>{
+ nativeEquipmentPending=import('./engine/equipment-native.js?rev=20261212-auto-blue-purple').then(async module=>{
   if(nativeEquipmentDisabled||v!=='equip'||!nativeEquipmentVisible)return;
   const instance=await module.createEquipmentView({onOpen:nativeEquipmentOpenDetail,onClose:nativeEquipmentCloseDetail});
   if(nativeEquipmentDisabled||v!=='equip'||!nativeEquipmentVisible||!nativeEquipmentHost){instance.dispose();return;}
