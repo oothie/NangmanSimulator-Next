@@ -9,6 +9,123 @@ window.NANGMAN_STATUS_EFFECTS_KO=(function buildWikiStatusEffects(){
  const special={
   '738':'진파 복희도법 사용 시 90급 또는 100급 복희도를 착용하면 영구적인 복희도 버프가 적용됩니다. 방어 관통 10%, 회피파기 20%, 막기파기 10% 증가. 무공 공격력의 30%만큼 초식 공격량이 추가됩니다(최종 피해 30% 증가가 아님). 무공 공격력 2,400 기준 추가 공격량 720. 상승 복희도법은 별도의 착용 연동 효과가 적용됩니다.'
  };
+
+ // Korean 60014 V6.24: empty buff descriptions supplemented from explicit move buff references.
+ // Only use these summaries when the Korean metadata signature matches; do not replace an existing description.
+ const sourceBlankGuides={
+ "315": [
+  {
+   "buff_round": 0,
+   "buff_type_1": "def",
+   "buff_fudu_1": -0.15
+  },
+  "철지선경 효과로 만법귀일 시전 시 상대의 방어를 일부 무시합니다."
+ ],
+ "329": [
+  {
+   "buff_round": 0,
+   "buff_type_1": "hp",
+   "buff_fudu_1": 0.02
+  },
+  "지반검으로 막기에 성공하면 자신의 기혈을 회복합니다."
+ ],
+ "510": [
+  {
+   "buff_round": 0,
+   "buff_type_1": "def",
+   "buff_fudu_1": -0.25
+  },
+  "삼청검기 효과로 명중이 증가하며 적의 방어를 일부 무시합니다."
+ ],
+ "891": [
+  {
+   "buff_round": 1
+  },
+  "영유보 사용 후 피격 시 30% 확률로 다음 피격에 대비합니다. 이어지는 영유 효과로 다음 피격 시 피해면역이 12% 증가합니다."
+ ],
+ "917": [
+  {
+   "buff_round": 0,
+   "buff_type_1": "jinghuarand",
+   "buff_fudu_1": 1
+  },
+  "통락 효과로 매 회차 자신에게 적용된 부정적 상태효과 1개를 제거합니다."
+ ],
+ "949": [
+  {
+   "buff_round": 0,
+   "buff_type_1": "mp",
+   "buff_fudu_1": 10,
+   "buff_type_2": "wgcd",
+   "buff_fudu_2": -1
+  },
+  "무성무식이 막히거나 회피되면 무연무고의 별도 발동 조건에 따라 진원 10점과 능동 초식 재사용 대기시간 1턴을 돌려받습니다."
+ ],
+ "1813": [
+  {
+   "buff_round": -1,
+   "buff_type_1": "hp",
+   "buff_fudu_1": 0.015
+  },
+  "혼원태 효과로 매 회차 시작 시 최대 기혈의 1.5%를 회복합니다."
+ ],
+ "1814": [
+  {
+   "buff_round": -1
+  },
+  "적양태 효과로 매 회차 시작 시 자신의 공격력이 증가합니다. 증가량은 미확인입니다."
+ ],
+ "1815": [
+  {
+   "buff_round": -1,
+   "buff_type_1": "mp_back",
+   "buff_fudu_1": 1.01
+  },
+  "한음태 효과로 집기가 1점 증가합니다."
+ ],
+ "2174": [
+  {
+   "buff_round": 0,
+   "buff_type_1": "mp2hp",
+   "buff_fudu_1": 0.001,
+   "buff_type_2": "hp",
+   "buff_fudu_2": 0.2
+  },
+  "방담현화는 전투 중 기혈이 처음으로 40% 미만이 되었을 때 발동하여 기혈을 회복합니다. 회복량은 현재 진원에 영향을 받습니다."
+ ],
+ "2808": [
+  {
+   "buff_round": 0,
+   "buff_type_1": "hp",
+   "buff_fudu_1": -0.05
+  },
+  "강정종사의 공격 시 원본 기재 발동 확률은 50%입니다. 대상에게 기혈 감소 효과가 적용됩니다."
+ ],
+ "2823": [
+  {
+   "buff_round": 0,
+   "buff_type_1": "wgcd",
+   "buff_fudu_1": -1,
+   "buff_type_2": "hp",
+   "buff_fudu_2": 0.03
+  },
+  "차음조절의 초식이 막히거나 회피될 때 기혈 일부를 돌려받습니다. 원본 보상에 능동 초식 재사용 대기시간 1턴 감소가 포함됩니다."
+ ],
+ "2827": [
+  {
+   "buff_round": 0,
+   "buff_type_1": "wgcd",
+   "buff_fudu_1": -1,
+   "buff_type_2": "mp",
+   "buff_fudu_2": 10
+  },
+  "영서일지가 막히거나 회피될 때 능동 초식 재사용 대기시간 1턴과 진원 10점을 돌려받습니다."
+ ]
+};
+ function sourceBlankGuide(id,meta){
+  const entry=sourceBlankGuides[String(id)];
+  return entry&&meta&&Object.entries(entry[0]).every(([k,v])=>meta[k]===v)?entry[1]:'';
+ }
  const fmt=n=>String(Number(Number(n).toFixed(4)));
  function label(k){
   return labels[k]||(/^jinghua(?:rand)?_\d+$/.test(k)?'특정 상태 정화':/^protect_\d+$/.test(k)?'지정 대상 호위':/^hostile_\d+$/.test(k)?'서로 우선 공격':/^wgcd_\d+$/.test(k)?'지정 초식 재사용 대기시간':/^mpf2bf_\d+$/.test(k)?'진원 연동 상태효과':null);
@@ -76,7 +193,7 @@ window.NANGMAN_STATUS_EFFECTS_KO=(function buildWikiStatusEffects(){
    if(meta['buff_fudu_'+wrong]==null&&meta['buff_type_'+wrong]==null)s=s.replace('명중이 {buff_fudu_'+wrong+'} 증가','명중률이 {buff_fudu_2} 증가');
   }
   const pairs=effectPairs(meta,row);
-  if(!s)return '';
+  if(!s)return sourceBlankGuide(id,meta);
   let result=s.replace(/\{buff_fudu_(\d+)\}(%?)(점수|점|칸|턴)?/g,(all,i,percent,unit,offset)=>{
    // A missing numbered source slot must not borrow another slot's value.
    const k=meta?meta['buff_type_'+i]:pairs[Number(i)-1]?.[0];
