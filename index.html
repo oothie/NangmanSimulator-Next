@@ -5241,7 +5241,7 @@ const accountCharacterGrowthState=new WeakMap();
 function accountGrowthSelection(entries,mode){
  let states=accountCharacterGrowthState.get(save);
  if(!states){states=new Map();accountCharacterGrowthState.set(save,states);}
- if(!states.has(mode))states.set(mode,{scope:entries.some(({r})=>r.type==='동료')?'companion':'main',filter:'all'});
+ if(!states.has(mode))states.set(mode,{scope:entries.some(({r})=>r.type==='동료')?'companion':'main',filter:'remaining'});
  return states.get(mode);
 }
 function accountCharacterGrowthCards(entries,mode){
@@ -5257,7 +5257,8 @@ function accountCharacterGrowthCards(entries,mode){
    return yyGrowthRecordCard(g,mode,{values:visible});
   }).join('');
   const summary=model.available?'<span class="growth-role-summary">상한 미달 <b>'+pending+'개</b>'+(unknown?' · 상한·기록 미확인 '+unknown+'개':'')+'</span>':'';
-  return '<article class="growth-role-card"><header><h3>'+escape(r.name)+'</h3>'+summary+'</header>'+
+  const roleIndex=roles.indexOf(r),detail=roleIndex>=0?'<button type="button" class="btn growth-detail-link" data-growth-detail="'+roleIndex+'">인물 상세</button>':'';
+  return '<article class="growth-role-card"><header><h3>'+escape(r.name)+'</h3>'+summary+detail+'</header>'+
    (model.available?(content?'<div class="growth-record-grid">'+content+'</div>':'<p class="micro">'+(state.filter==='remaining'?'확인된 상한 미달 항목 없음':state.filter==='uncertain'?'상한·기록 미확인 항목 없음':'기록 없음')+'</p>'):'<p class="micro">수련·단약 기록 없음</p>')+'</article>';
  }).join('');
  const scopeButton=(id,label,count)=>'<button type="button" data-growth-scope="'+id+'" aria-pressed="'+(state.scope===id)+'" class="'+(state.scope===id?'active':'')+'">'+label+' <small>'+count+'</small></button>';
@@ -5271,6 +5272,7 @@ function bindAccountGrowthCards(){
  const state=accountCharacterGrowthState.get(save)?.get(accountGrowthMode);if(!state)return;
  document.querySelectorAll('[data-growth-scope]').forEach(b=>b.onclick=()=>{if(state.scope===b.dataset.growthScope)return;state.scope=b.dataset.growthScope;render();});
  document.querySelectorAll('[data-growth-filter]').forEach(b=>b.onclick=()=>{if(state.filter===b.dataset.growthFilter)return;state.filter=b.dataset.growthFilter;render();});
+ document.querySelectorAll('[data-growth-detail]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.growthDetail);if(!Number.isInteger(i)||!roles[i])return;selected=i;characterTab=accountGrowthMode==='training'?'training':'consumable';invalidateWashLink(roles[i].id);navigateMainView('character');});
 }
 function yyAccountGrowthDashboard(entries,mode='consumable'){
  const activeMode=['consumable','training','cultivation'].includes(mode)?mode:'consumable';
