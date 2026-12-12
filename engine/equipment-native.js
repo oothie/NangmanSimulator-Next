@@ -970,13 +970,18 @@ function setRuntimeEquip(selectId, eq) {
 }
 
 
+let sortedCraftsmenMemo=null;
 function sortedCraftsmen() {
-    return Object.values(EQUIP_DATA.craftsman).sort((a, b) => {
-        const pa = a.place || a.name;
-        const pb = b.place || b.name;
-        if (pa !== pb) return pa.localeCompare(pb, 'zh');
-        return a.id - b.id;
-    });
+    const source=EQUIP_DATA.craftsman;
+    if(sortedCraftsmenMemo?.source!==source){
+      const rows=Object.values(source).sort((a,b)=>{
+        const pa=a.place||a.name,pb=b.place||b.name;
+        if(pa!==pb)return pa.localeCompare(pb,'zh');
+        return a.id-b.id;
+      });
+      sortedCraftsmenMemo={source,rows};
+    }
+    return sortedCraftsmenMemo.rows.slice();
 }
 
 function papersForNpc(npcId) {
@@ -4103,12 +4108,21 @@ function realPaperIds218(){
  for(const pid of EXTRA_REAL_PAPER_IDS218)z.add(pid);
  REAL_PAPER_IDS218=z;return z;
 }
+let realPaperIndex218=null;
 function realPaperForEquip218(id){
  if(Number(id)===5021)return null; // 영호아대: 최초 1회 제작만, 일반 도면 제작 제외
- const all=Object.values(EQUIP_DATA.papers||{}).filter(p=>Number(p.dz_equip)===Number(id)&&!NOT_REAL_PAPER_IDS218.has(Number(p.id)));
- if(!all.length)return null;
- return all.find(p=>Number(p.min_color)===5&&Number(p.max_color)===5)
-   ||all.find(p=>realPaperIds218().has(Number(p.id)))||null;
+ const source=EQUIP_DATA.papers,craftsmen=EQUIP_DATA.craftsman;
+ if(!realPaperIndex218||realPaperIndex218.source!==source||realPaperIndex218.craftsmen!==craftsmen){
+  REAL_PAPER_IDS218=null;
+  const groups=new Map(),index=new Map(),real=realPaperIds218();
+  for(const p of Object.values(source||{})){
+   if(NOT_REAL_PAPER_IDS218.has(Number(p.id)))continue;
+   const key=Number(p.dz_equip);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p);
+  }
+  for(const [key,all] of groups)index.set(key,all.find(p=>Number(p.min_color)===5&&Number(p.max_color)===5)||all.find(p=>real.has(Number(p.id)))||null);
+  realPaperIndex218={source,craftsmen,index};
+ }
+ return realPaperIndex218.index.get(Number(id))||null;
 }
 function actualCraftCfgs218(){
  return cfgs().filter(e=>!isDropOnlyCraft(e.id)&&!!realPaperForEquip218(e.id));
