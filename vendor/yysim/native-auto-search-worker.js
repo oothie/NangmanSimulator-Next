@@ -8,7 +8,7 @@
 self.window=self;
 importScripts('./wasm_data.js?rev=0.10.30','./core_glue.js?rev=0.10.30',
  './data.js?rev=0.10.30','../../engine/yysim-native-search-guard.js?rev=0.10.61',
- '../../engine/yysim-purple-anchor-mixed.js?rev=20261212-mixed-exact-checkpoints',
+ '../../engine/yysim-purple-anchor-mixed.js?rev=20261212-mixed-candidate-replay',
  '../../engine/yysim-color-only-search.js?rev=20261206-colored-time-strata-v16');
 let initialized=null;
 const canonical=()=>self.YYWashNativeSearchGuard;
