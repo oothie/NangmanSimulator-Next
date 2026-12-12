@@ -4123,12 +4123,12 @@ function yyRoleSlot(name,desc,tail,kind){
 }
 function yyRoleActiveLoadout(role){
  const raw=role?.raw||{},groups=[['외공','Taolus'],['내공','Neis'],['경공','Qings']];
- const martial=(window.NANGMAN_54506_MARTIAL_KO||{});
  const lines=groups.map(([kind,key])=>{
+  const namesById=characterSkillNameIndex(kind);
   const all=characterEntries(raw[key]).filter(x=>x&&Number(x.ID)>0);
   const active=all.filter(characterSkillActive);
   const names=active.map(x=>{
-   const data=martial[String(x.ID)],ko=Array.isArray(data)?data[0]:null;
+   const ko=namesById.get(String(x.ID));
    const name=ko&&!wikiHasChinese(ko)?ko:'무학 #'+x.ID;
    return name+' · 정진 '+(x.Chong??'—')+' · 수련 '+(x.Level??'—');
   });
@@ -4542,19 +4542,27 @@ function yyProgressEntries(save,role,tab){
 function buildYYProgressEntries(save,role,tab){
  // 세수의 $L/qL/HL/NL/AL/vL/SL 저장 키를 세이브에 매핑한다.
  const obj=Array.isArray(save)?save[0]:save||{};
- const root=obj.globalVariable||obj.GlobalVariable||obj.P;
- if(!root||typeof root!=='object')return {items:[],available:false};
+ const root=obj.globalVariable??obj.GlobalVariable??obj.P;
+ const hasGlobal=!!root&&typeof root==='object';
+ const drug=role?.raw?.EatDrugs,hasDrug=!!drug&&typeof drug==='object';
+ if(!hasGlobal&&!(tab==='consumable'&&hasDrug))return {items:[],available:false};
  const id=role?.raw?.ID??role?.id??(role?.type==='주인공'?1:null);
  const main=role?.type==='주인공';
- let lookup=null;
- if(Array.isArray(root)){lookup=growthGlobalIndex.get(root);if(!lookup){lookup=new Map();for(const x of root){const key=String(x?.ID??x?.Id??x?.Key??x?.key);if(!lookup.has(key))lookup.set(key,x);}growthGlobalIndex.set(root,lookup);}}
- const find=key=>{
-  const value=lookup?lookup.get(String(key)):root[key];
+ const readCounter=(collection,key)=>{
+  if(!collection||typeof collection!=='object')return null;
+  let value;
+  if(Array.isArray(collection)){
+   let lookup=growthGlobalIndex.get(collection);
+   if(!lookup){lookup=new Map();for(const x of collection){const id=x?.ID??x?.Id??x?.Key??x?.key??x?.One;if(id!=null&&!lookup.has(String(id)))lookup.set(String(id),x);}growthGlobalIndex.set(collection,lookup);}
+   value=lookup.get(String(key));
+  }else value=Object.prototype.hasOwnProperty.call(collection,key)?collection[key]:undefined;
   if(value===undefined)return 0;
-  const raw=value&&typeof value==='object'?value.value??value.Value??value.val??value.Val:value;
+  let raw=value;
+  for(let depth=0;raw&&typeof raw==='object'&&depth<5;depth++)raw=raw.value??raw.Value??raw.val??raw.Val??raw.Count??raw.count??raw.Two;
   const n=Number(raw);
-  return raw==null||!Number.isFinite(n)?null:n;
+  return raw==null||raw===''||typeof raw==='object'||!Number.isFinite(n)?null:n;
  };
+ const find=key=>readCounter(root,key);
  const row=(label,key,max,soft=false)=>{const n=find(key);return {label,current:n===null?null:Math.max(0,max==null||soft?n:Math.min(max,n)),max,soft}};
  const group=(title,items,detail='')=>({title,values:items,detail});
  // Original 60014: lv100_lsm_cf / 40978_2 and lv100_jhg_cf / jhg_xuechi.
@@ -4651,10 +4659,9 @@ function buildYYProgressEntries(save,role,tab){
   // Qualification-pill usage is stored per character in EatDrugs, not globalVariable.
   const gifts=[['원양단',2605,null],['쇄허단',2604,null],['감리단',2606,null],['자화단',2603,null],
    ['대력환',2617,300],['영허단',2618,300],['진용단',2619,300],['명혜단',2620,300]];
-  const drug=role.raw.EatDrugs||{};
   for(const [name,drugId,max] of gifts){
-   const value=drug[String(drugId)],n=value==null?0:Number(value);
-   items.push(group(name,[{label:'복용',current:Number.isFinite(n)?Math.max(0,n):null,max}]));
+   const n=readCounter(drug,String(drugId));
+   items.push(group(name,[{label:'복용',current:n===null?null:Math.max(0,n),max}]));
   }
  }
  for(const [name,key,max,kind,label] of extras)
@@ -4695,7 +4702,7 @@ function buildYYRoleCultivationModel(role){
   checked=api.cultivation(save,raw,role.type==='주인공'?'主角':'随从')?.cultivation;
  }catch(err){checked=null}
  const records=kinds.map(([id,name])=>{
-  const extra=Number(raw['WXXW'+id]);
+  const value=raw['WXXW'+id],extra=value==null||value===''?NaN:Number(value);
   const matched=checked?.records?.find(x=>String(x.kind)===id);
   const known=Number.isFinite(extra),current=matched?.current,transfer=matched?.transferable;
   return {id,name,extra:known?extra:null,
