@@ -173,5 +173,28 @@ roles=[];updateManualWash();if(disposed!==1||manualWashView!==null||!host.innerH
 })()`)();
 console.log('PASS manual/auto common save identity, stale state release and saved lock normalization');
 
+new Function(
+`let wikiFilterMemo=null,wikiSearchIndexMemo=null,wikiSelectedCategory='buff',wikiQuery='',descriptions=0;const window={},wikiName=x=>x.obj.n,wikiDescription=x=>{descriptions++;return x.obj.detail||''},wikiBuffMeta=()=>({}),equalWikiRefs=(a,b)=>!!a&&a.length===b.length&&a.every((v,i)=>v===b[i]);`+
+take('const wikiCatalogueIndexes=','function wikiStatusRelations(')+
+`const a={key:'buff:1',id:'1',cat:'buff',source:'buff',obj:{n:'상태',detail:'공격력'}},b={key:'items:1',id:'1',cat:'misc',source:'items',obj:{n:'약초'}},src=[a,b],ko=new Map(),idx=wikiCatalogueIndex(src);
+if(idx!==wikiCatalogueIndex(src)||idx.buffs.get('1')!==a||idx.byKey.get('items:1')!==b)throw Error('catalogue index');
+if(wikiFilterRows(src,ko)!==idx.categories.get('buff'))throw Error('category array reuse');
+wikiQuery='공격력';if(wikiFilterRows(src,ko)[0]!==a||descriptions!==1)throw Error('buff description search');
+wikiQuery='방어력';if(wikiFilterRows(src,ko).length||descriptions!==1)throw Error('description cache reuse');
+wikiSelectedCategory='misc';wikiQuery='약초';if(wikiFilterRows(src,ko)[0]!==b)throw Error('category isolation');
+const newer=[b];if(wikiCatalogueIndex(newer)===idx||wikiCatalogueIndex(newer).buffs.size)throw Error('revision isolation');`)();
+console.log('PASS catalogue category/key indexes and lazy description cache isolation');
+
+await new Function('return (async()=>{'+
+`let v='character',wikiLoadPromise=null,wikiOriginalLoad=null,fail=true,redraw=0,namesCalls=0,refCalls=0;const wikiReferenceState={names:false,reference:false,error:'',attempt:0},wikiDataViews=new Set(['character']),featureLoads=new Map(),ensureFeatureScripts=()=>{},scheduleWikiRedraw=()=>redraw++,window={dispatchEvent(){}};
+class CustomEvent{constructor(type,options){}}
+const namesImport=()=>{namesCalls++;return Promise.resolve({loadKoreanWikiNames:()=>[]})},refImport=()=>{refCalls++;return fail?Promise.reject(Error('offline')):Promise.resolve({loadV620KoreanReference:()=>({})})};`+
+take('function retryWikiReferences(){','// Feature-only classic scripts').replace(/import\('\.\/data\/korean-wiki-index\.js'\+\(wikiReferenceState\.attempt\?'\?retry='\+wikiReferenceState\.attempt:''\)\)/,'namesImport()').replace(/import\('\.\/data\/v620-korean-reference\.js'\+\(wikiReferenceState\.attempt\?'\?retry='\+wikiReferenceState\.attempt:''\)\)/,'refImport()')+
+`ensureWikiData();const first=wikiLoadPromise;ensureWikiData();if(wikiLoadPromise!==first)throw Error('duplicate load');await first;
+if(!wikiReferenceState.names||wikiReferenceState.reference||!wikiReferenceState.error)throw Error('partial failure');
+ensureWikiData();if(refCalls!==1)throw Error('automatic retry loop');fail=false;retryWikiReferences();ensureWikiData();await wikiLoadPromise;
+if(namesCalls!==1||refCalls!==2||wikiReferenceState.error||!wikiReferenceState.reference||wikiReferenceState.attempt!==1)throw Error('retry successful references unnecessarily');})()`)();
+console.log('PASS explicit retry of failed wiki reference only');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
