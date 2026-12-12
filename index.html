@@ -2978,9 +2978,19 @@ function wikiStatusMoveMarkup(x,otherNames=[]){
  return (rows.length?'<details><summary>원본 초식 참조 ('+rows.length+'건)</summary><ul>'+rows.join('')+'</ul></details>':'')+
   (remaining.length?'<p>연결 초식: '+remaining.map(escape).join(' · ')+'</p>':'');
 }
+// Korean 60014 buff_from skill references; skill table type=2 for these IDs.
+const wikiOriginalArtsBuffLinks={"394":[1561,1562,1563,1564,1565,1566,1574,1576,1577,1578,1580,1581,1583,1584,1586,1587,1588,1966],"395":[353,979],"612":[3038]};
+const wikiOriginalBuffArtsLinks=new Map();
+for(const [art,ids] of Object.entries(wikiOriginalArtsBuffLinks))for(const id of ids)wikiOriginalBuffArtsLinks.set(String(id),art);
+function wikiArtsStatusMarkup(x,ko,src){
+ const idx=wikiCatalogueIndex(src);
+ const rows=x.source==='arts'?(wikiOriginalArtsBuffLinks[String(x.id)]||[]).map(id=>idx.buffs.get(String(id))).filter(Boolean):
+  x.source==='buff'?[idx.byKey.get('arts:'+wikiOriginalBuffArtsLinks.get(String(x.id)))].filter(Boolean):[];
+ return rows.length?'<p>'+(x.source==='arts'?'연결 상태':'연결 비기')+' '+rows.map(r=>'<button type="button" class="btn" data-wiki-link="'+escape(r.key)+'">'+escape(wikiName(r,ko))+'</button>').join(' ')+'</p>':'';
+}
 function wikiStatusRelations(x,ko,src){
- if(x.source==='martial'){
-  const html=wikiMartialStatusMarkup(x,ko,src);
+ if(x.source==='martial'||x.source==='arts'){
+  const html=x.source==='martial'?wikiMartialStatusMarkup(x,ko,src):wikiArtsStatusMarkup(x,ko,src);
   return html?'<section class="wiki-equip-section"><h3>연동 효과</h3>'+html+'</section>':'';
  }
  if(x.source!=='buff')return '';
@@ -2993,7 +3003,7 @@ function wikiStatusRelations(x,ko,src){
  const equipment=wikiEquipmentReverse(src).get(String(x.id))||[];
  const equipmentHtml=equipment.length?'<p>연결 장비 '+equipment.map(r=>'<button type="button" class="btn" data-wiki-link="'+escape(r.key)+'">'+escape(wikiName(r,ko))+'</button>').join(' ')+'</p>':'';
  const direct=new Set([...(relation.related||[]),...(relation.next||[])].map(String));
- const html=buttons('연동 상태',relation.related)+buttons('후속 상태',relation.next)+buttons('이 상태를 참조하는 효과',(reverse?.related||[]).filter(id=>!direct.has(id)))+buttons('선행 상태',reverse?.previous)+wikiStatusMoveMarkup(x,skills)+equipmentHtml+wikiMartialStatusMarkup(x,ko,src);
+ const html=buttons('연동 상태',relation.related)+buttons('후속 상태',relation.next)+buttons('이 상태를 참조하는 효과',(reverse?.related||[]).filter(id=>!direct.has(id)))+buttons('선행 상태',reverse?.previous)+wikiStatusMoveMarkup(x,skills)+equipmentHtml+wikiMartialStatusMarkup(x,ko,src)+wikiArtsStatusMarkup(x,ko,src);
  return html?'<section class="wiki-equip-section"><h3>연동 효과</h3>'+html+'</section>':'';
 }
 function wikiCategoryLabel(){return wikiCategories.find(x=>x[0]===wikiSelectedCategory)?.[1]||'백과'}
