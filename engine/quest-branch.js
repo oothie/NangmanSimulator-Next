@@ -317,8 +317,9 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    return label+' '+n+'/'+keys.length+'건'+(vals.some(v=>v!==0&&v!==1)?' · 일부 기록 미확인':'');
   };
   // Source GetP(item) checks the bag, not storage or historical acquisition.
-  if(key==='wyc_Bridge'&&step===1)return ['다리 수리','소나무 '+amountLabel(bagCount(3012),6)+'개 · 마을 동쪽 다리 수리'];
-  if(key==='gs_ghost'&&step===3)return ['종이돈 전달','종이돈 '+amountLabel(bagCount(3729),30)+'개 · 조원외에게 전달'];
+  const bagAmount=(id,required)=>{const n=bagCount(id);return n===null?'가방 수량 미확인':n+'/'+required+'개';};
+  if(key==='wyc_Bridge'&&step===1)return ['다리 수리','소나무 '+bagAmount(3012,6)+' · 마을 동쪽 다리 수리'];
+  if(key==='gs_ghost'&&step===3)return ['종이돈 전달','종이돈 '+bagAmount(3729,30)+' · 조원외에게 전달'];
   if(key==='cl_drop'&&step===4){
    const keys=['gs','taz','nl','nyz','dxs','qc','qz','hua','swz','fmz'];
    const names=['고소','태안진','남령','남양도','대설산','청성산','천주','화산','쌍왕진','봉명집'];
