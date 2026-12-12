@@ -347,6 +347,30 @@ if(wikiFilterRows(src,ko).includes(a))throw Error('stale relation search');
 wikiQuery='복희도';if(wikiFilterRows([a],ko).length)throw Error('missing equipment row');
 `)();
 console.log('PASS verified equipment and status relation search, revision isolation and duplicate link prevention');
+{
+ const w={};new Function('window',fs.readFileSync(path.join(__dirname,'../data/wiki-status-relations-ko.js'),'utf8'))(w);
+ new Function('relations',
+ `const window={},escape=String,wikiName=x=>x.obj.n,wikiHasChinese=x=>/[\\u3400-\\u9fff]/.test(x),wikiEquipmentReverse=()=>new Map();`+
+ take('const wikiCatalogueIndexes=','function wikiFilterRows(')+
+ take('const wikiStatusReverseMemo=','function wikiCategoryLabel(')+
+ `const checksum=x=>{const s=JSON.stringify(x);let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)>>>0;return h.toString(16).padStart(8,'0')};
+ const rows=(field)=>Object.entries(relations).flatMap(([id,r])=>(r[field]||[]).map(to=>[Number(id),to])).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ const next=rows('next'),cleanse=rows('cleanseNext');
+ if(next.length!==78||checksum(next)!=='7d016200'||cleanse.length!==8||checksum(cleanse)!=='d8dd4678')throw Error('independent V6.24 successor checksum');
+ window.NANGMAN_STATUS_RELATIONS_KO=relations;
+ const ids=[...new Set([...next,...cleanse].flat())],src=ids.map(id=>({source:'buff',id:String(id),key:'buff:'+id,cat:'buff',obj:{n:'상태'+id}})),lookup=wikiCatalogueIndex(src).buffs,reverse=wikiStatusReverse(relations);
+ for(const [field,back,edges] of [['next','previous',next],['cleanseNext','cleansePrevious',cleanse]])for(const [from,to] of edges){
+  if(!reverse.get(String(to))?.[back]?.includes(String(from)))throw Error('missing reverse '+field+' '+from);
+  const a=lookup.get(String(from)),b=lookup.get(String(to));
+  if(!wikiStatusRelations(a,new Map(),src).includes('data-wiki-link="buff:'+to+'"')||!wikiStatusRelations(b,new Map(),src).includes('data-wiki-link="buff:'+from+'"'))throw Error('missing link '+field);
+  if(!wikiExactRelationSearchText(a,new Map(),src).includes(b.obj.n)||!wikiExactRelationSearchText(b,new Map(),src).includes(a.obj.n))throw Error('missing successor search');
+ }
+ if(!wikiStatusRelations(lookup.get('1727'),new Map(),src).includes('정화 후속 참조')||!wikiStatusRelations(lookup.get('1728'),new Map(),src).includes('정화 선행 참조'))throw Error('cleanse category');
+ if(reverse.get('1728').previous.includes('1727'))throw Error('cleanse confused with normal transition');
+ `)(w.NANGMAN_STATUS_RELATIONS_KO);
+ console.log('PASS 78 original status successors and 8 distinct cleanse successors, reverse navigation and search');
+}
+
 
 new Function(
 `const window={},escape=String,wikiName=x=>x.obj.n,wikiEquipmentReverse=()=>new Map();`+
