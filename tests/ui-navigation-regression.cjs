@@ -293,6 +293,24 @@ take('const wikiStatusReverseMemo=','function wikiCategoryLabel(')+
 console.log('PASS 212 exact original martial-status links and bidirectional navigation');
 
 new Function(
+`const window={},escape=String,wikiName=x=>x.obj.n,wikiEquipmentReverse=()=>new Map();`+
+take('const wikiCatalogueIndexes=','function wikiFilterRows(')+
+take('const wikiStatusReverseMemo=','function wikiCategoryLabel(')+
+`const row=(source,id)=>({key:source+':'+id,id:String(id),source,cat:source,obj:{n:'검증 '+id}});
+const checksum=obj=>{const s=JSON.stringify(Object.entries(obj).sort(([a],[b])=>a<b?-1:a>b?1:0));let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)>>>0;return h.toString(16).padStart(8,'0')};
+if(checksum(wikiOriginalStatusMoveRefs)!=='572c4bd4'||checksum(wikiOriginalMoveUpgradeRefs)!=='d474d1ca')throw Error('Korean source relationship checksum');
+if(Object.keys(wikiOriginalStatusMoveRefs).length!==94||Object.values(wikiOriginalStatusMoveRefs).flat().length!==120||Object.values(wikiOriginalMoveUpgradeRefs).flat().length!==23)throw Error('Korean source relationship counts');
+const b=row('buff',2316),t=wikiStatusMoveMarkup(b,['일월경천','기타 초식']);
+if(!t.includes('20651')||!t.includes('206501')||!t.includes('기타 초식')||t.includes('연결 초식: 일월경천'))throw Error('exact move and upgrade markup');
+if(wikiStatusMoveMarkup(row('martial',2316))||wikiStatusMoveMarkup(row('buff',99999)))throw Error('unrelated row');
+const skill=row('arts',394),wrong=row('crafts',394),poison=row('buff',1561),src=[skill,wrong,poison];
+if(wikiOriginalBuffArtsLinks.size!==21)throw Error('art link count');
+if(!wikiStatusRelations(skill,new Map(),src).includes('data-wiki-link="buff:1561"')||!wikiStatusRelations(poison,new Map(),src).includes('data-wiki-link="arts:394"'))throw Error('art reverse navigation');
+if(wikiStatusRelations(wrong,new Map(),src)||wikiArtsStatusMarkup(poison,new Map(),[wrong,poison]))throw Error('wrong skill category');
+`)();
+console.log('PASS exact move and upgrade references and 21 secret-art status links');
+
+new Function(
 `const window={NANGMAN_V620_BUFF_KO:{'1140':['늑대의 포효','','',{buff_round:0}]},NANGMAN_STATUS_RELATIONS_KO:{'987654':{related:[1140],next:[],skills:[]}}};`+
 take('function wikiHasChinese(','function wikiSourceIcon(')+
 take('const wikiOriginalEquipLinks=','function wikiEquipmentInfo(')+
