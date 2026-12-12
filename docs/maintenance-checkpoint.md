@@ -3,7 +3,7 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: USER PAUSED all wash-engine development and private 3421 exploration. Resume NON-WASH queue below (quest r94 final CI, then original special reward counters/quest discrepancies, catalogue, drop/equipment/account/market validation, UI and performance/privacy/deployment). Do not resume wash-engine work until explicitly requested.
+- Resume: USER PAUSED all wash-engine development and private 3421 exploration. User selected NON-WASH order 1,3,5,6,7,9,11,12,13,14,15,16,17,18,19,20. Items 2,4,8,10 are deferred, not completed. Resume at 9 and continue in selected order; recheck new drop CI and unresolved live/source validation without inventing results. Do not resume wash-engine work until explicitly requested.
 - Version: keep 1.5.1 unless requested otherwise.
 - Maintenance workflow: treat continuation requests as a request to resume the checkpoint and execute consecutive implementation, regression, and fixes across multiple tasks, aiming for at least ten minutes of substantive work when runtime permits. Do not stop merely after one small change or wait artificially to fill time. Record verified results, outstanding limitations, and the next ordered queue before ending each batch. Never claim unmeasured duration or background execution.
 
@@ -13,13 +13,13 @@ This queue supersedes the earlier chronological resume instructions. Earlier VER
 
 | Priority | Remaining work | State |
 |---|---|---|
-| 1 | 임무 r94 최신 CI·실제 화면 확인 | code and direct tests complete; CI/live check |
+| 1 | 임무 r94 최신 CI·실제 화면 확인 | r94 CI 10/10; homepage reachable, exact deployed asset/live quest screen pending |
 | 2 | 숨겨진 천장·특수 보상 누적: exact event increment, threshold, payout/reset, saved counter | not restored; original package and decoder recovered |
 | 3 | 임무 711/1200 등 도감 완료·실제 지급·저장 기록 불일치 | unresolved; preserve source predicates, no save-specific overrides |
 | 4 | 미확인 단계/명칭/선행 조건 및 영구 보상 지급 기록 | partially restored; add only exact source-backed missing entries |
-| 5 | 백과: 누락 상태효과 설명·조건·단위 | partially restored; uncertain values remain unknown |
-| 6 | 백과: remaining explicit move, upgrade, inner-energy and equipment reverse relationships | partially restored; no ID-prefix ownership inference |
-| 7 | 필드·관문·자색 장비: multiple-save grade/sequence parity with actual observed drops | synthetic tests passed, real-game validation outstanding |
+| 5 | 백과: 누락 상태효과 설명·조건·단위 | 13 additional source-matched guides; 52 direct checks; integration 10/10; remaining blanks pending |
+| 6 | 백과: remaining explicit move, upgrade, inner-energy and equipment reverse relationships | 57 new direct upgrade links to 56 status IDs; targeted CI 4/4; remaining compound relationships pending |
+| 7 | 필드·관문·자색 장비: multiple-save grade/sequence parity with actual observed drops | new 36 mixed-lane envelope/Eds cache-switch comparisons passed direct execution; CI pending; real-game validation outstanding |
 | 8 | 보물지도: 새북·십방집 mixed hunting, after daily judgement limit and field/tiger/bear RNG interaction; 제릉 restriction | source/actual observation validation outstanding; do not enable unverified restriction |
 | 9 | 호골·관문 일일: bait branching and multi-day predictions | synthetic/browser scoped tests passed; independent in-game check |
 | 10 | 장비: 청·자색 품질, 제작/정련/촉련/망정 exact values across saves | synthetic verification passed; independent observed-game comparison |
@@ -254,3 +254,12 @@ At e91909e, eight of ten workflows confirmed successful (browser layout/common s
 - Rechecked gs_ghost (947), wyc_Bridge (600), ly_liuruyi_zhaomu (402), previously hint-only in the command scan. Exact branchTrigger records: protagonist level 15; main task range 1101100..9999999; nyz_steal==100 AND main task range 1301060..9999999, respectively. Existing trigger rules already match. Exact stage files confirm lower-case implicit branchOpenStep and journal hints, not missing original branches.
 - 47fd000 adds 13 exact stage descriptions (6 ghost, 4 bridge, 3 Liu Ruyi) and bag-only monitors from GetP(3012)>=6 and GetP(3729)>=30. 1fa0549 distinguishes unknown inventory from numeric quantity. c523b0f persists directly passing 13 stage cases, 10 bag boundaries including missing inventory and storage exclusion, closed and hidden journal cases. Existing source catalogue completion predicates unchanged. 86067ac activates r94 quest module revision. CI observed 47fd000 5/5, 1fa0549 5/5, c523b0f 4/5, 86067ac 9/10. Outstanding: c523b0f Simulator synthetic engine regressions in_progress ; 86067ac Simulator synthetic engine regressions in_progress .
 - No private raw package, keys, personal saves, seed or account data uploaded. Version 1.5.1 remains. Actual production asset revision, hidden pity and whole-site timing/heap unverified. Resume non-wash queue only.
+
+## 2026-12-12 follow-up: user-selected non-wash maintenance
+
+- User selected order 1,3,5,6,7,9,11,12,13,14,15,16,17,18,19,20; omitted 2,4,8,10 deferred. No wash source files modified.
+- r94 86067ac completed 10/10 CI; d7abba7 checkpoint 3/3. Public homepage responds, exact deployed quest JS and live save-based screen not verified. Rechecked original completion predicates for 711/1200 against recovered private source/checkpoints; no independent evidence justifies replacing the final flags. No save-specific overrides.
+- bfa6aba/40f0f04/2c2b506 add 13 missing Korean status guides from explicit 60014 source move/buff conditions, only with matching Korean metadata and empty base description. 52 direct regression checks passed; integration 10/10. Unknown magnitudes remain unknown.
+- 0dbda12/b117e16 add 57 explicit scalar upgrade-to-status references for 56 status IDs. All 56 present in public buff catalogue; detail and search tested; 4/4 targeted CI passed. Compound source tuples and missing names remain pending; no inferred ownership.
+- 7bf1471 adds 36 mixed-lane save-envelope/EdS cache-switch regression cases, comparing all ordered drops and grades for 1/3/7 days with equivalent wrapped data and distinct save state. Full dungeon suite directly executed in JS with assertion shim: all tests passed (960 gate, 252 mixed, 72 daily, 96 reduced/full, 360 route and 36 new envelope cases). Actual Node CI observed 3/5 successful, 2 in progress. Not real-game observations or proof of every possible save.
+- 9: prior synthetic tiger route and multi-day gate regression evidence retained. No new matching in-game before-save/drop/bait record; actual minimum bait and observed daily comparison unresolved. 11: inspected navigation entrypoints, no new changes or browser verification. Remaining selected sequence 9,11,12,13,14,15,16,17,18,19,20; revisit 1/3/5/6/7 outstanding live/source checks. Do not claim complete. Version 1.5.1 unchanged, no personal save/seed/keys/raw package published.
