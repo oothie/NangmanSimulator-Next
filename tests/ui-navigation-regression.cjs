@@ -254,7 +254,7 @@ new Function(
 `const window={NANGMAN_STATUS_RELATIONS_KO:{}},escape=String,wikiName=x=>x.obj.n;`+
 take('const wikiOriginalEquipLinks=','function wikiEquipmentInfo(')+
 take('const wikiCatalogueIndexes=','function wikiFilterRows(')+
-take('function wikiStatusRelations(','function wikiCategoryLabel(')+
+take('const wikiStatusReverseMemo=','function wikiCategoryLabel(')+
 `const equip=(id)=>({key:'equips:'+id,id:String(id),source:'equips',cat:'equip',obj:{n:'장비 '+id}});
 const buff={key:'buff:738',id:'738',source:'buff',cat:'buff',obj:{n:'복희도'}};
 const a=equip(4412),b=equip(4430),c=equip(7283),unknown=equip(99999);unknown.obj.buffs=[{id:738}];
@@ -265,6 +265,18 @@ const html=wikiStatusRelations(buff,new Map(),src);
 if(!html.includes('data-wiki-link="equips:4412"')||!html.includes('data-wiki-link="equips:4430"')||html.includes('99999'))throw Error('reverse navigation');
 if(wikiEquipmentReverse([b]).get('738').length!==1||wikiEquipmentReverse([]).size)throw Error('reverse index revision isolation');`)();
 console.log('PASS exact equipment-to-status reverse navigation and catalogue revision isolation');
+new Function(
+`const window={NANGMAN_STATUS_RELATIONS_KO:{'1':{related:[2,2],next:[3]},'2':{related:[1]},'4':{related:[3]}}},escape=String,wikiName=x=>x.obj.n;`+
+take('const wikiOriginalEquipLinks=','function wikiEquipmentInfo(')+
+take('const wikiCatalogueIndexes=','function wikiFilterRows(')+
+take('const wikiStatusReverseMemo=','function wikiCategoryLabel(')+
+`const src=[1,2,3,4].map(id=>({key:'buff:'+id,id:String(id),source:'buff',cat:'buff',obj:{n:'상태 '+id}}));const rel=window.NANGMAN_STATUS_RELATIONS_KO;
+const index=wikiStatusReverse(rel);if(index!==wikiStatusReverse(rel)||index.get('2').related.join(',')!=='1'||index.get('3').previous.join(',')!=='1')throw Error('reverse index');
+const html=wikiStatusRelations(src[2],new Map(),src);if(!html.includes('이 상태를 참조하는 효과')||!html.includes('선행 상태')||!html.includes('data-wiki-link="buff:4"')||!html.includes('data-wiki-link="buff:1"'))throw Error('reverse navigation');
+if(wikiStatusRelations(src[1],new Map(),src).includes('이 상태를 참조하는 효과'))throw Error('duplicate related link');
+if(wikiStatusReverse({}).size)throw Error('relation cache isolation');`)();
+console.log('PASS exact status reverse links, deduplication and relation revision isolation');
+
 new Function(
 `const window={NANGMAN_V620_BUFF_KO:{'1140':['늑대의 포효','','',{buff_round:0}]},NANGMAN_STATUS_RELATIONS_KO:{'987654':{related:[1140],next:[],skills:[]}}};`+
 take('function wikiHasChinese(','function wikiSourceIcon(')+
