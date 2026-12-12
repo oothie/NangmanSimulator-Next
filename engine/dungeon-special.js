@@ -90,6 +90,15 @@ function normalizeDropSave(input){
   ...(isRecord(items)?{Items:Object.values(items)}:{}),
   ...(isRecord(branch)?{Branch:Object.fromEntries(Object.entries(branch).map(([key,v])=>[key,isRecord(v)?{...v,step:scalar(v.step??v.Step)}:v]))}:{})};
 }
+// The actual four gate producers and award consumers use only these
+// collections. The UI replay never returns or mutates a full player save.
+export function prepareGateSave(input){
+ const normalized=normalizeDropSave(input);
+ if(!normalized)throw Error('관문 세이브 데이터를 찾을 수 없습니다.');
+ return {Rnds:{Sds:normalized.Rnds.Sds},globalVariable:normalized.globalVariable,
+  ...(normalized.Items!==undefined?{Items:normalized.Items}:{}),
+  ...(normalized.Branch!==undefined?{Branch:normalized.Branch}:{})};
+}
 const copySave = input => {const normalized=normalizeDropSave(input);if(!normalized)throw Error('관문 세이브 데이터를 찾을 수 없습니다.');return JSON.parse(JSON.stringify(normalized));};
 const rewardLabel = id => SPECIAL_KOREAN_NAMES[id] || '아이템 '+id;
 /* Optional inference for numeric GetP(itemId): the 60014 save's Items
