@@ -379,5 +379,17 @@ const noMixedRoute=await mixedBridgeHarness({beam:new Error('test'),forward:null
 if(noMixedRoute.m.type!=='error')throw Error('error hidden');mixedBridgeCases++;
 console.log('PASS mixed incumbent retention, cost tie and unchanged purple dispatch',mixedBridgeCases,'cases');
 
+const anchorMixedSource=fs.readFileSync(path.join(__dirname,'../engine/yysim-purple-anchor-mixed.js'),'utf8');
+const anchorStart=anchorMixedSource.indexOf('function retainCheapestMixedRoute('),anchorEnd=anchorMixedSource.indexOf('function actionsToRoute(',anchorStart);
+if(anchorStart<0||anchorEnd<0)throw Error('missing native mixed ranking');
+new Function(anchorMixedSource.slice(anchorStart,anchorEnd)+
+`const routes=[],keys=new Set(),route=(pills,washes,id)=>({pills,washes,final_slots:[{id:1}],actions:[{id}]});
+for(let i=0;i<100;i++)retainCheapestMixedRoute(routes,keys,route(100,200-i,i),8);
+if(routes.length!==8||keys.size!==8||routes[0].washes!==101||routes[7].washes!==108)throw Error('late cheaper tie lost or key memory unbounded');
+if(retainCheapestMixedRoute(routes,keys,route(100,101,99),8)||retainCheapestMixedRoute(routes,keys,route(100,999,101),8))throw Error('duplicate or worse route retained');
+if(!retainCheapestMixedRoute(routes,keys,route(99,500,102),8)||routes[0].pills!==99||keys.size!==8)throw Error('primary pill-cost order');
+`)();
+console.log('PASS native mixed top-N tie ranking and bounded signature retention');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
