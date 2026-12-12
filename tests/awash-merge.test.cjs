@@ -6,3 +6,18 @@ const result=merge(old,candidate);assert.equal(result.routes.length,2);assert.eq
 assert.equal(merge(result,candidate),result);
 assert.equal(merge(old,null),old);
 console.log('Verified-only route merge passed');
+
+const {retain,verified}=require('../engine/awash-merge.js');
+const goal=[1,2],make=(pills,washes,ids,flag=true)=>({pills,washes,final_slots:ids.map(id=>({id})),actions:[{kind:'wash_to',wash_no:washes}],native_verified:flag});
+const quick=make(20,10,goal),slow=make(30,8,goal),cheap=make(19,15,goal),unverified=make(1,1,goal,false),incomplete=make(2,1,[1]);
+assert.equal(verified(quick,goal),true);
+assert.equal(verified(unverified,goal),false);
+assert.equal(verified(incomplete,goal),false);
+assert.equal(retain({routes:[quick]},{routes:[slow,unverified,incomplete]},goal,1).routes[0],quick);
+assert.equal(retain({routes:[quick]},{routes:[cheap]},goal,1).routes[0],cheap);
+assert.deepEqual(retain({routes:[quick]},{routes:[]},goal).routes,[quick]);
+const fresh={routes:[incomplete]};
+assert.equal(retain({routes:[unverified]},fresh,goal),fresh);
+assert.equal(retain({routes:[quick]},{routes:[quick]},goal).routes.length,1);
+assert.equal(retain({routes:[quick]},{routes:[make(20,9,goal)]},goal,1).routes[0].washes,9);
+console.log('PASS: verified quick incumbent survives empty, worse, unverified, duplicate and incomplete expansion results');
