@@ -2647,16 +2647,28 @@ function wikiSourceIcon(x){
   // ID is a skill identifier, NOT an icon filename. Use only actual icon fields.
   const exact=source==='crafts'?(window.NANGMAN_CRAFT_ID_KO||{})[id]:(window.NANGMAN_ARTS_ID_KO||{})[id];
   const original=(wikiSource||wikiFallbackSource||{})[source]||[];
-  const matching=Array.isArray(original)?original.find(v=>String(v.id)===id):null;
+  const matching=wikiSkillSourceRow(original,id);
   return [o.icon,o.pic,o.img,o.image,o.iconId,o.icon_id,
    matching?.icon,matching?.pic,matching?.img,matching?.image,
    exact?.icon,exact?.pic,exact?.img].find(v=>v!=null&&String(v).trim())||'';
  }
  return o.icon??o.pic??o.img??o.id??'';
 }
-function wikiImage(x){
+// One index per original skill list; keep the first matching row, as find() did.
+const wikiSkillSourceIndexes=new WeakMap();
+function wikiSkillSourceRow(rows,id){
+ if(!Array.isArray(rows))return null;
+ let index=wikiSkillSourceIndexes.get(rows);
+ if(!index){
+  index=new Map();
+  for(const row of rows){const key=String(row.id);if(!index.has(key))index.set(key,row);}
+  wikiSkillSourceIndexes.set(rows,index);
+ }
+ return index.get(String(id))||null;
+}
+function wikiImage(x,sourceIcon=wikiSourceIcon(x)){
  if(!x)return '';
- const id=String(x.id),raw=String(wikiSourceIcon(x)||'').trim();
+ const id=String(x.id),raw=String(sourceIcon||'').trim();
  const iconName=raw.replace(/\\/g,'/').split('/').pop().replace(/\.png$/i,'');
  if(x.cat==='buff'&&window.NANGMAN_BUFF_ICON_DATA?.[iconName])return window.NANGMAN_BUFF_ICON_DATA[iconName];
  const root='https://yy-sim.pages.dev/icons/';
@@ -2666,7 +2678,7 @@ function wikiImage(x){
   const skillKey=/^icon_skill_\d+$/.test(iconName)?iconName:'icon_skill_'+id;
   if(window.NANGMAN_SKILL_ICON_DATA?.[skillKey])return window.NANGMAN_SKILL_ICON_DATA[skillKey];
   const known=(wikiSource||wikiFallbackSource||{})[x.source]||[];
-  const verified=Array.isArray(known)&&known.some(row=>String(row.id)===id)||
+  const verified=wikiSkillSourceRow(known,id)||
    (x.source==='crafts'?(window.NANGMAN_CRAFT_ID_KO||{})[id]:(window.NANGMAN_ARTS_ID_KO||{})[id]);
   if(!verified)return '';
   const token=raw?String(raw).split(/[\\/]/).pop().replace(/\.png$/i,''):id;
@@ -2690,8 +2702,8 @@ function wikiImage(x){
  return Number.isInteger(token)&&token>0?root+'item/'+token+'.png':'';
 }
 function wikiImgTag(x,large=false){
- const url=wikiImage(x),classes='wiki-art'+(large?' large':'');
- const raw=String(wikiSourceIcon(x)||'').trim().replace(/\\/g,'/').split('/').pop().replace(/\.png$/i,'');
+ const sourceIcon=wikiSourceIcon(x),url=wikiImage(x,sourceIcon),classes='wiki-art'+(large?' large':'');
+ const raw=String(sourceIcon||'').trim().replace(/\\/g,'/').split('/').pop().replace(/\.png$/i,'');
  const srcs=[];
  const add=u=>{if(u&&!srcs.includes(u))srcs.push(u)};
  // Local assets first: a failed third-party image host must not hide the
