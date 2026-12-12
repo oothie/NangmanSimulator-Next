@@ -308,7 +308,7 @@ console.log('PASS responsive frame reload and observer lifecycle cleanup');
 
 const workerSource=fs.readFileSync(path.join(__dirname,'../engine/native-worker-engine.js'),'utf8').replace('export class','class');
 await new Function('return (async()=>{'+
-`const workers=[],document={baseURI:'https://example.invalid/'};
+`const workers=[],document={baseURI:'https://example.invalid/'},URL=class{constructor(source,base){this.source=source;this.base=base}};
 class Worker{constructor(){workers.push(this);this.messages=[];this.terminated=false}postMessage(m){this.messages.push(m)}terminate(){this.terminated=true}reply(data){const m=this.messages.at(-1);this.onmessage({data:{kind:'test',requestId:m.requestId,ok:true,data}})}}
 const setTimeout=()=>1,clearTimeout=()=>{};`+
 workerSource+
