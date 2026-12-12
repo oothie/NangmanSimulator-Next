@@ -930,3 +930,24 @@ console.log('PASS: '+weightedCases+' cumulative weight binary/linear draw parity
  }
  console.log('PASS: '+checks+' market activation-window draw/target/strategy comparisons');
 }
+
+{
+ // Missing or malformed Fresh must not grant an invented paid quota.
+ let checks=0;
+ for(const fresh of [undefined,null,'',NaN,-1])for(const slots of [3,6])for(const vip of [0,5]){
+  const sv={...fixture,RandShop:{...fixture.RandShop,Fresh:fresh}};
+  const state=api.predict(sv,catalog,now,{slots});
+  assert.equal(state.paidAllowance(vip).known,false);
+  assert.equal(state.getPaid(1,{vip}).length,0);
+  const baseline=api.predict({...sv,RandShop:{...sv.RandShop,Fresh:0}},catalog,now,{slots});
+  const target=baseline.getPaid(1,{vip})[0].items[0].id;
+  const reset=(Math.floor((now+14400)/86400)+1)*86400-14400;
+  for(const p of [state.findFeasibleStrategy([target],{vip,periods:2,quantity:1}),state.searchStrategy([target],{vip,mode:'fastest',periods:2,maxStates:5000,quantity:1})]){
+   assert(!p.steps?.some(x=>x.kind==='paid'&&x.time<reset));
+   if(p.found)assert.equal(state.auditStrategy(p,{target,quantity:1,vip}).nativeReplayChecked,true);
+   checks++;
+  }
+ }
+ assert.equal(checks,40);
+ console.log('PASS: 40 unknown paid quota planning and native replay cases');
+}
