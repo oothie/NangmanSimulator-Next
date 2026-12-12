@@ -2956,12 +2956,26 @@ const wikiOriginalBuffMartialLinks=new Map();
 for(const [parent,ids] of Object.entries(wikiOriginalMartialBuffLinks)){
  for(const id of ids)wikiOriginalBuffMartialLinks.set(String(id),parent);
 }
+function wikiSourceMartialLinks(idx){
+ const api=window.NangmanWikiMartial;
+ if(idx.sourceMartialLinks&&idx.sourceMartialLinks.api===api)return idx.sourceMartialLinks;
+ const forward=new Map(),reverse=new Map();
+ const lookup=id=>idx.buffs.get(String(id));
+ if(api?.refs)for(const row of idx.categories.get('martial')||[]){
+  const ids=new Set();
+  for(const m of [...(row.obj.moves||[]),...(row.obj.variants||[])])for(const id of api.refs(m.fields?.buff,lookup))ids.add(String(id));
+  for(const u of row.obj.upgrades||[])for(const id of api.refs(u.buff,lookup,true))ids.add(String(id));
+  if(ids.size)forward.set(String(row.id),[...ids]);
+  for(const id of ids){if(!reverse.has(id))reverse.set(id,[]);reverse.get(id).push(row);}
+ }
+ return idx.sourceMartialLinks={api,forward,reverse};
+}
 function wikiMartialStatusRows(x,src){
- const idx=wikiCatalogueIndex(src);
- if(x.source==='martial')return (wikiOriginalMartialBuffLinks[String(x.id)]||[]).map(id=>idx.buffs.get(String(id))).filter(Boolean);
+ const idx=wikiCatalogueIndex(src),links=wikiSourceMartialLinks(idx);
+ if(x.source==='martial')return [...new Set([...(wikiOriginalMartialBuffLinks[String(x.id)]||[]).map(String),...(links.forward.get(String(x.id))||[])])].map(id=>idx.buffs.get(id)).filter(Boolean);
  if(x.source==='buff'){
   const parent=wikiOriginalBuffMartialLinks.get(String(x.id)),row=parent?idx.byKey.get('martial:'+parent):null;
-  return row?[row]:[];
+  return [...new Set([row,...(links.reverse.get(String(x.id))||[])].filter(Boolean))];
  }
  return [];
 }

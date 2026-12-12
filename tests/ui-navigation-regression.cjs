@@ -46,6 +46,25 @@ async function main(){
  }
  const sourceUpgrade=rows.find(r=>r.upgrades.some(u=>Array.isArray(u.buff)&&u.buff[0]===2886));
  assert(api.render(sourceUpgrade,{buffLookup:known}).includes('data-wiki-link="buff:2886"'),'actual source upgrade tuple appears in rendered link');
+ const sourceLinksTest=new Function('window','rows',take('const wikiCatalogueIndexes=','function wikiFilterRows(')+take('const wikiStatusReverseMemo=','function wikiCategoryLabel(')+`
+ const mr=rows.map(obj=>({obj,id:String(obj.id),cat:'martial',source:'martial',key:'martial:'+obj.id}));
+ const ids=new Set();
+ for(const r of rows){for(const m of [...r.moves,...r.variants]){const raw=m.fields.buff;if(Array.isArray(raw))raw.forEach(x=>ids.add(x));else if(Number.isInteger(raw))ids.add(raw);}
+ for(const u of r.upgrades){const raw=u.buff;if(Number.isInteger(raw))ids.add(raw);else if(Array.isArray(raw)){if(raw.length===3&&raw.every(Number.isInteger))ids.add(raw[0]);else raw.forEach(x=>ids.add(Array.isArray(x)?x[0]:x));}}}
+ const br=[...ids].filter(Number.isInteger).map(id=>({id:String(id),cat:'buff',source:'buff',key:'buff:'+id,obj:{n:'검증 '+id}}));
+ const src=[...mr,...br],idx=wikiCatalogueIndex(src),before=window.NangmanWikiMartial;delete window.NangmanWikiMartial;
+ if(wikiSourceMartialLinks(idx).forward.size)throw Error('unloaded renderer should not derive links');
+ window.NangmanWikiMartial=before;const links=wikiSourceMartialLinks(idx);
+ let pairs=0;for(const r of mr)for(const id of links.forward.get(r.id)||[]){const b=idx.buffs.get(id);if(!wikiMartialStatusRows(r,src).includes(b)||!wikiMartialStatusRows(b,src).includes(r))throw Error('source forward/reverse parity');pairs++;}
+ if(pairs<400||links.forward.size<150||links.reverse.size<200)throw Error('source move/upgrade coverage');
+ if(wikiSourceMartialLinks(idx)!==links)throw Error('cached relationship index');
+ const noTarget=wikiCatalogueIndex(mr);if(wikiSourceMartialLinks(noTarget).forward.size)throw Error('missing target must not create link');
+ const mixed=br.find(b=>b.id==='4011'),parent=mr.find(r=>r.obj.upgrades.some(u=>Array.isArray(u.buff)&&u.buff.some(v=>v===4011)));
+ if(!mixed||!parent||!wikiMartialStatusRows(mixed,src).includes(parent))throw Error('mixed upgrade reverse link');
+ return {pairs,parents:links.forward.size,buffs:links.reverse.size};`);
+ const sourceLinkCounts=sourceLinksTest({...sandbox},rows);
+ console.log('PASS original move/upgrade bidirectional links',JSON.stringify(sourceLinkCounts));
+
 
  const fuxi=api.render(data['20650'],{buffLookup:id=>id===2316?{key:'buff:2316',name:'연결 상태'}:null});
  assert(fuxi.includes('회피파기')&&fuxi.includes('20%')&&fuxi.includes('방어 관통')&&fuxi.includes('1280 × [1 + (3−1)')&&fuxi.includes('data-wiki-link="buff:2316"'),'source Fuxi moves and exact buffs');
