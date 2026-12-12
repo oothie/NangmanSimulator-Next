@@ -3616,7 +3616,7 @@ let characterSkillNameMemo=null;
 function characterSkillNameIndex(type){
  const original=window.NANGMAN_54506_MARTIAL_KO,translated=koreanWiki;
  if(!characterSkillNameMemo||characterSkillNameMemo.original!==original||characterSkillNameMemo.translated!==translated){
-  const groups=new Map(),put=(category,id,name)=>{if(!groups.has(category))groups.set(category,new Map());groups.get(category).set(String(id),name);};
+  const groups=new Map(),put=(category,id,name)=>{if(!category||id==null||typeof name!=='string'||!name.trim()||wikiHasChinese(name))return;if(!groups.has(category))groups.set(category,new Map());groups.get(category).set(String(id),name);};
   for(const [id,value] of Object.entries(original||{}))put(value[2],id,value[0]);
   for(const item of translated||[])put(item.category,item.id,item.name);
   characterSkillNameMemo={original,translated,groups};
@@ -3682,12 +3682,12 @@ function characterLifeView(raw,isCompanion=false){
  }).join('');
 }
 function characterEquipPropRows(value,label){
- const list=characterEntries(value).filter(x=>x&&typeof x==='object'&&x.Key);
+ const list=characterEntries(value).filter(x=>x&&typeof x==='object'&&(x.Key??x.prop??x.key));
  if(!list.length)return '';
  return '<div class="micro">'+escape(label)+': '+list.map(x=>{
-  const key=String(x.Key),v=Number(x.Value);
-  const amount=Number.isFinite(v)?(characterEquipPercent.has(key)?Number((v*100).toFixed(1))+'%':Number(v.toFixed(1))):'—';
-  return escape(characterEquipProps[key]||key)+(Number.isFinite(v)&&v<0?' ':' +')+escape(amount);
+  const key=String(x.Key??x.prop??x.key),raw=x.Value??x.value,v=raw==null||raw===''?NaN:Number(raw);
+  const amount=Number.isFinite(v)?(characterEquipPercent.has(key)?Number((v*100).toFixed(2))+'%':Number(v.toFixed(3))):'미확인';
+  return escape(characterEquipProps[key]||key)+(Number.isFinite(v)&&v>=0?' +':' ')+escape(amount);
  }).join(' · ')+'</div>';
 }
 // 검증 가능한 세이브 장착 장비의 기본 수치만 합산한다. 옵션/정련/전투 공식을 더하지 않는다.
@@ -3756,7 +3756,7 @@ function characterEquipCombatSplit(raw){
  });
  // Original wb(): weapon HIT counts only active weapon type or type=1 (unarmed).
  // ATK still counts all equipped weapons; subtype relevance is not identical.
- const active=characterEntries(raw?.Taolus).find(x=>x?.Active===true);
+ const active=characterEntries(raw?.Taolus).find(characterSkillActive);
  const activeType=Number((window.KONGFU_DATA?.taolu||{})[String(active?.ID)]?.type);
  const hasActiveType=[1,2,3,4].includes(activeType);
  const eligible=e=>!hasActiveType||e.sourceType===1||e.sourceType===activeType;
@@ -3794,7 +3794,7 @@ function characterEquipView(raw){
   const entry=available[String(eq.ID)]||fashions[String(eq.ID)]||{};
   const type=Number(entry.type)||0,isFashion=type>=10;
   const koName=ko.get('equips:'+eq.ID)?.name;
-  const translated=String(koName||entry.koName||'').trim();
+  const translated=[koName,entry.koName].find(v=>typeof v==='string'&&v.trim()&&!wikiHasChinese(v))?.trim()||'';
   const name=translated&&!wikiHasChinese(translated)?translated:'#'+eq.ID;
   const stats=[['Atk','공격'],['Def','방어'],['Hit','명중'],['Hp','기혈'],['Speed','속도'],['Dodge','회피'],['Parry','초식방어'],['RenXing','인내'],['Neijin','내경'],['Gangqi','강기']]
    .filter(([key])=>Number(eq[key])>0).map(([key,label])=>label+' '+Number(eq[key])).join(' · ');
@@ -3805,7 +3805,7 @@ function characterEquipView(raw){
    characterEquipPropRows(eq.EnNoXLExts,'기타 추가 옵션')+
    characterEquipPropRows(eq.EnSpecials,'특수 옵션');
   return '<details class="character-equip-row"><summary><b>'+escape(name)+'</b><span class="micro"> '+escape(characterEquipTypes[type]||'장비')+
-   (isFashion?' · 의상':(' · '+escape(characterEquipColors[Number(eq.Color)]||'등급 미확인')+' · 강화 +'+escape(eq.Level||0)))+'</span></summary><div class="character-equip-details"><p class="micro">장비 ID '+escape(eq.ID)+'</p>'+attrs+'</div></details>';
+   (isFashion?' · 의상':(' · '+escape(characterEquipColors[Number(eq.Color)]||'등급 미확인')+' · 강화 +'+escape(eq.Level??'미확인')))+'</span></summary><div class="character-equip-details"><p class="micro">장비 ID '+escape(eq.ID)+'</p>'+attrs+'</div></details>';
  }).join('')+'</div></section>';
 }
 function characterMeridianEffect(id,progress,order,index){
