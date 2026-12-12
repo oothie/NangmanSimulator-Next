@@ -2357,6 +2357,7 @@ function restoreEquipmentReturn(){const position=equipmentReturnScroll;requestAn
 // Load the large reference assets only for views that consume catalogue names.
 const wikiDataViews=new Set(['wiki','quest','daily','character','account']);
 let wikiLoadPromise=null,wikiOriginalLoad=null,wikiRedrawQueued=false,wikiRowsMemo=null,wikiKoMemo=null;
+const wikiReferenceState={names:false,reference:false,error:''};
 function scheduleWikiRedraw(){
  if(wikiRedrawQueued)return;wikiRedrawQueued=true;
  requestAnimationFrame(()=>{wikiRedrawQueued=false;if(wikiDataViews.has(v))render();});
@@ -2369,13 +2370,18 @@ function loadWikiClassic(path,ready){
  if(ready())return Promise.resolve();
  return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=path;script.onload=resolve;script.onerror=()=>{script.remove();reject(Error('백과 자료 로드 실패'));};document.head.append(script);});
 }
+function retryWikiReferences(){if(featureLoads.get('referenceNames')?.status==='error')featureLoads.delete('referenceNames');if(wikiReferenceState.error){wikiLoadPromise=null;wikiReferenceState.error='';}}
 function ensureWikiData(){
  if(!wikiDataViews.has(v))return;
  ensureFeatureScripts('referenceNames',()=>{wikiRowsMemo=null;wikiKoMemo=null;scheduleWikiRedraw();});
- if(!wikiLoadPromise)wikiLoadPromise=Promise.allSettled([
-  import('./data/korean-wiki-index.js').then(m=>m.loadKoreanWikiNames()).then(rows=>window.dispatchEvent(new CustomEvent('nangman-wiki-loaded',{detail:rows}))),
-  import('./data/v620-korean-reference.js').then(m=>m.loadV620KoreanReference()).then(ref=>window.dispatchEvent(new CustomEvent('nangman-v620-wiki-loaded',{detail:ref})))
- ]);
+ if(!wikiLoadPromise&&(!wikiReferenceState.names||!wikiReferenceState.reference)){
+  const jobs=[];
+  if(!wikiReferenceState.names)jobs.push(import('./data/korean-wiki-index.js').then(m=>m.loadKoreanWikiNames()).then(rows=>{window.dispatchEvent(new CustomEvent('nangman-wiki-loaded',{detail:rows}));wikiReferenceState.names=true;}));
+  if(!wikiReferenceState.reference)jobs.push(import('./data/v620-korean-reference.js').then(m=>m.loadV620KoreanReference()).then(ref=>{window.dispatchEvent(new CustomEvent('nangman-v620-wiki-loaded',{detail:ref}));wikiReferenceState.reference=true;}));
+  // A failed reference must not be silently treated as permanently loaded.
+  // Retry is explicit to avoid a render/retry loop on a broken connection.
+  wikiLoadPromise=Promise.allSettled(jobs).then(results=>{wikiReferenceState.error=results.some(r=>r.status==='rejected')?'한국어 백과 자료 일부를 불러오지 못했습니다.':'';scheduleWikiRedraw();});
+ }
  if(v!=='wiki')return;
  ensureFeatureScripts('wikiStatus',()=>{
   wikiRowsMemo=null;wikiKoMemo=null;wikiFilterMemo=null;wikiSearchIndexMemo=null;
@@ -2724,7 +2730,7 @@ function wikiEquipmentInfo(x,ko,src){
  const customTitles={"409":"검기 출혈","459":"자양","1136":"용음","1140":"늑대의 포효","29013":"자양검기"};
  const rawLinks=originalLinks[id];
  const buffs=rawLinks?rawLinks.map(([id,mode,rate])=>({id,mode,rate,verified:true})):(Array.isArray(o.buffs)?o.buffs:[]);
- const lookup=new Map(src.filter(y=>y.source==='buff').map(y=>[String(y.id),y]));
+ const lookup=wikiCatalogueIndex(src).buffs;
  const renderBuff=(buff,condition='')=>{
   const bid=String(buff.id);
   const row=lookup.get(bid);
@@ -2789,6 +2795,14 @@ function ensureWikiOriginalBuffIcons(){
   if(v==='wiki'&&(group==='buff'?wikiSelectedCategory==='buff':wikiSelectedCategory==='craft'||wikiSelectedCategory==='arts'))scheduleWikiRedraw();
  });
 }
+// One immutable catalogue revision, one lookup index; no per-query accumulation.
+const wikiCatalogueIndexes=new WeakMap();
+function wikiCatalogueIndex(src){
+ let index=wikiCatalogueIndexes.get(src);if(index)return index;
+ const categories=new Map(),byKey=new Map(),buffs=new Map();
+ for(const row of src){if(!categories.has(row.cat))categories.set(row.cat,[]);categories.get(row.cat).push(row);if(!byKey.has(row.key))byKey.set(row.key,row);if(row.source==='buff')buffs.set(String(row.id),row);}
+ index={categories,byKey,buffs};wikiCatalogueIndexes.set(src,index);return index;
+}
 function wikiFilterRows(src,ko){
  const q=wikiQuery.trim().normalize('NFC').toLowerCase();
  const api=window.NANGMAN_STATUS_EFFECTS_KO;
@@ -2798,9 +2812,8 @@ function wikiFilterRows(src,ko){
  if(!equalWikiRefs(wikiSearchIndexMemo?.refs,sourceRefs))wikiSearchIndexMemo={refs:sourceRefs,rows:new WeakMap()};
  const index=wikiSearchIndexMemo.rows;
  const match=value=>api?.matches?api.matches(value,q):String(value||'').normalize('NFC').toLowerCase().includes(q);
- const rows=src.filter(x=>{
-  if(x.cat!==wikiSelectedCategory)return false;
-  if(!q)return true;
+ const categoryRows=wikiCatalogueIndex(src).categories.get(wikiSelectedCategory)||[];
+ const rows=q?categoryRows.filter(x=>{
   let entry=index.get(x);
   if(!entry){
    entry={text:[x.id,wikiName(x,ko),x.obj.n,ko.get(x.key)?.desc,x.obj.desc].filter(Boolean).join(' ')};
@@ -2810,13 +2823,13 @@ function wikiFilterRows(src,ko){
   if(x.source!=='buff')return false;
   if(entry.details===undefined)entry.details=wikiDescription(x,ko)+' '+(api?.details?.(x.id,wikiBuffMeta(x),x.obj)||[]).join(' ');
   return match(entry.details);
- });
+ }):categoryRows;
  wikiFilterMemo={refs,rows};return rows;
 }
 function wikiStatusRelations(x,ko,src){
  if(x.source!=='buff')return '';
  const relation=window.NANGMAN_STATUS_RELATIONS_KO?.[String(x.id)];if(!relation)return '';
- const lookup=new Map(src.filter(y=>y.source==='buff').map(y=>[String(y.id),y]));
+ const lookup=wikiCatalogueIndex(src).buffs;
  const buttons=(label,ids)=>{const rows=[...new Set(ids||[])].map(id=>lookup.get(String(id))).filter(Boolean);return rows.length?'<p>'+label+' '+rows.map(r=>'<button type="button" class="btn" data-wiki-link="'+escape(r.key)+'">'+escape(wikiName(r,ko))+'</button>').join(' ')+'</p>':''};
  const skills=[...new Set(relation.skills||[])].filter(n=>/[가-힣]/.test(n)&&!wikiHasChinese(n));
  const html=buttons('연동 상태',relation.related)+buttons('후속 상태',relation.next)+(skills.length?'<p>연결 초식: '+skills.map(escape).join(' · ')+'</p>':'');
@@ -2859,7 +2872,8 @@ function wikiView(){
  ensureWikiOriginalBuffIcons();
  const ko=wikiKoMap(),src=wikiRows(),rows=wikiFilterRows(src,ko);
  wikiOffset=Math.min(wikiOffset,Math.max(0,Math.floor((rows.length-1)/wikiPageSize())*wikiPageSize()));
- const selected=src.find(x=>x.cat===wikiSelectedCategory&&x.key===wikiDetail)||rows[0]||null;
+ const requested=wikiCatalogueIndex(src).byKey.get(wikiDetail);
+ const selected=(requested?.cat===wikiSelectedCategory?requested:null)||rows[0]||null;
  wikiDetail=selected?.key??null;
  const catLabel=wikiCategoryLabel();
  const catbar='<nav class="wiki-category-bar">'+wikiCategories.map(([id,label])=>'<button data-wiki-cat="'+id+'" class="'+(id===wikiSelectedCategory?'active':'')+'">'+label+'</button>').join('')+'</nav>';
@@ -2877,7 +2891,7 @@ function wikiView(){
  }
  return '<div class="module-wrap wiki-module">'+
  '<div class="wiki-main-heading"><strong>백과</strong><span>'+escape(catLabel)+' '+rows.length+'건</span></div>'+
- ((wikiSourceError||featureLoads.get('wikiStatus')?.error||featureLoads.get('referenceNames')?.error)?'<p class="notice">'+escape(wikiSourceError||featureLoads.get('wikiStatus')?.error||featureLoads.get('referenceNames')?.error)+' <button class="btn" id="wikiRetrySource">다시 불러오기</button></p>':(!wikiSource||featureLoads.get('wikiStatus')?.status==='loading'||featureLoads.get('referenceNames')?.status==='loading')?'<p class="micro" role="status">백과 자료 불러오는 중…</p>':'')+catbar+'<div class="wiki-browser">'+(showList?'<aside class="wiki-list-column">'+search+list+'</aside>':'')+(showDetail?detail:'')+'</div>'+
+ ((wikiSourceError||wikiReferenceState.error||featureLoads.get('wikiStatus')?.error||featureLoads.get('referenceNames')?.error)?'<p class="notice">'+escape(wikiSourceError||wikiReferenceState.error||featureLoads.get('wikiStatus')?.error||featureLoads.get('referenceNames')?.error)+' <button class="btn" id="wikiRetrySource">다시 불러오기</button></p>':(!wikiSource||featureLoads.get('wikiStatus')?.status==='loading'||featureLoads.get('referenceNames')?.status==='loading')?'<p class="micro" role="status">백과 자료 불러오는 중…</p>':'')+catbar+'<div class="wiki-browser">'+(showList?'<aside class="wiki-list-column">'+search+list+'</aside>':'')+(showDetail?detail:'')+'</div>'+
  '</div>';
 }
 
@@ -5762,14 +5776,14 @@ function render(){
  const washField=v==='wash'&&document.activeElement===$('search')?$('search'):null;
  const washCaret=washField?[washField.selectionStart,washField.selectionEnd]:null;
  if(v==='wiki'&&!wikiSkipCapture&&document.querySelector('.wiki-category-bar button.active')?.dataset.wikiCat===wikiSelectedCategory)rememberWikiList();wikiSkipCapture=false;const nav=$('nav');if(nav.children.length!==tabs.length)nav.innerHTML=tabs.map(([id,t])=>'<button data-view="'+id+'">'+t+((id==='sect'||id==='battle')?'<span class="wip">(미구현)</span>':'')+'</button>').join('');for(const button of nav.children){const active=button.dataset.view===v;button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}const status=$('topSaveStatus'),statusText=save?'세이브 연결 · '+roles.length+'명':'세이브 미연결';if(status.textContent!==statusText)status.textContent=statusText;renderMainView(v==='home'?homeView():v==='wash'?wash():v==='save'?saveView():others());updateEquipmentVisibility();updateDropVisibility();updateDungeonVisibility();updatePurpleVisibility();updateTigerVisibility();updateManualWash();hideInternalExplanationNotes();
- if(v!=='wiki'&&wikiDataViews.has(v)&&featureLoads.get('referenceNames')?.status==='error'){
+ if(v!=='wiki'&&wikiDataViews.has(v)&&(wikiReferenceState.error||featureLoads.get('referenceNames')?.status==='error')){
   const note=document.createElement('p');note.className='notice';note.textContent='한국어 자료 일부를 불러오지 못했습니다. ';
-  const retry=document.createElement('button');retry.className='btn';retry.type='button';retry.textContent='다시 불러오기';retry.onclick=()=>{featureLoads.delete('referenceNames');render();};note.append(retry);$('view').prepend(note);
+  const retry=document.createElement('button');retry.className='btn';retry.type='button';retry.textContent='다시 불러오기';retry.onclick=()=>{retryWikiReferences();render();};note.append(retry);$('view').prepend(note);
  }
  window.NangmanResponsive?.observe($('view'));recordWashAutoPaint();updateMarketClock();
  if(washCaret&&$('search')&&$('search')!==washField){const field=$('search');field.focus({preventScroll:true});if(washCaret[0]!=null&&washCaret[1]!=null)try{field.setSelectionRange(...washCaret)}catch(_){} }
  if(characterCaret&&$('characterSearch')){const field=$('characterSearch');field.focus({preventScroll:true});if(characterCaret[0]!=null&&characterCaret[1]!=null)try{field.setSelectionRange(...characterCaret)}catch(_){} }
-if(v==='wiki'){document.querySelectorAll('[data-wiki-link]').forEach(b=>b.onclick=()=>{const target=wikiRows().find(x=>x.key===b.dataset.wikiLink);if(!target)return;rememberWikiList();wikiSelectedCategory=target.cat;wikiQuery='';wikiDetail=target.key;wikiOffset=0;wikiMobileDetailOpen=wikiCompactMedia.matches;render();});restoreWikiList();if(wikiCaret&&$('wikiSearch')){const field=$('wikiSearch');field.focus({preventScroll:true});if(wikiCaret[0]!=null&&wikiCaret[1]!=null)try{field.setSelectionRange(...wikiCaret)}catch(_){}}const back=$('wikiMobileBack');if(back)back.onclick=()=>{wikiMobileDetailOpen=false;render();requestAnimationFrame(()=>{if(v==='wiki'&&!wikiMobileDetailOpen)window.scrollTo(0,wikiMobileListY);});};}document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigateMainView(b.dataset.view));
+if(v==='wiki'){document.querySelectorAll('[data-wiki-link]').forEach(b=>b.onclick=()=>{const target=wikiCatalogueIndex(wikiRows()).byKey.get(b.dataset.wikiLink);if(!target)return;rememberWikiList();wikiSelectedCategory=target.cat;wikiQuery='';wikiDetail=target.key;wikiOffset=0;wikiMobileDetailOpen=wikiCompactMedia.matches;render();});restoreWikiList();if(wikiCaret&&$('wikiSearch')){const field=$('wikiSearch');field.focus({preventScroll:true});if(wikiCaret[0]!=null&&wikiCaret[1]!=null)try{field.setSelectionRange(...wikiCaret)}catch(_){}}const back=$('wikiMobileBack');if(back)back.onclick=()=>{wikiMobileDetailOpen=false;render();requestAnimationFrame(()=>{if(v==='wiki'&&!wikiMobileDetailOpen)window.scrollTo(0,wikiMobileListY);});};}document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigateMainView(b.dataset.view));
 if($('questRetryLoad'))$('questRetryLoad').onclick=()=>{if(featureLoads.get('quest')?.status==='error')featureLoads.delete('quest');loadQuestCatalogue(true);render()};
 if($('retryQuestEngine'))$('retryQuestEngine').onclick=()=>{featureLoads.delete('quest');render()};
 if($('retryMarketEngine'))$('retryMarketEngine').onclick=()=>{featureLoads.delete('market');render()};
@@ -5778,7 +5792,7 @@ if($('retryCombatEngine'))$('retryCombatEngine').onclick=()=>{featureLoads.delet
  if(v==='account'&&accountTab==='jianghu')bindAccountJianghuLists();
  if(v==='account'&&accountTab==='growth')bindAccountGrowthCards();
  if(v==='account'&&accountTab==='map')document.querySelectorAll('[data-map-detail]').forEach(el=>el.addEventListener('toggle',()=>{if(!el.isConnected||!el.open||el.querySelector('.account-map-detail')||!save)return;const root=Array.isArray(save)?save[0]:save,original=window.NangmanMapLoot60014;if(!root||!Array.isArray(original))return;const m=accountMapModel(root,original,yyAccountMapName).byMap.get(el.dataset.mapDetail);if(m)el.insertAdjacentHTML('beforeend',accountMapDetail(m));}));
-if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{if(featureLoads.get('referenceNames')?.status==='error')featureLoads.delete('referenceNames');if(wikiSourceError){wikiOriginalLoad=null;wikiSourceError='';}if(featureLoads.get('wikiStatus')?.status==='error')featureLoads.delete('wikiStatus');ensureWikiData();render()};
+if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{retryWikiReferences();if(wikiSourceError){wikiOriginalLoad=null;wikiSourceError='';}if(featureLoads.get('wikiStatus')?.status==='error')featureLoads.delete('wikiStatus');ensureWikiData();render()};
 if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
 if($('homeClearJson'))$('homeClearJson').onclick=clearHomeSave;
 if($('harFile'))$('harFile').onchange=e=>{const file=e.target.files?.[0];if(file)convertHomeHar(file)};
