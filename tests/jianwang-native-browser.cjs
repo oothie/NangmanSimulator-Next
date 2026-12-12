@@ -131,7 +131,8 @@ const server=http.createServer((req,res)=>{
  await page.locator('#mobileWashRoleSelect').waitFor({state:'visible'});
  await page.locator('[data-view="wiki"]').click();
  await page.locator('.wiki-result-row').first().waitFor({timeout:30000});
- assert.ok(await page.locator('.wiki-result-row').count()<=24);
+ assert.equal(await page.locator('#wikiPageSize').inputValue(),'50');
+ assert.ok(await page.locator('.wiki-result-row').count()<=50);
  assert.equal(await page.locator('.wiki-browser-detail').count(),0);
  await page.locator('#nav [data-view="wiki"]').evaluate(el=>el.dataset.regression='same-node');
  const key=await page.locator('.wiki-result-row').first().getAttribute('data-wiki-detail');
