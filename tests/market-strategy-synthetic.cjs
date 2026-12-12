@@ -891,3 +891,42 @@ for(const count of [3,6,27,101])for(const type of [0,1,2]){
 assert.equal(weightedCases,2400);
 console.log('PASS: '+weightedCases+' cumulative weight binary/linear draw parity, zero/negative fallback');
 }
+
+{
+ // Explicit saved server activation windows, including inclusive endAt.
+ const first=api.nextHalfDay(now),times=Array.from({length:5},(_,i)=>first+i*43200);
+ const rows=Array.from({length:16},(_,i)=>({id:300+i,weight:i===0?10000:10,weightGold:i===0?10000:10,rare:i===1?1:0,stock:null,serverP:i===0?'synthetic_window':null}));
+ const source={shops:{guishi:rows}};
+ let checks=0;
+ for(const slots of [3,6])for(const start of [now,times[0],times[1]])for(const end of [times[1]-1,times[1],times[2]]){
+  const save={...fixture,RandShop:{...fixture.RandShop,Items:[]},ServerVar:[{name:'synthetic_window',val:1,beginAt:start,endAt:end}]};
+  const state=api.predict(save,source,now,{slots});
+  for(const paidSteps of [0,2]){
+   const events=[...Array.from({length:paidSteps},()=>({kind:'paid',at:now})),...times.map(at=>({kind:'open',at}))];
+   const native=api.replayKoreanClientEvents(save,source,events,{slots}).events.slice(paidSteps);
+   const predicted=state.timed(times.length,{paidSteps,vip:0});
+   for(let i=0;i<times.length;i++){
+    assert.deepEqual(Array.from(predicted[i].items,x=>x.id),Array.from(native[i].items));
+    if(times[i]<start||times[i]>end)assert(!native[i].items.includes(300));
+    checks++;
+   }
+   if(!paidSteps){
+    const targets=rows.map(x=>x.id);
+    const hits=state.findTargets(targets,times.length,{mode:'timed-only',vip:0});
+    for(const id of targets){
+     const expected=native.find(e=>e.items.includes(id));
+     assert.equal(hits.find(e=>e.item.id===id)?.when,expected?.at);
+     if(id===300)continue; // current candidate UI does not select inactive products
+     const plan=state.searchStrategy([id],{mode:'free',quantity:1,vip:0,periods:times.length});
+     assert.equal(plan.found,!!expected);
+     if(expected){
+      assert.equal(plan.when,expected.at);
+      assert.equal(state.auditStrategy(plan,{target:id,quantity:1,vip:0}).nativeReplayChecked,true);
+     }
+     checks++;
+    }
+   }
+  }
+ }
+ console.log('PASS: '+checks+' market activation-window draw/target/strategy comparisons');
+}
