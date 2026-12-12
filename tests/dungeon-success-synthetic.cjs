@@ -11,7 +11,7 @@ const transform=source=>source
  .replace(/^export /gm,'');
 const draw=new Function(transform(read('engine/dungeon.js'))+';return draw;')();
 const engine=transform(read('engine/dungeon-special.js'));
-const special=new Function(engine+';return {forecastInterleavedSpecials,specialScenario,evaluateSpecialAwards};')();
+const special=new Function(engine+';return {forecastInterleavedSpecials,specialScenario,evaluateSpecialAwards,prepareGateSave};')();
 const names=['replayLiuManor','replayYanwangfu','replayChangok','replayByeokyu'];
 const paths=['engine/dungeon-replay-liu.js','engine/dungeon-replay-yan.js',
  'engine/dungeon-replay-dcy.js','engine/dungeon-replay-byj.js'];
@@ -20,8 +20,8 @@ for(let i=0;i<names.length;i++)
  replay[names[i]]=new Function('draw',transform(read(paths[i]))+
   ';return '+names[i]+';')(draw);
 const ui=transform(read('engine/dungeon-test.js'));
-const predict=new Function(...names,'forecastInterleavedSpecials',ui+
- ';return predictGate;')(...names.map(x=>replay[x]),special.forecastInterleavedSpecials);
+const {predictGate:predict,predictDailyGates,forecastGateEquipment}=new Function(...names,'forecastInterleavedSpecials','prepareGateSave',ui+
+ ';return {predictGate,predictDailyGates,forecastGateEquipment};')(...names.map(x=>replay[x]),special.forecastInterleavedSpecials,special.prepareGateSave);
 const sample={Rnds:{Sds:{seed_lsby:1101,seed_byj:1102,
  seed_33654:1103,seed_33653:1104,seed_33652:1105,seed_33650:1106,
  seed_dcy_40372:1107,seed_dcy_40373:1108,seed_dcy_40374:1109}},
@@ -139,3 +139,38 @@ for(let k=1;k<=12;k++)for(const days of [1,3,7]){
  assert.equal(JSON.stringify(sv),before);
 }
 console.log('PASS: '+mixedChecks+' mixed field/gate lane comparisons, purple and identical-ID grouping, input immutability');
+
+ // Production purple view injects the daily engine; retain the independent
+ // model above as a separate reference rather than a production fallback.
+ const sharedPurple=new Function('shared',transform(read('engine/purple-forecast-native.js'))+
+  ';return createPurpleForecast({equipment:{}},shared);')(forecastGateEquipment);
+ const gates=Object.keys(gateProducer);
+ let sharedPlans=0,sharedGear=0;
+ for(let k=1;k<=24;k++){
+  const sv={Rnds:{Sds:Object.fromEntries(Object.keys(sample.Rnds.Sds).map((id,i)=>[id,k*31337+i*7919+1])),Eds:{}},
+   globalVariable:{win_ywf:k,win_dcy:k,win_byj:k,win_lsby:k,roll_35268:[0,40,80,120][k%4]},
+   Branch:{byj_bz:{step:k%2?-1:1}},Items:k%2?[{ID:8915,Num:1}]:[],
+   unrelated:{rows:Array.from({length:100},(_,i)=>({i,text:'not used by gate'}))}};
+  const before=JSON.stringify(sv);
+  const reduced=special.prepareGateSave(sv);
+  assert.equal(Object.hasOwn(reduced,'unrelated'),false);
+  assert.equal(Object.hasOwn(reduced.Rnds,'Eds'),false);
+  for(const gate of gates){
+   const full=special.forecastInterleavedSpecials(sv,gate,gateProducer[gate],3,{mode:'current',keyMode:'auto',tempLifetime:'unknown',numericAfterGrant:'unknown'});
+   const lite=special.forecastInterleavedSpecials(reduced,gate,gateProducer[gate],3,{mode:'current',keyMode:'auto',tempLifetime:'unknown',numericAfterGrant:'unknown'});
+   assert.deepEqual(lite.rows,full.rows,gate+' reduced gate state parity');
+  }
+  for(const days of [1,3,7]){
+   const plan=Object.fromEntries(gates.map((g,i)=>[g,i===k%4?3:i===(k+1)%4?2:i===(k+2)%4?1:0]));
+   const daily=predictDailyGates(sv,plan,days);assert.ok(daily.complete);
+   const expected=daily.results.flatMap(({day,rows})=>rows.flatMap(row=>row.results.filter(b=>b.itemId!=null).map(b=>[row.gate,day,row.clear,b.boss,b.itemId,b.gradeCode])));
+   sharedPurple.setSave(sv);const actual=sharedPurple.forecast(plan,days).all.map(x=>[x.place,x.day,x.dayTurn,x.boss,x.id,x.grade]);
+   assert.deepEqual(actual,expected,'production purple uses daily gate results');
+   purple.setSave(sv);assert.deepEqual(purple.forecast(plan,days).all.map(x=>[x.place,x.day,x.dayTurn,x.boss,x.id,x.grade]),actual,'independent gate producer parity');
+   sharedGear+=actual.length;sharedPlans++;
+  }
+  assert.equal(JSON.stringify(sv),before);
+ }
+ assert.equal(sharedPlans,72);
+ assert.deepEqual(forecastGateEquipment(sample,{},1),{events:[],warnings:[]});
+ console.log('PASS: '+sharedPlans+' shared daily/purple plans, '+sharedGear+' equipment drops, 96 reduced/full state comparisons');
