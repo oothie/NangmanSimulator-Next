@@ -498,8 +498,9 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
    const poolFor=targetPool(chosen.id,chosen.stock,prior);
    // Policies often share long RNG prefixes. Memoize only exact draw inputs
    // within this invocation, scoped to the actual ordered candidate pool.
-   // Keep the first entries rather than clearing hot prefixes at the cap.
-   const policyDraws=new WeakMap();
+   // Keep hot prefixes within each initial-spend group. When the cap is
+   // full, recycle it only at a group boundary, not mid-policy.
+   let policyDraws=new WeakMap();
    let policyDrawCount=0;
    const policyDraw=(r,luck,paid,qty,time)=>{
     const pool=poolFor(qty,time);
@@ -523,7 +524,10 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
       policies.push({first,after,gap});
    let completed=0,best=null,checked=0;
    const progress=typeof options.onProgress==='function'?options.onProgress:null;
+   let policyGroup=null;
    for(const policy of policies){
+    if(policyGroup!==policy.first&&policyDrawCount>=8192){policyDraws=new WeakMap();policyDrawCount=0;}
+    policyGroup=policy.first;
     const r=rng.clone(),steps=[],purchases=[];
     let luck=lucky,used=allowance.known?allowance.used:allowance.max,paid=0,got=current?1:0,
       time=now,auto=nextHalfDay(now),daily=nextDaily(now),tick=0;
