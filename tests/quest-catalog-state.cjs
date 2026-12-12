@@ -2159,3 +2159,27 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.match(html,/원본 추가 보상/);
  }
  console.log('PASS: r86 restored source instructions and reward evidence without changing original catalogue completion');
+
+
+ // r94: three map-entry trigger branches, exact stage labels and bag-only
+ // resource conditions. A sufficient bag does not close a saved branch.
+ {
+  const run=(Branch,Items,flags={},extra={})=>api.gameCatalogueModel({MainRole:{Level:100},Task:{id:9999999},Branch,globalVariable:flags,...(Items===undefined?{}:{Items}),...extra},src);
+  const stages={gs_ghost:[1,2,3,4,5,6],wyc_Bridge:[0,1,2,3],ly_liuruyi_zhaomu:[1,2,3]};
+  for(const [key,steps] of Object.entries(stages))for(const step of steps){
+   const row=run({[key]:{step,hint:true}},[]).rowMap.get('game:branch:'+key);
+   assert.equal(row.state,'active');assert.ok(row.sourceStage?.next,key+' '+step);
+  }
+  for(const [id,key,item,step,required,label] of [[600,'wyc_Bridge',3012,1,6,'소나무'],[947,'gs_ghost',3729,3,30,'종이돈']]){
+   for(const n of [undefined,0,required-1,required,required+3]){
+    const Items=n===undefined?undefined:n?[{ID:item,Num:n}]:[];
+    const m=run({[key]:{step,hint:true}},Items,{}, {EncryptDepots:{box:{Depots:[{ID:item,Num:100}]}}});
+    const row=m.rowMap.get('game:branch:'+key),cat=m.rowMap.get(String(id));
+    assert.equal(row.state,'active');assert.equal(cat.finished,false);
+    assert.ok(row.sourceStage.next.includes(n===undefined?label+' 가방 수량 미확인':label+' '+n+'/'+required+'개'));
+   }
+   const closed=run({[key]:{step:-1,hint:true}},[]);assert.equal(closed.rowMap.get(String(id)).finished,true);assert.ok(!closed.rowMap.has('game:branch:'+key));
+  }
+  for(const key of ['gs_ghost','ly_liuruyi_zhaomu'])assert.ok(!run({[key]:{step:0,hint:false}},[]).rowMap.has('game:branch:'+key));
+ }
+ console.log('PASS: r94 thirteen original stage guides, ten bag boundaries, closure and hidden journal separation');
