@@ -11940,7 +11940,7 @@ function searchRoutePanel270(h,o){
  h.innerHTML=route+`<div class="mini"><b>검색 결과 실제 소모량</b><div class="meta">${esc(searchCostText269(o))}</div></div>`;
 }
 function showDetailTop233(obj,backView,initialTab){R.sel=obj;R.detailBack233=backView||R.view;R.detailTab=initialTab||'xl';const m=q('#rmain');m.innerHTML=`<button type="button" class="back218" id="dback233">← 이전 목록</button><div id="dtop233"></div>`;q('#dback233').onclick=()=>{const back=R.detailBack233||'find';open(back);if(back==='find'&&R.results.length){requestAnimationFrame(()=>requestAnimationFrame(()=>{const rr=q('#rresults');if(!rr)return;const localY=rr.getBoundingClientRect().top+window.scrollY;try{if(window.parent&&window.parent!==window&&window.frameElement){const frameY=window.frameElement.getBoundingClientRect().top+window.parent.scrollY;window.parent.scrollTo(0,Math.max(0,frameY+localY-12))}else{window.scrollTo(0,Math.max(0,localY-12))}}catch(_){rr.scrollIntoView({block:'start'})}}))}};paintDetail(q('#dtop233'),obj);window.scrollTo(0,0)}
-function paintDetail(h,obj){if(!h||!obj)return;const e=obj.equip||obj,cfg=EQUIP_DATA.equipment[String(e.id)]||{};const sc=obj.make&&obj.recipe?`<div class="mini search-cost270"><b>검색 결과 실제 소모량</b><div class="meta">${esc(searchCostText269(obj))}</div></div>`:'';const loc=obj.make&&obj.rt?`<div class="detail-region277"><b>${esc(routeDisplayName(obj.rt)||obj.rt?.npc?.place||obj.rt?.npc?.name||'')}</b> <span>· #${Number(obj.make?.index||0)}</span></div>`:'';h.innerHTML=`<section class="rb-detail233">${rkDetailHead233(e,cfg)}${loc}${obj.make&&obj.recipe?searchPenInfo270(obj):''}${sc}<div class="tabs218" id="dtabs"></div><div id="dpanel"></div></section>`;const tabs=[['route','장비'],['xl','정련'],['mj','망정']];if(R.detailTab==='cl')R.detailTab='route';chips(h.querySelector('#dtabs'),tabs.map(x=>({v:x[0],n:x[1]})),v=>R.detailTab===v,v=>{R.detailTab=v;paintDetail(h,obj)});paintDetailPanel(h.querySelector('#dpanel'),obj,R.detailTab)}
+function paintDetail(h,obj){if(!h||!obj)return;const e=obj.equip||obj,cfg=EQUIP_DATA.equipment[String(e.id)]||{};const sc=obj.make&&obj.recipe?`<div class="mini search-cost270"><b>검색 결과 실제 소모량</b><div class="meta">${esc(searchCostText269(obj))}</div></div>`:'';const loc=obj.make&&obj.rt?`<div class="detail-region277"><b>${esc(routeDisplayName(obj.rt)||obj.rt?.npc?.place||obj.rt?.npc?.name||'')}</b> <span>· #${Number(obj.make?.index||0)}</span></div>`:'';h.innerHTML=`<section class="rb-detail233">${rkDetailHead233(e,cfg)}${loc}${obj.make&&obj.recipe?searchPenInfo270(obj):''}${sc}<div class="tabs218" id="dtabs"></div><div id="dpanel"></div></section>`;const tabs=[['route','장비'],['xl','정련'],['mj','망정']];const allowCl=e._edsStrengthKnown===true&&Number.isSafeInteger(e.S)&&e.S>0&&[1,2,3,4].includes(Number(cfg.type||e.typ));if(allowCl)tabs.push(['cl','촉련']);if(!allowCl&&R.detailTab==='cl')R.detailTab='route';chips(h.querySelector('#dtabs'),tabs.map(x=>({v:x[0],n:x[1]})),v=>R.detailTab===v,v=>{R.detailTab=v;paintDetail(h,obj)});paintDetailPanel(h.querySelector('#dpanel'),obj,R.detailTab)}
 function moneyText271(wen){const n=Math.max(0,Math.floor(Number(wen)||0)),ny=Math.floor(n/1000),pn=n%1000;return `${ny?ny.toLocaleString('ko-KR')+'냥 ':''}${pn||!ny?pn.toLocaleString('ko-KR')+'푼':''}`.trim()}
 /* 기존 장비 페이지 전체의 은전 표기에도 동일한 냥/푼 단위를 사용한다. */
 formatSilver=moneyText271;
@@ -12537,7 +12537,7 @@ function openDetail(x){if(!x?.seed)return;const c=window.EQUIP_DATA?.equipment?.
  const baseExts=(preview?.slots||[]).slice(0,3).map(slot=>({prop:slot.key,value:Number(slot.value)}));
  if(baseExts.length!==3||baseExts.some(z=>!z.prop||!Number.isFinite(z.value)))
   return alert('드랍 옵션 예측 정보가 불완전하여 상세를 표시할 수 없습니다.');
- const item={id:x.id,only_id:990900000+x.id*100+x.ordinal,name:name(x.id),need_lv:Number(c.lv||90),typ:Number(c.type||0),color:4,level:0,lv_prop:0,S:0,MJSeed:x.seed.mj,CZSeed:x.seed.cz,XLLevel:0,XLNumber:0,base:{},exts:baseExts,specials:[],xilian_marks:[],_edsConditional:true,_edsPosition:x.ordinal};
+ const item={id:x.id,only_id:990900000+x.id*100+x.ordinal,name:name(x.id),need_lv:Number(c.lv||90),typ:Number(c.type||0),color:4,level:0,lv_prop:0,S:preview.equipmentS,MJSeed:x.seed.mj,CZSeed:x.seed.cz,XLLevel:0,XLNumber:0,base:{...(preview.base||{})},exts:baseExts,specials:[],xilian_marks:[],_edsConditional:true,_edsStrengthKnown:Number.isSafeInteger(preview.equipmentS)&&preview.equipmentS>0,_edsPosition:x.ordinal};
  window.__edsLabOpenDetail(item,'xl');const runtime=document.getElementById('rk218');if(runtime&&runtime.parentElement!==$('v6DetailRuntime'))$('v6DetailRuntime').appendChild(runtime);window.scrollTo(0,0)}
 $('v6Back').onclick=()=>{$('v6Main').hidden=false;$('v6Detail').hidden=true;window.scrollTo(0,0)};
 $('v6SaveFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{if(f.size>70*1024*1024)throw Error('70MB를 초과하는 파일입니다.');const r=root(JSON.parse(await f.text()));if(!r?.Rnds?.Sds)throw Error('Rnds.Sds가 없습니다.');save=r;$('v6FileLabel').textContent=f.name;calculate()}catch(err){save=null;$('v6FileLabel').textContent='읽기 실패';$('v6Status').textContent='읽기 실패: '+err.message}});
@@ -12604,7 +12604,9 @@ function generateDropEquipment(cfg,color,initial,roll){
   const val=fixed?v:v>1?Math.max(1,v*pct/100):v*pct/100;
   slots.push({position:i+1,key,value:val>1?Math.floor(val):val,quality:q+1,S:null});
  }
- return {base,slots,trace,seedAfter:seed};
+ // The parent __RandSeed is assigned by battleResult, then advanced by initWithID.
+ // Child JHPropData constructors have independent state; their S remains unknown.
+ return {base,slots,trace,seedAfter:seed,equipmentS:seed};
 }
 function preview(id,sourceRoll,color=4){
  const cfg=window.EQUIP_DATA?.equipment?.[String(id)];
@@ -12612,7 +12614,7 @@ function preview(id,sourceRoll,color=4){
  const result=generateDropEquipment(cfg,color,sourceRoll,draw);
  if(!result)return null;
  const slots=result.slots.map(x=>({...x,name:NAMES[x.key]||x.key,source:'60014-initWithID'}));
- return {id,color,sourceRoll,...result,slots,verified:false,source:'한국판 60014 원본 명령 기반 최초 옵션',limits:'정상 드랍 경로 Key/Value 계산 · 객체 S 및 인게임 실측 미확정'};
+ return {id,color,sourceRoll,...result,slots,verified:false,source:'한국판 60014 원본 명령 기반 최초 옵션',limits:'정상 드랍 경로의 장비 S·Key/Value 계산 · 개별 옵션 객체 S 및 추가 실측 미확정'};
 }
 window.__purpleDropOptions=Object.freeze({preview,draw,choose,source:'60014 JHEquipData.initWithID / JHBaseData / JHConfig'});
 })();

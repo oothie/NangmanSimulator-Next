@@ -5512,7 +5512,7 @@ function rkPaintCl237(h,o,e,cfg){
    }
  }
  const currentPct=(Number(e.lv_prop||0)/2).toFixed(1).replace(/\.0$/,''), currentStat=(Number(e.lv_prop||0)/10).toFixed(1).replace(/\.0$/,'');
- const origin=o?.make?.pity?Number(o.make.pity_order||1)+'천장':o?.make?.index?'일반 제작 '+Number(o.make.index)+'회차':'보유 장비';
+ const origin=o?.make?.pity?Number(o.make.pity_order||1)+'천장':o?.make?.index?'일반 제작 '+Number(o.make.index)+'회차':e._edsConditional?'드랍 예측 장비':'보유 장비';
  const checkText='<p class="note218">촉련 계산 기준 · '+esc(origin)+' · '+Number(cfg.lv||e.need_lv||0)+'급</p>';
  h.innerHTML=`<div class="rk237-groups"><div class="picker237"><b>찾기 기준</b><div class="chips" id="dclmode"></div></div><label class="picker237"><b>앞 몇 회</b><input class="rinput" id="dclscan" type="number" min="${remain}" max="1000" value="${RK237.clScan}"></label><div class="picker237"><b>완벽 최적화</b><button type="button" class="rbtn${RK237.clCostMode?' primary':''}" id="dclmin259">최소 소모</button></div>${RK237.clMode==='percent'&&!RK237.clCostMode?`<label class="picker237"><b>목표 최종 촉련도</b><input class="rinput" id="dclpct" type="number" min="${currentPct}" max="100" step="0.5" value="${RK237.clTargetPct}"><span>%</span></label>`:''}</div>
  ${body}${checkText}`;
@@ -5568,7 +5568,8 @@ function showDetailTop233(obj,backView,initialTab){R.sel=obj;R.detailBack233=bac
   if(Number.isInteger(id)&&id>0)onOpen?.({ID:id,Color:Number(eq.color??eq.Color??0),OnlyID:eq.only_id??eq.OnlyID??0,__nangman350DetailToken:token},R.detailTab);
  }
 }
-function paintDetail(h,obj){if(!h||!obj)return;const e=obj.equip||obj,cfg=EQUIP_DATA.equipment[String(e.id)]||{};const sc=obj.make&&obj.recipe?`<div class="mini search-cost270"><b>검색 결과 실제 소모량</b><div class="meta">${esc(searchCostText269(obj))}</div></div>`:'';const loc=obj.make&&obj.rt?`<div class="detail-region277"><b>${esc(routeDisplayName(obj.rt)||obj.rt?.npc?.place||obj.rt?.npc?.name||'')}</b> <span>· #${Number(obj.make?.index||0)}</span>${obj.make?.pity?` <span class="pity-badge239">${Number(obj.make.pity_order||1)}천장 · 별도 시드</span>`:''} </div>`:'';h.innerHTML=`<section class="rb-detail233">${rkDetailHead233(e,cfg)}${e._edsConditional?'<p class="note218">드랍 예측 장비 · 최초 옵션과 정련·망정은 예측값이며 촉련은 제공하지 않습니다.</p>':''}${loc}${obj.make&&obj.recipe?searchPenInfo270(obj):''}${sc}<div class="tabs218" id="dtabs"></div><div id="dpanel"></div></section>`;const isOrange=Number(e.color??e.Color??cfg.weapon_color)===5;const allowMj=!isOrange||supportsOrangeMangjing360(e);const tabs=[['route','장비'],...(isOrange?[]:[['xl','정련']]),...(allowMj?[['mj','망정']]:[])];if(!e._edsConditional&&[1,2,3,4].includes(Number(cfg.type||e.typ)))tabs.push(['cl','촉련']);if(e._edsConditional&&R.detailTab==='cl')R.detailTab='xl';if(isOrange&&R.detailTab==='xl'||!allowMj&&R.detailTab==='mj')R.detailTab='route';chips(h.querySelector('#dtabs'),tabs.map(x=>({v:x[0],n:x[1]})),v=>R.detailTab===v,v=>{R.detailTab=v;paintDetail(h,obj)});paintDetailPanel(h.querySelector('#dpanel'),obj,R.detailTab)}
+function predictedStrengthAvailable(e){return e?._edsStrengthKnown===true&&Number.isSafeInteger(e.S)&&e.S>0&&e.S<=2047483645;}
+function paintDetail(h,obj){if(!h||!obj)return;const e=obj.equip||obj,cfg=EQUIP_DATA.equipment[String(e.id)]||{};const sc=obj.make&&obj.recipe?`<div class="mini search-cost270"><b>검색 결과 실제 소모량</b><div class="meta">${esc(searchCostText269(obj))}</div></div>`:'';const loc=obj.make&&obj.rt?`<div class="detail-region277"><b>${esc(routeDisplayName(obj.rt)||obj.rt?.npc?.place||obj.rt?.npc?.name||'')}</b> <span>· #${Number(obj.make?.index||0)}</span>${obj.make?.pity?` <span class="pity-badge239">${Number(obj.make.pity_order||1)}천장 · 별도 시드</span>`:''} </div>`:'';h.innerHTML=`<section class="rb-detail233">${rkDetailHead233(e,cfg)}${e._edsConditional?'<p class="note218">드랍 예측 장비 · 실제 획득 전 원본 기반 예측값입니다.</p>':''}${loc}${obj.make&&obj.recipe?searchPenInfo270(obj):''}${sc}<div class="tabs218" id="dtabs"></div><div id="dpanel"></div></section>`;const isOrange=Number(e.color??e.Color??cfg.weapon_color)===5;const allowMj=!isOrange||supportsOrangeMangjing360(e);const tabs=[['route','장비'],...(isOrange?[]:[['xl','정련']]),...(allowMj?[['mj','망정']]:[])];const allowCl=(!e._edsConditional||predictedStrengthAvailable(e))&&[1,2,3,4].includes(Number(cfg.type||e.typ));if(allowCl)tabs.push(['cl','촉련']);if(!allowCl&&R.detailTab==='cl')R.detailTab='xl';if(isOrange&&R.detailTab==='xl'||!allowMj&&R.detailTab==='mj')R.detailTab='route';chips(h.querySelector('#dtabs'),tabs.map(x=>({v:x[0],n:x[1]})),v=>R.detailTab===v,v=>{R.detailTab=v;paintDetail(h,obj)});paintDetailPanel(h.querySelector('#dpanel'),obj,R.detailTab)}
 function moneyText271(wen){const n=Math.max(0,Math.floor(Number(wen)||0)),ny=Math.floor(n/1000),pn=n%1000;return `${ny?ny.toLocaleString('ko-KR')+'냥 ':''}${pn||!ny?pn.toLocaleString('ko-KR')+'푼':''}`.trim()}
 /* 기존 장비 페이지 전체의 은전 표기에도 동일한 냥/푼 단위를 사용한다. */
 formatSilver=moneyText271;
@@ -5616,7 +5617,7 @@ function rkCraftStrongInput360(o){
 }
 function paintDetailPanel(h,o,tab){
  const e=o.equip||o,cfg=EQUIP_DATA.equipment[String(e.id)]||{},isSearch=!!(o?.make&&o?.recipe);
- if(e._edsConditional&&tab==='cl'){h.innerHTML='<p class="note218">실제 획득 후 촉련을 예측할 수 있습니다.</p>';return;}
+ if(e._edsConditional&&tab==='cl'&&!predictedStrengthAvailable(e)){h.innerHTML='<p class="note218">실제 획득 후 촉련을 예측할 수 있습니다.</p>';return;}
  if(tab==='xl'&&Number(e.color??e.Color??cfg.weapon_color)===5){h.innerHTML='<p class="note218">주황 유일장비는 정련할 수 없습니다. 망정과 무기 촉련을 이용하세요.</p>';return}
  if(tab==='mj'&&Number(e.color??e.Color??cfg.weapon_color)===5&&!supportsOrangeMangjing360(e)){h.innerHTML='<p class="note218">망정할 수 없는 장비입니다.</p>';return}
  if(isSearch){
@@ -5865,12 +5866,13 @@ window.nangman350FocusEquipment=function(snapshot,initialTab){
  if(snapshot._edsConditional===true){
   const id=Number(snapshot.id??snapshot.ID),cfg=EQUIP_DATA.equipment[String(id)];
   if(!cfg||Number(snapshot.color??snapshot.Color)!==4||!Number.isSafeInteger(snapshot.CZSeed)||snapshot.CZSeed<=0||!Number.isSafeInteger(snapshot.MJSeed)||snapshot.MJSeed<=0||!Array.isArray(snapshot.exts)||snapshot.exts.length!==3||snapshot.exts.some(x=>!x.prop||!Number.isFinite(x.value)))return {ok:false,message:'드랍 장비의 예측 데이터가 불완전합니다.'};
-  const item={...snapshot,id,color:4,S:0,_edsConditional:true};
+  const strength=predictedStrengthAvailable(snapshot);
+  const item={...snapshot,id,color:4,S:strength?snapshot.S:0,_edsConditional:true,_edsStrengthKnown:strength};
   RK237.mode='all';RK237.xlScan=1000;RK237.mjN=100;
   window.__nangman350SuppressDetailEvent=true;
-  try{showDetailTop233(item,'owned',initialTab==='mj'?'mj':initialTab==='route'?'route':'xl')}
+  try{showDetailTop233(item,'owned',initialTab==='mj'?'mj':initialTab==='route'?'route':initialTab==='cl'&&strength&&[1,2,3,4].includes(Number(cfg.type))?'cl':'xl')}
   finally{window.__nangman350SuppressDetailEvent=false;}
-  return {ok:true,source:'predicted-drop',message:'예측 장비 · 정련·망정 결과는 조건부입니다.'};
+  return {ok:true,source:'predicted-drop',message:'예측 장비 · 원본 기반 조건부 계산'};
  }
  const cached=window.__nangman350ActiveDetail;
  if(cached&&snapshot.__nangman350DetailToken!=null&&

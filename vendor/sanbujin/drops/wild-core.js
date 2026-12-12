@@ -193,7 +193,9 @@ function generateDropEquipment(cfg,color,initial,roll){
   const val=fixed?v:v>1?Math.max(1,v*pct/100):v*pct/100;
   slots.push({position:i+1,key,value:val>1?Math.floor(val):val,quality:q+1,S:null});
  }
- return {base,slots,trace,seedAfter:seed};
+ // The parent __RandSeed is assigned by battleResult, then advanced by initWithID.
+ // Child JHPropData constructors have independent state; their S remains unknown.
+ return {base,slots,trace,seedAfter:seed,equipmentS:seed};
 }
   function affixes(cfg,color,initial){return (generateDropEquipment(cfg,color,initial,draw)?.slots||[]).map(x=>({prop:x.key,value:x.value}));}
 

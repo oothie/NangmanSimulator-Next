@@ -166,7 +166,9 @@ function generateDropEquipment(cfg,color,initial,roll){
   const val=fixed?v:v>1?Math.max(1,v*pct/100):v*pct/100;
   slots.push({position:i+1,key,value:val>1?Math.floor(val):val,quality:q+1,S:null});
  }
- return {base,slots,trace,seedAfter:seed};
+ // The parent __RandSeed is assigned by battleResult, then advanced by initWithID.
+ // Child JHPropData constructors have independent state; their S remains unknown.
+ return {base,slots,trace,seedAfter:seed,equipmentS:seed};
 }
 function preview(id,sourceRoll,color=4){
  const cfg=window.EQUIP_DATA?.equipment?.[String(id)];
@@ -174,7 +176,7 @@ function preview(id,sourceRoll,color=4){
  const result=generateDropEquipment(cfg,color,sourceRoll,draw);
  if(!result)return null;
  const slots=result.slots.map(x=>({...x,name:NAMES[x.key]||x.key,source:'60014-initWithID'}));
- return {id,color,sourceRoll,...result,slots,verified:false,source:'한국판 60014 원본 명령 기반 최초 옵션',limits:'정상 드랍 경로 Key/Value 계산 · 객체 S 및 인게임 실측 미확정'};
+ return {id,color,sourceRoll,...result,slots,verified:false,source:'한국판 60014 원본 명령 기반 최초 옵션',limits:'정상 드랍 경로의 장비 S·Key/Value 계산 · 개별 옵션 객체 S 및 추가 실측 미확정'};
 }
 window.__purpleDropOptions=Object.freeze({preview,draw,choose,source:'60014 JHEquipData.initWithID / JHBaseData / JHConfig'});
 })();

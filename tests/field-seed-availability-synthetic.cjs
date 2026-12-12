@@ -287,7 +287,7 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
  for(const color of [1,2,3,4])for(let k=1;k<=256;k++){
   const seed=k*713981%99999999+1,expected=originalCreation(creationCfg,color,seed);
   for(const actual of [engine.generateDropEquipment(creationCfg,color,seed),creationEngine.options(4009,seed,color)]){
-   assert.equal(JSON.stringify(actual.base),JSON.stringify(expected.base));assert.equal(actual.seedAfter,expected.seed);
+   assert.equal(JSON.stringify(actual.base),JSON.stringify(expected.base));assert.equal(actual.seedAfter,expected.seed);assert.equal(actual.equipmentS,expected.seed);
    assert.equal(JSON.stringify(actual.slots.map(s=>[s.key,s.value,s.quality])),JSON.stringify(expected.slots));
    assert.equal(actual.slots.length,color-1);assert.ok(actual.slots.every(s=>s.S===null));
    assert.equal(actual.trace.length,1+4+3*(color-1));optionChecks++;
@@ -300,3 +300,26 @@ assert.equal(explicitBonus.encounterBoost,3,'present bonus value must be respect
  assert.equal(lowResult.final.sds.mdrop,originalDraw(originalDraw(202,99999999).seed,99999999).seed);
  assert.equal(JSON.stringify(lowResult.rows),JSON.stringify(engine.predict(engine.open(lowSave,lowTarget),lowTarget,{pad:0,count:2,time:999,interval:20},{4009:lowCfg})));
  console.log('PASS: '+optionChecks+' original creation checks, exact four-grade options, mdrop time invariance');
+
+ // The equipment's S is the final parent state, NOT an option object's S.
+ // Synthetic-only strengthening replay through the actual native function.
+ const eqNative=fs.readFileSync(path.join(root,'engine/equipment-native.js'),'utf8');
+ const clStart=eqNative.indexOf('function rkClSeq237('),clEnd=eqNative.indexOf('function rkClPlan237(',clStart);
+ assert.ok(clStart>=0&&clEnd>clStart);
+ const select=(seed,w)=>{let r=originalDraw(seed,w.reduce((a,b)=>a+b,0)),v=r.value,i=0;while((v-=w[i])>0)i++;return {seed:r.seed,index:i};};
+ const cl=new Function('rkWsel228',eqNative.slice(clStart,clEnd)+';return rkClSeq237;')(select);
+ const predStart=eqNative.indexOf('function predictedStrengthAvailable('),predEnd=eqNative.indexOf('function paintDetail(h,obj)',predStart);
+ assert.ok(predStart>=0&&predEnd>predStart);
+ const available=new Function(eqNative.slice(predStart,predEnd)+';return predictedStrengthAvailable;')();
+ let strengthChecks=0;
+ for(let k=1;k<=128;k++){
+  const roll=k*18769+1,op=creationEngine.options(4009,roll,4),expected=originalCreation(creationCfg,4,roll);
+  const eq={S:op.equipmentS,_edsConditional:true,_edsStrengthKnown:true};
+  assert.ok(available(eq));assert.equal(available({...eq,S:0}),false);assert.equal(available({...eq,_edsStrengthKnown:false}),false);
+  assert.equal(available({...eq,S:NaN}),false);assert.equal(available({...eq,S:2047483646}),false);
+  let state=expected.seed;const grades=[];
+  for(let i=0;i<100;i++){const d=originalDraw(state,100);state=d.seed;grades.push(d.value<=40?1:d.value<=90?2:d.value<=99?3:4);}
+  assert.deepEqual(cl(eq.S,100),grades);strengthChecks+=grades.length;
+ }
+ assert.ok(view.includes('S:op.equipmentS'));assert.ok(!view.includes('S:0,MJSeed:seed.mj'));
+ console.log('PASS: '+strengthChecks+' conditional strengthening rolls from reconstructed parent S; unknown child S remains unset');
