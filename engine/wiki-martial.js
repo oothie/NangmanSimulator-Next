@@ -85,6 +85,14 @@ const conditionStatusRefs={"20397":[45,2370,50],"20404":[49,2404,1],"20405":[49,
 // kongfu_zs_data/ngf_data/dodgef_data and kongfu_buff.
 // Code 50 on 20406 is not included: its description conflicts with target 471.
 const twoPartConditionStatusRefs={"20204":[13,294],"20385":[12,241],"20514":[13,831],"20595":[13,452],"20675":[12,1016],"21127":[12,340],"21195":[13,370],"21235":[12,336],"21707":[12,539],"21755":[12,3351],"21756":[12,3346],"21758":[12,3347],"21759":[12,3346],"22267":[12,869],"22286":[12,350],"22296":[12,417],"24945":[12,4011],"30155":[48,2334],"40945":[12,3040],"40947":[12,3040]};
+// Explicit req2 references to existing original move records, not buff IDs.
+// These references identify a related move only; they do not establish
+// equipped-martial requirements, trigger order or guaranteed activation.
+const relatedMoveConditionRefs={20466:[3,22221],20469:[3,22221],20486:[3,22051],20632:[3,20631],20666:[3,22281],22206:[3,20565],22229:[3,20461],22226:[3,20461],24376:[3,20664],22365:[31,22364]};
+function sourceRelatedMoveReference(m){
+ const a=m.fields?.req2,expected=relatedMoveConditionRefs[m.id];
+ return expected&&Array.isArray(a)&&a.length===2&&a.every((v,j)=>v===expected[j])?expected[1]:null;
+}
 function sourceStatusReference(m){
  const a=m.fields?.req2,expected=conditionStatusRefs[m.id]||twoPartConditionStatusRefs[m.id];
  return expected&&Array.isArray(a)&&a.length===expected.length&&a.every((v,j)=>v===expected[j])?expected[1]:null;
@@ -212,7 +220,9 @@ function render(row,opts={}){
   const f=moveDisplayFields(m),desc=cleanDesc(m.desc,f,kind,clean,inputs),entries=stats(f,kind,moveNames,inputs),links=buffs(f.buff),conditionLinks=buffs(sourceStatusReference(m));
   const condition=sourceHealthCondition(m);if(condition)entries.push(['발동 조건',condition]);
   const reference=sourceMoveReference(m,moveNames);if(reference)entries.push(['연결 초식',reference]);
-  return '<article class="wiki-move-card"><div class="wiki-move-head">'+icon(m)+'<div><strong>'+e(m.name||'이름 미확인')+'</strong>'+(m.layer>0?'<small>'+e(m.layer)+'중</small>':'')+'</div></div>'+(desc?'<p class="wiki-move-desc">'+e(desc)+'</p>':'')+grid(entries)+(conditionLinks?'<div class="wiki-move-links"><small>발동 조건 관련 상태효과</small>'+conditionLinks+'</div>':'')+(links?'<div class="wiki-move-links"><small>연결 상태효과</small>'+links+'</div>':'')+'</article>';
+  const relatedId=sourceRelatedMoveReference(m),related=relatedId!=null?opts.moveLookup?.(relatedId):null;
+  const relatedMarkup=related?'<div class="wiki-move-links"><small>원본 조건 관련 초식</small><button type="button" class="wiki-link" data-wiki-link="'+e(related.key)+'">'+e(related.parent+' · '+related.name)+'</button></div>':'';
+  return '<article class="wiki-move-card"><div class="wiki-move-head">'+icon(m)+'<div><strong>'+e(m.name||'이름 미확인')+'</strong>'+(m.layer>0?'<small>'+e(m.layer)+'중</small>':'')+'</div></div>'+(desc?'<p class="wiki-move-desc">'+e(desc)+'</p>':'')+grid(entries)+relatedMarkup+(conditionLinks?'<div class="wiki-move-links"><small>발동 조건 관련 상태효과</small>'+conditionLinks+'</div>':'')+(links?'<div class="wiki-move-links"><small>연결 상태효과</small>'+links+'</div>':'')+'</article>';
  };
  const sortMoves=arr=>[...(arr||[])].sort((a,b)=>(Number(a.layer)||0)-(Number(b.layer)||0)||a.id-b.id);
  const baseKeys=['atk','parry','hp','mp_back','dodge','speed','distance','wxxw','atk_monster2'];
@@ -271,5 +281,5 @@ function innerMarkup(r,escape=esc,neij=null){
  const formula=(r.effects||[]).some(([,v])=>Array.isArray(v))||Array.isArray(r.pro)||Array.isArray(r.enter);
  return '<div class="wiki-inner-details">'+(lines.length?'<div class="wiki-move-effect-grid">'+lines.map(s=>'<div class="wiki-field"><span>'+e(s)+'</span></div>').join('')+'</div>':'')+(formula?'<p class="micro">내경 연동: 기본값 × [1 + (계수−1) × 3 × 내경 ÷ (4000+내경)] · 원본 정리 자료 기준</p>':'')+(r.uncertain&&lines.length?'<p class="micro">원본 수치는 확인되지만 정확한 발동 조건 및 해석은 미확인입니다.</p>':'')+'</div>';
 }
-root.NangmanWikiMartial={render,searchText,value,refs,stats,kindLabel,attrCalc,skillNames,skillLinked,skillCalc,skillInputs,sourceMoveReference,sourceStatusReference,sourceHealthCondition,upgradeDescription,upgradeValues,innerCalc,innerValue,innerDetails,innerDescription,innerMarkup};
+root.NangmanWikiMartial={render,searchText,value,refs,stats,kindLabel,attrCalc,skillNames,skillLinked,skillCalc,skillInputs,sourceMoveReference,sourceRelatedMoveReference,sourceStatusReference,sourceHealthCondition,upgradeDescription,upgradeValues,innerCalc,innerValue,innerDetails,innerDescription,innerMarkup};
 })(typeof window!=='undefined'?window:globalThis);
