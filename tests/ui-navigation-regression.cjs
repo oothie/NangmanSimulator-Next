@@ -216,5 +216,20 @@ buttons[0].onclick();if(calls!==1||o._nativeMjPage!==1)throw Error('mangjing pre
 fields.get('#dmjn').onchange({target:{value:20}});if(calls!==2)throw Error('mangjing range invalidation');`)();
 console.log('PASS detail pagination reuses current sequences and recalculates changed range');
 
+const optimizedCostSource=eqTake('function rkClPerfectMinCost259(','function rkClPerfectMinHtml259(');
+const baselineCostSource=optimizedCostSource.replace(/\/\/ Cost tables depend only[\s\S]*?(?= const better=)/,
+ 'const minAdvance=(lv)=>{let z=0;for(let L=lv+1;L<=15;L++){const c=rkCuilianCost233(cfg.lv,L);if(!c)return Infinity;z+=moneyCost(c)}return z};\n').replace('const c=costAt(st.level+1);','const c=rkCuilianCost233(cfg.lv,st.level+1);');
+if(baselineCostSource===optimizedCostSource||baselineCostSource.includes('costAt('))throw Error('strength baseline setup');
+const strengthHarness=source=>new Function(`let calls=0;const RK_CL_PRICE237={1:3,2:5};const rkCuilianCost233=(lv,L)=>{calls++;return {mat:L%2+1,num:L+1,silver:lv+L};};const rkWsel228=(seed,weights)=>{const n=(seed*48271)%2147483647;return {seed:n,index:n%100<10?3:n%100<30?2:n%100<60?1:0};};const rkCuilianGain233=(grade,lvl)=>grade*lvl;`+source+`;return {run:(e,cfg)=>rkClPerfectMinCost259(e,cfg),calls:()=>calls};`)();
+const oldStrength=strengthHarness(baselineCostSource),newStrength=strengthHarness(optimizedCostSource);
+let strengthCases=0;
+for(const seed of [1,2,7,91,1234,99991,1000003])for(const level of [0,5,10,14,15])for(const lv of [80,90,100]){
+ const e={S:seed,level,lv_prop:level*5},cfg={lv};
+ if(JSON.stringify(oldStrength.run(e,cfg))!==JSON.stringify(newStrength.run(e,cfg)))throw Error('strength cost path changed');
+ strengthCases++;
+}
+if(newStrength.calls()>=oldStrength.calls())throw Error('strength cost memo did not reduce calls');
+console.log('PASS strength perfect path parity',strengthCases,'cases; cost lookups',oldStrength.calls(),'->',newStrength.calls());
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
