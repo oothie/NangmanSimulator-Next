@@ -3,7 +3,7 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: item 5 after the scoped checks for items 1–3 and implementation of item 4. Recheck browser CI for item 4 and the current HEAD before marking it verified.
+- Resume: item 9. Items 1–3 and 5–8 have scoped synthetic checks; item 4 browser verification remains open. Recheck CI and source/game parity as appropriate.
 - Version: keep 1.5.1 unless requested otherwise.
 
 | # | Area / task | State / evidence |
@@ -12,10 +12,10 @@ This is an ordered engineering work queue, not a list of completed items. All va
 | 2 | 장비 — 청색·자색 품질 및 최대치 | VERIFIED (synthetic): 512 actual craft/grade denominator checks, existing 1,278 table cells; bacdb49. |
 | 3 | 장비 — 지역 제작 천장·일반 이동 | VERIFIED (synthetic): six list sizes, replay invalidation and ordinals; bacdb49. Browser clicks pending. |
 | 4 | 장비 — 제작·정련 최대치 표 모바일 | PENDING VALIDATION: cda67cf, bba6dcf, 83da7e8; browser 360/390/768 checks for both tables. |
-| 5 | 세수 — 녹맥·파맥 혼합 확장탐색 최적화 | TODO |
-| 6 | 세수 — 빠른 탐색보다 확장탐색 결과가 나쁜 사례 | TODO |
-| 7 | 세수 — 잠금·치환·슬롯 상태 정확성 | TODO |
-| 8 | 세수 — 수동·자동탐색 상태 연동 | TODO |
+| 5 | 세수 — 녹맥·파맥 혼합 확장탐색 최적화 | VERIFIED (synthetic): 240 policy comparisons; 8,470 → 5,751 forward transitions; strict budget and cache revisions; 5e4f97a, ea973de. Real minimum-route verification pending. |
+| 6 | 세수 — 빠른 탐색보다 확장탐색 결과가 나쁜 사례 | VERIFIED (synthetic): retain complete native-verified quick incumbent, including failed/empty/slower expansion; 66e1ead, 104de7f. Purple-only engine limits unchanged. |
+| 7 | 세수 — 잠금·치환·슬롯 상태 정확성 | VERIFIED (synthetic): numeric/legacy ID, empty slots, lock flags and conversion; 79b37a0, 5e713e3. Native/browser regression pending at current HEAD. |
+| 8 | 세수 — 수동·자동탐색 상태 연동 | VERIFIED (synthetic): shared save/role identity, stale simulation release and lock normalization; f8ecc75, cf97667. Simulated edits remain independent. |
 | 9 | 암시장 — 희귀 상품 구매 한도·후보 제외 | TODO |
 | 10 | 암시장 — 구매 전략 탐색 속도 | TODO |
 | 11 | 인물·계정 — 캐릭터별 미복용 단약·남은 수련 | TODO |
