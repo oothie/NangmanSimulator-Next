@@ -37,3 +37,21 @@ const timeline=new Function(take(purple,'function forecastTimeline(','export fun
 const sample={days:7,all:[{kind:'gate',day:3,place:'연왕부',dayTurn:2,_seq:0,id:3},{kind:'field',place:'십방집',turn:9,_seq:1,id:2},{kind:'gate',day:3,place:'연왕부',dayTurn:1,_seq:2,id:4}]};
 const group=timeline(sample,['연왕부'],['십방집']);assert.equal(group.days.length,7);assert.equal(group.days[0].places.length,0);assert.equal(group.days[2].places[0].rows[0].id,4);assert.equal(group.fields[0].rows[0].turn,9);
 console.log('PASS: '+cases+' refinement cache cases, list boundaries, stale save isolation and 7-day timeline');
+
+const source=fs.readFileSync(path.join(__dirname,'../engine/purple-forecast-native.js'),'utf8');
+const places=['연왕부','창옥','벽유교','유씨별원','제릉','새북','십방집'];
+const planning=new Function('order',take(source,' function placeRound(e){','function eds(id,ordinal){')+'return {plan,planPage};')(places);
+const makeReader=new Function(take(purple,'function createRoutePageReader(','export function createPurpleView(')+'return createRoutePageReader;')();
+let routeCases=0;
+for(let run=1;run<=16;run++){
+ const items=Array.from({length:78},(_,i)=>({id:100,place:places[(i+run)%7],turn:Math.floor(i/7)+1,day:Math.floor(i/21)+1,dayTurn:Math.floor(i/7)%3+1,kind:(i+run)%7<4?'gate':'field',grade:i%4+1,_seq:i}));
+ const target=items[20+run],min=1+items.filter(e=>e.place===target.place&&(e.turn<target.turn||(e.turn===target.turn&&e._seq<target._seq))).length;
+ let calls=0;
+ const engine={planPage(...args){calls++;return planning.planPage(...args)}};
+ const read=makeReader(engine,target,items,min,12);
+ for(let k=min;k<=items.length;k++){assert.deepEqual(read(k),planning.plan(target,k,items));routeCases++;}
+ assert.equal(calls,Math.ceil((items.length-min+1)/12));
+ const count=calls;read(items.length);assert.equal(calls,count);
+ assert.equal(read(min-1),null);assert.equal(read(items.length+1),null);
+}
+console.log('PASS: '+routeCases+' cached route ordinals match uncached engine');
