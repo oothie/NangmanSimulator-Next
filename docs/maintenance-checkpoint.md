@@ -3,7 +3,7 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: verify latest final integration CI for f06af7e and 6e83d3a, then continue memory/engine lifecycle and large result rendering optimizations; resume items 18, 20, 21, 23 for original-data gaps. All 29 tasks addressed at least in part; scoped validation is not full game parity.
+- Resume: verify final CI at 50d5b69, then continue large-result rendering, event/engine lifecycle improvements and original-data items 18, 20, 21, 23. All 29 ordered tasks addressed at least in part; scoped validation is not full game parity.
 - Version: keep 1.5.1 unless requested otherwise.
 
 | # | Area / task | State / evidence |
@@ -65,3 +65,10 @@ At e91909e, eight of ten workflows confirmed successful (browser layout/common s
 - 801bcfa reuses mangjing and strength sequences when paging the same result; changing controls recalculates. Strength grade counts use a single pass. 15bc2d2 refreshed import revision; all ten integration workflows passed. a622485 adds targeted pagination call-count/range-invalidation tests; latest synthetic suite pending at observation.
 - a9b55cb memoizes perfect-strength stage costs and lower bounds within one calculation without changing the deterministic search algorithm. Independent old/new execution with fabricated costs and draws: 105/105 identical result objects; cost lookup calls 31,341 -> 651. This is a lookup count, not a wall-clock or live-game performance measure. f06af7e refreshes import revision; 6e83d3a persists the parity test. Final CI pending at checkpoint.
 - v1.5.1 unchanged. No personal save or account values added. Real deployment and whole-site timing/memory still not measured.
+
+## 2026-12-12 follow-up: tiger lifecycle and purple rendering
+
+- f06af7e integration 10/10 passed; 6e83d3a additional workflows 4/4 passed, including persisted 105-case strength cost parity.
+- ecbfd55 paginates tiger optimal route and each bait preview in 30-round pages, retaining original absolute round numbers and cumulative bone totals. Releases worker after success/failure; a new request starts a new worker. Active requests are not canceled just for leaving the tab. 1260e19 avoids redundant tiger apply calls while preserving common-save version and theme invalidation.
+- 1d1383a caches purple count table per forecast, collects grade totals in one pass and limits detail navigation cache to 48 entries; 6eb93d6 updates module revision. a1b557e adds synthetic 200-round paging, worker release, count cache and theme/save invalidation checks; all three directly executed successfully. Existing field-color test needed countRenderedModel initialization in its extracted render function; 50d5b69 fixes that fixture, final CI pending.
+- No RNG, drop order, search algorithm or save contents changed. v1.5.1 unchanged. Actual live deployment and browser memory/latency measurements pending.
