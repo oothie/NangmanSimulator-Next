@@ -33,3 +33,7 @@ jobs:
           test ! -e dist-public/README.md
           test ! -e dist-public/vendor/nangman-v350/inventory.json
           ! find dist-public -type f \( -iname '*.har' -o -iname '*save*.zip' -o -iname 'latest_save*.json' -o -iname '*account*.db' \) | grep .
+      - name: Report exact live asset revision and diagnostic path access
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        run: node scripts/verify-live-deployment.cjs
