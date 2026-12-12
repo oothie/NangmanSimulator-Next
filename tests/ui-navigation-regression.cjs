@@ -873,18 +873,34 @@ new Function(`let writes=0,countRenderedModel=null,model={all:[{id:1,grade:1},{i
 purpleTake(' function renderCounts(){',' function renderTimeline(){')+
 `renderCounts();if(writes)throw Error('closed count');fields.countDetails.open=true;renderCounts();if(writes!==1||!fields.countTable.html.includes('<tfoot><tr><th>합계</th><td>1</td><td>0</td><td>0</td><td>2</td><td>3</td>'))throw Error('grade totals');fields.countDetails.open=false;renderCounts();fields.countDetails.open=true;renderCounts();if(writes!==1)throw Error('reopen recompute');model={all:[]};renderCounts();if(writes!==2||countRenderedModel!==model)throw Error('new forecast');`)();
 console.log('PASS purple count cache and forecast invalidation');
+
+new Function(`const create=(tag)=>({tag,childNodes:[],open:false,append(...n){this.childNodes.push(...n)},replaceChildren(){this.childNodes=[]},addEventListener(k,fn){this[k]=fn}}),document={createElement:create},host=create('div'),panel=create('section'),$=id=>id==='timeline'?host:panel,gates=[],fields=['십방집'],cfg={'십방집':273},gateTotal=()=>0,colors=['백색','녹색','청색','자색'],engine={itemName:String};
+let model={days:1,all:Array.from({length:273},(_,i)=>({kind:'field',place:'십방집',id:4022,grade:1,turn:i+1,_seq:i})),groups:new Map()};
+`+purpleTake('function forecastTimeline(','// Cache only')+purpleTake(' function renderTimeline(){',' function selectGroup(')+`
+renderTimeline();const detail=host.childNodes[1],body=detail.childNodes[1];if(body.childNodes.length)throw Error('closed timeline rendered');detail.open=true;detail.toggle();
+const block=body.childNodes[0],table=block.childNodes[1],tbody=table.childNodes[1],nav=block.childNodes[2],[prev,info,next]=nav.childNodes;
+if(tbody.childNodes.length!==100||!prev.disabled||info.textContent!=='1 / 3')throw Error('first 100 timeline rows');
+next.onclick();if(tbody.childNodes.length!==100||tbody.childNodes[0].childNodes[0].textContent!=='101'||info.textContent!=='2 / 3')throw Error('second timeline page');
+next.onclick();if(tbody.childNodes.length!==73||tbody.childNodes[72].childNodes[0].textContent!=='273'||!next.disabled)throw Error('timeline final page');
+prev.onclick();if(tbody.childNodes[0].childNodes[0].textContent!=='101')throw Error('timeline previous page');
+model={...model};next.onclick();if(tbody.childNodes[0].childNodes[0].textContent!=='101')throw Error('stale timeline changed');
+`)();
+console.log('PASS lazy purple timeline 100/100/73 rows and stale forecast guard');
+
 {
  const createDetailReader=new Function(purpleTake('function createPurpleDetailReader(','export function createPurpleView(')+'return createPurpleDetailReader')();
  const reads=[],rolls=[],options=[];
  const detailEngine={itemName:()=> '합성 장비',eds:(id,n)=>{rolls.push(n);if(n===2)return null;if(n===7)throw Error('synthetic Eds failure');return {value:n,cz:n===6?0:n,mj:n}},options:(id,n)=>{options.push(n);if(n===8)throw Error('synthetic option failure');return {equipmentS:n,base:{atk:n},slots:Array.from({length:n===3?2:3},(_,i)=>({key:'atk',value:n===5&&i===1?null:n+i}))}}};
- const readDetail=createDetailReader(detailEngine,{equipment:{4022:{lv:90,type:1}}},{id:4022},n=>{reads.push(n);return n===4?null:n===9?{ok:false,why:'unreachable'}:{ok:true,ops:[]}},1,80);
+ const readDetail=createDetailReader(detailEngine,{equipment:{4022:{lv:90,type:1}}},{id:4022},n=>{reads.push(n);return n===4?null:n===9?{ok:false,why:'unreachable'}:{ok:true,ops:[]}},1,180);
  if(readDetail(0)!==null||readDetail(1.5)!==null)throw Error('invalid ordinal accepted');
  const first=readDetail(1);if(!first.item||first.item._edsPosition!==1||first.item.CZSeed!==1||first.item.exts.length!==3||readDetail(1)!==first)throw Error('detail snapshot mismatch');
  for(let n=2;n<=9;n++){const x=readDetail(n);if(x.item)throw Error('unavailable detail accepted '+n);}
- if(!readDetail(7).error||!readDetail(8).error||readDetail(81).item)throw Error('detail failures not isolated');
+ if(!readDetail(7).error||!readDetail(8).error||readDetail(181).item)throw Error('detail failures not isolated');
  if(reads.filter(n=>n===1).length!==1||rolls.includes(4)||rolls.includes(9)||options.includes(2))throw Error('redundant or invalid option calculation');
- for(let n=10;n<=80;n++)readDetail(n);
- const recent=readDetail(80);if(readDetail(80)!==recent)throw Error('recent prediction lost');
+ for(let n=10;n<=100;n++)readDetail(n);
+ const beforeReturn=reads.length;for(let n=1;n<=100;n++)readDetail(n);if(reads.length!==beforeReturn)throw Error('100-row return recalculated visible predictions');
+ for(let n=101;n<=180;n++)readDetail(n);
+ const recent=readDetail(180);if(readDetail(180)!==recent)throw Error('recent prediction lost');
  const evicted=reads.length;readDetail(1);if(reads.length!==evicted+1)throw Error('detail cache is not bounded');
  console.log('PASS purple detail reader validity, option failure isolation and bounded page reuse');
 }
