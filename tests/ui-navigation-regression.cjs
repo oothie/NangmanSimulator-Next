@@ -51,6 +51,14 @@ take('const viewScrollPositions=','function sendEquipmentFocus')+
 )();
 console.log('PASS navigation, history, scroll restoration and detail exit');
 new Function(
+`const counts={legacy:0,drop:0,tiger:0,equip:0,wash:0,store:0},nodes={paper:{pressed:null,classList:{toggle(){}},setAttribute(k,v){this.pressed=v}},ink:{pressed:null,classList:{toggle(){}},setAttribute(k,v){this.pressed=v}}};
+const document={documentElement:{dataset:{theme:'paper'}}},$=id=>nodes[id],equipmentFrames=new Map([['one',{}]]),sendThemeToEquipment=()=>counts.legacy++,sendThemeToDrop=()=>counts.drop++,applyTigerState=()=>counts.tiger++,nativeEquipmentView={apply(){counts.equip++}},nativeEquipmentVisible=true,save={},showNativeEquipmentError=e=>{throw e},manualWashVisible=true,updateManualWash=()=>counts.wash++,localStorage={setItem(){counts.store++}};`+
+take('let appliedTheme=null;',"$('paper').onclick=()=>theme('paper')")+
+`theme('paper');theme('paper');theme('invalid');if(Object.values(counts).some(n=>n!==1)||nodes.paper.pressed!=='true'||nodes.ink.pressed!=='false')throw Error('duplicate or invalid theme propagation');
+theme('ink');theme('ink');if(Object.values(counts).some(n=>n!==2)||document.documentElement.dataset.theme!=='ink'||nodes.ink.pressed!=='true'||nodes.paper.pressed!=='false')throw Error('theme change or accessibility');`)();
+console.log('PASS repeated theme selection skips engine work and preserves accessibility');
+
+new Function(
 "let accountMapPage=1,accountMapSearch='',accountLootFilter='all';const escape=String,accountPager=()=>'',accountProgressBar=()=>'',name=id=>'지역'+id,rows=[{mapId:'1',kind:'stump',treeFlag:'s',objectId:'3',depotKey:'d',x:4,y:5},{mapId:'1',kind:'chest',depotKey:'c',objectId:'4',x:6,y:7}],window={NangmanMapLoot60014:rows};"+
 take('const accountMapMemo=','function accountPager(')+
 "const root={globalVariable:{s:1},EncryptDepots:{c:{Depots:{x:1}}}};const model=accountMapModel(root,rows,name);"+
