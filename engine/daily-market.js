@@ -208,6 +208,39 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
   Number.isSafeInteger(numericSeed)&&numericSeed>0;
  const rng=new KeyRng(save?.Rnds?.Sds||{});
  const {available,soldOut}=marketPool(src,shop,save,now),vip=vipLevel(save);
+ // Explicit server activation windows can change the ordered RNG candidate
+ // pool at later refreshes. Cache by integer-second activation interval.
+ const vars=save?.ServerVar||save?._server?.ServerVar;
+ const boundaries=new Set();
+ if(Array.isArray(vars)&&vars.length){
+  for(const name of new Set(src.map(x=>x.serverP).filter(Boolean))){
+   const row=vars.find(x=>x?.name===name);
+   if(!row||n(row.val)!==1)continue;
+   if(row.beginAt!=null)boundaries.add(Math.ceil(n(row.beginAt)));
+   if(row.endAt!=null)boundaries.add(Math.floor(n(row.endAt))+1);
+  }
+ }
+ const epochs=[...boundaries].sort((a,b)=>a-b);
+ const poolEpoch=when=>{let i=0;while(i<epochs.length&&when>=epochs[i])i++;return i;};
+ const pools=new Map([[poolEpoch(now),available]]),preparedPools=new WeakMap();
+ const poolAt=when=>{
+  const key=poolEpoch(when);
+  if(!pools.has(key))pools.set(key,marketPool(src,shop,save,when).available);
+  return pools.get(key);
+ };
+ const preparedFor=pool=>{
+  if(!preparedPools.has(pool))preparedPools.set(pool,prepareDrawPool(pool));
+  return preparedPools.get(pool);
+ };
+ const targetPool=(id,stock,bought)=>{
+  const excluded=new WeakMap();
+  return (qty,when)=>{
+   const pool=poolAt(when);
+   if(stock==null||bought+qty<stock)return pool;
+   if(!excluded.has(pool))excluded.set(pool,pool.filter(x=>x.id!==id));
+   return excluded.get(pool);
+  };
+ };
  // Preserve the imported account's actual slot count separately from a
  // hypothetical 3..6 slot planning configuration. The 6-slot planner
  // makes no claim that an account with 3 unlocked slots can buy all 6.
@@ -259,7 +292,8 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
    }
    for(let i=1;i<=Math.min(90,Math.max(0,Math.floor(limit)));i++){
     const time=nextHalfDay(now)+(i-1)*43200;
-    out.push({step:i,time,items:draw(r,available,false,false,slots)});
+    const pool=poolAt(time);
+    out.push({step:i,time,items:draw(r,pool,false,false,slots,preparedFor(pool))});
    }
    return out;
   },
@@ -276,23 +310,24 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
    test(today,stale?now:clock||now,'저장된 현재 판매 목록','current');
    if(!forecastOk)return events;
    const r=rng.clone();let l=lucky;
-   const paid=()=>{
+   const paid=when=>{
     const threshold=16.666666666666668+l,hit=r.chance('guishishop',threshold);
     l=hit?threshold-100:threshold;
-    return draw(r,available,true,hit,slots);
+    const pool=poolAt(when);return draw(r,pool,true,hit,slots,preparedFor(pool));
    };
    if(mode!=='timed-only')
-    for(let i=0;i<paidAllowance.left;i++)test(paid(),now,'현재 원보 갱신 '+(i+1)+'회','paid');
+    for(let i=0;i<paidAllowance.left;i++)test(paid(now),now,'현재 원보 갱신 '+(i+1)+'회','paid');
    if(mode==='paid-now')return events;
    let lastDay=resetDay(now),remain=0;
    for(let i=1;i<=Math.min(180,Math.max(0,Math.floor(maxPeriods)))&&seen.size<targets.size;i++){
     const time=nextHalfDay(now)+(i-1)*43200,day=resetDay(time);
     if(day>lastDay){remain=paidAllowance.max;lastDay=day}
-    test(draw(r,available,false,false,slots),time,'정시 변경 '+i+'회','timed');
+    const pool=poolAt(time);
+    test(draw(r,pool,false,false,slots,preparedFor(pool)),time,'정시 변경 '+i+'회','timed');
     if(mode==='mixed'){
      const allowance=remain;
      for(let j=0;j<allowance&&seen.size<targets.size;j++){
-      test(paid(),time,'정시 변경 '+i+'회 후 원보 갱신 '+(j+1)+'회','paid');
+      test(paid(time),time,'정시 변경 '+i+'회 후 원보 갱신 '+(j+1)+'회','paid');
       remain--;
      }
     }
@@ -314,8 +349,7 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
    if(!Number.isSafeInteger(id)||goal<1||!Array.isArray(plan.steps))return fail('목표·경로 누락');
    const current=(today||[]).find(x=>x.id===id&&n(x.buyed)!==1);
    const limited=available.find(x=>x.id===id),already=countsMap(shop.Counts)[id]||0;
-   const poolFor=()=>limited?.stock!=null&&already+got>=limited.stock?
-    available.filter(x=>x.id!==id):available;
+   const poolFor=targetPool(id,limited?.stock,already);
    for(const step of plan.steps){
     if(!step||!['current','paid','auto','reset'].includes(step.kind)||
        !Number.isFinite(step.time)||step.time<t)return fail('시각·실행 순서');
@@ -334,14 +368,14 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
      const threshold=16.666666666666668+luck;
      rare=rr.chance('guishishop',threshold);
      luck=rare?threshold-100:threshold;
-     items=draw(rr,poolFor(),true,rare,slots);
+     items=draw(rr,poolFor(got,step.time),true,rare,slots);
      used++;paid++;
      if(step.index!=null&&step.index!==used)return fail('원보 갱신 번호');
      if(step.rareHit!=null&&step.rareHit!==rare)return fail('특별상품 추첨');
     }else{
      if(step.time!==auto||(plan.mode!=='free'&&step.time>=daily))
       return fail('08시·20시 자동 교체 누락');
-     items=draw(rr,poolFor(),false,false,slots);
+     items=draw(rr,poolFor(got,step.time),false,false,slots);
      auto+=43200;
     }
     let acquired=0;
@@ -461,9 +495,7 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
    const remaining=chosen.stock==null?null:Math.max(0,chosen.stock-prior);
    if(remaining!=null&&goal>remaining)return {mode:'candidate',found:false,proven:false,unavailable:true,
     required:goal,remaining,error:'남은 구매 상한보다 많은 수량을 요청했습니다.'};
-   const withoutTarget=available.filter(x=>x.id!==chosen.id);
-   const poolFor=qty=>chosen.stock!=null&&prior+qty>=chosen.stock?withoutTarget:available;
-   const preparedPools=new Map([[available,prepareDrawPool(available)],[withoutTarget,prepareDrawPool(withoutTarget)]]);
+   const poolFor=targetPool(chosen.id,chosen.stock,prior);
    const policies=[];
    for(const first of [0,.25,.5,1])
     for(const after of [0,.25,.5,1])
@@ -480,7 +512,7 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
     const paidOnce=()=>{
      const chance=16.666666666666668+luck,rare=r.chance('guishishop',chance);
      luck=rare?chance-100:chance;
-     const pool=poolFor(got),items=draw(r,pool,true,rare,slots,preparedPools.get(pool));
+     const pool=poolFor(got,time),items=draw(r,pool,true,rare,slots,preparedFor(pool));
      const acquired=items.some(x=>ids.has(x.id))?1:0;
      got+=acquired;used++;paid++;
      const e={kind:'paid',time,index:used,phase:paidRefreshPhase(time),
@@ -501,7 +533,7 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
       if(got>=goal)break;
      }
      time=auto;tick++;
-     const pool=poolFor(got),items=draw(r,pool,false,false,slots,preparedPools.get(pool));
+     const pool=poolFor(got,time),items=draw(r,pool,false,false,slots,preparedFor(pool));
      const acquired=items.some(x=>ids.has(x.id))?1:0;
      got+=acquired;
      const e={kind:'auto',time,items,acquired,totalAcquired:got};
@@ -559,22 +591,20 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
    const cap=Math.max(500,Math.min(500000,Math.trunc(n(options.maxStates,300000))));
    const costPerRefresh=20;
    const target=items=>(items||[]).find(x=>ids.has(x.id))||null;
-   const withoutTarget=available.filter(x=>x.id!==chosen.id);
-   const poolFor=qty=>chosen.stock!=null&&bought+qty>=chosen.stock?withoutTarget:available;
-   const preparedPools=new Map([[available,prepareDrawPool(available)],[withoutTarget,prepareDrawPool(withoutTarget)]]);
+   const poolFor=targetPool(chosen.id,chosen.stock,bought);
    // Cache deterministic next draws across equivalent search states only.
    // No imported save data is persisted or exported.
    const shelfMemo=new Map();
-   const nextShelf=(node,paid)=>{
+   const nextShelf=(node,paid,when=node.time)=>{
      const exhausted=chosen.stock!=null&&bought+node.purchased>=chosen.stock;
-     const key=[paid?1:0,node.seed,paid?node.lucky:0,exhausted?1:0].join('|');
+     const key=[paid?1:0,node.seed,paid?node.lucky:0,exhausted?1:0,poolEpoch(when)].join('|');
      let outcome=shelfMemo.get(key);
      if(outcome)return paid?outcome:{...outcome,lucky:node.lucky};
      const rr=new KeyRng({guishishop:node.seed});
      const threshold=paid?16.666666666666668+node.lucky:0;
      const rareHit=paid?rr.chance('guishishop',threshold):false;
      const nextLucky=paid?(rareHit?threshold-100:threshold):node.lucky;
-     const pool=poolFor(node.purchased),items=draw(rr,pool,paid,rareHit,slots,preparedPools.get(pool));
+     const pool=poolFor(node.purchased,when),items=draw(rr,pool,paid,rareHit,slots,preparedFor(pool));
      outcome={seed:rr.seeds.guishishop,lucky:nextLucky,items,rareHit};
      if(shelfMemo.size>=40000)shelfMemo.clear();
      shelfMemo.set(key,outcome);
@@ -625,7 +655,7 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
      let got=purchases,found=initial.lastItem;
      for(let i=1;i<=periodLimit&&got<goal;i++){
        const when=nextAuto+(i-1)*43200;
-       const pool=poolFor(got),items=draw(rr,pool,false,false,slots,preparedPools.get(pool));
+       const pool=poolFor(got,when),items=draw(rr,pool,false,false,slots,preparedFor(pool));
        const match=target(items),acquired=match?1:0;
        got+=acquired;
        if(match)found=match;
@@ -722,7 +752,7 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
      const t=autoFirst?node.nextAuto:node.nextDaily;
      if(t<=deadline){
        if(autoFirst){
-         const next=nextShelf(node,false);
+         const next=nextShelf(node,false,t);
          push(withShelf(node,next.items,{kind:'auto',time:t},{
            seed:next.seed,time:t,nextAuto:t+43200,
            nextDaily:node.nextDaily,period:node.period+1}));
