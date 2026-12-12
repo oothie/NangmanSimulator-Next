@@ -256,5 +256,23 @@ take('function applyTigerState(','function updateTigerVisibility()')+
 `applyTigerState();applyTigerState();if(calls.length!==1)throw Error('duplicate update');applyTigerState('ink');if(calls.length!==2)throw Error('theme change');save={};dropSaveVersion++;applyTigerState('ink');if(calls.length!==3||calls[2][0]!==save)throw Error('save change');save=null;dropSaveVersion++;applyTigerState('ink');if(calls.length!==4||calls[3][0]!==null)throw Error('clear');`)();
 console.log('PASS tiger state revision and theme invalidation');
 
+new Function(eqTake('function equipmentSearchCacheKey264(','function setSearchProgress264(')+
+`const base={id:1,CZSeed:2,MJSeed:3,S:4,exts:[{prop:'atk',value:5}],specials:[{prop:'hit',value:6}],XLLevel:0,xilian_marks:[]},r={reqs:[{where:'total',prop:'atk',min:1}]};
+for(const kind of ['xl','mj']){
+const key=equipmentSearchCacheKey264(kind,base,r,100);
+for(const variant of [{S:99},{CZSeed:99},{MJSeed:99},{XLLevel:2},{xilian_marks:[1]},{exts:[{prop:'atk',value:9}]},{specials:[{prop:'hit',value:8}]}])if(equipmentSearchCacheKey264(kind,{...base,...variant},r,100)===key)throw Error('different equipment reused');
+if(equipmentSearchCacheKey264(kind,base,r,101)===key)throw Error('budget reuse');
+}
+const cache=new Map();for(let i=0;i<100;i++)equipmentSearchCachePut264(cache,i,{i});if(cache.size!==48||cache.has(51)||!cache.has(52)||!cache.has(99))throw Error('bounded search cache');
+const a={disabled:false},b={disabled:true},cancel={hidden:true},root={querySelectorAll:()=>[a,b,cancel]};
+const first=nativeLockControls(root,cancel);if(!a.disabled||cancel.hidden)throw Error('lock');
+const second=nativeLockControls(root,cancel);first();if(!a.disabled||cancel.hidden)throw Error('obsolete unlock');
+second();if(a.disabled||!b.disabled||!cancel.hidden)throw Error('restore original state');`)();
+console.log('PASS equipment item-state cache isolation, cache bound and cancellation control ownership');
+new Function(`let generation=5,autoSortMemo339={},A={results:[1],top:[1],filterRegionIds:['1'],page:4};const fields=new Map(['#a345filter','#a339res','#a339prog'].map(x=>[x,{cleared:0,replaceChildren(){this.cleared++}}])),$=id=>fields.get(id);`+
+eqTake(' function invalidateAutoResults339(){',' function autoColor339(){')+
+`invalidateAutoResults339();if(generation!==6||A.results.length||A.top.length||A.filterRegionIds.length||A.page!==1||autoSortMemo339!==null||fields.get('#a339res').cleared!==1)throw Error('stale auto result');`)();
+console.log('PASS changed automatic equipment conditions discard old results');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
