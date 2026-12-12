@@ -553,6 +553,38 @@ if(content.innerHTML!=='181,182,183,184,185,186,187,188,189,190,191,192,193,194,
 next.onclick();if(paints!==7)throw Error('page boundary');prev.onclick();if(content.innerHTML.split(',')[0]!=='151')throw Error('previous page');
 releaseWorker();releaseWorker();if(terminated!==1||worker!==null)throw Error('worker release');`)();
 console.log('PASS tiger 200-round pagination boundaries and idempotent worker release');
+const dropWorkerSource=fs.readFileSync(path.join(__dirname,'../engine/drop-native.js'),'utf8');
+const workerTake=(source,a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i);if(i<0||j<0)throw Error('missing transport source '+a);return source.slice(i,j)};
+const workerFixture=`const nodes=new Map(),workers=[];let shouldThrow=false,postThrow=false;
+const $=id=>{if(!nodes.has(id))nodes.set(id,{value:'5',textContent:'',children:[],replaceChildren(){this.children=[]}});return nodes.get(id)};
+const document={baseURI:'https://example.invalid/'};
+class URL{constructor(path,base){this.path=path;this.base=base}}
+class Worker{constructor(){if(shouldThrow)throw Error('startup');workers.push(this);this.terminated=0}postMessage(x){if(postThrow)throw Error('post');this.sent=x}terminate(){this.terminated++}}
+let request=0,worker=null,state={},saveState={},busy=false,renders=0;
+const integer=(x,d)=>Number(x)||d,setBusy=b=>busy=b,render=()=>renders++,renderTables=()=>renders++;
+`;
+new Function(workerFixture+
+tigerTake(' function releaseWorker(){','    function root(data)')+
+tigerTake(' function calculate(op){'," $('btnSearch').onclick=")+
+`calculate('preview');const first=workers.at(-1),late=first.onmessage,id=first.sent.id;first.onmessageerror();
+if(busy||worker||first.terminated!==1||first.onmessage!==null||!$('previewNotice').textContent.includes('읽지'))throw Error('tiger transport failure');
+calculate('preview');const second=workers.at(-1);late({data:{id,result:[]}});if(renders||worker!==second||!busy)throw Error('tiger stale callback');
+const finished=second.onmessage;finished({data:{id:second.sent.id,result:[]}});finished({data:{id:second.sent.id,result:[]}});if(renders!==1||worker||busy||second.terminated!==1)throw Error('tiger duplicate result');
+shouldThrow=true;calculate('route');if(busy||worker||!$('searchMessage').textContent.includes('시작'))throw Error('tiger startup recovery');
+shouldThrow=false;postThrow=true;calculate('preview');if(busy||worker||workers.at(-1).terminated!==1)throw Error('tiger post failure');`)();
+new Function(workerFixture+
+workerTake(dropWorkerSource,' const release=()=>',' function refresh(data)')+
+`const renderRegion=()=>renders++;`+
+workerTake(dropWorkerSource," $('treasureForm').onsubmit=", " for(const id of ['treasureToday'")+
+`const submit=()=>$('treasureForm').onsubmit({preventDefault(){}});submit();const first=workers.at(-1),late=first.onmessage,id=first.sent.id;first.onmessageerror();
+if(worker||first.terminated!==1||first.onmessage!==null||$('treasureRun').disabled||!$('treasureResult').textContent.includes('읽지'))throw Error('treasure transport failure');
+submit();const second=workers.at(-1);late({data:{id,result:{results:{a:{}}}}});if(renders||worker!==second)throw Error('treasure stale callback');
+const finished=second.onmessage;finished({data:{id:second.sent.id,result:{today:1,daily:1,results:{a:{}}}}});finished({data:{id:second.sent.id,result:{results:{a:{}}}}});if(renders!==1||worker||second.terminated!==1)throw Error('treasure duplicate result');
+submit();const third=workers.at(-1);third.onmessage({data:{id:third.sent.id,result:null}});if(worker||!$('treasureResult').textContent.includes('형식'))throw Error('treasure malformed result');
+shouldThrow=true;submit();if(worker||$('treasureRun').disabled||!$('treasureResult').textContent.includes('시작'))throw Error('treasure startup recovery');
+shouldThrow=false;postThrow=true;submit();if(worker||workers.at(-1).terminated!==1)throw Error('treasure post failure');`)();
+console.log('PASS tiger and treasure worker error, stale callback, duplicate result and startup recovery');
+
 
 const purpleSource=fs.readFileSync(path.join(__dirname,'../engine/purple-view-native.js'),'utf8');
 const purpleTake=(a,b)=>{const i=purpleSource.indexOf(a),j=purpleSource.indexOf(b,i);if(i<0||j<0)throw Error('Missing purple source: '+a);return purpleSource.slice(i,j);};
