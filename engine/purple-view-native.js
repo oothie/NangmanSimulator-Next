@@ -96,7 +96,7 @@ export function createPurpleView(equipmentData,onDetail){
  <section class="panel" id="timelinePanel" hidden><h2>일차별 드랍 목록</h2><div id="timeline"></div></section>
  <section class="panel" id="groupsPanel" hidden><h2>자색 장비 선택</h2><div id="groups" class="groups"></div></section>
  <section class="panel" id="routesPanel" hidden><h2 id="targetTitle"></h2><label>예상 획득처<select id="target"></select></label><p class="muted" id="targetMeta"></p><div id="routes"></div><div class="pager"><button id="prev" type="button">이전</button><span id="pageInfo"></span><button id="next" type="button">다음</button></div></section>`;
- const $=id=>shadow.getElementById(id),cfg=Object.fromEntries(places.map(g=>[g,0]));let days=1,saveRef=null,model=null,groupId=null,targetIndex=0,page=1,disposed=false,routeReader=null,countRenderedModel=null,detailReturn=null;const pageSize=12;
+ const $=id=>shadow.getElementById(id),cfg=Object.fromEntries(places.map(g=>[g,0]));let days=1,saveRef=null,model=null,groupId=null,targetIndex=0,page=1,disposed=false,routeReader=null,countRenderedModel=null,detailReturn=null;const pageSize=100;
  function gateTotal(){return gates.reduce((sum,g)=>sum+cfg[g],0);}
  function invalidatePlan(){clearResult();if(saveRef)$('status').textContent='횟수가 변경되었습니다. 드랍 예측을 다시 실행하세요.';}
  function renderInputs(){
@@ -180,7 +180,7 @@ export function createPurpleView(equipmentData,onDetail){
    let forced=0,extra=0;
    for(const e of items){if(e.place===target.place){if(e.turn<target.turn||(e.turn===target.turn&&e._seq<target._seq))forced++;}else if(!(target.kind==='gate'&&target.day&&e.kind==='gate'&&e.day>target.day))extra++;}
    const min=forced+1,max=Math.min(items.length,min+extra);
-   const read=createRoutePageReader(engine,target,items,min,pageSize);
+   const read=createRoutePageReader(engine,target,items,min,12);
    routeReader={target,min,max,read,detail:createPurpleDetailReader(engine,equipmentData,target,read,min,max)};
   }
   const {min,max,detail:readDetail}=routeReader;
