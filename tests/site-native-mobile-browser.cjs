@@ -405,7 +405,11 @@ const server=http.createServer((req,res)=>{
  await page.locator('#purpleDetailPrev').click();assert.equal(await purplePos(),'30번째 획득');
  await page.locator('#purpleDetailNext').click();assert.equal(await purplePos(),'31번째 획득');
  await page.locator('#dback233').click();await purple.locator('[data-ordinal="31"]').waitFor();
- assert.equal(await purple.locator('#pageInfo').innerText(),'2 / 3 페이지');
+ const totalOrdinals=Number((await purple.locator('#targetMeta').innerText()).match(/동일 장비 ID (\d+)개/)[1]);
+ assert.equal(await purple.locator('#pageInfo').innerText(),'2 / '+Math.ceil((totalOrdinals-18)/12)+' 페이지');
+ await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ const returnedAnchor=await purple.locator('[data-ordinal="31"]').evaluate(el=>{const box=el.getBoundingClientRect();return box.top>=0&&box.bottom<=window.innerHeight});
+ assert.equal(returnedAnchor,true,'return scroll restores the selected destination ordinal');
  assert.equal(await purple.locator('[data-group="5409"]').getAttribute('aria-pressed'),'true');
  // Changed save has no item-specific Eds; route remains visible, detail must be unavailable.
  await page.locator('#file').setInputFiles({name:'synthetic-purple-missing.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...fourth,Rnds:{...fourth.Rnds,Eds:{}}}))});
