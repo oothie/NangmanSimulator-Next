@@ -5856,12 +5856,13 @@ const accountCharacterGrowthState=new WeakMap();
 function accountGrowthSelection(entries,mode){
  let states=accountCharacterGrowthState.get(save);
  if(!states){states=new Map();accountCharacterGrowthState.set(save,states);}
- if(!states.has(mode))states.set(mode,{scope:entries.some(({r})=>r.type==='동료')?'companion':'main'});
+ if(!states.has(mode))states.set(mode,{scope:entries.some(({r})=>r.type==='동료')?'companion':entries.some(({r})=>r.type==='주인공')?'main':'departed'});
  return states.get(mode);
 }
 function accountCharacterGrowthCards(entries,mode){
- const state=accountGrowthSelection(entries,mode),main=entries.filter(({r})=>r.type==='주인공'),companions=entries.filter(({r})=>r.type==='동료');
- const selected=state.scope==='main'?main:companions;
+ const state=accountGrowthSelection(entries,mode),main=entries.filter(({r})=>r.type==='주인공'),companions=entries.filter(({r})=>r.type==='동료'),departed=entries.filter(({r})=>r.type==='이탈');
+ if(!['main','companion','departed'].includes(state.scope)||state.scope==='departed'&&!departed.length)state.scope=companions.length?'companion':main.length?'main':'departed';
+ const selected=state.scope==='main'?main:state.scope==='departed'?departed:companions;
  const cards=selected.map(({r})=>{
   const model=yyProgressEntries(save,r,mode),groups=model.items||[],values=groups.flatMap(g=>g.values);
   const content=groups.map(g=>yyGrowthRecordCard(g,mode)).join('');
@@ -5871,7 +5872,7 @@ function accountCharacterGrowthCards(entries,mode){
    (model.available?(content?'<div class="growth-record-grid">'+content+'</div>':'<p class="micro">기록 없음</p>'):'<p class="micro">수련·단약 기록 없음</p>')+'</article>';
  }).join('');
  const scopeButton=(id,label,count)=>'<button type="button" data-growth-scope="'+id+'" aria-pressed="'+(state.scope===id)+'" class="'+(state.scope===id?'active':'')+'">'+label+' <small>'+count+'</small></button>';
- return '<div class="growth-character-view"><div class="growth-record-toolbar"><nav class="growth-record-switch" aria-label="인물 구분">'+scopeButton('main','주인공',main.length)+scopeButton('companion','동료',companions.length)+'</nav></div>'+
+ return '<div class="growth-character-view"><div class="growth-record-toolbar"><nav class="growth-record-switch" aria-label="인물 구분">'+scopeButton('main','주인공',main.length)+scopeButton('companion','동료',companions.length)+(departed.length?scopeButton('departed','이탈',departed.length):'')+'</nav></div>'+
   (cards?'<div class="growth-role-grid">'+cards+'</div>':'<p class="micro">해당 인물 없음</p>')+'</div>';
 }
 function bindAccountGrowthCards(){
