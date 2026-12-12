@@ -93,7 +93,7 @@ function extractDailyOutput(gate,simulated,day){
   day,gate,clear:entry.clear,results:entry.producer.results.map(boss=>{
    const npc=NPC[gate][boss.boss];
    const grants=entry.grants.filter(g=>g.npc===npc&&!(gate==='유씨별원'&&npc===35260&&g.itemId===8801));
-   return {boss:boss.boss,name:boss.name,grade:boss.grade,
+   return {boss:boss.boss,name:boss.name,grade:boss.grade,itemId:boss.itemId,gradeCode:boss.gradeCode,
     special:[...new Set(grants.filter(g=>g.predicted).map(g=>g.name))],
     uncertain:[...new Set(grants.filter(g=>g.unresolved).map(g=>g.name))],
     keyNote:gate==='유씨별원'&&boss.boss==='고리'
@@ -130,6 +130,24 @@ export function predictDailyGates(save,plan,days=1){
   results.push({day,rows:dayRows});
  }
  return {results,warnings,complete:true};
+}
+// The purple view uses the same daily producer and interleaved special
+// rewards as this screen, including the immediate Liu key-use scenario.
+export function forecastGateEquipment(save,plan,days=1){
+ if(!GATES.some(g=>Number(plan[g]||0)>0))return {events:[],warnings:[]};
+ const result=predictDailyGates(save,plan,days);
+ if(!result.complete)throw Error(result.warnings.join(' · ')||'관문 계산 중단');
+ const events=[];
+ for(const {day,rows} of result.results)for(const row of rows){
+  const turn=(day-1)*Number(plan[row.gate]||0)+row.clear;
+  for(const boss of row.results){
+   if(boss.itemId==null)continue;
+   if(!Number.isSafeInteger(boss.itemId)||boss.itemId<=0||![1,2,3,4].includes(boss.gradeCode))
+    throw Error('관문 장비 ID·색상 원본 결과 검증 실패');
+   events.push({gate:row.gate,turn,day,dayTurn:row.clear,boss:boss.boss,id:boss.itemId,grade:boss.gradeCode});
+  }
+ }
+ return {events,warnings:result.warnings};
 }
 export function mountDungeon(host,save){
  if(!host)return;
