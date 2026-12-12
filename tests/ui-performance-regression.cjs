@@ -38,7 +38,7 @@ new Function(`
 const R={owned:Array.from({length:73},(_,i)=>({id:i+1,name:'장비 '+(i+1),_source:'가방',typ:1,color:4})),ownedExpandedGroup:'가방',ownedQuery:''};
 const field={value:''},listHost={children:[],replaceChildren(){this.children=[]},append(...x){this.children.push(...x)}};
 const q=s=>s==='#oq'?field:listHost;
-const E=(tag,cls,txt)=>({tag,cls,txt,style:{},children:[],append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},addEventListener(n,f){this[n]=f},scrollIntoView(){}});
+const E=(tag,cls,txt)=>({tag,cls,txt,style:{},dataset:{},children:[],append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},addEventListener(n,f){this[n]=f},scrollIntoView(){}});
 const syncOwned=()=>{},esc=String,tname=String,qname=String,propsHtml=()=>'',refreshSel=()=>{},paintOwnedDetailPage=()=>{};
 ${owned}
 const assert=(x,m)=>{if(!x)throw Error(m)};
