@@ -3619,13 +3619,26 @@ function marketEffectiveSlots(){
  const detected=buy<10?3:buy<30?4:buy<60?5:6;
  return marketSlotsOverride>=3&&marketSlotsOverride<=6?marketSlotsOverride:detected;
 }
+// A historical free-visit replay depends on the imported save, catalogue,
+// slots and crossed rotation/quota boundaries, not every wall-clock second.
+// Weak keys ensure a replaced account cannot be retained by this memo.
+const marketVirtualMemo=new WeakMap();
 function marketForecastContext(){
- const now=Math.floor(Date.now()/1000);
- const virtual=window.NangmanMarket.assumeAllFreeVisits(
-  save,window.DAILY_DATA,now,{slots:marketEffectiveSlots()});
+ const now=Math.floor(Date.now()/1000),api=window.NangmanMarket,source=window.DAILY_DATA,slots=marketEffectiveSlots();
+ const rotation=api.halfDay(now),quotaDay=api.resetDay(now),key=save&&typeof save==='object'?save:null;
+ const cached=key?marketVirtualMemo.get(key):null;
+ let virtual;
+ if(cached&&cached.api===api&&cached.source===source&&cached.slots===slots&&cached.rotation===rotation&&cached.quotaDay===quotaDay&&cached.now<=now&&cached.virtual.applied){
+  // Keep the original public scenario's current anchor semantics.
+  const prior=cached.virtual.save;
+  virtual={...cached.virtual,save:{...prior,UploadTime:now,RandShop:{...prior.RandShop,Time:now}}};
+ }else{
+  try{virtual=api.assumeAllFreeVisits(save,source,now,{slots});}
+  catch(error){virtual={save,applied:false,count:0,reason:'무료 갱신 가정 계산 실패: '+String(error?.message||error)};}
+  if(key&&virtual.applied)marketVirtualMemo.set(key,{api,source,slots,rotation,quotaDay,now,virtual});
+ }
  const activeSave=virtual.applied?virtual.save:save;
- const state=window.NangmanMarket.predict(
-  activeSave,window.DAILY_DATA,now,{slots:marketEffectiveSlots()});
+ const state=api.predict(activeSave,source,now,{slots});
  return {state,anchor:now,archived:false,missed:virtual.count||0,
   assumed:virtual.applied,assumptionError:virtual.reason||'',
   sourceSave:activeSave};
