@@ -278,6 +278,21 @@ if(wikiStatusReverse({}).size)throw Error('relation cache isolation');`)();
 console.log('PASS exact status reverse links, deduplication and relation revision isolation');
 
 new Function(
+`const window={},escape=String,wikiName=x=>x.obj.n,wikiEquipmentReverse=()=>new Map();`+
+take('const wikiCatalogueIndexes=','function wikiFilterRows(')+
+take('const wikiStatusReverseMemo=','function wikiCategoryLabel(')+
+`const row=(source,id)=>({key:source+':'+id,id:String(id),source,cat:source,obj:{n:'검증 '+id}});
+ const martial=row('martial',20650),buff=row('buff',2316),unrelated=row('buff',738),wrong=row('items',20650),src=[martial,buff,unrelated,wrong];
+ if(Object.keys(wikiOriginalMartialBuffLinks).length!==153||wikiOriginalBuffMartialLinks.size!==212)throw Error('source mapping count');
+ if(wikiMartialStatusRows(martial,src)[0]!==buff||wikiMartialStatusRows(buff,src)[0]!==martial)throw Error('exact bidirectional link');
+ if(wikiMartialStatusRows(unrelated,src).length||wikiMartialStatusRows(buff,[buff,wrong]).length||wikiMartialStatusRows(martial,[martial]).length)throw Error('unverified link or wrong category');
+ if(!wikiStatusRelations(martial,new Map(),src).includes('data-wiki-link="buff:2316"')||!wikiStatusRelations(buff,new Map(),src).includes('data-wiki-link="martial:20650"'))throw Error('martial status navigation');
+ const all=Object.entries(wikiOriginalMartialBuffLinks).flatMap(([p,ids])=>[row('martial',p),...ids.map(id=>row('buff',id))]);
+ for(const x of all.filter(x=>x.source==='martial'))for(const b of wikiMartialStatusRows(x,all))if(wikiMartialStatusRows(b,all)[0]!==x)throw Error('full exact mapping parity');
+`)();
+console.log('PASS 212 exact original martial-status links and bidirectional navigation');
+
+new Function(
 `const window={NANGMAN_V620_BUFF_KO:{'1140':['늑대의 포효','','',{buff_round:0}]},NANGMAN_STATUS_RELATIONS_KO:{'987654':{related:[1140],next:[],skills:[]}}};`+
 take('function wikiHasChinese(','function wikiSourceIcon(')+
 take('const wikiOriginalEquipLinks=','function wikiEquipmentInfo(')+
