@@ -661,6 +661,18 @@ if(steps.map(x=>x.kind+':'+x.talent).join(',')!=='unlock:기존,lock:목표')thr
 `)();
 console.log('PASS 480 mixed lock transitions, unlock-first and anchor step recording');
 
+const applyStart=anchorMixedSource.indexOf('const apply=action=>{'),applyEnd=anchorMixedSource.indexOf('restore(mark.state);',applyStart);
+const recordStart=anchorMixedSource.indexOf('const applied=apply(originalActions[i]);'),recordEnd=anchorMixedSource.indexOf('if(!hasAll(getState(),shape.purple))',recordStart);
+if(applyStart<0||applyEnd<0||recordStart<0||recordEnd<0)throw Error('mixed no-op unlock source');
+new Function(`let state={total_wash:3,total_pills:10,talents:[{id:2,locked:true}]};
+const initial={total_pills:10},count=(s,k)=>Number(s[k]??0),getState=()=>state,idsOf=s=>s.talents.map(t=>t.id),names=new Map([['filler',1],['held',2]]);
+const washTo=wash=>{state.total_pills+=wash-state.total_wash;state.total_wash=wash;},lockId=(id,locked)=>{const t=state.talents.find(t=>t.id===id);if(!t)throw Error('phantom lock');t.locked=locked;};
+const actions=[],originalActions=[{kind:'unlock',talent:'filler',wash_no:5,roll_idx:99},{kind:'unlock',talent:'held',wash_no:6}];`+
+anchorMixedSource.slice(applyStart,applyEnd)+
+'for(let i=0;i<originalActions.length;i++){'+anchorMixedSource.slice(recordStart,recordEnd)+
+`if(actions.length!==2||actions[0].kind!=='wash_to'||actions[0].wash_no!==5||actions[0].pills_after!==2||'talent' in actions[0]||actions[1].kind!=='unlock'||state.talents[0].locked||actions[1].pills_after!==3)throw Error('obsolete unlock replay checkpoint');`)();
+console.log('PASS absent filler unlock becomes measured wash checkpoint');
+
 const costMerge=fs.readFileSync(path.join(__dirname,'../engine/awash-merge.js'),'utf8');
 new Function('const globalThis={},module={exports:{}};'+costMerge+
 `const api=globalThis.NangmanAWashMerge,good={native_verified:true,pills:10,washes:5,final_slots:[{id:1}],actions:[{kind:'wash_to'}]};
