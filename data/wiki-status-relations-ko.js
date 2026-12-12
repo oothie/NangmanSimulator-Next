@@ -1,6 +1,6 @@
 // References from Korean 60014 status/skill records. Links only; no invented proc formulas.
 // V6.24 kongfu_buff: scalar buff_next and jinghua_next references kept separate.
-// Array-valued buff_next and other tuple fields are excluded until decoded.
+// 1869 is the sole source-described stack tuple; other tuple fields remain excluded.
 window.NANGMAN_STATUS_RELATIONS_KO={
  "209": {
   "related": [],
@@ -278,6 +278,13 @@ window.NANGMAN_STATUS_RELATIONS_KO={
    1863
   ],
   "skills": []
+ },
+ "1869": {
+  "related": [],
+  "next": [],
+  "skills": [],
+  "stackNext": [1871],
+  "stackCondition": "적 1명 처치 시 20중첩 부여"
  },
  "1886": {
   "related": [],
