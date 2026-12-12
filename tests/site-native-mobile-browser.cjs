@@ -575,6 +575,24 @@ const server=http.createServer((req,res)=>{
  console.log('REMAINING_LAYOUT_AUDIT '+JSON.stringify({checked:remainingAudit.length,inspected:remainingAudit.reduce((n,x)=>n+x.inspected,0),failures:remainingAudit.filter(x=>x.outside.length||x.sw>x.cw+2)}));
  assert.ok(remainingAudit.every(x=>x.inspected>0&&!x.outside.length&&x.sw<=x.cw+2),'remaining visible native controls overflow');
  await page.locator('#paper').click();await page.setViewportSize({width:390,height:844});
+
+ // Actual Korean catalogue, not a mocked relationship: find a known status
+ // by its linked equipment ID, follow the link, and reverse-search the item.
+ await page.locator('[data-view="wiki"]').click();
+ await page.locator('[data-wiki-cat="buff"]').click();
+ await page.locator('#wikiSearch').fill('4430');
+ await page.locator('[data-wiki-detail="buff:738"]').waitFor({state:'visible'});
+ await page.locator('[data-wiki-detail="buff:738"]').click();
+ await page.locator('[data-wiki-link="equips:4430"]').click();
+ await page.locator('.wiki-detail-head h2').waitFor({state:'visible'});
+ assert.match(await page.locator('.wiki-detail-head').innerText(),/#4430/);
+ await page.locator('#wikiMobileBack').click();
+ await page.locator('#wikiSearch').fill('738');
+ await page.locator('[data-wiki-detail="equips:4430"]').waitFor({state:'visible'});
+ await page.locator('[data-wiki-detail="equips:4430"]').click();
+ await page.locator('[data-wiki-link="buff:738"]').click();
+ assert.match(await page.locator('.wiki-detail-head').innerText(),/#738/);
+ console.log('PASS live Korean catalogue equipment/status reverse search and mobile navigation');
  metrics.finalHeapBytes=await heap();
  console.log('BROWSER_METRICS '+JSON.stringify(metrics));
  assert.deepEqual(leaks,[]);
