@@ -103,6 +103,19 @@ async function main(){
  }
  assert(api.sourceResistance(sourceRecords.get(22095))===null,'unconfirmed poison resistance not inferred');
  assert(rows.flatMap(r=>[...r.moves,...r.variants]).filter(m=>api.sourceResistance(m)).length===5,'five exact resistance fields');
+ const lifesteal=rows.flatMap(r=>[...r.moves,...r.variants]).filter(m=>m.fields.blood!=null);
+ assert(lifesteal.length===8,'all source blood fields');
+ for(const m of lifesteal){
+  const html=api.render({kind:'내공',moves:[m]},{attrs:input});
+  if(m.id===21834)assert(html.includes('처단 관련 설정')&&html.includes('특수 판정')&&!html.includes('-100%')&&!html.includes('<span>흡혈</span>'),'execution sentinel not negative lifesteal');
+  else assert(html.includes('<span>흡혈</span>')&&!html.includes('<span>기혈 비율</span>'),'source lifesteal label '+m.id);
+ }
+ const reverseMeridian=sourceRecords.get(22074);
+ assert(reverseMeridian.fields.mp_back===1&&reverseMeridian.fields.buff_pro==null,'original misplaced placeholder');
+ assert(api.render({kind:'내공',moves:[reverseMeridian]}).includes('집기 속도가 일반 동급 내공보다 1점 높습니다.'),'source mp_back placeholder restored');
+ const changedMeridian={...reverseMeridian,fields:{mp_back:2}};
+ assert(api.render({kind:'내공',moves:[changedMeridian]}).includes('수치 미확인'),'changed tuple not silently interpreted');
+
 
 
  assert(api.render(data['20020'],{attrs:input}).includes('<span>연결 초식</span><b>허중유실</b>'),'linked original move rendered');
