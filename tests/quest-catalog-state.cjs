@@ -2234,3 +2234,32 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   const fresh=make([{ID:1000,Num:7}],true);assert.equal(fresh(1000),7);assert.equal(fresh(1001),0);
   console.log('PASS: quest bag counter '+checked+' parity cases; '+scanReads+' -> '+reads+' ID reads for 600 lookups on 1500 generated entries');
  }
+
+
+ // Repeated imports must not retain another save's completion or journal state.
+ // Exercise all independent combinations of the five reported residual quests,
+ // including supported nested import envelopes, without account-specific fixtures.
+ {
+  const ids=['707','711','1200','1176','1565'];
+  const make=mask=>({MainRole:{Level:100},Task:{id:9999999},Branch:{td_blademaster:{step:mask&16?-1:4,hint:true}},globalVariable:{fmz_Taiqing:mask&1?99:1,branch_swz_yaojiu:mask&2?100:2,yz_shizhen:mask&4?8:7,qjd_deep_yunxing:mask&8?1:0},Items:[]});
+  const sourceBefore=JSON.stringify(src);
+  let checks=0,first;
+  for(const mask of [...Array.from({length:32},(_,i)=>i),31,0,31]){
+   const raw=make(mask),before=JSON.stringify(raw);
+   for(const input of [raw,{data:raw},[{data:raw}]]){
+    const m=api.gameCatalogueModel(input,src);
+    for(let i=0;i<ids.length;i++){
+     assert.equal(m.rowMap.get(ids[i]).finished,Boolean(mask&(1<<i)),mask+' '+ids[i]);
+     checks++;
+    }
+    assert.equal(m.rowMap.has('game:branch:td_blademaster'),!(mask&16));
+    if(!(mask&16))assert.equal(m.rowMap.get('game:branch:td_blademaster').name,'천도문 비기 교환');
+    if(mask===0&&!first)first=m;
+    assert.equal(first.rowMap.get('1565').finished,false,'prior model remains unchanged');
+   }
+   assert.equal(JSON.stringify(raw),before,'save unchanged');
+  }
+  assert.equal(JSON.stringify(src),sourceBefore,'source unchanged');
+  assert.equal(checks,525);
+ }
+ console.log('PASS: 525 independent completion checks across 105 import models; journal, source and prior model isolation');
