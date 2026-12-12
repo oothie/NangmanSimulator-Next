@@ -1,7 +1,7 @@
 /* Off-main-thread, cancelable ghost-market strategy runner. */
 'use strict';
 self.window=self;
-importScripts('./daily-market.js?rev=market-policy-memo-b-20261212','../vendor/yysim/daily_data.js');
+importScripts('./daily-market.js?rev=20261213-unknown-quota','../vendor/yysim/daily_data.js');
 self.onmessage=event=>{
  const m=event.data||{};
  if(m.type!=='calculate')return;
