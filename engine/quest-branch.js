@@ -80,7 +80,7 @@ function labelForBranch(id){
  if(linked)return linked;
  const prefix=String(id).split('_')[0];
  const location=prefixNames[prefix];
- return {name:location?location+' · 이벤트 기록':'이벤트 기록 · '+id,
+ return {name:location?location+' · 명칭 미확인 임무':'명칭 미확인 임무',
    detail:location?location+' 관련 세이브 분기입니다. 내부 ID '+id+'에 해당하는 한국판 상세 임무 설명은 확인되지 않았습니다.':
     '내부 ID '+id+'의 한국판 이름·상세 설명을 확인할 수 없습니다. 저장 단계와 추적 상태만 확인 가능합니다.',
    source:'unknown'};
