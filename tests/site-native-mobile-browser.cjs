@@ -42,7 +42,16 @@ const server=http.createServer((req,res)=>{
  await page.waitForFunction(()=>!document.querySelector('#responsiveRegression .responsive-rows'));
  await page.evaluate(()=>{document.querySelector('#responsiveRegression td').rowSpan=1;});
  await page.locator('#responsiveRegression .responsive-rows').waitFor();
+ await page.evaluate(()=>{
+  const host=document.querySelector('#responsiveRegression'),inner=host.querySelector('table'),outer=document.createElement('table');
+  outer.innerHTML='<tbody><tr><td></td></tr></tbody>';outer.id='responsiveOuter';host.append(outer);outer.rows[0].cells[0].append(inner);
+ });
+ await page.waitForFunction(()=>!document.querySelector('#responsiveOuter table').classList.contains('responsive-rows')&&!document.querySelector('#responsiveOuter table [data-mobile-label]'));
+ await page.evaluate(()=>{const outer=document.querySelector('#responsiveOuter');outer.before(outer.querySelector('table'));outer.remove()});
+ await page.locator('#responsiveRegression .responsive-rows').waitFor();
  await page.setViewportSize({width:1000,height:844});
+ await page.waitForFunction(()=>!document.querySelector('#responsiveRegression .responsive-rows,[data-mobile-label]#responsiveRegression'));
+ assert.equal(await page.locator('#responsiveRegression [data-mobile-label]').count(),0);
  await page.evaluate(()=>{document.querySelector('#responsiveRegression th').textContent='Desktop';});
  await page.setViewportSize({width:390,height:844});
  await page.waitForFunction(()=>document.querySelector('#responsiveRegression td').dataset.mobileLabel==='Desktop');
