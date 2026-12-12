@@ -513,6 +513,68 @@ const server=http.createServer((req,res)=>{
  assert.ok(await purple.locator('[data-ordinal]').count()>0);assert.equal(await purple.locator('[data-ordinal]:enabled').count(),0);
  console.log('PASS purple detail traversal across ordinal pages, default refine mode, return and missing Eds isolation');
 
+
+ // Remaining main subviews: check actual controls, including nested open
+ // shadow roots, rather than just document.scrollWidth.
+ const remainingAudit=[];
+ const inspectVisibleControls=()=>page.evaluate(()=>{
+  const viewport=document.documentElement.clientWidth;
+  const outside=[];let inspected=0;
+  const walk=root=>{
+   for(const el of root.querySelectorAll('*')){
+    if(!el.getClientRects().length)continue;
+    const style=getComputedStyle(el),rect=el.getBoundingClientRect();
+    if(style.visibility==='hidden'||rect.width<=0||rect.height<=0)continue;
+    if(el.shadowRoot)walk(el.shadowRoot);
+    if(!el.matches('button,input:not([type=hidden]),select,summary,textarea,table,[role=tab]'))continue;
+    if(el.closest('[data-mobile-optout=true]')&&el.matches('table'))continue;
+    inspected++;
+    if(rect.left< -2||rect.right>viewport+2)outside.push({id:el.id,tag:el.tagName,cls:String(el.className).slice(0,80),text:el.textContent.trim().slice(0,40),left:Math.round(rect.left),right:Math.round(rect.right)});
+   }
+  };
+  const root=document.querySelector('#view');if(root)walk(root);
+  for(const root of document.querySelectorAll('#equipmentWorkspace,#dropWorkspace,#purpleDropWorkspace'))if(!root.closest('#view')&&!root.hidden)walk(root);
+  return {inspected,outside,sw:document.documentElement.scrollWidth,cw:viewport};
+ });
+ const checkRemaining=async(view,tab,theme,width)=>{
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  const a=await inspectVisibleControls();
+  remainingAudit.push({view,tab,theme,width,...a});
+ };
+ const equipmentReady={find:'#rgo',auto:'#a339go',owned:'#oq',region:'#elv',unique:'[data-uid]',max:'.native-max-sheet table',jianwang:'#jianwangEquipSelect',jianwangAuto:'#autoJianwangStartSword'};
+ for(const theme of ['paper','ink'])for(const width of [360,390,768]){
+  await page.setViewportSize({width,height:844});await page.locator('#'+theme).click();
+  await page.locator('[data-view="equip"]').click();
+  for(const [tab,ready] of Object.entries(equipmentReady)){
+   await page.locator('[data-module-tab="equip:'+tab+'"]').click();
+   await page.locator(ready).first().waitFor({state:'visible',timeout:30000});
+   await checkRemaining('equip',tab,theme,width);
+  }
+  await page.locator('[data-view="drop"]').click();
+  await page.locator('[data-drop-mode="dungeon"]').click();
+  for(const tab of ['regular','daily']){
+   await page.locator('[data-dun-tab="'+tab+'"]').click();
+   await page.locator(tab==='regular'?'#dunRegularRun':'#dunDailyRun').waitFor({state:'visible'});
+   await checkRemaining('dungeon',tab,theme,width);
+  }
+ }
+ await page.locator('[data-view="wiki"]').click();
+ await page.waitForFunction(()=>Array.isArray(window.WIKI_DATA?.buff)&&!!window.NANGMAN_STATUS_EFFECTS_KO,{},{timeout:30000});
+ for(const theme of ['paper','ink'])for(const width of [360,390,768]){
+  await page.setViewportSize({width,height:844});await page.locator('#'+theme).click();
+  for(const tab of ['misc','equip','medicine','food','material','martial','craft','arts','buff']){
+   await page.locator('[data-wiki-cat="'+tab+'"]').click();
+   await page.locator('.wiki-result-row').first().waitFor({state:'visible',timeout:30000});
+   await checkRemaining('wiki-list',tab,theme,width);
+   await page.locator('.wiki-result-row').first().click();
+   await page.locator('.wiki-browser-detail').waitFor({state:'visible'});
+   await checkRemaining('wiki-detail',tab,theme,width);
+   if(width<=760)await page.locator('#wikiMobileBack').click();
+  }
+ }
+ console.log('REMAINING_LAYOUT_AUDIT '+JSON.stringify({checked:remainingAudit.length,inspected:remainingAudit.reduce((n,x)=>n+x.inspected,0),failures:remainingAudit.filter(x=>x.outside.length||x.sw>x.cw+2)}));
+ assert.ok(remainingAudit.every(x=>x.inspected>0&&!x.outside.length&&x.sw<=x.cw+2),'remaining visible native controls overflow');
+ await page.locator('#paper').click();await page.setViewportSize({width:390,height:844});
  metrics.finalHeapBytes=await heap();
  console.log('BROWSER_METRICS '+JSON.stringify(metrics));
  assert.deepEqual(leaks,[]);
