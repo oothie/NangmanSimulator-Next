@@ -147,5 +147,31 @@ new Function(`let callback,rootScans=0;function node(text='',match=false){return
 `if(rootScans!==1||!csv.hidden||old.hidden)throw Error('initial filtering');const added=node('표 내보내기',true);callback([{type:'childList',target:root,addedNodes:[added]}]);if(!added.hidden||rootScans!==1)throw Error('incremental scan');old.textContent='전체 진행 기록 내보내기';callback([{type:'characterData',target:{nodeType:3,parentElement:old}}]);if(!old.hidden||rootScans!==1)throw Error('changed button text');`)();
 console.log('PASS incremental CSV control observer without whole-page rescans');
 
+
+const washLinkSource=take('function invalidateWashLink(','function washOpenedSlots(');
+new Function(`
+const events=[],window={__washRuntime:{generation:4,origin:'save',linkedRoleId:1,autoStartState:{},autoResult:{},autoExpandedResult:{},pathReports:{}} ,dispatchEvent:e=>events.push(e.type)};
+class Event{constructor(type){this.type=type}}
+const characterEntries=x=>x||[];
+`+washLinkSource+`
+invalidateWashLink('1');if(window.__washRuntime.generation!==4||events.length)throw Error('same character identity');
+invalidateWashLink(2);const st=window.__washRuntime;if(st.generation!==5||st.autoStartState!==null||st.autoResult!==null||st.autoExpandedResult!==null||events.length!==3)throw Error('stale auto state');
+const root={Items:[],globalVariable:{}},role={id:1,raw:{ID:1,BornTalent:{S:3},Talents:[{ID:1,Lock:1},{ID:2,Lock:'0'},{ID:3,Lock:true},{ID:4,Lock:'true'}]}};
+const mapped=yyWashStateFromSave(root,role,{});if(JSON.stringify(mapped.talents.map(t=>t.locked))!==JSON.stringify([true,false,true,true]))throw Error('saved lock normalization');
+`)();
+const manualSource=take('let manualWashView=null','function renderMainView(');
+await new Function('return (async()=>{'+
+`let save={},roles=[{id:1},{id:2}],selected=0,v='wash',sub='sim',applied=[],disposed=0,paused=0;
+const node={},host={replaceChildren(x){x.parentNode=this;},innerHTML:''},document={documentElement:{dataset:{theme:'paper'}}};
+const $=id=>v==='wash'&&sub==='sim'?host:null;
+const view={node,apply:(s,r)=>applied.push([s,r]),pause:()=>paused++,dispose:()=>disposed++};
+`+manualSource.replace("import('./engine/manual-wash-native.js?rev=20261211-native-v1')","Promise.resolve({createManualWash:()=>view})")+
+`updateManualWash();await manualWashPending;if(applied.length!==1||applied[0][1]!==1)throw Error('manual initial link');
+sub='auto';updateManualWash();if(paused!==1)throw Error('manual pause');
+selected=1;sub='sim';updateManualWash();if(applied.at(-1)[1]!==2)throw Error('manual character link');
+roles=[];updateManualWash();if(disposed!==1||manualWashView!==null||!host.innerHTML.includes('인물을 선택'))throw Error('missing role clears stale state');
+})()`)();
+console.log('PASS manual/auto common save identity, stale state release and saved lock normalization');
+
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
