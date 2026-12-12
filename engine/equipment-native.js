@@ -4829,7 +4829,7 @@ async function rerunOneSearch264(obj,h){
   obj.equip=e;obj.xl=xl;obj.mj=mj;obj.cost263={xl:xlCostSummary263(xl),mj:mangCostSummary263(mj)};obj.searchBudget264={mud,mj:mjn};obj._rkXlFlags=xl?.flags?.slice()||[];obj._rkXlN=Math.max(100,xl?.items?.length||0);obj._rkMjN=Math.max(100,mjn);paintDetail(h,obj)
  }finally{R.bud.mud=oldMud;R.bud.mj=oldMj}
 }
-function paintRegion(m){const S=R.region;m.innerHTML=`<details class="box218" open><summary>지역별 제작 목록</summary><div class="bbody"><div class="grp218"><div class="glab">레벨</div><div class="chips" id="elv"></div></div><div class="grp218" id="gline"><div class="glab">재료</div><div class="chips" id="eline"></div></div><div class="grp218" id="gpart"><div class="glab">부위</div><div class="chips" id="epart"></div></div><div class="grp218" id="geq"><div class="glab">장비</div><div class="chips" id="eeq"></div></div></div></details><div id="eseq"></div>`;const lvs=[...new Set(normalCraftCfgs().filter(e=>routeFor(e.id).length).map(e=>Number(e.lv)))].sort((a,b)=>b-a);chips(q('#elv'),lvs.map(v=>({v,n:v+'급'})),v=>S.lv===v,v=>{S.lv=v;S.line=null;S.part=null;S.eq=null;paintRegion(m)});q('#gline').hidden=S.lv==null;if(S.lv!=null){chips(q('#eline'),[{v:'forge',n:'단조 재료'},{v:'sew',n:'봉제 재료'}],v=>S.line===v,v=>{S.line=v;S.part=null;S.eq=null;paintRegion(m)})}q('#gpart').hidden=!S.line;if(S.line){const ps=[...new Set(normalCraftCfgs().filter(e=>e.lv===S.lv&&routeFor(e.id).length&&(S.line==='sew'?isArmor(e.type):!isArmor(e.type))).map(e=>Number(e.type)))];chips(q('#epart'),ps.map(v=>({v,n:tname(v)})),v=>S.part===v,v=>{S.part=v;S.eq=null;paintRegion(m)})}q('#geq').hidden=S.part==null;if(S.part!=null){const es=normalCraftCfgs().filter(e=>e.lv===S.lv&&Number(e.type)===S.part&&routeFor(e.id).length);chips(q('#eeq'),es.map(e=>({v:e.id,n:ename(e)})),v=>Number(S.eq)===Number(v),v=>{S.eq=Number(v);paintRegion(m)})}if(S.eq)paintRegionSeq(q('#eseq'),S.eq)}
+function paintRegion(m){const S=R.region;S.renderToken++;m.innerHTML=`<details class="box218" open><summary>지역별 제작 목록</summary><div class="bbody"><div class="grp218"><div class="glab">레벨</div><div class="chips" id="elv"></div></div><div class="grp218" id="gline"><div class="glab">재료</div><div class="chips" id="eline"></div></div><div class="grp218" id="gpart"><div class="glab">부위</div><div class="chips" id="epart"></div></div><div class="grp218" id="geq"><div class="glab">장비</div><div class="chips" id="eeq"></div></div></div></details><div id="eseq"></div>`;const lvs=[...new Set(normalCraftCfgs().filter(e=>routeFor(e.id).length).map(e=>Number(e.lv)))].sort((a,b)=>b-a);chips(q('#elv'),lvs.map(v=>({v,n:v+'급'})),v=>S.lv===v,v=>{S.lv=v;S.line=null;S.part=null;S.eq=null;paintRegion(m)});q('#gline').hidden=S.lv==null;if(S.lv!=null){chips(q('#eline'),[{v:'forge',n:'단조 재료'},{v:'sew',n:'봉제 재료'}],v=>S.line===v,v=>{S.line=v;S.part=null;S.eq=null;paintRegion(m)})}q('#gpart').hidden=!S.line;if(S.line){const ps=[...new Set(normalCraftCfgs().filter(e=>e.lv===S.lv&&routeFor(e.id).length&&(S.line==='sew'?isArmor(e.type):!isArmor(e.type))).map(e=>Number(e.type)))];chips(q('#epart'),ps.map(v=>({v,n:tname(v)})),v=>S.part===v,v=>{S.part=v;S.eq=null;paintRegion(m)})}q('#geq').hidden=S.part==null;if(S.part!=null){const es=normalCraftCfgs().filter(e=>e.lv===S.lv&&Number(e.type)===S.part&&routeFor(e.id).length);chips(q('#eeq'),es.map(e=>({v:e.id,n:ename(e)})),v=>Number(S.eq)===Number(v),v=>{S.eq=Number(v);paintRegion(m)})}if(S.eq)paintRegionSeq(q('#eseq'),S.eq)}
 function regionStaticSig226(rt){
  const norm=a=>Array.isArray(a)?a.map(row=>Array.isArray(row)?row.map(v=>typeof v==='number'?Number(v):String(v)):row):[];
  return JSON.stringify([norm(rt?.npc?.tx),norm(rt?.npc?.tx2)]);
@@ -4971,7 +4971,7 @@ function paintRegionSeq(h,id){
     const heading=kind==='pity'?`${i+1}천장`:`${i+1}`;
     html+=`<tr><td class="sticky225">${heading}</td>${columns.map((col,ci)=>{
      const entry=kind==='pity'?col.pity?.[i]:col.normal?.[i];
-     return `<td class="region-click231" data-route-label="${esc(regionRouteLabel226(col.rt))}" data-region-kind="${kind}" data-region-at="${i}" data-region-col="${ci}">${col.error?'<span class="bad218">계산 실패</span>':regionCell226(entry)}</td>`
+     return `<td ${entry&&!col.error?'class="region-click231" role="button" tabindex="0"':''} data-route-label="${esc(regionRouteLabel226(col.rt))}" data-region-kind="${kind}" data-region-at="${i}" data-region-col="${ci}">${col.error?'<span class="bad218">계산 실패</span>':regionCell226(entry)}</td>`
     }).join('')}</tr>`;
    }
    body.insertAdjacentHTML('beforeend',html)
@@ -4997,14 +4997,14 @@ function paintRegionSeq(h,id){
    eq._regionHideSpecial=true;
    return {equip:eq,make:chosenMake,rt:col.rt};
   }
-  const bindClicks=(body)=>body.querySelectorAll('.region-click231').forEach(td=>td.onclick=()=>{
+  const bindClicks=(body)=>body.querySelectorAll('.region-click231').forEach(td=>{const activate=()=>{
    const kind=td.dataset.regionKind,idx=Number(td.dataset.regionAt),ci=Number(td.dataset.regionCol),col=columns[ci];
    const rows=kind==='pity'?col?.pity:col?.normal;
    const obj=regionDetailAt(kind,col,idx);
    if(!obj||!rows)return;
    const nav={index:idx,size:rows.length,get:i=>regionDetailAt(kind,col,i),valid:()=>window.__EQUIP_SAVE_ROOT__===detailSave,onSelect:n=>{if(kind==='pity')S.pityPage=Math.floor(n/5)+1;else S.normalPage=Math.floor(n/10)+1;},anchor:n=>q('[data-region-kind="'+kind+'"][data-region-at="'+n+'"][data-region-col="'+ci+'"]')};
    showDetailTop233(obj,'region',undefined,nav);
-  });
+  };td.onclick=activate;td.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate();}};});
   const drawPage=(kind)=>{
    if(token!==S.renderToken)return;
    const isPity=kind==='pity',body=isPity?pb:bd,total=isPity?pityCount:normalCount,host=q(isPity?'#regionPityPager':'#regionNormalPager');
@@ -5623,7 +5623,7 @@ function initDetailRefineDefaults233(obj,backView){
  RK237.xlSlot=0;
  RK237.mode=selected&&obj.xl?'hit':'budget';
 }
-function showDetailTop233(obj,backView,initialTab,nav=null,preserveRefine=false){const originScroll=window.scrollY;R.sel=obj;R.detailBack233=backView||R.view;R.detailTab=initialTab||'xl';if(!preserveRefine){initDetailRefineDefaults233(obj,R.detailBack233);R.detailReturn=nav?{nav,view:R.detailBack233}:null;nav?.onSelect?.(nav.index);}const m=q('#rmain');m.innerHTML=`<button type="button" class="back218" id="dback233">← 이전 목록</button>${detailNavHtml233(nav)}<div id="dtop233"></div>`;q('#dback233').onclick=()=>{const back=R.detailBack233||'find';window.__nangman350ActiveDetail=null;if(!window.__nangman350SuppressDetailEvent)onClose?.(back);else open(back)};if(nav){const move=step=>detailNavMove233(nav,step,(next,n)=>showDetailTop233(next,R.detailBack233,R.detailTab,n));q('#detailPrev233').onclick=()=>move(-1);q('#detailNext233').onclick=()=>move(1);}paintDetail(q('#dtop233'),obj);
+function showDetailTop233(obj,backView,initialTab,nav=null,preserveRefine=false,selectionAlreadyUpdated=false){const originScroll=window.scrollY;R.sel=obj;R.detailBack233=backView||R.view;R.detailTab=initialTab||'xl';if(!preserveRefine){initDetailRefineDefaults233(obj,R.detailBack233);R.detailReturn=nav?{nav,view:R.detailBack233}:null;if(!selectionAlreadyUpdated)nav?.onSelect?.(nav.index);}const m=q('#rmain');m.innerHTML=`<button type="button" class="back218" id="dback233">← 이전 목록</button>${detailNavHtml233(nav)}<div id="dtop233"></div>`;q('#dback233').onclick=()=>{const back=R.detailBack233||'find';window.__nangman350ActiveDetail=null;if(!window.__nangman350SuppressDetailEvent)onClose?.(back);else open(back)};if(nav){const move=step=>detailNavMove233(nav,step,(next,n)=>showDetailTop233(next,R.detailBack233,R.detailTab,n,false,true));q('#detailPrev233').onclick=()=>move(-1);q('#detailNext233').onclick=()=>move(1);}paintDetail(q('#dtop233'),obj);
  if(!window.__nangman350SuppressDetailEvent){
   const eq=obj.equip||obj,token=(window.__nangman350TokenSeq=(window.__nangman350TokenSeq||0)+1);
   window.__nangman350ActiveDetail={token,obj,backView:R.detailBack233,tab:R.detailTab,nav};
