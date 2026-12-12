@@ -3,7 +3,7 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: verify final common-save and wiki retry integration at 75df45b / 7b2cb40, plus be3fe5d / 7a10a34; then continue common loading/mobile/theme/performance and source-backed status/martial links. Hidden pity original counters and private mixed wash real-state benchmark remain open; actual deployed asset revision not independently confirmed.
+- Resume: verify newest IndexedDB cleanup integration a654b71 and targeted 92ce7f9; continue mobile/theme and duplicate event cleanup, source-backed status/martial links, hidden pity counters and private mixed wash benchmark. Actual deployed asset revision and timed performance remain unverified.
 - Version: keep 1.5.1 unless requested otherwise.
 
 | # | Area / task | State / evidence |
@@ -137,3 +137,12 @@ At e91909e, eight of ten workflows confirmed successful (browser layout/common s
 - be3fe5d/7a10a34 validate actual classic source globals on load, deduplicate in-flight requests and wait for both source loads to settle before offering retry. Direct invalid-source, concurrency, retry and ready-cache checks passed. Latest integration pending.
 - 75df45b/7b2cb40 normalize nested data/save/array envelopes for common save import and restore, preserving existing shallow precedence and ignoring unrelated account metadata. 16 direct synthetic checks passed, including a circular object. Current full CI pending. No save contents uploaded.
 - Public home page v1.5.1 accessible; exact deployed quest JS asset could not be retrieved independently. Hidden pity source counters and real-state wash benchmark remain unverified. Korean status catalogue raw audit found 95 IDs absent from newer source, none with a valid Korean name in that raw table; no speculative rows added. Next: final CI, common save isolation, initial lazy loading, UI mobile/theme, source-backed status/martial links, hidden pity, private mixed wash, measured heap/time, privacy and deployment. v1.5.1 unchanged.
+
+## 2026-12-12 follow-up: shared save isolation, deferred references, cache connections
+
+- Confirmed 75df45b integration 10/10 and 7b2cb40/7a10a34 targeted 4/4 each.
+- cb581d4 unifies upload/restore/clear through replaceCommonSave: reset save-derived quest/account filters and pages, wash and manual state, equipment detail, market jobs and drop/purple/tiger contexts. Preserve user settings and prevent old detail hash. 7e40b44 adds direct isolation checks; full 10/10 and targeted 4/4 passed.
+- e0f4c44/cf177f2 defer two pure JSON classic source tables instead of eager script execution: 389,220 raw UTF-8 bytes (not measured network transfer). Direct parsed objects exactly match classic data for both files; 540 taolu and 395 equipment rows. No replacement of sanbujin globals. 46d6060 targeted 4/4 passed. bf1f4e3/1bf3f1a parallelize six independent Korean name tables and three independent combat dependencies; keep dependent engines ordered and retry failed references only; targeted 4/4 passed.
+- Initial browser regression found two native equipment bootstrap timeouts because the deferred equipment alias was not ready. 7482ac1 waits for shared reference data before native equipment creation; corrected integration 10/10 passed. 8a1797b adds actual browser checks that home has no full reference tables, character loads them without overwriting globals, and direct/reload equipment still works; targeted 4/4 passed. No elapsed-time or memory benchmark claim.
+- 45d983f closes late IndexedDB success after blocked open and on version changes. 92ce7f9 adds synthetic connection cleanup test; direct checks passed. a654b71 activates cache revision; latest CI pending at checkpoint. No personal save values or private data added.
+- Next: confirm latest CI and actual production deployment; remaining mobile/theme and duplicate-event work; source-supported status and martial links; hidden pity counters (not restored); mixed wash real-state performance/replay (not completed); measured heap/time; final privacy check. v1.5.1 unchanged.
