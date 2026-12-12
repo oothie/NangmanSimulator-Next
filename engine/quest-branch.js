@@ -2525,6 +2525,19 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    // Only copy a more specific live guide if the source row is unique.
    const guide=standalone?.journalRecord?.step===step?standalone:linked.length===1?linked[0]:null;
    if(guide?.sourceStage)attachStage(row,guide);
+   // Original td_blademaster_3 advances to step 4; 30695_6 enables
+   // repeatable technique exchange. Keep the live journal record and the
+   // raw catalogue predicate, but do not title the exchange as an
+   // unfinished story after its source-confirmed terminal milestone.
+   if(key==='td_blademaster'&&step===4){
+    const story=originalById.get('1565');
+    if(story?.state==='done'&&story.completionOverride?.length){
+     row.name='천도문 비기 교환';
+     row.detail='신비여인 이야기가 끝난 뒤의 비기 교환 단계입니다.';
+     row.sourceStage={label:'신비여인 이야기 종료 · 비기 교환',next:'만인굴 백발 노인에게 비기 교환'};
+     row.evidence='원본 비기 교환 단계 · 게임 임무 목록 표시 기록';
+    }
+   }
    if(guide?.opening)attachOpening(row,guide);
    else if(row.parents.length===1)attachOpening(row,rowMap.get(row.parents[0]));
    // Connect original related catalogue entries and their registered
