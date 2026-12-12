@@ -92,6 +92,11 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(await page.locator('.growth-role-card h3').allTextContents(),['합성 동료 A','합성 동료 B']);
   assert.equal(await page.locator('.account-workspace .account-paged-table').count(),0);
   assert.equal(await page.locator('[data-growth-filter]').count(),0,'no growth status filter');
+  for(const card of await page.locator('.growth-role-card').all()){
+   const n=await card.locator('.account-count').count();
+   assert.equal(await card.locator('.growth-role-summary').innerText(),'전체 '+n+'개');
+   assert.doesNotMatch(await card.innerText(),/상한 미달|상한 도달|미확인/);
+  }
   if(mode==='consumable'){
    const tiles=page.locator('.growth-role-card .growth-record-tile').filter({has:page.locator('.growth-record-name',{hasText:'용호단'})});
    assert.equal(await tiles.count(),2);
@@ -100,7 +105,6 @@ const server=http.createServer((req,res)=>{
    assert.match(await tiles.nth(0).innerText(),/팔힘 \+1/);
    assert.equal(await tiles.nth(0).locator('.account-meter').getAttribute('aria-valuenow'),'5');
    assert.equal(await tiles.nth(0).locator('.account-meter').getAttribute('aria-valuemax'),'5');
-   assert.match(await page.locator('.growth-role-card').first().locator('.growth-role-summary').innerText(),/상한 도달 [1-9]/);
    assert.ok(await page.locator('.growth-role-card').first().locator('.account-count.is-zero').count()>0,'zero records visible');
   }
   if(mode==='training'){

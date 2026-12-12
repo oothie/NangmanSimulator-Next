@@ -1233,7 +1233,6 @@ console.log('PASS verified route cost rejects missing and non-integer values');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
 
-new Function(take('function accountGrowthRecordState(','function accountCharacterGrowthCards(')+`
-for(const [v,want] of [[{current:5,max:5},'complete'],[{current:2,max:5},'remaining'],[{current:0,max:5},'remaining'],[{current:12,max:10,soft:true},'complete'],[{current:null,max:5},'uncertain'],[{current:4,max:null},'uncertain']])if(accountGrowthRecordState(v)!==want)throw Error('account growth filter '+JSON.stringify(v));
-`)();
-console.log('PASS account growth completed/remaining/unknown separation including soft cap');
+const accountGrowthCardsSource=take('function accountCharacterGrowthCards(','function bindAccountGrowthCards(');
+if(/상한 미달|상한 도달|미확인|data-growth-filter/.test(accountGrowthCardsSource)||!accountGrowthCardsSource.includes('전체 <b>')||!accountGrowthCardsSource.includes('groups.map(g=>yyGrowthRecordCard(g,mode))'))throw Error('account growth must render all records and only the total summary');
+console.log('PASS account growth all-record total-only summary');

@@ -5304,7 +5304,7 @@ function yyGrowthRecordCard(group,kind,options={}){
  const values=options.values||group.values;
  if(!values.length)return '';
  const color=kind==='training'?'teal':'violet';
- const counter=v=>v.current==null?'미확인':Number(v.current).toLocaleString('ko-KR')+(v.max==null?'':' / '+Number(v.max).toLocaleString('ko-KR')+(v.soft?'+':''));
+ const counter=v=>v.current==null?('—'+(v.max==null?'':' / '+Number(v.max).toLocaleString('ko-KR')+(v.soft?'+':''))):Number(v.current).toLocaleString('ko-KR')+(v.max==null?'':' / '+Number(v.max).toLocaleString('ko-KR')+(v.soft?'+':''));
  const complete=v=>v.current!=null&&v.max!=null&&v.current>=v.max;
  const state=v=>v.current==null?'is-zero':complete(v)?'is-complete':v.current===0?'is-zero':'is-progress';
  const effect=kind==='consumable'?yyPillEffect(group.title):'';
@@ -5799,19 +5799,13 @@ function accountGrowthSelection(entries,mode){
  if(!states.has(mode))states.set(mode,{scope:entries.some(({r})=>r.type==='동료')?'companion':'main'});
  return states.get(mode);
 }
-function accountGrowthRecordState(v){
- if(v.current==null||v.max==null)return 'uncertain';
- return v.current>=v.max?'complete':'remaining';
-}
 function accountCharacterGrowthCards(entries,mode){
  const state=accountGrowthSelection(entries,mode),main=entries.filter(({r})=>r.type==='주인공'),companions=entries.filter(({r})=>r.type==='동료');
  const selected=state.scope==='main'?main:companions;
- const hasState=(v,filter)=>accountGrowthRecordState(v)===filter;
  const cards=selected.map(({r})=>{
   const model=yyProgressEntries(save,r,mode),groups=model.items||[],values=groups.flatMap(g=>g.values);
-  const pending=values.filter(v=>hasState(v,'remaining')).length,completed=values.filter(v=>hasState(v,'complete')).length,unknown=values.filter(v=>hasState(v,'uncertain')).length;
   const content=groups.map(g=>yyGrowthRecordCard(g,mode)).join('');
-  const summary=model.available?'<span class="growth-role-summary">상한 미달 <b>'+pending+'개</b> · 상한 도달 <b>'+completed+'개</b>'+(unknown?' · 상한·기록 미확인 '+unknown+'개':'')+'</span>':'';
+  const summary=model.available?'<span class="growth-role-summary">전체 <b>'+values.length+'개</b></span>':'';
   const roleIndex=roles.indexOf(r),detail=roleIndex>=0?'<button type="button" class="btn growth-detail-link" data-growth-detail="'+roleIndex+'">인물 상세</button>':'';
   return '<article class="growth-role-card"><header><h3>'+escape(r.name)+'</h3>'+summary+detail+'</header>'+
    (model.available?(content?'<div class="growth-record-grid">'+content+'</div>':'<p class="micro">기록 없음</p>'):'<p class="micro">수련·단약 기록 없음</p>')+'</article>';
