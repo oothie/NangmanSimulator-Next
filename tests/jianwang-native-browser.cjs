@@ -17,7 +17,7 @@ const server=http.createServer((req,res)=>{
  const url='http://127.0.0.1:'+server.address().port+'/';
  await page.goto(url,{waitUntil:'domcontentloaded'});
  assert.equal(await page.evaluate(()=>Boolean(window.NANGMAN_YY_KONGFU_DATA||window.NANGMAN_YY_EQUIP_DATA)),false,'home should not load full combat references');
- const fake=(id)=>({MainRole:{ID:id,Name:'SYNTHETIC_JW_UI',Level:100,ZiZhi:153,Sex:1},Roles:[{ID:201,Name:'합성 동료 A',Level:100},{ID:202,Name:'합성 동료 B',Level:100}],Leavers:[{ID:203,Name:'합성 이탈 인물',Level:100}],Items:[],MakeRnd:{Seeds:{},LuckySeeds:{},IDSeeds:{},MakeLucky:{},RedSeeds:{5707:123456}},Rnds:{Sds:{}},globalVariable:{'2633_201':5,'2633_202':2,'3255_atk':10,'2660_atk_201':30,'2660_hp_201':100,...(id===101?{join_LiuShanMen:1,lv_LiuShanMen:5,lv100_lsm:1}:{join_JuHunGe:1,lv_JuHunGe:5,lv100_jhg:1})},Branch:{},RealTime:1700000000});
+ const fake=(id)=>({MainRole:{ID:id,Name:'SYNTHETIC_JW_UI',Level:100,ZiZhi:153,Sex:1},Roles:[{ID:201,Name:'합성 동료 A',Level:100},{ID:202,Name:'합성 동료 B',Level:100}],Leavers:[{ID:203,Name:'합성 이탈 인물',Level:100}],Items:[],MakeRnd:{Seeds:{},LuckySeeds:{},IDSeeds:{},MakeLucky:{},RedSeeds:{5707:123456}},Rnds:{Sds:{}},globalVariable:{'2633_201':5,'2633_202':2,'3255_atk':10,'2660_atk_201':30,'2660_hp_201':100,'2660_def_201':100,...(id===101?{join_LiuShanMen:1,lv_LiuShanMen:5,lv100_lsm:1}:{join_JuHunGe:1,lv_JuHunGe:5,lv100_jhg:1})},Branch:{},RealTime:1700000000});
  const upload=async(id)=>{await page.locator('#file').setInputFiles({name:'synthetic-jw.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fake(id)))});await page.waitForFunction(id=>document.getElementById('topSaveStatus').textContent.includes('세이브 연결'),id);await page.waitForFunction(async id=>(await window.NangmanPrivateSave.read())?.data?.MainRole?.ID===id,id);};
  const tab=async(name)=>{await page.locator('[data-view="equip"]').click();await page.locator('[data-module-tab="equip:'+name+'"]').click();};
  const autoStart=page.locator('.native-jw-auto #autoJianwangStartSword'),manualStart=page.locator('.native-jw-manual #jianwangEquipSelect'),run=page.locator('.native-jw-auto #btnAutoJianwangPredict');
@@ -101,6 +101,11 @@ const server=http.createServer((req,res)=>{
    assert.equal(await tile.locator('.account-meter').getAttribute('aria-valuemax'),'5');
    await page.locator('[data-growth-filter="remaining"]').click();
    assert.equal(await tile.count(),0);
+   await page.locator('[data-growth-filter="complete"]').click();
+   assert.equal(await tile.count(),1);
+   assert.match(await tile.innerText(),/5 \/ 5/);
+   assert.equal(await page.locator('.growth-role-card').nth(1).locator('.growth-record-tile').filter({hasText:'용호단'}).count(),0);
+   assert.match(await page.locator('.growth-role-card').first().locator('.growth-role-summary').innerText(),/상한 도달 [1-9]/);
    await page.locator('[data-growth-filter="all"]').click();
   }
   if(mode==='training'){
@@ -108,6 +113,12 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.growth-role-card').getByText('육선문 기문 연마',{exact:true}).count(),2);
    assert.equal(await page.locator('.growth-role-card').getByText('구혼각 혈지 정련',{exact:true}).count(),0);
    assert.match(await page.locator('.growth-role-card').first().locator('.growth-record-group').filter({hasText:'육선문 기문 연마'}).innerText(),/30 \/ 50/);
+   await page.locator('[data-growth-filter="complete"]').click();
+   const full=page.locator('.growth-role-card').first().locator('.growth-record-group').filter({hasText:'육선문 기문 연마'});
+   assert.match(await full.innerText(),/방어[\s\S]*100 \/ 100/);
+   assert.doesNotMatch(await full.innerText(),/30 \/ 50/);
+   assert.equal(await page.locator('.growth-role-card').nth(1).locator('.growth-record-group').filter({hasText:'육선문 기문 연마'}).count(),0);
+   await page.locator('[data-growth-filter="remaining"]').click();
   }
   await page.locator('[data-growth-scope="main"]').click();
   assert.equal(await page.locator('.growth-role-card').count(),1);

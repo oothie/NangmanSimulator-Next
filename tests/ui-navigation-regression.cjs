@@ -1171,3 +1171,8 @@ console.log('PASS verified route cost rejects missing and non-integer values');
 
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
+
+new Function(take('function accountGrowthRecordState(','function accountCharacterGrowthCards(')+`
+for(const [v,want] of [[{current:5,max:5},'complete'],[{current:2,max:5},'remaining'],[{current:0,max:5},'remaining'],[{current:12,max:10,soft:true},'complete'],[{current:null,max:5},'uncertain'],[{current:4,max:null},'uncertain']])if(accountGrowthRecordState(v)!==want)throw Error('account growth filter '+JSON.stringify(v));
+`)();
+console.log('PASS account growth completed/remaining/unknown separation including soft cap');
