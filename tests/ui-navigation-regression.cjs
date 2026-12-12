@@ -389,6 +389,30 @@ if(!wikiStatusRelations(skill,new Map(),src).includes('data-wiki-link="buff:1561
 if(wikiStatusRelations(wrong,new Map(),src)||wikiArtsStatusMarkup(poison,new Map(),[wrong,poison]))throw Error('wrong skill category');
 `)();
 console.log('PASS exact move and upgrade references and 21 secret-art status links');
+new Function(
+`const window={},escape=String,wikiName=x=>x.obj.n,wikiEquipmentReverse=()=>new Map();`+
+take('const wikiCatalogueIndexes=','function wikiFilterRows(')+
+take('const wikiStatusReverseMemo=','function wikiCategoryLabel(')+
+`const checksum=x=>{const s=JSON.stringify(x);let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)>>>0;return h.toString(16).padStart(8,'0')};
+const entries=Object.entries(wikiOriginalAdditionalMoveUpgradeRefs).sort(([a],[b])=>a<b?-1:a>b?1:0);
+if(wikiOriginalScalarMoveRefs.length!==434||checksum(wikiOriginalScalarMoveRefs)!=='6c7dc1fc'||entries.length!==28||checksum(entries)!=='78d782af')throw Error('independently extracted V6.24 source checksum');
+const counts=[1,2,3].map(k=>wikiOriginalScalarMoveRefs.filter(r=>r[1]===k).length);
+if(counts.join(',')!=='301,100,33')throw Error('move category counts');
+const ids=new Set([...Object.keys(wikiOriginalStatusMoveRefs),...wikiOriginalScalarMoveRefs.map(x=>String(x[0]))]);
+let total=0;for(const id of ids){
+ const refs=wikiStatusMoveRefs(id),row={source:'buff',id,key:'buff:'+id,cat:'buff',obj:{n:'검증 상태'}},markup=wikiStatusMoveMarkup(row),search=wikiExactRelationSearchText(row,new Map(),[row]);
+ if(refs.length!==new Set(refs.map(r=>r[0]+':'+r[1])).size)throw Error('duplicate move refs '+id);
+ for(const [kind,mid,name] of refs)if(!markup.includes(String(mid))||!search.includes(String(mid))||!search.includes(name))throw Error('move markup/search '+id+' '+mid);
+ total+=refs.length;
+}
+const upgradeKeys=new Set([...Object.keys(wikiOriginalMoveUpgradeRefs),...Object.keys(wikiOriginalAdditionalMoveUpgradeRefs)]);
+let upgradeTotal=0;for(const key of upgradeKeys){const refs=wikiMoveUpgradeRefs(...key.split(':'));if(refs.length!==new Set(refs.map(r=>r[0])).size)throw Error('duplicate upgrade');upgradeTotal+=refs.length;}
+if(ids.size!==371||total!==470||upgradeTotal!==77)throw Error('combined source link counts');
+if(!wikiStatusMoveMarkup({source:'buff',id:251}).includes('경공 · 과부추일 (#24262)'))throw Error('light martial');
+if(!wikiStatusMoveMarkup({source:'buff',id:335}).includes('230702'))throw Error('inner upgrade');
+if(wikiStatusMoveRefs(99999).length||wikiMoveUpgradeRefs(3,23074).length)throw Error('category contamination');
+`)();
+console.log('PASS 434 exact scalar moves, 470 combined move references, 77 explicit upgrade references and category isolation');
 
 new Function(
 `const window={},escape=String,wikiName=x=>x.obj.n,wikiEquipmentReverse=()=>new Map();`+
