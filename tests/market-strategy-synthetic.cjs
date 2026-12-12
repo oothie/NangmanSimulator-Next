@@ -994,3 +994,36 @@ console.log('PASS: '+weightedCases+' cumulative weight binary/linear draw parity
  assert(memoized.__drawCalls<direct.__drawCalls,'shared policy prefixes must reduce draw calls');
  console.log('PASS: '+checked+' market policy memo parity and '+replays+' native replays; draw calls '+direct.__drawCalls+' -> '+memoized.__drawCalls);
 }
+
+{
+ // Long impossible goals exercise the 8192-entry cap and cache recycling.
+ // Zero-weight nonrare target is deliberately unreachable in this catalog.
+ const code=fs.readFileSync(path.join(root,'engine/daily-market.js'),'utf8');
+ const needle='if(policyDrawCount<8192)';
+ const load=s=>{
+  const ctx={window:{drawCalls:0,peakMemo:0,recycles:0}};vm.createContext(ctx);
+  s=s.replace('function draw(rng,pool,gold,rare,slots,prepared=null){',
+    'function draw(rng,pool,gold,rare,slots,prepared=null){ root.drawCalls++;')
+   .replace('policyDrawCount++;','policyDrawCount++;root.peakMemo=Math.max(root.peakMemo,policyDrawCount);')
+   .replace('policyDraws=new WeakMap();policyDrawCount=0;}','policyDraws=new WeakMap();policyDrawCount=0;root.recycles++;}');
+  vm.runInContext(s,ctx);return ctx.window;
+ };
+ const direct=load(code.replace(needle,'if(false)')),memoized=load(code);
+ const anchor=1800000000,rows=Array.from({length:30},(_,i)=>({id:i+1,
+  weight:i===29?0:10+i%4,weightGold:i===29?0:10+i%5,
+  rare:i%7===0&&i!==29?1:0,stock:i===29?2:null,price:50,money:1}));
+ const src={shops:{guishi:rows}},save={UploadTime:anchor,
+  RandShop:{Time:anchor,Buy:60,Fresh:0,Lucky:0,Items:[],Counts:{}},
+  Rnds:{Sds:{guishishop:137}}};
+ for(const periods of [120,240]){
+  const opts={quantity:2,vip:5,periods};
+  const a=direct.NangmanMarket.predict(save,src,anchor).findFeasibleStrategy([30],opts);
+  const b=memoized.NangmanMarket.predict(save,src,anchor).findFeasibleStrategy([30],opts);
+  assert.equal(a.found,false);assert.equal(b.policiesChecked,96);
+  assert.equal(JSON.stringify(a),JSON.stringify(b));
+ }
+ assert.equal(memoized.peakMemo,8192);
+ assert(memoized.recycles>0);
+ assert(memoized.drawCalls<direct.drawCalls);
+ console.log('PASS: bounded policy cache saturation/recycle; draw calls '+direct.drawCalls+' -> '+memoized.drawCalls);
+}
