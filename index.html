@@ -3639,19 +3639,19 @@ function marketSimulatedTimeline(context,vipChoice,periods){
  const catalog=window.DAILY_DATA?.shops?.guishi||[];
  const catalogById=new Map(catalog.map(x=>[x.id,x]));
  const itemRows=ids=>(ids||[]).map(id=>catalogById.get(id)).filter(Boolean);
- let time=context.anchor,used=allowance.used,paidCount=0,autoCount=0;
+ let time=context.anchor,used=allowance.used,quotaKnown=allowance.known,paidCount=0,autoCount=0;
  let nextReset=(api.resetDay(time)+1)*86400-14400;
  const events=[],actions=[];
  const insertResets=until=>{
   while(nextReset<=until){
    events.push({kind:'daily-reset',at:nextReset});
-   used=0;
+   used=0;quotaKnown=true;
    nextReset+=86400;
   }
  };
  for(const action of marketSimActions){
   if(action==='paid'){
-   if(used>=allowance.max)break;
+   if(!quotaKnown||used>=allowance.max)break;
    events.push({kind:'paid',at:time});
    actions.push({kind:'paid',at:time,eventIndex:events.length-1});
    used++;paidCount++;
@@ -3672,7 +3672,7 @@ function marketSimulatedTimeline(context,vipChoice,periods){
    time=at;
   }
  }
- const paidUsedAtCursor=used;
+ const paidUsedAtCursor=used,quotaKnownAtCursor=quotaKnown;
  const cursorMinute=((Math.floor(time/60)+540)%1440+1440)%1440;
  const canResetAtFive=cursorMinute>=1200||cursorMinute<300;
  const preview=[];
@@ -3687,7 +3687,7 @@ function marketSimulatedTimeline(context,vipChoice,periods){
  const last=actions[actions.length-1];
  const current=last?replay.events[last.eventIndex]:null;
  return {paidCount,autoCount,used:paidUsedAtCursor,max:allowance.max,time,
-  paidLeft:Math.max(0,allowance.max-paidUsedAtCursor),
+  quotaKnown:quotaKnownAtCursor,paidLeft:quotaKnownAtCursor?Math.max(0,allowance.max-paidUsedAtCursor):0,
   canResetAtFive,last,
   lastRare:current?.rare===true,
   items:current?itemRows(current.items):context.state.today,
