@@ -72,7 +72,7 @@ export function createPurpleView(equipmentData,onDetail){
  <section class="panel" id="timelinePanel" hidden><h2>일차별 드랍 목록</h2><div id="timeline"></div></section>
  <section class="panel" id="groupsPanel" hidden><h2>자색 장비 선택</h2><div id="groups" class="groups"></div></section>
  <section class="panel" id="routesPanel" hidden><h2 id="targetTitle"></h2><label>예상 획득처<select id="target"></select></label><p class="muted" id="targetMeta"></p><div id="routes"></div><div class="pager"><button id="prev" type="button">이전</button><span id="pageInfo"></span><button id="next" type="button">다음</button></div></section>`;
- const $=id=>shadow.getElementById(id),cfg=Object.fromEntries(places.map(g=>[g,0]));let days=1,saveRef=null,model=null,groupId=null,targetIndex=0,page=1,disposed=false,routeReader=null;const pageSize=12;
+ const $=id=>shadow.getElementById(id),cfg=Object.fromEntries(places.map(g=>[g,0]));let days=1,saveRef=null,model=null,groupId=null,targetIndex=0,page=1,disposed=false,routeReader=null,countRenderedModel=null;const pageSize=12;
  function gateTotal(){return gates.reduce((sum,g)=>sum+cfg[g],0);}
  function invalidatePlan(){clearResult();if(saveRef)$('status').textContent='횟수가 변경되었습니다. 드랍 예측을 다시 실행하세요.';}
  function renderInputs(){
@@ -83,11 +83,12 @@ export function createPurpleView(equipmentData,onDetail){
   for(const el of shadow.querySelectorAll('[data-field]')){const change=()=>{const g=el.dataset.field,n=Math.max(0,Math.min(2000,Math.floor(Number(el.value)||0)));if(cfg[g]!==n){cfg[g]=n;invalidatePlan();}};el.oninput=change;el.onchange=()=>{change();el.value=String(cfg[el.dataset.field]);};}
   $('days').onchange=e=>{const n=Number(e.target.value);if(n!==days){days=n;invalidatePlan();}refresh()};refresh();
  }
- function clearResult(){routeReader=null;model=null;groupId=null;targetIndex=0;page=1;for(const id of ['results','timelinePanel','groupsPanel','routesPanel'])$(id).hidden=true;for(const id of ['summary','timeline','groups','routes','countTable'])$(id).replaceChildren();}
+ function clearResult(){routeReader=null;countRenderedModel=null;model=null;groupId=null;targetIndex=0;page=1;for(const id of ['results','timelinePanel','groupsPanel','routesPanel'])$(id).hidden=true;for(const id of ['summary','timeline','groups','routes','countTable'])$(id).replaceChildren();}
  function renderCounts(){
-  if(!model||!$('countDetails').open)return;
-  const by=new Map();for(const e of model.all){if(!by.has(e.id))by.set(e.id,[0,0,0,0]);by.get(e.id)[e.grade-1]++;}
-  $('countTable').innerHTML='<table><thead><tr><th>장비</th>'+colors.map(x=>'<th>'+x+'</th>').join('')+'<th>합계</th></tr></thead><tbody>'+[...by].sort((a,b)=>a[0]-b[0]).map(([id,a])=>'<tr><th>'+esc(engine.itemName(id))+'</th>'+a.map((n,i)=>'<td class="'+(i===3?'purple':'')+'">'+(n||'—')+'</td>').join('')+'<td>'+a.reduce((x,y)=>x+y,0)+'</td></tr>').join('')+'</tbody><tfoot><tr><th>합계</th>'+colors.map((_,i)=>'<td>'+model.all.filter(e=>e.grade===i+1).length+'</td>').join('')+'<td>'+model.all.length+'</td></tr></tfoot></table>';
+  if(!model||!$('countDetails').open||countRenderedModel===model)return;
+  const by=new Map(),totals=[0,0,0,0];for(const e of model.all){if(!by.has(e.id))by.set(e.id,[0,0,0,0]);by.get(e.id)[e.grade-1]++;totals[e.grade-1]++;}
+  $('countTable').innerHTML='<table><thead><tr><th>장비</th>'+colors.map(x=>'<th>'+x+'</th>').join('')+'<th>합계</th></tr></thead><tbody>'+[...by].sort((a,b)=>a[0]-b[0]).map(([id,a])=>'<tr><th>'+esc(engine.itemName(id))+'</th>'+a.map((n,i)=>'<td class="'+(i===3?'purple':'')+'">'+(n||'—')+'</td>').join('')+'<td>'+a.reduce((x,y)=>x+y,0)+'</td></tr>').join('')+'</tbody><tfoot><tr><th>합계</th>'+colors.map((_,i)=>'<td>'+totals[i]+'</td>').join('')+'<td>'+model.all.length+'</td></tr></tfoot></table>';
+  countRenderedModel=model;
  }
  function renderTimeline(){
   if(!model)return;
@@ -169,11 +170,11 @@ export function createPurpleView(equipmentData,onDetail){
   const detailCache=new Map();
   function detailAt(ordinal){
    if(!valid()||!Number.isInteger(ordinal)||ordinal<min||ordinal>max)return null;
-   if(detailCache.has(ordinal))return detailCache.get(ordinal);
+   if(detailCache.has(ordinal)){const item=detailCache.get(ordinal);detailCache.delete(ordinal);detailCache.set(ordinal,item);return item;}
    const route=readRoute(ordinal),seed=route?.ok?engine.eds(target.id,ordinal):null,c=equipmentData?.equipment?.[String(target.id)],op=seed?engine.options(target.id,seed.value):null;
    const exts=(op?.slots||[]).slice(0,3).map(x=>({prop:x.key,value:Number(x.value)}));
    const item=route?.ok&&seed&&c&&exts.length===3&&exts.every(x=>x.prop&&Number.isFinite(x.value))?{id:target.id,only_id:990900000+target.id*100+ordinal,name:engine.itemName(target.id),need_lv:Number(c.lv||90),typ:Number(c.type||0),color:4,level:0,lv_prop:0,S:op.equipmentS,MJSeed:seed.mj,CZSeed:seed.cz,XLLevel:0,XLNumber:0,base:{...(op?.base||{})},exts,specials:[],xilian_marks:[],_edsConditional:true,_edsStrengthKnown:Number.isSafeInteger(op.equipmentS)&&op.equipmentS>0,_edsPosition:ordinal}:null;
-   detailCache.set(ordinal,item);return item;
+   detailCache.set(ordinal,item);while(detailCache.size>48)detailCache.delete(detailCache.keys().next().value);return item;
   }
   function neighbor(ordinal,step){
    for(let k=ordinal+step;k>=min&&k<=max;k+=step)if(detailAt(k))return k;
