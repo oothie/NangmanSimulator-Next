@@ -5246,23 +5246,23 @@ function accountGrowthSelection(entries,mode){
 function accountCharacterGrowthCards(entries,mode){
  const state=accountGrowthSelection(entries,mode),main=entries.filter(({r})=>r.type==='주인공'),companions=entries.filter(({r})=>r.type==='동료');
  const selected=state.scope==='main'?main:companions;
- const complete=v=>v.current!=null&&v.max!=null&&v.current>=v.max;
  const remaining=v=>v.current!=null&&v.max!=null&&v.current<v.max;
+ const uncertain=v=>v.current==null||v.max==null;
  const cards=selected.map(({r})=>{
   const model=yyProgressEntries(save,r,mode),groups=model.items||[],values=groups.flatMap(g=>g.values);
-  const bounded=values.filter(v=>v.max!=null&&v.current!=null),done=bounded.filter(complete).length;
+  const pending=values.filter(remaining).length,unknown=values.filter(uncertain).length;
   const content=groups.map(g=>{
-   const visible=state.filter==='remaining'?g.values.filter(remaining):g.values;
+   const visible=state.filter==='remaining'?g.values.filter(remaining):state.filter==='uncertain'?g.values.filter(uncertain):g.values;
    return yyGrowthRecordCard(g,mode,{values:visible});
   }).join('');
-  const summary=model.available&&bounded.length?'<span class="growth-role-summary">상한 도달 <b>'+done+' / '+bounded.length+'</b></span>':'';
+  const summary=model.available?'<span class="growth-role-summary">상한 미달 <b>'+pending+'개</b>'+(unknown?' · 상한·기록 미확인 '+unknown+'개':'')+'</span>':'';
   return '<article class="growth-role-card"><header><h3>'+escape(r.name)+'</h3>'+summary+'</header>'+
-   (model.available?(content?'<div class="growth-record-grid">'+content+'</div>':'<p class="micro">'+(state.filter==='remaining'?'상한 미달 항목 없음':'기록 없음')+'</p>'):'<p class="micro">수련·단약 기록 없음</p>')+'</article>';
+   (model.available?(content?'<div class="growth-record-grid">'+content+'</div>':'<p class="micro">'+(state.filter==='remaining'?'확인된 상한 미달 항목 없음':state.filter==='uncertain'?'상한·기록 미확인 항목 없음':'기록 없음')+'</p>'):'<p class="micro">수련·단약 기록 없음</p>')+'</article>';
  }).join('');
  const scopeButton=(id,label,count)=>'<button type="button" data-growth-scope="'+id+'" aria-pressed="'+(state.scope===id)+'" class="'+(state.scope===id?'active':'')+'">'+label+' <small>'+count+'</small></button>';
  const filterButton=(id,label)=>'<button type="button" data-growth-filter="'+id+'" aria-pressed="'+(state.filter===id)+'" class="'+(state.filter===id?'active':'')+'">'+label+'</button>';
  return '<div class="growth-character-view"><div class="growth-record-toolbar"><nav class="growth-record-switch" aria-label="인물 구분">'+scopeButton('main','주인공',main.length)+scopeButton('companion','동료',companions.length)+'</nav>'+
-  '<nav class="growth-record-switch growth-record-filter" aria-label="기록 필터">'+filterButton('all','전체')+filterButton('remaining','상한 미달')+'</nav></div>'+
+  '<nav class="growth-record-switch growth-record-filter" aria-label="기록 필터">'+filterButton('all','전체')+filterButton('remaining','상한 미달')+filterButton('uncertain','미확인')+'</nav></div>'+
   (cards?'<div class="growth-role-grid">'+cards+'</div>':'<p class="micro">해당 인물 없음</p>')+'</div>';
 }
 function bindAccountGrowthCards(){
