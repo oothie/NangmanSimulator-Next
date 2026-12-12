@@ -7,11 +7,12 @@ const NAME='nangman-local-save-v1',STORE='latest',KEY='save';
 function database(){
  return new Promise((resolve,reject)=>{
   if(!('indexedDB' in window)){reject(Error('브라우저가 로컬 저장소를 지원하지 않습니다.'));return}
-  const req=indexedDB.open(NAME,1);
+  const req=indexedDB.open(NAME,1);let settled=false;
+  const fail=error=>{if(!settled){settled=true;reject(error)}};
   req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(STORE))db.createObjectStore(STORE)};
-  req.onsuccess=()=>resolve(req.result);
-  req.onblocked=()=>reject(Error('로컬 저장소가 다른 탭에서 사용 중입니다.'));
-  req.onerror=()=>reject(req.error||Error('로컬 저장소 열기 실패'));
+  req.onsuccess=()=>{const db=req.result;if(settled){db.close();return}settled=true;db.onversionchange=()=>db.close();resolve(db)};
+  req.onblocked=()=>fail(Error('로컬 저장소가 다른 탭에서 사용 중입니다.'));
+  req.onerror=()=>fail(req.error||Error('로컬 저장소 열기 실패'));
  });
 }
 async function transact(mode,handler){
