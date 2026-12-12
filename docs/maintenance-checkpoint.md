@@ -3,7 +3,7 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: verify CI at 48985b6, bd753d3 and 632dcd4, then continue equipment auto responsiveness, remaining event/engine lifecycle and original-data items 18, 20, 21, 23. All 29 ordered tasks addressed at least in part; scoped validation is not full game parity.
+- Resume: verify final full integration CI at 16bcdd2 and targeted test commit d4aa690, then continue event/engine lifecycle and large-result rendering improvements; resume original-data items 18, 20, 21, 23. All 29 ordered tasks addressed at least in part; scoped validation is not full game parity.
 - Version: keep 1.5.1 unless requested otherwise.
 
 | # | Area / task | State / evidence |
@@ -79,3 +79,9 @@ At e91909e, eight of ten workflows confirmed successful (browser layout/common s
 - 72f8a5c makes equipment search cache keys include the entire item and requested conditions, bounds refine/mangjing caches to 48 entries and craft cache to 16, protects overlapping UI control locks, and yields after each matching automatic simulation candidate. 848e358 invalidates old auto results on changes to equipment, color, material, region, target property or budgets. 48985b6 refreshes module revision.
 - bd753d3 adds and directly passes cache isolation, bounded cache, obsolete lock release, and auto-result invalidation tests. 632dcd4 supplies the new cooperative yield dependency to the existing isolated grade test, after the synthetic workflow failed in that fixture. Final integration validation pending.
 - Maintenance procedure: resume from latest checkpoint, execute consecutive related tasks, verify results, then record a consolidated checkpoint rather than stopping after each isolated edit. Version 1.5.1 unchanged; no personal save data added. Live deployment and whole-site performance remain unmeasured.
+
+## 2026-12-12 follow-up: refinement sequence and crafting catalogue
+
+- 4bf1854 prepares the ordered refinement property/weight/slot arrays once per sequence extension and reuses a numeric accepted-slot set within the same refinement plan. Exact previous/new sequence and complete plan objects compared on 384 fabricated cases (1/2/3 slots, mixed numeric/string marks, 1–250 rolls). All identical. Five workflows passed, including the previous equipment auto-grade fixture correction and native browser integration.
+- 3bd0f93 indexes equipment-to-paper selection once per catalogue reference, retaining orange-paper priority, existing excluded IDs and special Linghu restriction. Craftsman list sorting is cached by catalogue reference and callers receive a fresh array. d4aa690 adds persistent refinement parity and catalogue tests; both directly executed successfully. 16bcdd2 updates the module revision. At observation six of ten final workflows passed; remaining pending.
+- Version 1.5.1 unchanged. No change to RNG draw order or search rules; no personal save data added. Whole-site timing and live deployment not verified.
