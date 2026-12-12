@@ -95,7 +95,7 @@ take('function finishWikiComposition(){','function loadWikiClassic(')+
 console.log('PASS deferred Korean IME wiki redraw is replayed only once');
 
 new Function(
-`let save={},nativeEquipmentView={},nativeEquipmentSave={},nativeEquipmentFailed=false,nativeEquipmentDisabled=true,equipSaveVersion=2,equipmentLastOriginalTab='find',removed=0,released=0;const frame={parentElement:{remove(){removed++}}},equipmentFrames=new Map([['a',frame],['b',frame]]),equipmentStatus={a:'old'};function releaseNativeEquipment(){released++;nativeEquipmentView=null;nativeEquipmentFailed=false;}`+
+`let save={},nativeEquipmentView={},nativeEquipmentSave={},nativeEquipmentFailed=false,nativeEquipmentDisabled=true,equipSaveVersion=2,equipmentLastOriginalTab='find',removed=0,released=0;const frame={parentElement:{remove(){removed++}}},equipmentFrames=new Map([['a',frame],['b',frame]]),equipmentStatus={a:'old'};const window={NangmanResponsive:{detachFrame(){}}};function releaseNativeEquipment(){released++;nativeEquipmentView=null;nativeEquipmentFailed=false;}`+
 take('function releaseLegacyEquipmentFrames(){','function sendThemeToEquipment(')+
 `broadcastEquipmentSave();if(removed!==2||released!==1||equipmentFrames.size||Object.keys(equipmentStatus).length||equipSaveVersion!==3||equipmentLastOriginalTab!==null||!nativeEquipmentDisabled)throw Error('old save session retained');clearEquipmentSessions();if(nativeEquipmentDisabled||equipSaveVersion!==4)throw Error('clear reset');`)();
 console.log('PASS equipment session cleanup and save-version isolation');
