@@ -40,6 +40,10 @@ async function main(){
  assert(api.upgradeValues(sourceRecords.get(205802),5,new Map()).some(([k,v])=>v.includes('#20581 2턴')&&v.includes('#20585 2턴')),'explicit cooldown targets separately');
  assert(api.render(data['20190'],{attrs:{str:200,dex:200,con:200,int:200}}).includes('8%'),'weapon coefficient restored');
  const input={str:200,dex:200,con:200,int:200};
+ let moveLinks=0;for(const row of rows){const names=new Map([...row.moves,...row.variants].map(m=>[String(m.id),m.name]));for(const m of [...row.moves,...row.variants]){const ref=api.sourceMoveReference(m,names);if(ref){moveLinks++;assert(m.fields.req1[0]===1&&ref===names.get(String(m.fields.req1[1])),'exact local move reference');}}}
+ assert(moveLinks===64,'source move reference count');
+ assert(api.render(data['20020'],{attrs:input}).includes('<span>연결 초식</span><b>허중유실</b>'),'linked original move rendered');
+ assert(!api.sourceMoveReference({id:1,fields:{req1:[9,0]}},new Map([['0','unconfirmed']])),'no unsupported condition mapping');
  const flatHit=api.render({kind:'외공',moves:[sourceRecords.get(21841)]},{attrs:input});
  assert(flatHit.includes('<span>명중</span><b>1500</b>')&&!flatHit.includes('0.15%'),'exact special flat accuracy');
  for(const [id,expected] of [[20397,'69.333333%'],[21753,'88.4%'],[21754,'87.2%']]){

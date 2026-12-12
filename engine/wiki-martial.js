@@ -49,6 +49,11 @@ function moveDisplayFields(m){
  if(m.id===21841&&fields.hit===1500){fields.hitFlat=fields.hit;delete fields.hit;}
  return fields;
 }
+function sourceMoveReference(m,names){
+ const a=m.fields?.req1;
+ if(!Array.isArray(a)||a.length!==2||a[0]!==1||!Number.isInteger(a[1])||a[1]===m.id)return '';
+ return names.get(String(a[1]))||'';
+}
 function moveConditionText(key,v,description){
  if(key==='req2'&&Array.isArray(v)&&v.length===2&&v[0]===1&&Number.isFinite(v[1])&&v[1]>=0&&v[1]<=1&&/(기혈|체력)이 \{req2\} 미만/.test(description))return number(v[1]*100)+'%';
  return '';
@@ -160,6 +165,7 @@ function render(row,opts={}){
  const moveCard=m=>{
   const f=moveDisplayFields(m),desc=cleanDesc(m.desc,f,kind,clean,inputs),entries=stats(f,kind,moveNames,inputs),links=buffs(f.buff);
   const condition=moveConditionText('req2',f.req2,String(m.desc||''));if(condition)entries.push(['발동 조건','기혈 '+condition+' 미만']);
+  const reference=sourceMoveReference(m,moveNames);if(reference)entries.push(['연결 초식',reference]);
   return '<article class="wiki-move-card"><div class="wiki-move-head">'+icon(m)+'<div><strong>'+e(m.name||'이름 미확인')+'</strong>'+(m.layer>0?'<small>'+e(m.layer)+'중</small>':'')+'</div></div>'+(desc?'<p class="wiki-move-desc">'+e(desc)+'</p>':'')+grid(entries)+(links?'<div class="wiki-move-links"><small>연결 상태효과</small>'+links+'</div>':'')+'</article>';
  };
  const sortMoves=arr=>[...(arr||[])].sort((a,b)=>(Number(a.layer)||0)-(Number(b.layer)||0)||a.id-b.id);
@@ -219,5 +225,5 @@ function innerMarkup(r,escape=esc,neij=null){
  const formula=(r.effects||[]).some(([,v])=>Array.isArray(v))||Array.isArray(r.pro)||Array.isArray(r.enter);
  return '<div class="wiki-inner-details">'+(lines.length?'<div class="wiki-move-effect-grid">'+lines.map(s=>'<div class="wiki-field"><span>'+e(s)+'</span></div>').join('')+'</div>':'')+(formula?'<p class="micro">내경 연동: 기본값 × [1 + (계수−1) × 3 × 내경 ÷ (4000+내경)] · 원본 정리 자료 기준</p>':'')+(r.uncertain&&lines.length?'<p class="micro">원본 수치는 확인되지만 정확한 발동 조건 및 해석은 미확인입니다.</p>':'')+'</div>';
 }
-root.NangmanWikiMartial={render,searchText,value,refs,stats,kindLabel,attrCalc,upgradeDescription,upgradeValues,innerCalc,innerValue,innerDetails,innerDescription,innerMarkup};
+root.NangmanWikiMartial={render,searchText,value,refs,stats,kindLabel,attrCalc,sourceMoveReference,upgradeDescription,upgradeValues,innerCalc,innerValue,innerDetails,innerDescription,innerMarkup};
 })(typeof window!=='undefined'?window:globalThis);

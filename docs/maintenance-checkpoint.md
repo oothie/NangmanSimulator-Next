@@ -408,3 +408,5 @@ At e91909e, eight of ten workflows confirmed successful (browser layout/common s
 | Public privacy and deployment | Repeat at latest commit; previous scans zero heuristic findings. |
 | Wash engine, item 9 tiger/gate empirical comparison | Paused/skipped as requested. Earlier deferred hidden-pity/quest/source and treasure/quality items 2,4,8,10 remain deferred. |
 Next resume: latest CI/live audit, remaining exact source description and icon audit without fabricated values, quest residuals, then drop/equipment/common validation as in selected queue. Report remaining tasks after each batch.
+
+- Added 64 exact same-parent req1=[1,moveId] source references; 44 source descriptions explicitly name that move. Render the existing target name as 연결 초식, without interpreting unrelated req codes, unsupported cross-parent IDs or asserting an automatic trigger. Direct count and target-name regression. CI/live pending. Reporting queue above retained; next source-unresolved details and quest residuals.
