@@ -644,6 +644,23 @@ if(!retainCheapestMixedRoute(routes,keys,route(99,500,102),8)||routes[0].pills!=
 `)();
 console.log('PASS native mixed top-N tie ranking and bounded signature retention');
 
+const mixedLockStart=anchorMixedSource.indexOf('function mixedGoalLockIds('),mixedLockEnd=anchorMixedSource.indexOf('function actionsToRoute(',mixedLockStart);
+if(mixedLockStart<0||mixedLockEnd<0)throw Error('missing mixed lock transition helpers');
+new Function("const number=Number,count=(s,k)=>Number(s[k]??0);"+anchorMixedSource.slice(mixedLockStart,mixedLockEnd)+
+`let n=0;for(let mask=0;mask<16;mask++)for(let target=1;target<16;target++)for(const expanded of [false,true]){
+ const state={total_wash:17,talents:[1,2,3,4].map((id,i)=>({id,locked:!!(mask&(1<<i))}))};
+ const priority=[4,2,3,1].filter(id=>target&(1<<(id-1)));
+ const locked=mixedGoalLockIds(state,priority,expanded),steps=mixedLockSteps(state,locked,{});
+ const replay=state.talents.map(t=>({...t}));for(const step of steps){const t=replay.find(t=>t.id===Number(step.talent));if(!t||step.wash_no!==17)throw Error('step');t.locked=step.kind==='lock';if(expanded&&replay.filter(t=>t.locked).length>3)throw Error('limit');}
+ if(replay.some(t=>t.locked!==locked.has(t.id)))throw Error('parity');n++;
+}
+if(n!==480)throw Error('lock fixture count');
+const partial={total_wash:8,talents:[{id:9,locked:true},{id:2,locked:false}]};
+const steps=mixedLockSteps(partial,new Set([2]),{'2':{name:'목표'},'9':{name:'기존'}});
+if(steps.map(x=>x.kind+':'+x.talent).join(',')!=='unlock:기존,lock:목표')throw Error('missing newly locked purple');
+`)();
+console.log('PASS 480 mixed lock transitions, unlock-first and anchor step recording');
+
 const costMerge=fs.readFileSync(path.join(__dirname,'../engine/awash-merge.js'),'utf8');
 new Function('const globalThis={},module={exports:{}};'+costMerge+
 `const api=globalThis.NangmanAWashMerge,good={native_verified:true,pills:10,washes:5,final_slots:[{id:1}],actions:[{kind:'wash_to'}]};
