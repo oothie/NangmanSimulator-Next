@@ -3,7 +3,7 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: check final integration CI at 8cb7d73, then item 18 (hidden pity original counters/thresholds), item 20 (185 source-less status descriptions), item 21 (full martial reverse links), item 23 (visual icon coverage). All 29 ordered tasks have been addressed at least in part; do not equate scoped verification with complete game parity.
+- Resume: check CI for a3806cc and 152b348 (role document scroll and search regression), then item 18 (hidden pity original counters/thresholds), item 20 (185 source-less status descriptions), item 21 (full martial reverse links), item 23 (visual icon coverage). All 29 ordered tasks have been addressed at least in part; do not equate scoped verification with complete game parity.
 - Version: keep 1.5.1 unless requested otherwise.
 
 | # | Area / task | State / evidence |
@@ -45,3 +45,10 @@ Browser mobile suite passed at f8ecc75; AWASH integration import query harness f
 At 6f31296, all four triggered workflows completed successfully: synthetic engine regression 48933531254, AWASH adapter 48933531234, deployment privacy audit 48933531246, artifact privacy guard 48933531240.
 
 At e91909e, eight of ten workflows confirmed successful (browser layout/common save, wash visibility, AWASH production and adapter, ghost-market smoke, treasure, two privacy checks). Two quest-containing suites encountered the old step-4 live-journal conflict; fixed in 8127a64 and fdeea9b, script revision updated in 8cb7d73. Recheck final CI and deployed site; no claim of final deployment verification. No private save, account data or personal seed values added.
+
+## 2026-12-12 role picker follow-up
+
+- All ten push workflows for 8cb7d73 completed successfully, including both quest suites and privacy audits.
+- 631902f removes nested desktop role list scroll for character and wash, including both manual and auto modes. Removes obsolete sidebar scroll restoration; wash search now filters DOM in place, supports NFC and IME composition, and matches faction/name/ID; both lists hide empty groups and show matching counts. Seven workflows already successful at first observation, three still running.
+- 152b348 adds browser regression for computed overflow/max-height/scroll extent in short desktop viewport, both wash modes, search normalization and unchanged search input identity. a3806cc aligns wash layout with mobile picker breakpoint and avoids repeated character search key generation. Final CI and deployed browser verification pending at checkpoint.
+- Existing mobile select behavior, shared save and calculation engines retained. No personal data or save fixtures added; version unchanged.
