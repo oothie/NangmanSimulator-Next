@@ -3,7 +3,7 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: verify final CI at f06b6a4, d2a6fa3 and 93e9abe; continue consecutive event/engine lifecycle and large-result rendering improvements, then original-data items 18, 20, 21, 23. All 29 ordered tasks addressed at least in part; scoped validation is not full game parity.
+- Resume: verify final CI at 4da6fca, 0f3da59, ca1e7ba; continue mixed search real-state parity and quick/expanded cost comparison, then field/gate/purple drop consistency and large-result memory. Original-data items 18, 20, 21, 23 remain open.
 - Version: keep 1.5.1 unless requested otherwise.
 
 | # | Area / task | State / evidence |
@@ -92,3 +92,10 @@ At e91909e, eight of ten workflows confirmed successful (browser layout/common s
 - ccd2c7c invalidates queued WASM commands after initialized worker failure, 21de653 preserves one shared boot promise during retry. 3de8a97/3b7cdfc protect fallback iframe mount cancellation and clear only the owning mount promise. 38c96ea/00889c7/4092c7d add direct passing mocked worker and iframe race tests. f06b6a4 refreshes bridge revision; eight of ten workflows passed at observation.
 - d2a6fa3 batches optional wash route snapshot updates at 80ms, cancels redundant pending paints when a full render already consumed snapshots, and reuses analyzed routes for export. Main quick/expanded result delivery stays immediate. 93e9abe synthetic 20-event burst, full-paint and navigation cancellation regression passed directly. Final full CI pending.
 - User's standing maintenance instruction: interpret ㄱ as continue immediately from latest cache/checkpoint, do consecutive related tasks and validation (target at least ten minutes of useful work when session permits), do not stop to ask for another approval after each task, and consolidate the report. Do not claim elapsed time or unverified deployment. Keep v1.5.1 unless specifically requested and never add personal save/account/seed data.
+
+## 2026-12-12 follow-up: wash rendering and mixed search retention
+
+- 14f7ab6, 1701f3e, 4988c09 correct stale test extraction, snapshot wait and legacy detach fixture. Both targeted workflows passed; 42c6447 preserves alternative route expansion only for identical reports and passed all ten integration workflows. 89cf302 direct report identity test passed.
+- ed29f51 keeps source-replayed forward candidates if mixed beam execution throws/returns no object, makes cost bound inclusive for fewer-wash ties, keeps purple-only upstream dispatch unchanged. 6bb14c8 adds eight direct passing mock cases. 6c575ca module revision integration passed 10/10.
+- d9623c6 ranks equal-pill native mixed results by actual wash count before top-N truncation; retained signature set bounded by top-N. 4da6fca refreshes native imports, 21fcfbe direct passing 100-tie candidate test. 9f1f8ef rejects missing/non-integer costs in verified route merge, 0f3da59 activates revision, ca1e7ba direct passing invalid cost checks. Latest full CI pending. No proof of improved real-game minimum or global optimality; no personal saves added.
+- Next ordered queue: final CI; mixed real-state benchmark and quick/expanded parity; field/gate/purple consistency; large drop memory; market search; hidden pity; status descriptions; cross references; quest states; shared-save isolation; initial lazy loading; duplicate events/code; mobile; themes; icons; performance measurements; privacy; final deployment. Include refreshed next-task list in every consolidated report. v1.5.1 unchanged.
