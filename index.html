@@ -6365,7 +6365,7 @@ if($('marketStrategyRun'))$('marketStrategyRun').onclick=()=>{
  marketStrategyResults=null;
  marketStrategyProgress='시드 분석 및 탐색 준비 중…';
  try{
-  const worker=new Worker('engine/market-strategy-worker.js?rev=market-policy-memo-b-20261212');
+  const worker=new Worker('engine/market-strategy-worker.js?rev=20261213-unknown-quota');
   marketStrategyWorker=worker;
   const redrawStrategy=()=>{if(v==='daily'&&dailyTab==='ghost'&&marketPanel==='strategy')render();};
   worker.onmessage=event=>{
