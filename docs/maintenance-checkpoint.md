@@ -3,7 +3,7 @@
 This is an ordered engineering work queue, not a list of completed items. All validation uses fabricated fixtures or public source data. No personal saves or account-specific values.
 
 - Status: VERIFIED = scoped checks passed; PENDING VALIDATION = code/tests changed, required browser or real-game verification still pending; TODO = not yet worked in this queue.
-- Resume: check CI for a3806cc and 152b348 (role document scroll and search regression), then item 18 (hidden pity original counters/thresholds), item 20 (185 source-less status descriptions), item 21 (full martial reverse links), item 23 (visual icon coverage). All 29 ordered tasks have been addressed at least in part; do not equate scoped verification with complete game parity.
+- Resume: verify final CI at e9a7134 and 106ef18, then optimize remaining render/cache hotspots and resume items 18, 20, 21, 23 (hidden pity original counters, missing status descriptions, full martial reverse links, icon coverage). All 29 tasks addressed at least in part; scoped validation is not full game parity.
 - Version: keep 1.5.1 unless requested otherwise.
 
 | # | Area / task | State / evidence |
@@ -52,3 +52,9 @@ At e91909e, eight of ten workflows confirmed successful (browser layout/common s
 - 631902f removes nested desktop role list scroll for character and wash, including both manual and auto modes. Removes obsolete sidebar scroll restoration; wash search now filters DOM in place, supports NFC and IME composition, and matches faction/name/ID; both lists hide empty groups and show matching counts. Seven workflows already successful at first observation, three still running.
 - 152b348 adds browser regression for computed overflow/max-height/scroll extent in short desktop viewport, both wash modes, search normalization and unchanged search input identity. a3806cc aligns wash layout with mobile picker breakpoint and avoids repeated character search key generation. Final CI and deployed browser verification pending at checkpoint.
 - Existing mobile select behavior, shared save and calculation engines retained. No personal data or save fixtures added; version unchanged.
+
+## 2026-12-12 follow-up: render and regression
+
+- a3806cc final runs: 9/10 passed, including browser role layout; synthetic UI navigation failed because its mock returned role buttons instead of grouped elements. cfcdfa88 updates the mock and tests hidden groups and matching counts. No change to production behavior for that correction.
+- e9a7134 retains an unchanged wash picker DOM on structural redraw and manual/auto switches while preserving the manual engine node; changed selections and saves still replace picker markup. Restores character search focus/caret across async redraws and limits routine drop apply calls to the active native subview; explicit save import, clear and theme paths still update/invalidate other views.
+- 106ef18 adds a browser identity assertion across both wash modes. Earlier browser suite and privacy audits at e9a7134 passed; final new test and full CI pending. No measured whole-site latency or memory claims; version 1.5.1 unchanged, no personal data added.
