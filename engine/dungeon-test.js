@@ -6,7 +6,7 @@ import {replayLiuManor} from './dungeon-replay-liu.js?rev=20261212-gate-source-a
 import {replayYanwangfu} from './dungeon-replay-yan.js?rev=20261212-gate-source-audit';
 import {replayChangok} from './dungeon-replay-dcy.js';
 import {replayByeokyu} from './dungeon-replay-byj.js?rev=20261212-gate-source-audit';
-import {forecastInterleavedSpecials} from './dungeon-special.js?rev=20261212-save-formats';
+import {forecastInterleavedSpecials,prepareGateSave} from './dungeon-special.js?rev=20261212-gate-projection';
 export const GATES=['연왕부','창옥','벽유교','유씨별원'];
 const PRODUCERS={
  '연왕부':replayYanwangfu,'창옥':replayChangok,
@@ -27,7 +27,7 @@ export function predictGate(save,gate,clears=1,keyMode='auto',claimMode='current
   throw Error('1~21회 클리어만 계산할 수 있습니다.');
  if(!['current','never_claimed'].includes(claimMode))
   throw Error('특수보상 획득 가정이 올바르지 않습니다.');
- const simulated=forecastInterleavedSpecials(save,gate,PRODUCERS[gate],clears,{
+ const simulated=forecastInterleavedSpecials(prepareGateSave(save),gate,PRODUCERS[gate],clears,{
   mode:claimMode,keyMode,
   // Native temp-scope lifespan / story unlock not proven; never invent them.
   tempLifetime:'unknown',numericAfterGrant:'unknown'
@@ -111,7 +111,7 @@ export function predictDailyGates(save,plan,days=1){
  if(GATES.some(g=>!Number.isInteger(counts[g])||counts[g]<0||counts[g]>3)||total>6)
   throw Error('한 관문 최대 3회 · 하루 총 6회까지만 선택할 수 있습니다.');
  if(!total)throw Error('예측할 관문 횟수를 선택하세요.');
- let state=save;
+ let state=prepareGateSave(save);
  const results=[],warnings=[];
  for(let day=1;day<=days;day++){
   const dayRows=[];
