@@ -2329,7 +2329,7 @@ function equipView(){
 }
 let koreanWiki=[],v620Wiki=null,wikiFallbackSource=null,wikiQuery='',wikiSelectedCategory='misc',wikiDetail=null,wikiOffset=0,wikiSource=null,wikiSourceError='';
 let wikiListScrollByCategory=Object.create(null),wikiOffsetByCategory=Object.create(null),wikiSkipCapture=false,equipmentReturnScroll=null,wikiSearchComposing=false,wikiRenderDeferred=false;
-let wikiMobileDetailOpen=false,wikiMobileListY=0,wikiFilterMemo=null;
+let wikiMobileDetailOpen=false,wikiMobileListY=0,wikiFilterMemo=null,wikiSearchIndexMemo=null;
 function rememberWikiList(){const el=document.querySelector('.wiki-list-scroll');if(el)wikiListScrollByCategory[wikiSelectedCategory]=el.scrollTop}
 function restoreWikiList(){const el=document.querySelector('.wiki-list-scroll');if(el)el.scrollTop=wikiListScrollByCategory[wikiSelectedCategory]||0}
 function rememberEquipmentReturn(){if(!equipDetail)equipmentReturnScroll=window.scrollY}
@@ -2359,7 +2359,7 @@ function ensureWikiData(){
  ]);
  if(v!=='wiki')return;
  ensureFeatureScripts('wikiStatus',()=>{
-  wikiRowsMemo=null;wikiKoMemo=null;wikiFilterMemo=null;
+  wikiRowsMemo=null;wikiKoMemo=null;wikiFilterMemo=null;wikiSearchIndexMemo=null;
   if(v==='wiki')scheduleWikiRedraw();
  });
  if(!wikiOriginalLoad)wikiOriginalLoad=Promise.all([loadWikiClassic('./vendor/yysim/wiki_data.js',()=>!!window.WIKI_DATA),loadWikiClassic('./vendor/yysim/wiki_buff.js',()=>!!window.WIKI_BUFF)]).then(()=>{
@@ -2773,15 +2773,24 @@ function ensureWikiOriginalBuffIcons(){
 function wikiFilterRows(src,ko){
  const q=wikiQuery.trim().normalize('NFC').toLowerCase();
  const api=window.NANGMAN_STATUS_EFFECTS_KO;
- const refs=[src,ko,api,window.NANGMAN_STATUS_RELATIONS_KO,window.NANGMAN_V620_BUFF_KO,wikiSelectedCategory,q];
+ const sourceRefs=[src,ko,api,window.NANGMAN_STATUS_RELATIONS_KO,window.NANGMAN_V620_BUFF_KO];
+ const refs=[...sourceRefs,wikiSelectedCategory,q];
  if(equalWikiRefs(wikiFilterMemo?.refs,refs))return wikiFilterMemo.rows;
+ if(!equalWikiRefs(wikiSearchIndexMemo?.refs,sourceRefs))wikiSearchIndexMemo={refs:sourceRefs,rows:new WeakMap()};
+ const index=wikiSearchIndexMemo.rows;
+ const match=value=>api?.matches?api.matches(value,q):String(value||'').normalize('NFC').toLowerCase().includes(q);
  const rows=src.filter(x=>{
   if(x.cat!==wikiSelectedCategory)return false;
   if(!q)return true;
-  const text=[x.id,wikiName(x,ko),x.obj.n,ko.get(x.key)?.desc,x.obj.desc].filter(Boolean).join(' ');
-  const match=value=>api?.matches?api.matches(value,q):String(value||'').normalize('NFC').toLowerCase().includes(q);
-  if(match(text))return true;
-  return x.source==='buff'&&match(wikiDescription(x,ko)+' '+(api?.details?.(x.id,wikiBuffMeta(x),x.obj)||[]).join(' '));
+  let entry=index.get(x);
+  if(!entry){
+   entry={text:[x.id,wikiName(x,ko),x.obj.n,ko.get(x.key)?.desc,x.obj.desc].filter(Boolean).join(' ')};
+   index.set(x,entry);
+  }
+  if(match(entry.text))return true;
+  if(x.source!=='buff')return false;
+  if(entry.details===undefined)entry.details=wikiDescription(x,ko)+' '+(api?.details?.(x.id,wikiBuffMeta(x),x.obj)||[]).join(' ');
+  return match(entry.details);
  });
  wikiFilterMemo={refs,rows};return rows;
 }
@@ -5796,17 +5805,19 @@ if($('marketStrategyRun'))$('marketStrategyRun').onclick=()=>{
     redrawStrategy();
    }
   };
-  worker.onerror=event=>{
-   if(marketStrategyWorker!==worker)return;
+  const failWorker=message=>{
+   if(requestId!==marketStrategyJob||marketStrategyWorker!==worker)return;
    worker.terminate();marketStrategyWorker=null;
-   marketStrategyProgress='백그라운드 탐색기를 불러오지 못했습니다. 페이지를 새로고침해 주세요.';
+   marketStrategyProgress=message;
    redrawStrategy();
   };
+  worker.onerror=()=>failWorker('백그라운드 탐색기를 실행하지 못했습니다. 다시 탐색해 주세요.');
+  worker.onmessageerror=()=>failWorker('탐색 결과를 읽지 못했습니다. 다시 탐색해 주세요.');
   worker.postMessage({type:'calculate',requestId,save:sourceSave,anchor,
     slots,vip,target:shopId,quantity,periods,maxStates:300000});
   render();
  }catch(error){
-  marketStrategyWorker=null;
+  stopMarketStrategy();
   marketStrategyProgress='탐색기를 시작할 수 없습니다: '+String(error?.message||error);
   render();
  }
