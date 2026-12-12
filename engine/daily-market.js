@@ -962,7 +962,7 @@ function assumeAllFreeVisits(save,source,now=Math.floor(Date.now()/1000),options
   RandShop:{...shop,Time:target,
    Items:replay.items.map(id=>({ID:id,Buyed:0})),
    // 05:00 KST is the quota reset; no assumed paid purchases.
-   Fresh:resetDay(marketSnapshotTime(save)||savedAt)!==resetDay(target)?0:n(shop.Fresh),
+   Fresh:paidQuotaFromSave(save,target).used,
    Lucky:replay.lucky},
   Rnds:{...(save?.Rnds||{}),Sds:{...(save?.Rnds?.Sds||{}),
    guishishop:replay.seed}}
