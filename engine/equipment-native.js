@@ -4895,6 +4895,21 @@ function regionCell226(z){
  const pity=z.pity?'<span class="pity-badge239">'+Number(z.pity_order||1)+'천장</span>':'';
  return `<div class="r239-cell"><div class="r225q r239-head">${qualityHtml226(z.color)}${pity}</div>${ext?`<div class="r225ext r239-line"><span class="r239-label">일반</span>${ext}</div>`:''}${reg?`<div class="r225reg r239-line"><span class="r239-label">지역</span>${reg}</div>`:'<div class="r225reg none r239-line"><span class="r239-label">지역</span>없음</div>'}</div>`;
 }
+// One replay per route while its input signature stays unchanged.
+function regionReplayReader352(preview){
+ const cache=new WeakMap();
+ return (column,req,signature,index)=>{
+  if(!column||!Number.isSafeInteger(index)||index<1)return null;
+  let entry=cache.get(column);
+  if(!entry||entry.signature!==signature||entry.limit<index){
+   const limit=Math.max(index,...column.normal.map(x=>Number(x.index)||0),...column.pity.map(x=>Number(x.index)||0));
+   const result=preview(req,limit);
+   if(result.error||!Array.isArray(result.items))return null;
+   entry={signature,limit,items:result.items};cache.set(column,entry);
+  }
+  return entry.items[index-1]||null;
+ };
+}
 function regionSplitPity352(req, normalLimit){
  // Pity draws use LuckySeeds; normal draws use the separate Seeds bucket.
  // Preserve each produced item's original seed and chronological index.
@@ -5000,14 +5015,16 @@ function paintRegionSeq(h,id){
    }
    body.insertAdjacentHTML('beforeend',html)
   };
-  const detailSave=window.__EQUIP_SAVE_ROOT__;
+  const detailSave=window.__EQUIP_SAVE_ROOT__,readReplay=regionReplayReader352(rkMakePreviewNative233);
   function regionDetailAt(kind,col,idx){
    const chosen=kind==='pity'?col?.pity?.[idx]:col?.normal?.[idx];
    if(!chosen||window.__EQUIP_SAVE_ROOT__!==detailSave)return null;
    const rawIndex=Number(chosen.index);
    const req={npc_id:col.rt.npc.id,select_id:col.rt.p.selectId,equip_id:id,special_id:regionImplicitSpecial361(cfg),
      min_color:col.rt.p.paper?.min_color||1,max_color:col.rt.p.paper?.max_color||4};
-   const actual=rkMakePreviewNative233(req,rawIndex).items?.[rawIndex-1];
+   const current=makeRndSnapshot||extractMakeRnd(window.__EQUIP_SAVE_ROOT__)||{};
+   const signature=JSON.stringify([req,current.Seeds?.[String(cfg.type)]?.[String(Math.floor(Number(cfg.lv)/10))],current.IDSeeds?.[String(id)],current.LuckySeeds?.[String(id)],current.LuckySeeds?.[String(cfg.type)]?.[String(Math.floor(Number(cfg.lv)/10))],current.MakeLucky?.[String(id)]]);
+   const actual=readReplay(col,req,signature,rawIndex);
    if(!actual||Boolean(actual.pity)!==(kind==='pity')||
        (kind==='pity'&&Number(actual.pity_order)!==Number(chosen.pity_order))||
        Number(actual.S)!==Number(chosen.S)){
