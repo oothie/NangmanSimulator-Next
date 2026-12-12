@@ -1477,6 +1477,26 @@ function normalizeSaveRoot(input){
  throw Error('한국판 JSON 세이브를 찾지 못했습니다.');
 }
 function queueSaveCache(work){const job=saveCacheQueue.catch(()=>{}).then(work);saveCacheQueue=job;return job;}
+// Wait for BOTH deletion operations even if one fails early. Otherwise a
+// following import can race a still-pending delete after Promise.all rejects.
+async function clearCommonSaveCaches(){
+ const results=await Promise.allSettled([window.NangmanPrivateSave,window.NangmanSearchCache].map(cache=>Promise.resolve().then(()=>{
+  if(typeof cache?.clear!=='function')throw Error('저장소 삭제 기능 미연결');
+  return cache.clear();
+ })));
+ if(results.some(x=>x.status==='rejected'))throw Error('브라우저 저장소 일부 삭제 실패');
+}
+async function persistCommonSave(root,name){
+ try{await window.NangmanPrivateSave.store(root,name);}
+ catch(error){
+  // Do not silently restore a different account on refresh after a failed
+  // replacement. Attempt to discard the superseded record in the same queue.
+  let cleared=false;
+  try{if(typeof window.NangmanPrivateSave?.clear==='function'){await window.NangmanPrivateSave.clear();cleared=true;}}catch(_){}
+  const failure=Error('새 세이브 캐시 저장 실패');failure.oldCacheCleared=cleared;failure.cause=error;throw failure;
+ }
+ try{sessionStorage.removeItem('nangman_shared_save_v1')}catch(_){}
+}
 function homeView(){
  return '<section class="home-wrap"><h1>낭만강호 통합 시뮬레이터</h1><p class="home-intro">세이브 JSON을 불러오거나 HAR를 변환해 별도로 저장할 수 있습니다.</p>'+
  '<details class="version-update"><summary><span class="version-summary-text"><strong>v1.5.1 업데이트</strong><span>백과탭 설명 추가</span></span><span class="version-chevron" aria-hidden="true"></span></summary><div class="version-history"><div class="version-entry"><strong>v1.5.0 업데이트 내역</strong><ul><li>호골 드랍표·최소 먹이 경로 추가</li><li>형산 호랑이 드랍 전용 탭 분리</li><li>암시장 구매 상한 안내</li><li>세수 확장탐색 개선</li><li>90급 이상 관문 드랍 기능 추가</li><li>자색 장비 예측 기능 추가</li></ul></div></div></details>'+
@@ -1515,10 +1535,7 @@ async function clearHomeSave(){
  harDownloadBlob=null;replaceCommonSave(null,'',[]);
  try{sessionStorage.removeItem('nangman_shared_save_v1')}catch(e){}
  homeNotice='세이브 연결 해제 · 로컬 기록 삭제 중';render();
- let storageCleared=true;try{await queueSaveCache(()=>{
-  if(typeof window.NangmanPrivateSave?.clear!=='function'||typeof window.NangmanSearchCache?.clear!=='function')throw Error('저장소 삭제 기능 미연결');
-  return Promise.all([window.NangmanPrivateSave.clear(),window.NangmanSearchCache.clear()]);
- })}catch{storageCleared=false;}
+ let storageCleared=true;try{await queueSaveCache(clearCommonSaveCaches)}catch{storageCleared=false;}
  if(request!==saveRequestEpoch)return;homeNotice=storageCleared?'세이브 연결 및 로컬 기록을 해제했습니다.':'세이브 연결은 해제했지만 브라우저 저장소 삭제를 확인하지 못했습니다. 사이트 데이터 삭제가 필요합니다.';render();
 }
 function downloadHomeJson(){
@@ -7254,9 +7271,9 @@ window.addEventListener('nangman-wash-updated',()=>{
  },180);
 });window.__nangmanForwardSave=frame=>{if(save)frame.contentWindow.postMessage({kind:'nangman-save',save},location.origin)};$('homeBrand').onclick=()=>navigateMainView('home');$('file').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;const request=++saveRequestEpoch;e.target.value='';try{if(f.size>50e6)throw Error('파일 용량 50MB 초과');const obj=JSON.parse(await f.text());if(request!==saveRequestEpoch)return;const root=normalizeSaveRoot(obj);
  const nextRoles=getRoles(root);homeNotice='';replaceCommonSave(root,f.name,nextRoles);
- const write=queueSaveCache(async()=>{await window.NangmanPrivateSave.store(root,f.name);try{sessionStorage.removeItem('nangman_shared_save_v1')}catch(_){}});
+ const write=queueSaveCache(()=>persistCommonSave(root,f.name));
  render();
- try{await write}catch(err){if(request===saveRequestEpoch){homeNotice='현재 세이브는 연결되었으나 브라우저 캐시 저장에 실패했습니다. 새로고침 시 다시 불러와야 할 수 있습니다.';console.warn('브라우저 로컬 세이브 저장 실패',err);if(v==='home')render();}}
+ try{await write}catch(err){if(request===saveRequestEpoch){homeNotice=err?.oldCacheCleared?'현재 세이브는 연결되었으나 브라우저 캐시 저장에 실패했습니다. 이전 캐시는 삭제되었습니다. 새로고침 시 다시 불러오세요.':'현재 세이브는 연결되었으나 이전 캐시 삭제와 새 캐시 저장을 확인하지 못했습니다. 새로고침 전에 사이트 데이터를 삭제하거나 새 세이브를 다시 불러오세요.';console.warn('브라우저 로컬 세이브 저장 실패',err);if(v==='home')render();}}
  }catch(err){if(request===saveRequestEpoch)alert('불러오기 실패: '+err.message)}};let appliedTheme=null;
 function theme(t){
  if(t!=='paper'&&t!=='ink')return;
