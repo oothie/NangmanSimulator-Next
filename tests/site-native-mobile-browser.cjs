@@ -338,8 +338,8 @@ const server=http.createServer((req,res)=>{
  // Find uses the actual visible catalogue and a saved option condition.
  await page.locator('[data-module-tab="equip:find"]').click();
  await page.locator('#rsave259').waitFor();
- await page.locator('#rcolors button').filter({hasText:/^청색$/}).click();
- await page.locator('#rcolors button').filter({hasText:/^녹색$/}).click();
+ const unselectedColors=page.locator('#rcolors button:not(.on)');
+ while(await unselectedColors.count())await unselectedColors.first().click();
  const requirement=page.locator('#rreqs .reqsec').first();
  const prop=await requirement.locator('select').evaluate(el=>Array.from(el.options).find(x=>x.value)?.value);
  assert.ok(prop,'find option available');
