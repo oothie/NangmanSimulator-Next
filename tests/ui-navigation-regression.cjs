@@ -951,6 +951,17 @@ releaseWorker();releaseWorker();if(terminated!==1||worker!==null)throw Error('wo
 console.log('PASS tiger 200-round pagination boundaries and idempotent worker release');
 const dropWorkerSource=fs.readFileSync(path.join(__dirname,'../engine/drop-native.js'),'utf8');
 const workerTake=(source,a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i);if(i<0||j<0)throw Error('missing transport source '+a);return source.slice(i,j)};
+new Function(
+`const targets=[{npcId:1},{npcId:2},{npcId:3}],names={},picker={value:'0',replaceChildren(){this.options=[]},add(x){this.options.push(x)}},Option=function(label,value){this.label=label;this.value=value};
+let archive=null,valid=new Set(),configured=0;const ready=(t,s)=>s,open=t=>valid.has(t.npcId),configure=()=>configured++;`+
+workerTake(dropWorkerSource,' function refresh(){const previous=picker.value;',' function paint(){')+
+`refresh();if(picker.value!=='0')throw Error('no save initial target');
+archive={};valid=new Set([2,3]);refresh();if(picker.value!=='1')throw Error('first available target ignored');
+picker.value='2';refresh();if(picker.value!=='2')throw Error('valid selection lost');
+valid=new Set([1]);refresh();if(picker.value!=='0')throw Error('invalid previous save selection retained');
+valid=new Set();picker.value='1';refresh();if(picker.value!=='1')throw Error('no available target should retain existing selection');
+picker.value='999';refresh();if(picker.value!=='0'||configured!==6)throw Error('invalid index not repaired');`)();
+console.log('PASS field selector chooses available targets and preserves valid selections');
 const workerFixture=`const nodes=new Map(),workers=[];let shouldThrow=false,postThrow=false;
 const $=id=>{if(!nodes.has(id))nodes.set(id,{value:'5',textContent:'',children:[],replaceChildren(){this.children=[]}});return nodes.get(id)};
 const document={baseURI:'https://example.invalid/'};

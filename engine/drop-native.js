@@ -22,10 +22,11 @@ function createWild(){
   $('wildRun').disabled=!valid;
   $('wildHint').textContent=!archive?'세이브를 불러오세요.':!valid?'현재 세이브에 해당 지역의 계산 정보가 없습니다. 실제 사냥 후 최신 세이브로 다시 확인하세요.':target.kind==='tomb'?'제릉 거령 병용 출현 및 90급 장비 드랍을 계산합니다.':story?'표시 회차는 특수몹 보상 함수 호출 번호이며 일반 필드 사냥 횟수가 아닙니다.':target.encounter?'일반 사냥 횟수에 따라 특수몹 등장과 장비 드랍을 계산합니다.':'필드 사냥에 따른 장비 드랍을 계산합니다.';
  }
- function refresh(){const previous=picker.value;picker.replaceChildren();let first=null;targets.forEach((target,i)=>{
+ function refresh(){const previous=picker.value;picker.replaceChildren();let first=null,previousAvailable=false,previousExists=false;targets.forEach((target,i)=>{
   const available=!!archive&&ready(target,open(target));if(available&&first===null)first=i;
+  if(String(i)===previous){previousAvailable=available;previousExists=true;}
   const n=names[target.npcId]||['지역 미확인','몬스터'];picker.add(new Option(n.join(' · ')+(available?'':' · '+(archive?'예측 정보 없음':'세이브 필요')),String(i)));
- });picker.value=previous||String(first??0);configure();}
+ });picker.value=previousAvailable?previous:first!==null?String(first):previousExists?previous:'0';configure();}
  function paint(){
   const count=shown.length,pages=Math.max(1,Math.ceil(count/pageSize));page=Math.min(Math.max(page,0),pages-1);
   const target=current(),label=target.kind==='story'&&!target.encounter?'회 호출':'회 사냥',qualities=['','백색','녹색','청색','자색'];

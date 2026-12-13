@@ -194,6 +194,11 @@ const server=http.createServer((req,res)=>{
 
  await page.locator('[data-view="drop"]').click();
  await page.locator('[data-drop-mode="wild"]').click();
+ const defaultWild=await page.evaluate(()=>{
+  const node=document.querySelector('.native-drop-host'),select=node?.shadowRoot?.getElementById('wildTarget');
+  return select?{selected:select.value,available:[...select.options].filter(x=>!x.textContent.includes('예측 정보 없음')&&!x.textContent.includes('세이브 필요')).map(x=>x.value),enabled:!node.shadowRoot.getElementById('wildRun').disabled}:null;
+ });
+ assert.ok(defaultWild?.available.length&&defaultWild.available.includes(defaultWild.selected)&&defaultWild.enabled,'field default must select a calculable region');
  const expectWild=await page.evaluate(save=>{
   const i=window.SBJWildCatalog.findIndex(x=>x.npcId===32224);
   const t=window.SBJWildCatalog[i],data=window.SBJWildDrop.open(save,t);
