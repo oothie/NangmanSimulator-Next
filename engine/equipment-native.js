@@ -4874,8 +4874,9 @@ function regionReplayReader352(preview){
   if(!entry||entry.signature!==signature||entry.limit<index){
    const limit=Math.max(index,...column.normal.map(x=>Number(x.index)||0),...column.pity.map(x=>Number(x.index)||0));
    const result=preview(req,limit);
-   if(result.error||!Array.isArray(result.items))return null;
-   entry={signature,limit,items:result.items};cache.set(column,entry);
+   if(!Array.isArray(result.items)||result.items.length<index)return null;
+   // A verified prefix remains usable when a later pity draw lacks source data.
+   entry={signature,limit:result.items.length,items:result.items};cache.set(column,entry);
   }
   return entry.items[index-1]||null;
  };
@@ -4886,7 +4887,6 @@ function regionSplitPity352(req, normalLimit){
  const requested=Math.max(1,Math.floor(Number(normalLimit)||100));
  const scan=requested+Math.ceil(requested/10)+3;
  const output=rkMakePreviewNative233(req,scan);
- if(output.error)return{normal:[],pity:[],error:output.error};
  const normal=[],pity=[];
  for(const item of output.items||[]){
    if(item.pity){
@@ -4896,7 +4896,7 @@ function regionSplitPity352(req, normalLimit){
    }
    if(normal.length===requested)break;
  }
- return{normal,pity};
+ return normal.length<requested?{normal,pity,error:output.error||'요청한 일반 제작 범위 확인 불가'}:{normal,pity};
 }
 function findSpecialMaterials361(){
  const selectedRecipes=R.recipes.filter(r=>R.use.includes(r.id));
@@ -4971,7 +4971,7 @@ function paintRegionSeq(h,id){
   if(token!==S.renderToken)return;
   const pityCount=Math.max(0,...columns.map(c=>c.pity?.length||0));
   const failed=columns.filter(c=>c.error).length,normalCount=Math.max(0,...columns.map(c=>c.normal?.length||0));
-  if(info)info.textContent=`제작처 ${columns.length}곳 · 일반 제작 ${normalCount}회 · 천장 ${pityCount}개${failed?' · '+failed+'곳 계산 실패 (다시 열어 재시도)':''}`
+  if(info)info.textContent=`제작처 ${columns.length}곳 · 일반 제작 ${normalCount}회 · 천장 ${pityCount}개${failed?' · '+failed+'곳 일부 또는 전체 제작 시드 확인 불가':''}`
   pb.innerHTML='';bd.innerHTML='';
   if(S.pageKey!==cacheKey){S.pageKey=cacheKey;S.pityPage=1;S.normalPage=1;}let pityPage=S.pityPage||1,normalPage=S.normalPage||1;
   const addRows=(body,kind,from,to)=>{let html='';
@@ -4979,7 +4979,7 @@ function paintRegionSeq(h,id){
     const heading=kind==='pity'?`${i+1}천장`:`${i+1}`;
     html+=`<tr><td class="sticky225">${heading}</td>${columns.map((col,ci)=>{
      const entry=kind==='pity'?col.pity?.[i]:col.normal?.[i];
-     return `<td ${entry&&!col.error?'class="region-click231" role="button" tabindex="0"':''} data-route-label="${esc(regionRouteLabel226(col.rt))}" data-region-kind="${kind}" data-region-at="${i}" data-region-col="${ci}">${col.error?'<span class="bad218">계산 실패</span>':regionCell226(entry)}</td>`
+     return `<td ${entry?'class="region-click231" role="button" tabindex="0"':''} data-route-label="${esc(regionRouteLabel226(col.rt))}" data-region-kind="${kind}" data-region-at="${i}" data-region-col="${ci}">${col.error&&!entry?'<span class="bad218">확인 불가</span>':regionCell226(entry)}</td>`
     }).join('')}</tr>`;
    }
    body.insertAdjacentHTML('beforeend',html)
