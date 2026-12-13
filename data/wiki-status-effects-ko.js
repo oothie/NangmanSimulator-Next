@@ -13,6 +13,17 @@ window.NANGMAN_STATUS_EFFECTS_KO=(function buildWikiStatusEffects(){
  // Korean 60014 V6.24: empty buff descriptions supplemented from explicit move buff references.
  // Only use these summaries when the Korean metadata signature matches; do not replace an existing description.
  const sourceBlankGuides={
+ "226": [{"buff_round":0,"buff_type_1":"def","buff_fudu_1":-0.15},"용선장의 선생선멸 시전 시 용선기경 효과로 상대의 방어를 일부 무너뜨립니다."],
+ "256": [{"buff_round":0,"buff_type_1":"hp","buff_fudu_1":0.15},"대음양수의 음양쌍극 시전 시 상대에게 양기가 있으면 탄음환양 효과로 자신의 기혈을 회복합니다."],
+ "257": [{"buff_round":0,"buff_type_1":"mp","buff_fudu_1":0.15},"대음양수의 음양쌍극 시전 시 상대에게 음기가 있으면 번양복양 효과로 자신의 진원을 회복합니다."],
+ "277": [{"buff_round":0,"buff_type_1":"hp_n","buff_fudu_1":0.1},"혈의검법의 두견읍혈 시전 시 극락혈해 효과로 혈독에 중독된 상대의 기혈을 빼앗습니다."],
+ "344": [{"buff_round":0,"buff_type_1":"mp","buff_fudu_1":20},"무상신공의 입미 효과로 초식 시전 시 내식에 영향을 받는 발동 확률에 따라 진원 20점을 돌려받습니다."],
+ "782": [{"buff_round":0,"buff_type_1":"hp","buff_fudu_1":-0.04},"청아공의 진시 효과로 자신보다 기혈 비율이 높은 적에게 공격받으면 그 적에게 최대 기혈의 4%에 해당하는 감소 효과를 적용합니다."],
+ "934": [{"buff_round":0,"buff_type_1":"mp","buff_fudu_1":8},"벽파신공의 낭용 효과로 매 턴 시작 시 내식에 영향을 받는 발동 확률에 따라 진원 8점을 회복합니다."],
+ "943": [{"buff_round":0,"buff_type_1":"hp_n","buff_fudu_1":-0.08},"촉룡창결의 기시내명 효과로 명해진기가 잠복된 적을 공격하면 내식에 영향을 받는 발동 확률에 따라 추가 피해를 입힙니다."],
+ "1020": [{"buff_round":0,"buff_type_1":"hp","buff_fudu_1":-0.06},"심음류도술에서 유심 기경 보유 시 발동하는 도처낙은 첫 번째 대상에게 최대 기혈의 6%에 해당하는 추가 피해를 입힙니다."],
+ "1125": [{"buff_round":0,"buff_type_1":"hp","buff_fudu_1":0.05,"buff_type_2":"mp","buff_fudu_2":5},"현음장의 혼장현음 효과로 현음장의 독에 중독된 상대를 공격할 때 기혈과 진원을 흡수합니다."],
+ "1307": [{"buff_round":0,"buff_type_1":"mp","buff_fudu_1":0.1},"첩랑결의 만조 효과로 초식 사용 후 내식에 영향을 받는 발동 확률에 따라 진원이 증가합니다."],
  "315": [
   {
    "buff_round": 0,

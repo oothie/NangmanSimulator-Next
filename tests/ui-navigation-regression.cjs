@@ -769,8 +769,9 @@ new Function('window',wikiEffectsCode)(wikiEffectsWindow);
 const wikiEffects=wikiEffectsWindow.NANGMAN_STATUS_EFFECTS_KO;
 const sourceGuideWindow={};
 new Function('window',fs.readFileSync(path.join(__dirname,'../data/wiki-status-v620.js'),'utf8'))(sourceGuideWindow);
+new Function('window',fs.readFileSync(path.join(__dirname,'../data/wiki-status-v620-additional.js'),'utf8'))(sourceGuideWindow);
 const guideRecords=sourceGuideWindow.NANGMAN_V620_BUFF_KO;
-const sourceGuides={329:'막기',891:'피해면역이 12%',917:'1개',949:'진원 10점',1813:'1.5%',1814:'증가량은 미확인',1815:'집기가 1점',2174:'40% 미만',2823:'기혈 일부',2827:'진원 10점',315:'만법귀일',510:'삼청검기',2808:'50%'};
+const sourceGuides={329:'막기',891:'피해면역이 12%',917:'1개',949:'진원 10점',1813:'1.5%',1814:'증가량은 미확인',1815:'집기가 1점',2174:'40% 미만',2823:'기혈 일부',2827:'진원 10점',315:'만법귀일',510:'삼청검기',2808:'50%',226:"선생선멸",256:"양기가",257:"음기가",277:"혈독",344:"진원 20점",782:"최대 기혈의 4%",934:"진원 8점",943:"명해진기",1020:"최대 기혈의 6%",1125:"기혈과 진원",1307:"초식 사용 후"};
 for(const [id,fragment] of Object.entries(sourceGuides)){
  const record=guideRecords[id],meta=record?.[3];
  if(!meta||record[1]!==''||!wikiEffects.resolve(id,'',meta,{}).includes(fragment))throw Error('missing original status guide '+id);
@@ -778,7 +779,7 @@ for(const [id,fragment] of Object.entries(sourceGuides)){
  if(wikiEffects.resolve(id,'기존 설명',meta,{})!=='기존 설명')throw Error('status guide overwrote description '+id);
  if(wikiEffects.resolve(id,'',{...meta,buff_round:999},{})!=='')throw Error('status guide accepted mismatched metadata '+id);
 }
-console.log('PASS 13 exact-source missing status guides and 52 metadata/description guards');
+console.log('PASS 24 exact-source missing status guides and 96 metadata/description guards');
 
 const sparseBuff={buff_type_2:'atk',buff_fudu_2:0.2,buff_round:999};
 if(wikiEffects.resolve(1,'첫째 {buff_fudu_1}, 둘째 {buff_fudu_2}',sparseBuff,{fx:[['def',0.5]]})!=='첫째 조건에 따른 수치, 둘째 20%')throw Error('borrowed absent source slot');
