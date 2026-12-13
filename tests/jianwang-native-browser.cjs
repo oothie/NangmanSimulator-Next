@@ -17,7 +17,7 @@ const server=http.createServer((req,res)=>{
  const url='http://127.0.0.1:'+server.address().port+'/';
  await page.goto(url,{waitUntil:'domcontentloaded'});
  assert.equal(await page.evaluate(()=>Boolean(window.NANGMAN_YY_KONGFU_DATA||window.NANGMAN_YY_EQUIP_DATA)),false,'home should not load full combat references');
- const fake=(id)=>({MainRole:{ID:id,Name:'SYNTHETIC_JW_UI',Level:100,ZiZhi:153,Sex:1},Roles:[{ID:201,Name:'합성 동료 A',Level:100},{ID:202,Name:'합성 동료 B',Level:100}],Leavers:[{ID:203,Name:'합성 이탈 인물',Level:100}],Items:[],MakeRnd:{Seeds:{},LuckySeeds:{},IDSeeds:{},MakeLucky:{},RedSeeds:{5707:123456}},Rnds:{Sds:{}},globalVariable:{'2633_201':5,'2633_202':2,'3255_atk':10,'2660_atk_201':30,'2660_hp_201':100,'2660_def_201':100,...(id===101?{join_LiuShanMen:1,lv_LiuShanMen:5,lv100_lsm:1}:{join_JuHunGe:1,lv_JuHunGe:5,lv100_jhg:1})},Branch:{},RealTime:1700000000});
+ const fake=(id)=>({MainRole:{ID:id,Name:'SYNTHETIC_JW_UI',Level:100,ZiZhi:153,Sex:1},Roles:[{ID:201,Name:'합성 동료 A',Level:100},{ID:202,Name:'합성 동료 B',Level:100}],Leavers:[{ID:203,Name:'합성 이탈 인물',Level:100}],Items:[],MakeRnd:{Seeds:{},LuckySeeds:{},IDSeeds:{},MakeLucky:{},RedSeeds:{5707:123456}},Rnds:{Sds:{}},globalVariable:{'2633_201':5,'2633_202':2,'3765_201':4,num_guiyun_hit:102,ng_addmaxhp:101,ng_addmaxzq:200,home_ssrx_max:31,first_2650:3,first_3746:1,'3255_atk':10,'2660_atk_201':30,'2660_hp_201':100,'2660_def_201':100,...(id===101?{join_LiuShanMen:1,lv_LiuShanMen:5,lv100_lsm:1}:{join_JuHunGe:1,lv_JuHunGe:5,lv100_jhg:1})},Branch:{},RealTime:1700000000});
  const upload=async(id)=>{await page.locator('#file').setInputFiles({name:'synthetic-jw.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fake(id)))});await page.waitForFunction(id=>document.getElementById('topSaveStatus').textContent.includes('세이브 연결'),id);await page.waitForFunction(async id=>(await window.NangmanPrivateSave.read())?.data?.MainRole?.ID===id,id);};
  const tab=async(name)=>{await page.locator('[data-view="equip"]').click();await page.locator('[data-module-tab="equip:'+name+'"]').click();};
  const autoStart=page.locator('.native-jw-auto #autoJianwangStartSword'),manualStart=page.locator('.native-jw-manual #jianwangEquipSelect'),run=page.locator('.native-jw-auto #btnAutoJianwangPredict');
@@ -89,6 +89,8 @@ const server=http.createServer((req,res)=>{
   await page.locator('[data-account-growth="'+mode+'"]').click();
   await page.locator('[data-growth-scope="companion"]').click();
   assert.equal(await page.locator('.growth-role-card').count(),2);
+  const shared=page.locator('.growth-shared-card');assert.equal(await shared.count(),1);
+  if(mode==='training'){assert.match(await shared.innerText(),/석쇄력 겨루기[\s\S]*31 \/ 31/);}else{assert.match(await shared.innerText(),/자오취골단[\s\S]*1 \/ 1/);assert.match(await shared.innerText(),/납팔죽[\s\S]*1 \/ 1/);}
   assert.deepEqual(await page.locator('.growth-role-card h3').allTextContents(),['합성 동료 A','합성 동료 B']);
   assert.equal(await page.locator('.account-workspace .account-paged-table').count(),0);
   assert.equal(await page.locator('[data-growth-filter]').count(),0,'no growth status filter');
@@ -109,6 +111,8 @@ const server=http.createServer((req,res)=>{
    assert.equal(await tiles.nth(0).locator('.account-meter').getAttribute('aria-valuenow'),'5');
    assert.equal(await tiles.nth(0).locator('.account-meter').getAttribute('aria-valuemax'),'5');
    assert.ok(await page.locator('.growth-role-card').first().locator('.account-count.is-zero').count()>0,'zero records visible');
+   const food=page.locator('.growth-role-card').first().locator('.growth-record-tile').filter({has:page.locator('.growth-record-name',{hasText:'미나리만두'})});
+   assert.match(await food.innerText(),/4 \/ 5/);assert.match(await food.innerText(),/팔힘 \+1/);
    const unknown=page.locator('.growth-role-card').first().locator('.growth-record-tile').filter({has:page.locator('.growth-record-name',{hasText:'대력환'})});
    assert.match(await unknown.locator('.account-count').innerText(),/—\s*\/\s*300/,'known cap retained with unknown consumption');
    const pill=page.locator('.growth-role-card').first().locator('.growth-record-tile').filter({has:page.locator('.growth-record-name',{hasText:'옥용단'})});
@@ -126,7 +130,13 @@ const server=http.createServer((req,res)=>{
   await page.locator('[data-growth-scope="main"]').click();
   assert.equal(await page.locator('.growth-role-card').count(),1);
   assert.equal(await page.locator('.growth-role-card h3').innerText(),'SYNTHETIC_JW_UI');
-  if(mode==='training')assert.equal(await page.locator('.growth-role-card').getByText('육선문 용두 정련',{exact:true}).count(),1);
+  if(mode==='training'){
+   assert.equal(await page.locator('.growth-role-card').getByText('육선문 용두 정련',{exact:true}).count(),1);
+   const main=page.locator('.growth-role-card');
+   assert.match(await main.locator('.growth-record-tile').filter({hasText:'귀운도 파도 수련'}).innerText(),/102 \/ 100\+/);
+   const ng=main.locator('.growth-record-group').filter({hasText:'남궁 선배 경락 조율'});assert.match(await ng.innerText(),/기혈 증가[\s\S]*505/);assert.match(await ng.innerText(),/단전 상한 증가[\s\S]*200 \/ 200/);
+  }
+  assert.equal(await shared.count(),1);assert.equal(await page.locator('.growth-role-card').getByText(mode==='training'?'석쇄력 겨루기':'자오취골단',{exact:true}).count(),0);
   for(const width of [360,390,768,1200]){
    await page.setViewportSize({width,height:844});
    const size=await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.clientWidth]);
