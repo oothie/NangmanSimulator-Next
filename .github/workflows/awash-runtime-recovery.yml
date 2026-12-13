@@ -1,0 +1,24 @@
+name: AWASH runtime recovery
+on:
+  push:
+    branches: [experiment/native-runtime-recovery-20261213]
+permissions:
+  contents: read
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: awash-runtime-local-regression
+          retention-days: 3
+          path: |
+            vendor/awash/web/**
+            engine/awash-adapter.js
+            engine/awash-merge.js
+            tests/awash-runtime.test.cjs
+            tests/awash-native-exchange.test.cjs
+            tests/awash-adapter.test.cjs
+            tests/awash-merge.test.cjs
+          if-no-files-found: error
