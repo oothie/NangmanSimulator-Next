@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const ctx={};ctx.window=ctx;vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../engine/yysim-native-search-guard.js'),'utf8'),ctx);
+const guard=ctx.YYWashNativeSearchGuard;
+const raw={pills:27,washes:9,exchanges:3,actions:[{kind:'exchange',from:'A',to:'C',talent:'C',chain:['A','B','C'],wash_no:9,pills_after:27,roll_idx:21,from_index:2}]};
+const original=JSON.stringify(raw),expanded=guard.expandNativeExchangeChains(raw);
+assert.deepEqual(JSON.parse(JSON.stringify(expanded.actions.map(a=>[a.from,a.to]))),[['A','A'],['A','B'],['B','C']]);
+assert.ok(expanded.actions.every(a=>a.wash_no===9&&a.pills_after===27));
+assert.equal(expanded.exchanges,3);assert.equal(expanded.actions[0].roll_idx,undefined);assert.equal(expanded.actions[2].roll_idx,21);
+assert.equal(expanded.actions[0].from_index,2);assert.equal(expanded.actions[1].from_index,undefined);assert.equal(JSON.stringify(raw),original);
+const malformed={actions:[{kind:'exchange',from:'A',to:'C',chain:['A','B']}]};assert.equal(guard.expandNativeExchangeChains(malformed),malformed);
+const ordinary={actions:[{kind:'exchange',from:'A',to:'B'}]};assert.equal(guard.expandNativeExchangeChains(ordinary),ordinary);
+const numeric=guard.expandNativeExchangeChains({actions:[{kind:'exchange',from_id:12,to_id:14,chain:[13,14],wash_no:0,pills_after:0}]});
+assert.equal(numeric.actions[0].from_id,12);assert.equal(numeric.actions[0].to_id,13);assert.equal(numeric.actions[1].from_id,13);assert.equal(numeric.actions[1].to_id,14);
+console.log('PASS compressed native chain expansion, same-ID steps, counters and original route preservation');
