@@ -803,6 +803,17 @@ for(const [id,fragment] of Object.entries(sourceGuides)){
 }
 console.log('PASS 125 exact-source missing status guides and 500 metadata/description guards');
 
+for(const id of [2888,2887,2918,2909,3363,2932,2921,2930,3224]){
+ const meta=guideRecords[id]?.[3];
+ if(!meta)throw Error('original point-scaled status missing '+id);
+ const actual=wikiEffects.details(id,meta,{}).join(' ');
+ if(!actual.includes('정진 점수에 따른 보정')||!actual.includes('무학 정진 효과 참조'))throw Error('default status treated as final amount '+id);
+ if(wikiEffects.details(id,{...meta,buff_fudu_1:7},{}).join(' ').includes('정진 점수'))throw Error('changed metadata suppressed '+id);
+ if(wikiEffects.details(99999,meta,{}).join(' ').includes('정진 점수'))throw Error('unrelated status suppressed '+id);
+}
+console.log('PASS nine point-scaled source status defaults do not appear as fixed final amounts');
+
+
 for(const id of [1746,29020]){
  const meta=guideRecords[id]?.[3];
  if(meta?.buff_type_1!=='mp'||meta?.buff_fudu_1!==-9.9)throw Error('original uncertain drain signature '+id);

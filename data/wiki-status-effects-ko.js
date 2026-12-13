@@ -288,9 +288,17 @@ window.NANGMAN_STATUS_EFFECTS_KO=(function buildWikiStatusEffects(){
  // stores mp=1.01, with a separate buff_yb reference to 370.
  // The full original table does not establish the conversion formula.
  function conflictingReturn(id,key,value){return String(id)==='371'&&key==='mp'&&value===1.01;}
+ // The linked upgrade's boost fields are the authority for point-scaled
+ // amounts. These original status defaults are not a universal final value.
+ const pointScaledEffects={
+  '2888':['hp_n',-0.01],'2887':['hp',-0.008],'2918':['hp',0.0025],
+  '2909':['hp_n',-0.01],'3363':['hp',0.01],'2932':['mp',-3],
+  '2921':['hp',0.01],'2930':['mp',20],'3224':['dmg_off',0.0075]
+ };
+ function pointScaled(id,key,value){const f=pointScaledEffects[String(id)];return !!f&&f[0]===key&&f[1]===value;}
  function details(id,meta,row){
   if(String(id)==='738')return ['방어 관통 10% 증가','회피파기 20% 증가','막기파기 10% 증가','무공 공격력의 30%만큼 초식 공격량 증가'];
-  return [...new Set(effectPairs(meta,row).map(([k,v])=>unverifiedDrain(id,k,v)?'진원 감소 (정확한 적용량 미확인)':conflictingReturn(id,k,v)?'귀환 효과 (기혈·진원 적용량 미확인)':effectLine(k,v)).filter(Boolean))];
+  return [...new Set(effectPairs(meta,row).map(([k,v])=>unverifiedDrain(id,k,v)?'진원 감소 (정확한 적용량 미확인)':conflictingReturn(id,k,v)?'귀환 효과 (기혈·진원 적용량 미확인)':pointScaled(id,k,v)?label(k)+' · 정진 점수에 따른 보정 (무학 정진 효과 참조)':effectLine(k,v)).filter(Boolean))];
  }
  function duration(meta,row){
   const v=meta?meta.buff_round:row?.round;if(v==null||v==='')return '';
@@ -317,7 +325,7 @@ window.NANGMAN_STATUS_EFFECTS_KO=(function buildWikiStatusEffects(){
    // A missing numbered source slot must not borrow another slot's value.
    const k=meta?meta['buff_type_'+i]:pairs[Number(i)-1]?.[0];
    const val=meta?meta['buff_fudu_'+i]:pairs[Number(i)-1]?.[1];
-   const f=label(k)&&!unverifiedDrain(id,k,val)&&!conflictingReturn(id,k,val)?valueInfo(k,val):null;
+   const f=label(k)&&!unverifiedDrain(id,k,val)&&!conflictingReturn(id,k,val)&&!pointScaled(id,k,val)?valueInfo(k,val):null;
    if(!f||f.dynamic)return '조건에 따른 수치';
    const after=s.slice(offset+all.length,offset+all.length+14);
    const sign=f.num<0&&!/^\s*(?:만큼\s*)?(?:감소|하락|저하|낮아|잃|소모)/.test(after)?'−':'';
