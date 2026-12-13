@@ -123,13 +123,13 @@ self.addEventListener('message',async event=>{
    // is strictly extended-only; the existing fast-search path is untouched.
    try{
     if(!self.YYWashExpandedChain)
-     importScripts('../../engine/yysim-expanded-chain-search.js?rev=20261212-mixed-goal-v18');
+     importScripts('../../engine/yysim-expanded-chain-search.js?rev=20261213-colored-long-probe');
     chain=await self.YYWashExpandedChain.run({
      desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,
      doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent,
      getConflicts:wasmGetConflicts,
-     guard:canonical(),horizon:colorGoals?Math.min(Math.max(horizon,900),2400):
+     guard:canonical(),horizon:colorGoals?Math.min(Math.max(horizon,4500),5000):
       Math.max(horizon,6000),topN,
      // Target-first verified routes give a legitimate upper bound. Keep
      // equal-cost nodes: their last zero-pill exchange may be different.
@@ -138,7 +138,7 @@ self.addEventListener('message',async event=>{
       nativeBaseline?.routes?.length?
        Math.min(...nativeBaseline.routes.map(route=>Number(route.pills))):
        Infinity,
-     nodeLimit:colorGoals?1800:4200,timeBudgetMs:colorGoals?75000:0,
+     nodeLimit:colorGoals?3000:4200,timeBudgetMs:colorGoals?105000:0,
      onVerifiedCandidate:routes=>publishPartial({routes},
       {method:'expanded-native-event-chain'},
       '확장 탐색 · 임시 잠금·해제·치환으로 더 저렴한 경로 확인'),
@@ -237,7 +237,7 @@ self.addEventListener('message',async event=>{
    result=await self.YYWashColorOnly.run({
     desiredIds:ids,horizon:expanded?Math.max(horizon,4500):horizon,
     topN,talents:TALENT_DATA,nodeLimit:expanded?(colorGoals?4200:48000):18000,
-    deepSearch:expanded,timeBudgetMs:expanded&&colorGoals?45000:0,
+    deepSearch:expanded,timeBudgetMs:expanded&&colorGoals?55000:0,
     expandedPolicies:expanded&&colorGoals,
     initialBest:expanded&&colorGoals?Math.min(quickBound,
      ...(colorPrepass?.routes||[]).map(route=>Number(route.pills))):Infinity,
@@ -298,7 +298,7 @@ self.addEventListener('message',async event=>{
         ...(colorPrepass?.routes||[]).map(route=>Number(route.pills))):baselineCost,
       deepSearch:expanded,timeBudgetMs:expanded&&colorGoals?30000:0,
       expandedPolicies:expanded&&colorGoals,
-      nodeLimit:expanded?(colorGoals?3800:28000):Number.isFinite(baselineCost)?
+      nodeLimit:expanded?(colorGoals?5000:28000):Number.isFinite(baselineCost)?
        (anchor.purple.length===1?1400:1000):
        (anchor.purple.length===1?3600:1800),
       onVerifiedCandidate:expanded?routes=>{
