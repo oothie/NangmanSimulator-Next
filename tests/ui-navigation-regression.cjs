@@ -299,12 +299,21 @@ console.log('PASS independent reference parallel loading and isolated retries');
 
 
 new Function(
-"let v='wash',equipDetail=null,equipTab='find',equipPrevious='auto',equipPreviousView='drop',equipmentLastOriginalTab='auto',equipmentReturnScroll=250,renders=0;"+
+"let v='wash',equipDetail=null,equipTab='find',equipPrevious='auto',equipPreviousView='drop',equipmentLastOriginalTab='auto',equipmentReturnScroll=250,renders=0,save={},dropSelectedMode='purple',purpleNativeView=null;"+
 "const tabs=[['wash'],['equip'],['drop'],['account']],window={scrollY:150,scrollTo(_,y){this.scrollY=y},addEventListener(){}},location={hash:'#wash'},history={pushState(_,__,hash){location.hash=hash},replaceState(_,__,hash){location.hash=hash}},render=()=>renders++,requestAnimationFrame=f=>f();"+
 take('const viewScrollPositions=','function sendEquipmentFocus')+
 "const assert=(c,m)=>{if(!c)throw Error(m)};navigateMainView('wash');assert(renders===0,'same tab');navigateMainView('account');assert(v==='account'&&renders===1&&window.scrollY===0,'navigate');syncMainHash();assert(renders===1,'no duplicate');location.hash='#wash';syncMainHash();assert(v==='wash'&&renders===2&&window.scrollY===150,'history scroll');v='equip';equipDetail={};location.hash='#equip-detail';navigateMainView('drop');assert(!equipDetail&&v==='drop'&&window.scrollY===250,'detail exit');"
 )();
 console.log('PASS navigation, history, scroll restoration and detail exit');
+new Function(
+`let save={},v='equip',equipDetail={},equipPrevious='auto',equipPreviousView='drop',equipmentLastOriginalTab='auto',equipmentReturnScroll=250,equipTab='find',dropSelectedMode='purple',restored=0,scrolls=[],queue=[];
+const tabs=[['equip'],['drop'],['account']],window={scrollY:100,scrollTo(_,y){scrolls.push(y)},addEventListener(){}},location={hash:'#equip-detail'},history={pushState(_,__,hash){location.hash=hash},replaceState(_,__,hash){location.hash=hash}},render=()=>{},requestAnimationFrame=f=>queue.push(f),purpleNativeView={restoreListPosition(){restored++;return true}},nativeEquipmentView=null;`+
+take('const viewScrollPositions=','function sendEquipmentFocus')+
+`navigateMainView('drop');queue.shift()();if(restored!==1||scrolls.length)throw Error('browser history did not restore purple route');
+navigateMainView('account');save={};viewScrollEpoch++;viewScrollPositions.clear();queue.shift()();if(scrolls.length)throw Error('old save scroll applied');
+navigateMainView('drop');navigateMainView('account');navigateMainView('drop');while(queue.length)queue.shift()();if(scrolls.length!==1)throw Error('stale round-trip scroll applied');`)();
+console.log('PASS purple history route restoration and stale main-view scroll guards');
+
 new Function(
 `const counts={legacy:0,drop:0,tiger:0,equip:0,wash:0,store:0},nodes={paper:{pressed:null,classList:{toggle(){}},setAttribute(k,v){this.pressed=v}},ink:{pressed:null,classList:{toggle(){}},setAttribute(k,v){this.pressed=v}}};
 const document={documentElement:{dataset:{theme:'paper'}}},$=id=>nodes[id],equipmentFrames=new Map([['one',{}]]),sendThemeToEquipment=()=>counts.legacy++,sendThemeToDrop=()=>counts.drop++,applyTigerState=()=>counts.tiger++,nativeEquipmentView={apply(){counts.equip++}},nativeEquipmentVisible=true,save={},showNativeEquipmentError=e=>{throw e},manualWashVisible=true,updateManualWash=()=>counts.wash++,localStorage={setItem(){counts.store++}};`+
@@ -339,15 +348,15 @@ for(const input of [null,{},[],{MainRole:{}},{MainRole:[]},{account:root},{data:
 console.log('PASS shared save normalization and invalid JSON rejection');
 new Function(
 `let save={},filename='old',roles=[{}],selected=2,questModelMemo={},questIndexMemo={},questPage=5,questFocusedId='old',accountMapPage=6,accountGrowthPage=3,filter='old',characterFilter='old',equipDetail={},equipmentLastOriginalTab='old',marketStrategyResults={},marketSimActions=[1],marketSimStep=5,marketAutoStep=6,marketListPage=7,dropSaveVersion=4,v='equip',characterSearchComposing=true,characterRenderDeferred=true,questIme=true,questRenderDeferred=true,washSearchComposing=true,washRenderDeferred=true,accountJianghuLists={},equipmentReturnScroll=400;
-const calls=[],events=[],location={hash:'#equip-detail',origin:'https://example.invalid'},history={replaceState(a,b,hash){location.hash=hash}},window={dispatchEvent(e){events.push(e.detail)}},$=()=>null;
+const viewScrollPositions=new Map([['quest',100]]);let viewScrollEpoch=0;const calls=[],events=[],location={hash:'#equip-detail',origin:'https://example.invalid'},history={replaceState(a,b,hash){location.hash=hash}},window={dispatchEvent(e){events.push(e.detail)}},$=()=>null;
 class CustomEvent{constructor(type,options){this.detail=options.detail}}
 const invalidateWashLink=()=>calls.push('wash'),releaseManualWash=()=>calls.push('manual'),broadcastEquipmentSave=()=>calls.push('equipment'),clearEquipmentSessions=()=>calls.push('clearEquipment'),stopMarketStrategy=()=>calls.push('market'),clearNativeDropViews=()=>calls.push('drop'),releaseDungeonNativeView=()=>calls.push('dungeon'),releasePurpleView=()=>calls.push('purple'),applyTigerState=()=>calls.push('tiger');`+
 take('function replaceCommonSave(','async function clearHomeSave(')+
 `const next={MainRole:{ID:1}},nextRoles=[{id:1}];replaceCommonSave(next,'next',nextRoles);
-if(save!==next||roles!==nextRoles||filename!=='next'||selected||questModelMemo||questIndexMemo||questPage!==1||questFocusedId||accountMapPage!==1||accountGrowthPage!==1||filter||characterFilter||equipDetail||equipmentLastOriginalTab||marketStrategyResults||marketSimActions.length||marketSimStep||marketAutoStep||marketListPage!==1||characterSearchComposing||characterRenderDeferred||questIme||questRenderDeferred||washSearchComposing||washRenderDeferred||accountJianghuLists||equipmentReturnScroll!==null||dropSaveVersion!==5||location.hash!=='#equip')throw Error('replacement retained old account state');
+if(save!==next||roles!==nextRoles||filename!=='next'||selected||questModelMemo||questIndexMemo||questPage!==1||questFocusedId||accountMapPage!==1||accountGrowthPage!==1||filter||characterFilter||equipDetail||equipmentLastOriginalTab||marketStrategyResults||marketSimActions.length||marketSimStep||marketAutoStep||marketListPage!==1||characterSearchComposing||characterRenderDeferred||questIme||questRenderDeferred||washSearchComposing||washRenderDeferred||accountJianghuLists||equipmentReturnScroll!==null||dropSaveVersion!==5||viewScrollPositions.size!==0||viewScrollEpoch!==1||location.hash!=='#equip')throw Error('replacement retained old account state');
 if(calls.join(',')!=='wash,manual,equipment,market,drop,dungeon,purple,tiger'||events.length!==1||events[0]!==next)throw Error('replacement invalidation');
 calls.length=0;replaceCommonSave(null,'',[]);
-if(save||roles.length||filename||dropSaveVersion!==6||calls.join(',')!=='wash,manual,clearEquipment,market,drop,dungeon,purple,tiger'||events.length!==2||events[1]!==null)throw Error('clear invalidation');`)();
+if(save||roles.length||filename||dropSaveVersion!==6||viewScrollEpoch!==2||calls.join(',')!=='wash,manual,clearEquipment,market,drop,dungeon,purple,tiger'||events.length!==2||events[1]!==null)throw Error('clear invalidation');`)();
 console.log('PASS shared save replacement and clear invalidate every derived view once');
 new Function(
  `let save={},v='equip',equipDetail=null,equipmentReturnScroll=250,nativeEquipmentView=null;const queue=[],scrolls=[],requestAnimationFrame=f=>queue.push(f),window={scrollTo:(x,y)=>scrolls.push(y)};`+

@@ -1514,6 +1514,7 @@ function homeView(){
 // All save entry points must invalidate the same save-derived view state.
 function replaceCommonSave(root,name,nextRoles){
  save=root;filename=root?name:'';roles=nextRoles;selected=0;
+ viewScrollPositions.clear();viewScrollEpoch++;
  questModelMemo=null;questIndexMemo=null;questPage=1;questFocusedId=null;
  accountMapPage=1;accountGrowthPage=1;filter='';characterFilter='';
  // An account replacement is authoritative even during an old input's IME composition.
@@ -6846,18 +6847,25 @@ if($('washHistoryExport'))$('washHistoryExport').onclick=()=>{
 if($('washDownloadLog'))$('washDownloadLog').onclick=()=>{const runtime=window.__washRuntime||{};const log=(runtime.log||[]).slice(runtime.historyHiddenBefore||0);const url=URL.createObjectURL(new Blob([JSON.stringify({version:'v1.5.1',events:log},null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='낭만강호_세수기록.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),500)};
 if($('loadHere'))$('loadHere').onclick=()=>$('file').click();if($('clear'))$('clear').onclick=clearHomeSave;window.__nangmanWashTabActive=v==='wash'&&sub==='auto';if(window.__nangmanWashTabActive)window.dispatchEvent(new Event('nangman-wash-view-ready'))}
 
-const viewScrollPositions=new Map();
+const viewScrollPositions=new Map();let viewScrollEpoch=0;
 function navigateMainView(target,writeHash=true){
  if(!['home','save',...tabs.map(([id])=>id)].includes(target))return;
  if(v===target&&!equipDetail)return;
- const previous=v,wasDetail=!!equipDetail;
+ const previous=v,wasDetail=!!equipDetail,sourceSave=save,scrollEpoch=++viewScrollEpoch;
  if(!wasDetail)viewScrollPositions.set(previous,window.scrollY);
  if(wasDetail){equipDetail=null;equipTab=equipPrevious;equipmentLastOriginalTab=null;}
  v=target;
  if(writeHash&&location.hash!=='#'+target){if(wasDetail)history.replaceState(null,'','#'+target);else history.pushState(null,'','#'+target);}
  render();
  const y=wasDetail&&target===equipPreviousView?equipmentReturnScroll||0:viewScrollPositions.get(target)||0;
- requestAnimationFrame(()=>{if(v===target&&!equipDetail){if(wasDetail&&target==='equip'&&nativeEquipmentView?.restoreListPosition?.())return;window.scrollTo(0,y);}});
+ requestAnimationFrame(()=>{
+  if(scrollEpoch!==viewScrollEpoch||save!==sourceSave||v!==target||equipDetail)return;
+  if(wasDetail&&target===equipPreviousView){
+   if(target==='equip'&&nativeEquipmentView?.restoreListPosition?.())return;
+   if(target==='drop'&&dropSelectedMode==='purple'&&purpleNativeView?.restoreListPosition?.())return;
+  }
+  window.scrollTo(0,y);
+ });
 }
 function syncMainHash(){
  const target=location.hash.slice(1)||'home';
