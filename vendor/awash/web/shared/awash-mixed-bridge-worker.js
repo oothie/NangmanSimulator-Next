@@ -32,31 +32,36 @@ self.onmessage=async event=>{
   // still fail Korean WASM replay, so it must not suppress an independent
   // beam candidate which could improve the verified Korean incumbent.
   const restrictedBudget=originalBudget;
-  let result;
-  try{result=self.WashSearchV2.search(raw,targets,{
-   budget:restrictedBudget,
-   limits:{maxRuntimeMs:Math.min(600000,Number(o.limits?.maxRuntimeMs)||600000),
-    maxExpandedNodes:Math.min(500000,Number(o.limits?.maxExpandedNodes)||500000),
-    maxWashSteps:Math.min(2000000,Number(o.limits?.maxWashSteps)||2000000),
-    maxUniqueStates:Math.min(300000,Number(o.limits?.maxUniqueStates)||300000)},
-   // Forward the colored extended-search limits instead of silently
-   // reducing them to the legacy 1000-wash / 24-chain-width envelope.
-   // Purple-only calls still pass directly to the untouched upstream worker.
-   runtime:{beamWidth:Math.min(240,Number(o.runtime?.beamWidth)||150),
-    chainBeamWidth:Math.min(48,Number(o.runtime?.chainBeamWidth)||24),
-    maxDepth:Math.min(200,Number(o.runtime?.maxDepth)||150),
-    maxRunWashes:Math.min(2400,Number(o.runtime?.maxRunWashes)||1000),
-    maxPolicyWashes:Math.min(400000,Number(o.runtime?.maxPolicyWashes)||300000)}
-  },{
-   onProgress:()=>self.postMessage({type:'progress',id:message.id})
-  });}catch(error){
-   if(!forward?.route)throw error;
-   result={ok:false,status:'error',metrics:{beamExecutionRejected:true},stopReason:'beam-execution-failed'};
+  // Use a fresh mixed-only core asset; pure purple delegates above unchanged.
+  importScripts('../awash/wash_search_core.js?rev=20261213-colored-cost-beam');
+  const totalMs=Math.min(600000,Number(o.limits?.maxRuntimeMs)||600000);
+  const totalNodes=Math.min(500000,Number(o.limits?.maxExpandedNodes)||500000);
+  const totalWashes=Math.min(2000000,Number(o.limits?.maxWashSteps)||2000000);
+  const totalStates=Math.min(300000,Number(o.limits?.maxUniqueStates)||300000);
+  const results=[];
+  // Preserve the original mixed policy portfolio as an independent fallback.
+  // Split the existing resource envelope, not the pure-purple runtime.
+  for(const [coloredCostBeam,share] of [[true,0.45],[false,0.55]]){
+   try{
+    const pass=self.WashSearchV2.search(raw,targets,{
+     budget:restrictedBudget,coloredCostBeam,
+     limits:{maxRuntimeMs:Math.max(1,Math.floor(totalMs*share)),
+      maxExpandedNodes:Math.max(1,Math.floor(totalNodes*share)),
+      maxWashSteps:Math.max(1,Math.floor(totalWashes*share)),
+      maxUniqueStates:Math.max(1,Math.floor(totalStates*share))},
+     runtime:{beamWidth:Math.min(240,Number(o.runtime?.beamWidth)||150),
+      chainBeamWidth:Math.min(48,Number(o.runtime?.chainBeamWidth)||24),
+      maxDepth:Math.min(200,Number(o.runtime?.maxDepth)||150),
+      maxRunWashes:Math.min(2400,Number(o.runtime?.maxRunWashes)||1000),
+      maxPolicyWashes:Math.min(400000,Number(o.runtime?.maxPolicyWashes)||300000)}
+    },{onProgress:()=>self.postMessage({type:'progress',id:message.id})});
+    if(pass&&typeof pass==='object')results.push(pass);
+   }catch(error){results.push({ok:false,status:'error',metrics:{beamExecutionRejected:true},stopReason:String(error?.message||error)})}
   }
-  if(!result||typeof result!=='object'){
-   if(!forward?.route)throw Error('혼합 탐색 계산 결과 없음');
-   result={ok:false,status:'error',metrics:{beamExecutionRejected:true}};
-  }
+  const result=results.find(r=>r.route)||results[0]||{ok:false,status:'error'};
+  result.metrics={...(result.metrics||{}),mixedBeamPasses:results.map((r,i)=>({
+   costBeam:i===0,found:!!r.route,pills:r.route?.pills??null,stopReason:r.stopReason,
+   expandedNodes:r.metrics?.expandedNodes,simulatedWashes:r.metrics?.simulatedWashes}))};
   // Preserve independent source-replayed candidates. A source-valid winner
   // can still fail the Korean adapter, so do not discard other portfolios.
   const verify=route=>{
@@ -72,7 +77,7 @@ self.onmessage=async event=>{
   };
   const beam=result.route, candidates=[],seen=new Set();
   let beamVerified=false;
-  for(const route of [beam,forward?.route,...(forward?.candidates||[])]){
+  for(const route of [beam,...results.map(r=>r.route),forward?.route,...(forward?.candidates||[])]){
    if(!route)continue;
    const key=JSON.stringify([route.pills,route.washes,route.steps]);
    if(seen.has(key))continue;seen.add(key);
@@ -90,6 +95,8 @@ self.onmessage=async event=>{
     result.metrics={...(result.metrics||{}),...(forward?.metrics||{}),beamReplayRejected:!!beam&&!beamVerified};
    }
    result.route=winner;
+   result.provenOptimal=winner.pills===0;
+   if(winner.pills!==0&&result.status==='optimal')result.status='found';
    result.candidates=candidates.slice(0,6);
   }else if(beam||forward?.route)throw Error('혼합 탐색 경로의 원본 재현 불일치');
   self.postMessage({type:'result',id:message.id,result});
