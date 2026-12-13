@@ -307,7 +307,9 @@ function predict(save,source,now=Math.floor(Date.now()/1000),options={}){
      seen.add(item.id);events.push({item,when,label,via})
     }
    };
-   test(today,stale?now:clock||now,'저장된 현재 판매 목록','current');
+   // Search callers may ask for first future appearances even when a target
+   // already exists on the imported shelf. Keep default behavior compatible.
+   if(options?.includeCurrent!==false)test(today,stale?now:clock||now,'저장된 현재 판매 목록','current');
    if(!forecastOk)return events;
    const r=rng.clone();let l=lucky;
    const paid=when=>{

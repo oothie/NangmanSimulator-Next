@@ -1417,6 +1417,30 @@ console.log('PASS equipment 100-row pagination boundary coverage');
  const unix=s=>Date.parse(s)/1000,t=unix('2026-12-12T19:59:00+09:00'),now=unix('2026-12-12T20:01:00+09:00'),reset=unix('2026-12-13T05:00:00+09:00');
  const base={UploadTime:t,RandShop:{Time:t,Buy:0,Items:[{ID:1,Buyed:0},{ID:2,Buyed:0},{ID:3,Buyed:0}],Lucky:0},Rnds:{Sds:{guishishop:12345}}};
  const snapshot=JSON.stringify(base);
+ // A target already present on the saved shelf must not suppress its first
+ // independently simulated future appearance in either search scenario.
+ {
+  const fixture={...base,RandShop:{...base.RandShop,Fresh:0}};
+  const st=api.predict(fixture,source,t);
+  const paid=st.getPaid(9,{vip:1}),timed=st.timed(12);
+  const firstPaid=paid.find(x=>x.items.some(i=>i.id===1));
+  const firstTimed=timed.find(x=>x.items.some(i=>i.id===1));
+  if(!firstPaid||!firstTimed)throw Error('market search fixture lacks future target');
+  const a=st.findTargets([1],12,{mode:'paid-now',vip:1,includeCurrent:false});
+  const b=st.findTargets([1],12,{mode:'timed-only',includeCurrent:false});
+  if(a.length!==1||a[0].via!=='paid'||a[0].label!=='현재 원보 갱신 '+firstPaid.step+'회')throw Error('current shelf suppressed paid search');
+  if(b.length!==1||b[0].via!=='timed'||b[0].when!==firstTimed.time)throw Error('current shelf suppressed timed search');
+  if(st.findTargets([1],12,{mode:'paid-now',vip:1})[0].via!=='current')throw Error('default search compatibility');
+  const sold={...fixture,RandShop:{...fixture.RandShop,Items:[{ID:1,Buyed:1},{ID:2,Buyed:0},{ID:3,Buyed:0}]}};
+  const bought=api.predict(sold,source,t);
+  if(bought.today.find(x=>x.id===1).buyed!==1||bought.findTargets([1],12,{mode:'paid-now',vip:1,includeCurrent:false})[0].label!==a[0].label)throw Error('purchased current shelf changed future RNG search');
+  const uncertain=api.predict({...fixture,RandShop:{...fixture.RandShop,Fresh:null}},source,t);
+  if(uncertain.findTargets([1],12,{mode:'paid-now',vip:1,includeCurrent:false}).length)throw Error('unknown quota accepted future paid search');
+  const stale=api.predict(fixture,source,now);
+  if(stale.findTargets([1],12,{mode:'timed-only',includeCurrent:false}).length)throw Error('stale save accepted future search');
+  console.log('PASS independent future market searches with current, purchased, unknown quota and stale shelves');
+ }
+
  const build=(s,n)=>{const v=api.assumeAllFreeVisits(s,source,n),ss=v.applied?v.save:s;return {state:api.predict(ss,source,n),anchor:n,sourceSave:ss};};
  const sim=new Function('window','marketSimActions',take('function marketSimulatedTimeline(','function marketListBounds(')+'return marketSimulatedTimeline;');
  let checks=0;
