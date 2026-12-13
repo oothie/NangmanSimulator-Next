@@ -3,7 +3,7 @@
  * engine with the all-grade goal acceptance in wash_search_core.js.
  * All computation stays inside this same-origin Web Worker. */
 'use strict';
-importScripts('./awash-browser-worker.js','./awash-mixed-forward.js?rev=20261212-prefix-reuse');
+importScripts('./awash-browser-worker.js','./awash-mixed-forward.js?rev=20261213-delayed-policy');
 const upstreamHandler=self.onmessage;
 self.onmessage=async event=>{
  const message=event.data||{};
@@ -56,51 +56,41 @@ self.onmessage=async event=>{
    if(!forward?.route)throw Error('혼합 탐색 계산 결과 없음');
    result={ok:false,status:'error',metrics:{beamExecutionRejected:true}};
   }
-  // An original-replayed forward candidate always remains eligible if
-  // the beam cannot find a cheaper verified alternative.
-  if(forward?.route&&(!result.route||
-   forward.route.pills<result.route.pills||
-   (forward.route.pills===result.route.pills&&
-    forward.route.washes<result.route.washes))){
-   result.ok=true;
-   result.status='found';
-   result.provenOptimal=false;
-   result.route=forward.route;
-   result.searchMode=forward.searchMode;
-   result.stopReason=forward.stopReason;
-   result.metrics={...(result.metrics||{}),...forward.metrics};
+  // Preserve independent source-replayed candidates. A source-valid winner
+  // can still fail the Korean adapter, so do not discard other portfolios.
+  const verify=route=>{
+   if(!route||!Array.isArray(route.steps))return false;
+   const replay=self.WashSearchV2.replay(raw,targets,route.steps,true);
+   if(!replay?.ok||replay.pills!==route.pills||
+      replay.washes!==route.washes||
+      replay.trace?.length!==route.steps.length)return false;
+   if(!targets.every(id=>(replay.finalTalents||[]).includes(id)))return false;
+   route.steps=route.steps.map((step,i)=>({...step,after:replay.trace[i]}));
+   route.finalTalents=replay.finalTalents;
+   return true;
+  };
+  const beam=result.route, candidates=[],seen=new Set();
+  let beamVerified=false;
+  for(const route of [beam,forward?.route,...(forward?.candidates||[])]){
+   if(!route)continue;
+   const key=JSON.stringify([route.pills,route.washes,route.steps]);
+   if(seen.has(key))continue;seen.add(key);
+   let verified=false;try{verified=verify(route)}catch(_){}
+   if(route===beam)beamVerified=verified;
+   if(verified)candidates.push(route);
   }
-  if(result.route){
-   // The beam winner and the independent forward route are separate
-   // candidates. Reject an invalid beam trace without discarding an already
-   // replay-verified forward route.
-   const verify=route=>{
-    if(!route||!Array.isArray(route.steps))return false;
-    const replay=self.WashSearchV2.replay(raw,targets,route.steps,true);
-    if(!replay?.ok||replay.pills!==route.pills||
-       replay.washes!==route.washes||
-       replay.trace?.length!==route.steps.length)return false;
-    if(!targets.every(id=>(replay.finalTalents||[]).includes(id)))return false;
-    route.steps=route.steps.map((step,i)=>({...step,after:replay.trace[i]}));
-    route.finalTalents=replay.finalTalents;
-    return true;
-   };
-   let beamVerified=false;
-   try{beamVerified=verify(result.route)}catch(_){}
-   if(!beamVerified){
-    let forwardVerified=false;
-    try{forwardVerified=verify(forward?.route)}catch(_){}
-    if(!forwardVerified)throw Error('혼합 탐색 경로의 원본 재현 불일치');
-    result.ok=true;
-    result.status='found';
-    result.provenOptimal=false;
-    result.route=forward.route;
-    result.searchMode=forward.searchMode;
-    result.stopReason='fallback-to-replayed-forward-route';
-    result.metrics={...(result.metrics||{}),
-     ...forward.metrics,beamReplayRejected:true};
+  candidates.sort((a,b)=>a.pills-b.pills||a.washes-b.washes);
+  if(candidates.length){
+   const winner=candidates[0];
+   if(winner!==beam){
+    result.ok=true;result.status='found';result.provenOptimal=false;
+    result.searchMode=forward?.searchMode||'mixed-forward-alternative';
+    result.stopReason=beam&&!beamVerified?'fallback-to-replayed-forward-route':forward?.stopReason;
+    result.metrics={...(result.metrics||{}),...(forward?.metrics||{}),beamReplayRejected:!!beam&&!beamVerified};
    }
-  }
+   result.route=winner;
+   result.candidates=candidates.slice(0,6);
+  }else if(beam||forward?.route)throw Error('혼합 탐색 경로의 원본 재현 불일치');
   self.postMessage({type:'result',id:message.id,result});
  }catch(error){
   self.postMessage({type:'error',id:message.id,error:String(error?.message||error)});
