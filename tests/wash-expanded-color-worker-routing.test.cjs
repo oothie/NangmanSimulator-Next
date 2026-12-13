@@ -34,7 +34,8 @@ async function evaluate(goals,expanded,incumbent){
  };
  sandbox.YYWashExpandedChain={run:async args=>{
   calls.push({kind:'chain',limit:args.timeBudgetMs,best:args.initialBest});
-  const routes=[mkRoute(args.desiredIds,12,'chain')];
+  const routes=[mkRoute(args.desiredIds,12,'chain'),
+   {...mkRoute(args.desiredIds,1,'unverified'),native_verified:false}];
   args.onVerifiedCandidate?.(routes);
   return {routes,diagnostics:{method:'chain'}};
  }};
@@ -85,6 +86,9 @@ async function evaluate(goals,expanded,incumbent){
   ['color','chain','anchor','color']);
  assert.deepEqual(mixed.calls.filter(x=>x.kind==='color').map(x=>x.limit),
   [12000,30000]);
+ assert.equal(mixed.calls.filter(x=>x.kind==='color').at(-1).best,9,
+  'supplement must receive the cheapest verified previous bound');
+ assert.ok(mixed.final.result.routes.every(r=>r.native_verified),'unverified low cost must never be returned');
  assert.equal(mixed.calls.find(x=>x.kind==='anchor').best,12,
   'anchor must receive verified quick/prepass/chain upper bound');
  assert.ok(mixed.messages.some(x=>x.kind==='nangman-native-auto-progress'&&
@@ -94,6 +98,9 @@ async function evaluate(goals,expanded,incumbent){
   'all lower-grade expanded must improve its first route');
  assert.deepEqual(color.calls.map(x=>x.kind),['color','chain','color']);
  assert.deepEqual(color.calls.filter(x=>x.kind==='color').map(x=>x.limit),[12000,55000]);
+ assert.equal(color.calls.filter(x=>x.kind==='color').at(-1).best,12,
+  'all-color cost-first phase must use the verified chain bound');
+ assert.ok(color.final.result.routes.every(r=>r.native_verified));
  const purple=await evaluate([271,272,250,266],true);
  assert.equal(purple.final.result.routes[0].pills,10);
  assert.ok(purple.calls.length>0&&purple.calls.every(x=>x.kind==='native'),
