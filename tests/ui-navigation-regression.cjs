@@ -803,6 +803,17 @@ for(const [id,fragment] of Object.entries(sourceGuides)){
 }
 console.log('PASS 77 exact-source missing status guides and 308 metadata/description guards');
 
+for(const id of [1746,29020]){
+ const meta=guideRecords[id]?.[3];
+ if(meta?.buff_type_1!=='mp'||meta?.buff_fudu_1!==-9.9)throw Error('original uncertain drain signature '+id);
+ if(wikiEffects.details(id,meta,{}).join(' ')!=='진원 감소 (정확한 적용량 미확인)')throw Error('uncertain drain unit inferred '+id);
+ if(wikiEffects.resolve(id,'진원 {buff_fudu_1} 감소',meta,{}).includes('9.9'))throw Error('uncertain drain placeholder inferred '+id);
+ if(!wikiEffects.details(id,{...meta,buff_fudu_1:-10},{}).join(' ').includes('10점 감소'))throw Error('unrelated changed drain suppressed '+id);
+}
+if(!wikiEffects.details(99999,{buff_type_1:'mp',buff_fudu_1:-9.9},{}).join(' ').includes('9.9점 감소'))throw Error('unrelated value suppressed');
+console.log('PASS exact uncertain mana-drain records without guessed units');
+
+
 const sparseBuff={buff_type_2:'atk',buff_fudu_2:0.2,buff_round:999};
 if(wikiEffects.resolve(1,'첫째 {buff_fudu_1}, 둘째 {buff_fudu_2}',sparseBuff,{fx:[['def',0.5]]})!=='첫째 조건에 따른 수치, 둘째 20%')throw Error('borrowed absent source slot');
 if(wikiEffects.resolve(1,'{buff_fudu_1}',{buff_type_1:'unknown_key',buff_fudu_1:5},{})!=='조건에 따른 수치')throw Error('unknown effect number');
