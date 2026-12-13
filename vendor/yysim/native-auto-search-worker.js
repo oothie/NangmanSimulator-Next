@@ -129,7 +129,7 @@ self.addEventListener('message',async event=>{
   const useConflictPortfolio=expanded&&colorGoals&&ids.length===4&&anchor?.purple?.length===3&&typeof wasmWashMulti==='function';
   if(useConflictPortfolio){
    try{
-    importScripts('../../engine/mixed-conflict-portfolio.js?rev=20261213-native-portfolio');
+    importScripts('../../engine/mixed-conflict-portfolio.js?rev=20261213-portfolio-fair');
     conflictPortfolio=await self.YYMixedConflictPortfolio.runVerified({
      desiredIds:ids,talents:TALENT_DATA,aptitudes:ZZ_DATA,getState:wasmGetState,setState:wasmSetState,
      washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,guard:canonical(),horizon:Math.max(horizon,2500),
@@ -144,7 +144,7 @@ self.addEventListener('message',async event=>{
    // is strictly extended-only; the existing fast-search path is untouched.
    try{
     if(!self.YYWashExpandedChain)
-     importScripts('../../engine/yysim-expanded-chain-search.js?rev=20261213-terminal-conflict');
+     importScripts('../../engine/yysim-expanded-chain-search.js?rev=20261213-pure-same-id');
     chain=await self.YYWashExpandedChain.run({
      desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,
