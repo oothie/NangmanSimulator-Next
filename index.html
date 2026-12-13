@@ -1476,7 +1476,7 @@ html[data-theme="ink"] :is(
 <script src="./engine/yysim-auto-search.js?rev=1.3.1-all-grade-cost"></script>
 <script src="./engine/awash-adapter.js?rev=20261212-slot-flags"></script>
 <script src="./engine/awash-merge.js?rev=20261212-valid-cost"></script>
-<script src="./engine/awash-runner.js?rev=20261213-cost-beam2"></script>
+<script src="./engine/awash-runner.js?rev=20261213-expanded-v26"></script>
 <script src="./engine/yysim-auto-progressive.js?rev=1.3.1-all-grade-cost"></script>
 <script src="./engine/yysim-target-catalog.js?rev=0.10.50"></script>
 <script src="./engine/yysim-route-replay.js?rev=20261129-step-talents"></script>
@@ -7510,7 +7510,7 @@ window.NangmanPrivateSave?.read().then(record=>{if(record?.data&&!save&&saveRequ
 })();
 </script>
 <script type="module">
-import {washEngine,washSearchEngine,washRouteInspectEngine} from './engine/local-engine-bridge.js?rev=20261213-chain-replay';
+import {washEngine,washSearchEngine,washRouteInspectEngine} from './engine/local-engine-bridge.js?rev=20261213-expanded-v26';
 const state=window.__washRuntime={ready:false,active:false,error:'',output:'',loading:false,log:[],undoStates:[],generation:0};
 window.addEventListener('nangman-wash-release',()=>{washEngine.cancel();state.ready=false;state.loading=false;state.seed=null;state.roleId=null;});
 function syncWasmBag(obj){state.bagPills=obj?.has_bag_pills===true&&Number.isFinite(Number(obj.bag_pills))?Number(obj.bag_pills):null;}
@@ -7647,9 +7647,10 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
      Number(applied?.total_pills)!==Number(initial.total_pills))
    throw Error('확장 탐색의 초기 세수 상태가 빠른 탐색과 다릅니다');
   // Only genuinely replay-verified quick routes can bound the additional
-  // colored search. Passing a cost never replaces independent final-state
-  // validation and never affects purple-only expanded requests.
-  const verifiedQuick=(colorSearch?state.autoResult?.result?.routes||[]:[])
+  // extended search. Passing a cost never replaces independent final-state
+  // validation and does not modify the quick request.
+  const pureFour=!colorSearch&&options.desiredIds.length===4;
+  const verifiedQuick=((colorSearch||pureFour)?state.autoResult?.result?.routes||[]:[])
    .filter(route=>routeMerge.verified(route,options.desiredIds));
   const quickBest=verifiedQuick.length?
    Math.min(...verifiedQuick.map(route=>Number(route.pills))):null;
@@ -7688,14 +7689,14 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
    const raw=window.NangmanAWashAdapter.snapshot(source,awashInitial);
    state.autoExpandedProgress={stage:'관성 개선 자동세맥 탐색 중'};
    announce();
-   const nativeCeiling=colorSearch?Math.min(Infinity,...(state.autoExpandedResult?.result?.routes||[])
+   const nativeCeiling=(colorSearch||pureFour)?Math.min(Infinity,...(state.autoExpandedResult?.result?.routes||[])
     .filter(route=>routeMerge.verified(route,options.desiredIds)).map(route=>Number(route.pills))):Infinity;
    const improved=await window.NangmanAWashRunner.search(raw,options.desiredIds,()=>{
     if(valid()){state.autoExpandedProgress={...state.autoExpandedProgress,stage:'관성 개선 탐색 중'};announce()}
-   },{colorGoals:colorSearch,...(colorSearch&&Number.isFinite(nativeCeiling)?{maxPills:nativeCeiling}:{})});
+   },{colorGoals:colorSearch,improvePure:pureFour,...((colorSearch||pureFour)&&Number.isFinite(nativeCeiling)?{maxPills:nativeCeiling}:{})});
    if(!valid())return;
-   if(colorSearch){
-    // Mixed AWASH can return several independent source-replayed candidates.
+   if(colorSearch||pureFour){
+    // Extended AWASH can return several independent source-replayed candidates.
     // Source replay alone is not proof of the Korean WASM transition.
     const seen=new Set();
     const candidates=[improved?.route,...(improved?.candidates||[])].filter(route=>{

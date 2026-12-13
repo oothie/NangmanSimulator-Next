@@ -43,6 +43,7 @@ self.addEventListener('message',async event=>{
   const horizon=Number(request?.horizon??2500);
   const topN=Number(request?.top_n??8);
   const expanded=request?.search_mode==='expanded';
+  const searchStarted=Date.now();
   // Mixed or green/blue-only expanded searches use a bounded early stage
   // and then compare independent native search methods. Purple-only routes
   // use exactly their existing branch and limits.
@@ -90,7 +91,7 @@ self.addEventListener('message',async event=>{
   // Do not execute an extra target-first WASM pass before the legacy
   // expanded chain. Original target searches still run in the unchanged
   // main expanded pad passes below; quick mode is unchanged.
-  let result,diagnostics,chain=null,chainFailure=null;
+  let result,diagnostics,chain=null,chainFailure=null,pureRelay=null,pureRelayError=null;
   // Colored expanded searches used to run the expensive exchange graph and
   // every purple-anchor permutation BEFORE any independent cost-first pass.
   // Run a short replay-verified cost-first pass first. An existing quick
@@ -377,6 +378,31 @@ self.addEventListener('message',async event=>{
       .slice(0,topN),scanned:nativeBaseline.scanned||0,error:null};
     }
     for(let i=0;i<pads.length;i++){
+     // Preserve pad 0/5 (including legacy four-purple regression paths).
+     // Then allocate an independent window for general carrier/relay search.
+     if(nativeFourPurple&&i===2&&!candidates.some(r=>Number(r.pills)===0)){
+      try{
+       importScripts('../../engine/pure-relay-search.js?rev=20261214-expanded-v26',
+        '../../engine/pure-relay-graph.js?rev=20261214-expanded-v26',
+        '../../engine/pure-expanded-relay-stage.js?rev=20261214-expanded-v26');
+       const remaining=Math.max(1,Math.min(210000,480000-(Date.now()-searchStarted)));
+       pureRelay=await self.YYPureExpandedRelayStage.run({request,talents:TALENT_DATA,aptitudes:ZZ_DATA,
+        getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
+        guard:canonical(),nativeSearch:wasmSearchWashRoutes,luckPreview:wasmPreviewLuckSeq,getAvailableTalents:typeof wasmGetAvailableTalents==='function'?wasmGetAvailableTalents:null,existingRoutes:candidates,timeBudgetMs:remaining,
+        progress,onVerifiedCandidate:routes=>publishPartial({routes},{method:'expanded-purple-relay'},'확장 탐색 · 원본 검증 연쇄 치환 경로')});
+       for(const route of pureRelay.routes||[]){
+        const key=JSON.stringify([route.actions,route.final_slots,Number(route.pills)]);
+        if(signatures.has(key))continue;signatures.add(key);candidates.push(route);
+       }
+       candidates.sort((a,b)=>Number(a.pills)-Number(b.pills)||Number(a.washes)-Number(b.washes));
+       result={routes:candidates.slice(0,topN),scanned:(result?.scanned||0)+(pureRelay.scanned||0),error:null};
+       publishPartial(result,{method:'expanded-purple-relay',relay:pureRelay.diagnostics},'확장 탐색 · 연쇄 치환 경로 비교 완료');
+       if(result.routes.some(route=>Number(route.pills)===0))break;
+      }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;pureRelayError=String(error?.message||error);}
+     }
+     // The outer worker has a 615s timeout. Preserve an observed result
+     // rather than starting a new synchronous padded pass near that limit.
+     if(nativeFourPurple&&i>2&&Date.now()-searchStarted>520000)break;
      const pad=pads[i];
      progress({phase:'expanded-pad',stage:'확장 탐색 · 자맥 경로 '+(i+1)+' / '+pads.length,
       nativeAttempts:i+1,totalAttempts:pads.length});
@@ -415,11 +441,11 @@ self.addEventListener('message',async event=>{
     unsupportedNotProven:isMixed&&completeRoutes.length===0};
   }
   }catch(error){
-   if(!expanded||(!colorPrepass?.routes?.length&&!conflictPortfolio?.routes?.length&&!chain?.routes?.length&&!shenmai?.routes?.length&&!nativeBaseline?.routes?.length)||
+   if(!expanded||(!colorPrepass?.routes?.length&&!conflictPortfolio?.routes?.length&&!chain?.routes?.length&&!shenmai?.routes?.length&&!nativeBaseline?.routes?.length&&!(nativeFourPurple&&bestExtendedRoutes.length))||
       /복원|restore/i.test(String(error?.message||error)))throw error;
    // Retain the chain's independently replayed, complete native path
    // even when another expanded-only search method rejects a branch.
-   result={routes:[...(colorPrepass?.routes||[]),...(conflictPortfolio?.routes||[]),...(nativeBaseline?.routes||[]),...(chain?.routes||[]),...(shenmai?.routes||[])],
+   result={routes:[...(nativeFourPurple?bestExtendedRoutes:[]),...(colorPrepass?.routes||[]),...(conflictPortfolio?.routes||[]),...(nativeBaseline?.routes||[]),...(chain?.routes||[]),...(shenmai?.routes||[])],
     scanned:chain?.scanned||0,error:null};
    diagnostics={method:'expanded-chain-fallback',
     fallbackCause:String(error?.message||error)};
@@ -462,7 +488,8 @@ self.addEventListener('message',async event=>{
     allShenmaiSearch:shenmai?.diagnostics||null,
     allShenmaiVerified:shenmai?.verified||0,
     allShenmaiError:shenmaiFailure,
-    fourPurpleMode:nativeFourPurple?'legacy-native-pad-only':'other',
+    fourPurpleMode:nativeFourPurple?'native-pad-plus-general-relay':'other',
+    pureRelay:pureRelay?.diagnostics||null,pureRelayError,
      originalTargetBaseline:{found:nativeBaseline?.routes?.length||0,
      failure:nativeBaselineFailure},
     returned:result.routes.length,complete:result.routes.length};

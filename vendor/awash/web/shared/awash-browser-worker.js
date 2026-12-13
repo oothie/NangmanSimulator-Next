@@ -5008,7 +5008,7 @@
           this.idle = [];
         }
       };
-      function normalizeCheckpoints(checkpoints) {
+      function normalizeCheckpoints(checkpoints, exactIdentity = false) {
         const byKey = /* @__PURE__ */ new Map();
         for (const checkpoint of checkpoints || []) {
           if (!checkpoint || !checkpoint.raw) continue;
@@ -5022,7 +5022,8 @@
             Number(checkpoint.raw.born_talent_rc) || 0,
             Number(checkpoint.raw.tal_lucky) || 0,
             (checkpoint.raw.talents || []).map((item2) => Number(item2 && item2.id != null ? item2.id : item2)).join(","),
-            pins.join(",")
+            pins.join(","),
+            ...(exactIdentity ? [JSON.stringify([checkpoint.raw.zizhi,(checkpoint.raw.talents||[]).map(t=>[Number(t?.id??t?.ID??t),t?.locked??t?.Lock??false]),checkpoint.raw.role_id,checkpoint.raw.salt,checkpoint.raw.role_stats,checkpoint.raw.global_vars,checkpoint.raw.vip,checkpoint.raw.sex,checkpoint.raw.role_level])] : [])
           ].join("|");
           const item = Object.assign({}, checkpoint, {
             source,
@@ -5154,7 +5155,7 @@
         const o = options || {};
         const startedAt = Date.now();
         const targets = (targetIds || []).map(Number);
-        const ordered = normalizeCheckpoints(checkpoints);
+        const ordered = normalizeCheckpoints(checkpoints,o.retainSourceAlternatives===true);
         const inputCheckpointCount = (checkpoints || []).length;
         const cpuCount = typeof os.availableParallelism === "function" ? os.availableParallelism() : os.cpus().length;
         const concurrency = Math.max(
@@ -5175,6 +5176,7 @@
         const cache = o.sessionCache && typeof o.sessionCache.get === "function" && typeof o.sessionCache.set === "function" ? o.sessionCache : /* @__PURE__ */ new Map();
         const pool = ordered.length > 0 && concurrency > 0 ? new PersistentWorkerPool(concurrency) : null;
         const requestedBudget = Number(o.budget);
+        const preserveAlternatives = o.retainSourceAlternatives === true;
         let upperBound = Number.isFinite(requestedBudget) && requestedBudget > 0 ? requestedBudget : Infinity;
         let best = null;
         const stopOnFirstRoute = !!o.stopOnFirstRoute;
@@ -5200,8 +5202,18 @@
           optimizationElapsedMs: 0,
           elapsedMs: 0
         };
+        function acceptCheckpointResult(result) {
+          if (!result?.ok || preserveAlternatives && (!Number.isSafeInteger(Number(result.pills)) || Number(result.pills)>upperBound)) return false;
+          if (typeof o.onCandidate === "function") o.onCandidate({route:result});
+          if (routeBeats(result,best)) {
+            best=result;
+            if (!preserveAlternatives) upperBound=Math.min(upperBound,result.pills);
+            if (metrics.firstRouteMs==null) metrics.firstRouteMs=Date.now()-startedAt;
+          }
+          return true;
+        }
         async function runCheckpoint(checkpoint, horizon) {
-          if (checkpoint.pills >= upperBound) {
+          if (checkpoint.pills > upperBound || !preserveAlternatives && checkpoint.pills === upperBound) {
             metrics.upperBoundPruned += 1;
             return {
               ok: false,
@@ -5209,7 +5221,11 @@
               stopReason: "prefix-at-or-over-upper-bound"
             };
           }
-          const budget = upperBound - checkpoint.pills;
+          const remainingBudget = upperBound - checkpoint.pills;
+          // At the bound a zero-pill exchange continuation can still win.
+          // The upstream API treats 0 as unlimited, so use 1 and check the
+          // complete route against the real bound before accepting it.
+          const budget = preserveAlternatives && remainingBudget === 0 ? 1 : remainingBudget;
           if (!(budget > 0)) {
             return {
               ok: false,
@@ -5221,7 +5237,10 @@
           const cacheKey = `${checkpoint.key}|${budget}|${horizon}|${targetOrderKey}`;
           if (cache.has(cacheKey)) {
             metrics.cacheHits++;
-            return cache.get(cacheKey);
+            const cached = cache.get(cacheKey);
+            if (preserveAlternatives) {if (!acceptCheckpointResult(cached)) return {ok:false,status:"resource-limited",stopReason:"cached-route-over-bound-or-invalid"};}
+            else if (cached?.ok && typeof o.onCandidate === "function") o.onCandidate({route:cached});
+            return cached;
           }
           metrics.checkpointSearches++;
           metrics.screenSearches++;
@@ -5250,13 +5269,8 @@
           }
           if (result && result.status === "cancelled") return result;
           cache.set(cacheKey, result);
-          if (result && result.ok && routeBeats(result, best)) {
-            best = result;
-            upperBound = Math.min(upperBound, result.pills);
-            if (metrics.firstRouteMs == null) {
-              metrics.firstRouteMs = Date.now() - startedAt;
-            }
-          }
+          if (preserveAlternatives) {if (!acceptCheckpointResult(result)) return {ok:false,status:"resource-limited",stopReason:"route-over-bound-or-invalid"};}
+          else if (result && result.ok) acceptCheckpointResult(result);
           return result;
         }
         async function runStage(horizon) {
@@ -5530,15 +5544,20 @@
         }
         return 0;
       }
-      function targetOrderCandidates(targets, limit) {
+      function targetOrderCandidates(targets, limit, diverse = false) {
         const ids = Array.from(new Set((targets || []).map(Number)));
         if (ids.length < 2) return [ids];
         const cap = Math.max(1, Number(limit) || 6);
         const out = [];
+        if (diverse) {
+          for (let i=0;i<ids.length && out.length<cap;i++) out.push(ids.slice(i).concat(ids.slice(0,i)));
+        }
+        const orderKeys = new Set(out.map(order=>order.join(',')));
         const visit = (prefix, remaining) => {
           if (out.length >= cap) return;
           if (!remaining.length) {
-            out.push(prefix);
+            const key = prefix.join(',');
+            if (!orderKeys.has(key)) {orderKeys.add(key);out.push(prefix);}
             return;
           }
           for (let index = 0; index < remaining.length; index++) {
@@ -5819,6 +5838,29 @@
           return Number(suppliedStats[attribute]) >= Number(minimum) !== Number(raw.role_stats?.[attribute]) >= Number(minimum);
         });
         const sourceRaw = raw;
+        // Pure expanded-only portfolio. Only a Korean-replayed incumbent
+        // supplied by the host can cap independent source search passes.
+        const improvePure = o.improvePure === true && targetIds.length === 4 && targetIds.every(id => Number(context.TALENT_DATA[String(id)]?.pinzhi) === 4);
+        const sourceBound = improvePure && Number.isSafeInteger(Number(o.budget)) && Number(o.budget) > 0 ? Number(o.budget) : 0;
+        const published = new Set();
+        const pureDeadline = Date.now()+Math.max(1,Math.min(600000,Number(o.limits?.maxRuntimeMs)||600000));
+        function publishCandidate(candidate) {
+          if (!improvePure || typeof o.onCandidate !== "function" || !candidate?.route || !Array.isArray(candidate.route.steps)) return;
+          const route = candidate.route;
+          if (!Number.isSafeInteger(Number(route.pills)) || Number(route.pills) < 0 || !Number.isSafeInteger(Number(route.washes)) || Number(route.washes) < 0 || sourceBound && Number(route.pills) > sourceBound) return;
+          const variants = [route.steps];
+          if (upgradeLowSlot) variants.push([{op:"upgrade", fromZizhi:sourceZizhi, toZizhi:153}, ...route.steps]);
+          for (const steps of variants) {
+            try {
+              const replay = context.WashSearchV2.replay(sourceRaw, targets, steps, true);
+              if (!replay?.ok || replay.pills !== Number(route.pills) || replay.washes !== Number(route.washes) || replay.trace?.length !== steps.length || !targets.every(id => replay.finalTalents?.includes(id))) continue;
+              const verified = {pills:replay.pills,washes:replay.washes,exchanges:replay.exchanges,steps:steps.map((step,i)=>({...step,after:replay.trace[i]})),finalTalents:replay.finalTalents};
+              const key = JSON.stringify([verified.pills, verified.washes, verified.steps]);
+              if (!published.has(key)) {published.add(key);o.onCandidate(verified);}
+              return;
+            } catch (_) {}
+          }
+        }
         const sourceZizhi = Number(raw && raw.zizhi) || 153;
         const upgradeLowSlot = actualSlotCount(context, raw) < 3;
         const originalLowSlotRaw = upgradeLowSlot ? Object.assign({}, raw, { talents: (raw.talents || []).map((item) => Object.assign({}, item)) }) : null;
@@ -5901,13 +5943,15 @@
             wanted,
             backendOptions
           );
-          const requestedBudget = options2.budget == null ? sharedUpperBoundPills > 0 ? sharedUpperBoundPills : Number(o.budget) || 0 : Number(options2.budget) || 0;
+          const requestedBudget = improvePure ? sourceBound : options2.budget == null ? sharedUpperBoundPills > 0 ? sharedUpperBoundPills : Number(o.budget) || 0 : Number(options2.budget) || 0;
           const orders = options2.targetOrders || targetOrderCandidates(
             targets,
-            Number(o.targetOrderCandidates) || 3
+            Number(o.targetOrderCandidates) || (improvePure ? 4 : 3), improvePure
           );
           let best = null;
-          for (const targetOrder of orders) {
+          for (const [orderIndex,targetOrder] of orders.entries()) {
+            if (improvePure && Date.now()>=pureDeadline) break;
+            const orderBudgetMs = improvePure ? Math.max(1,Math.floor((pureDeadline-Date.now())/(orders.length-orderIndex))) : Infinity;
             const candidate = await backend(
               checkpoints,
               targets,
@@ -5915,18 +5959,21 @@
                 budget: requestedBudget > 0 ? requestedBudget : 0,
                 concurrency: earlyReturnOnRoute ? Math.min(2, Number(o.concurrency) || 2) : Number(o.concurrency) || 16,
                 horizon: backendHorizon,
-                limits: o.limits || {},
+                limits: improvePure ? {...(o.limits || {}),maxRuntimeMs:orderBudgetMs} : o.limits || {},
                 runtime: o.runtime || {},
                 sessionCache,
                 targetOrder,
+                onCandidate: improvePure ? publishCandidate : undefined,
+                retainSourceAlternatives:improvePure,
                 adaptiveHorizon: o.adaptiveHorizon !== false,
                 stopOnFirstRoute: earlyReturnOnRoute,
                 incumbentMaxRuntimeMs: earlyReturnOnRoute ? Math.min(
                   12e4,
                   Number(o.incumbentMaxRuntimeMs) || 12e4
-                ) : Number(o.incumbentMaxRuntimeMs) || 3e5
+                ) : Math.min(orderBudgetMs,Number(o.incumbentMaxRuntimeMs) || 3e5)
               }
             );
+            publishCandidate(candidate);
             if (candidate && candidate.route && (!best || compareRoute(candidate.route, best.route) < 0)) {
               best = candidate;
               if (Number(candidate.route.pills) > 0) {
@@ -6100,7 +6147,7 @@
             );
             const pityOptions = Object.assign({}, frontierOptions, {
               cache: sessionCache,
-              upperBoundPills: Number.isFinite(sharedUpperBoundPills) && sharedUpperBoundPills > 0 ? sharedUpperBoundPills : Number(o.frontierOptions && o.frontierOptions.upperBoundPills) || 0,
+              upperBoundPills: improvePure ? sourceBound : Number.isFinite(sharedUpperBoundPills) && sharedUpperBoundPills > 0 ? sharedUpperBoundPills : Number(o.frontierOptions && o.frontierOptions.upperBoundPills) || 0,
               allowLongLock: !!(o.frontierOptions && o.frontierOptions.allowLongLock)
             });
             const frontier = o.parallelPity && typeof PityFrontier.discoverPitySeedFrontierAsync === "function" ? await PityFrontier.discoverPitySeedFrontierAsync(
@@ -6278,6 +6325,7 @@
         if (upgradeLowSlot && result.route && !selectedLowSlotRoute) {
           result.searchMode = "low-slot-checkpoint-quality";
         }
+        publishCandidate(result);
         return attachRouteStepStates(context, upgradeLowSlot ? sourceRaw : raw, targets, Object.assign(
           {},
           result,
@@ -6338,6 +6386,7 @@
         parallelPity: false
       }, request.options || {});
       options.parallelPity = false;
+      if (options.improvePure === true) options.onCandidate = route => self.postMessage({type:"candidate", id:message.id, routes:[route]});
       const result = await solveJoint(
         request.raw || {},
         request.targets || [],

@@ -94,22 +94,24 @@ try{
    const startState=wasmGetState();
    if(!startState||typeof startState!=='object')
     throw Error('원본 자동탐색 시작 상태를 읽지 못했습니다');
-   const worker=new Worker('./native-auto-search-worker.js?rev=20261213-chain-replay');
+   const worker=new Worker('./native-auto-search-worker.js?rev=20261213-expanded-v26');
    const response=await new Promise((resolve,reject)=>{
     const expanded=searchMode==='expanded';
     const colorExpanded=expanded&&ids.some(id=>[2,3].includes(Number(TALENT_DATA[String(id)]?.pinzhi)));
+    const pureExpanded=expanded&&ids.length===4&&ids.every(id=>Number(TALENT_DATA[String(id)]?.pinzhi)===4);
+    const retainExpanded=colorExpanded||pureExpanded;
     const maxWait=expanded?(colorExpanded?325000:595000):295000;
-    let lastColoredPartial=null;
+    let lastExpandedPartial=null;
     const limit=setTimeout(()=>{
-     if(colorExpanded){
+     if(retainExpanded){
       if(!close())return;
       // This nested worker owns an isolated copy of the initial WASM state.
       // Keep only candidates already replayed inside it, then let AWASH run.
-      const partial=lastColoredPartial;
+      const partial=lastExpandedPartial;
       const nameIds=Object.fromEntries(Object.entries(TALENT_DATA)
        .filter(([,v])=>v?.name).map(([id,v])=>[v.name,Number(id)]));
       resolve({desiredIds:ids,maxPad,horizon,topN,nameIds,nativeFunction:'wasmSearchWashRoutes',
-       result:{...(partial?.result||{}),routes:partial?.result?.routes||[],error:partial?.result?.routes?.length?null:'녹·파맥 확장 탐색 시간 제한'},
+       result:{...(partial?.result||{}),routes:partial?.result?.routes||[],error:partial?.result?.routes?.length?null:(colorExpanded?'녹·파맥 확장 탐색 시간 제한':'자맥 확장 탐색 시간 제한')},
        nativeDiagnostics:{...(partial?.nativeDiagnostics||{}),timeBudgetReached:true,workerTimedOut:true}});
       return;
      }
@@ -125,15 +127,15 @@ try{
      if(packet.kind==='nangman-native-auto-progress'){
       if(!finished){
        const partial=packet.data?.partialResult;
-       if(colorExpanded&&Array.isArray(partial?.result?.routes)){
+       if(retainExpanded&&Array.isArray(partial?.result?.routes)){
         const routes=partial.result.routes.filter(route=>route?.native_verified===true&&
-         route.pills!=null&&route.washes!=null&&Number.isSafeInteger(Number(route.pills))&&Number(route.pills)>=0&&
+         route.pills!=null&&route.washes!=null&&(!pureExpanded||(String(route.pills).trim()!==''&&String(route.washes).trim()!==''))&&Number.isSafeInteger(Number(route.pills))&&Number(route.pills)>=0&&
          Number.isSafeInteger(Number(route.washes))&&Number(route.washes)>=0&&
          ids.every(id=>(route.final_slots||[]).some(slot=>Number(slot.id)===Number(id))));
-        const seen=new Set(),all=[...(lastColoredPartial?.result?.routes||[]),...routes]
+        const seen=new Set(),all=[...(lastExpandedPartial?.result?.routes||[]),...routes]
          .sort((a,b)=>Number(a.pills)-Number(b.pills)||Number(a.washes)-Number(b.washes));
         const retained=all.filter(route=>{const key=JSON.stringify([route.actions,route.final_slots,route.pills]);if(seen.has(key))return false;seen.add(key);return true}).slice(0,topN);
-        if(retained.length)lastColoredPartial={...partial,result:{...partial.result,routes:retained}};
+        if(retained.length)lastExpandedPartial={...partial,result:{...partial.result,routes:retained}};
        }
        progress(requestId,packet.data);
       }

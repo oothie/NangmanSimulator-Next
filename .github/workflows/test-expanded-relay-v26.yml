@@ -1,0 +1,17 @@
+name: Expanded relay regression
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: |
+          node tests/pure-relay-graph-native.test.cjs
+          node tests/pure-relay-graph-transfer.test.cjs
+          node tests/pure-expanded-graph-routing.test.cjs
+          node tests/pure-relay-graph-root-variants.test.cjs

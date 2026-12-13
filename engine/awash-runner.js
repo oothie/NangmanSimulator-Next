@@ -1,12 +1,13 @@
 /* Dedicated, same-origin improved search worker. */
 (function(root){
 'use strict';
-const workerURL=new URL('../vendor/awash/web/shared/awash-mixed-bridge-worker.js?rev=20261213-cost-beam2',document.currentScript.src);
+const workerURL=new URL('../vendor/awash/web/shared/awash-mixed-bridge-worker.js?rev=20261213-expanded-v26',document.currentScript.src);
 let active=null,epoch=0;
 function cancel(){epoch++;if(active)active.cancel()}
-async function search(raw,targets,onProgress,{colorGoals=false,maxPills=null}={}){
+async function search(raw,targets,onProgress,{colorGoals=false,maxPills=null,improvePure=false}={}){
  cancel();
  const token=epoch;
+ const keepCandidates=colorGoals||improvePure;
  // Check availability before handing any local character data to the worker.
  const response=await fetch(workerURL,{method:'HEAD',cache:'no-cache',credentials:'same-origin'});
  if(token!==epoch)throw new DOMException('탐색 중단','AbortError');
@@ -24,7 +25,7 @@ async function search(raw,targets,onProgress,{colorGoals=false,maxPills=null}={}
    }).slice(0,6);
   }
   function failOrPartial(error){
-   if(colorGoals&&partial.length)finish(resolve,{ok:true,status:'resource-limited',provenOptimal:false,
+   if(keepCandidates&&partial.length)finish(resolve,{ok:true,status:'resource-limited',provenOptimal:false,
     route:partial[0],candidates:partial,stopReason:'worker-partial-source-replay'});
    else finish(reject,error);
   }
@@ -34,19 +35,22 @@ async function search(raw,targets,onProgress,{colorGoals=false,maxPills=null}={}
   worker.onerror=event=>failOrPartial(Error('관성 개선 엔진 실행 오류: '+String(event?.message||'워커 로딩 실패').slice(0,220)));
   worker.onmessage=({data:m})=>{
    if(m?.id!==1)return;
-   if(m.type==='result')finish(resolve,m.result);
+   if(m.type==='result'){
+    if(improvePure){retain([m.result?.route,...(m.result?.candidates||[])]);if(partial.length){const original=m.result||{};finish(resolve,{...original,ok:true,status:original.ok?original.status:'resource-limited',provenOptimal:partial[0].pills===0,route:partial[0],candidates:partial});return;}}
+    finish(resolve,m.result);
+   }
    else if(m.type==='error')failOrPartial(Error('관성 개선 엔진 계산 오류: '+String(m.error||'상세 정보 없음').slice(0,280)));
-   else if(m.type==='candidate'&&colorGoals){retain(m.routes);onProgress?.();}
+   else if(m.type==='candidate'&&keepCandidates){retain(m.routes);onProgress?.();}
    else if(m.type==='progress')onProgress?.();
   };
-  const budget=colorGoals&&Number.isSafeInteger(maxPills)&&maxPills>=0?
+  const budget=keepCandidates&&Number.isSafeInteger(maxPills)&&maxPills>=0?
    Math.max(1,Math.min(1000000,maxPills)):1000000;
   worker.postMessage({type:'search',id:1,request:{raw,targets,budget,options:{
    budget,concurrency:2,horizon:2000,mixedHorizon:5000,
-   // Retain the original quick-stop contract for purple-only searches.
-   // Colored expanded searches must continue improving after an incumbent.
-   earlyReturnOnRoute:!colorGoals,pityQuality:true,seedQuality:true,
-   stopOnFirstRoute:!colorGoals,
+   // Pure four-purple extended improvement and colored searches compare
+   // beyond the first source result; other original modes stay unchanged.
+   earlyReturnOnRoute:!keepCandidates,pityQuality:true,seedQuality:true,...(improvePure?{improvePure:true,nativeStatsAuthoritative:true,targetOrderCandidates:4}:{}),
+   stopOnFirstRoute:!keepCandidates,
    incumbentMaxRuntimeMs:colorGoals?45000:120000,infiniteOptions:{nMax:100,count:30},
    frontierOptions:{intervalSeeder:true,boundaryLanding:false,maxStates:300000,maxRounds:0,
     maxWashes:colorGoals?1700:700,maxJump:colorGoals?1100:600,

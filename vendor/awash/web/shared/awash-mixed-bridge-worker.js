@@ -3,7 +3,7 @@
  * engine with the all-grade goal acceptance in wash_search_core.js.
  * All computation stays inside this same-origin Web Worker. */
 'use strict';
-importScripts('./awash-browser-worker.js','./awash-mixed-forward.js?rev=20261213-delayed-policy');
+importScripts('./awash-browser-worker.js?rev=20261213-expanded-v26','./awash-mixed-forward.js?rev=20261213-delayed-policy');
 const upstreamHandler=self.onmessage;
 self.onmessage=async event=>{
  const message=event.data||{};
@@ -18,7 +18,17 @@ self.onmessage=async event=>{
   const talent=self.TALENT_DATA?.[String(id)];
   return talent&&Number(talent.pinzhi)!==4;
  });
- if(!mixed)return upstreamHandler({data:{...message,request:{...request,raw}}});
+ if(!mixed){
+  // The integrated four-purple comparison must use exactly the native
+  // Korean start-state attributes, including user-specified conditions.
+  // The upstream full-save attribute model otherwise silently recomputes
+  // the protagonist stats on every talent change (e.g. con >= 60).
+  const pureNative=request.options?.improvePure===true&&request.options?.nativeStatsAuthoritative===true&&targets.length===4&&new Set(targets).size===4&&
+   targets.every(id=>Number(self.TALENT_DATA?.[String(id)]?.pinzhi)===4)&&
+   ['str_val','con','dex','int_val'].every(k=>typeof raw.role_stats?.[k]==='number'&&Number.isFinite(raw.role_stats[k])&&raw.role_stats[k]>=0);
+  if(pureNative)delete raw.role_raw;
+  return upstreamHandler({data:{...message,request:{...request,raw}}});
+ }
  try{
   if(!targets.length||targets.length>4||targets.some(id=>!self.TALENT_DATA?.[String(id)]))
    throw Error('혼합 재능 목표가 올바르지 않습니다');
