@@ -1,0 +1,32 @@
+name: Native site mobile and equipment browser regression
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'engine/equipment-native.js'
+      - 'engine/drop-native.js'
+      - 'engine/purple-view-native.js'
+      - 'engine/dungeon-test.js'
+      - 'engine/daily-market.js'
+      - 'engine/wiki-martial.js'
+      - 'engine/quest-branch.js'
+      - 'shared/**'
+      - 'data/**'
+      - 'tests/site-native-mobile-browser.cjs'
+      - '.github/workflows/site-native-mobile-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check tests/site-native-mobile-browser.cjs
+      - run: npm install --no-save --ignore-scripts playwright-core
+      - run: node tests/site-native-mobile-browser.cjs
