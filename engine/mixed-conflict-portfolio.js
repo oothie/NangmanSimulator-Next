@@ -101,6 +101,7 @@ async function run({goals,catalog,get,set,batch,exchange,canonical,anchors=null,
    }
   }
   const start={s:orig,actions:[]};enqueue(start);
+  for(const anchor of anchors||[])enqueue(anchor);
   // Opening is free but changes RNG and cost. Compare every legal initial
   // aptitude, and keep the original until a goal actually needs more slots.
   for(let z=orig.zizhi;z<=154;z++)enqueue(config(start,[],z));
@@ -162,7 +163,7 @@ async function run({goals,catalog,get,set,batch,exchange,canonical,anchors=null,
 // Candidate-only compact state. The full state is never modified in the
 // loaded save. Only an independently replayed full-state route may lower
 // the verified bound or be published. Other search phases are unchanged.
-async function runVerified({desiredIds,talents,aptitudes,getState,setState,washMulti,exchangeTalent,guard,horizon=2500,initialBest=Infinity,timeBudgetMs=45000,onVerifiedCandidate=null,progress=()=>{}}){
+async function runVerified({desiredIds,talents,aptitudes,getState,setState,washMulti,exchangeTalent,nativeSearch=null,guard,horizon=2500,initialBest=Infinity,timeBudgetMs=45000,onVerifiedCandidate=null,progress=()=>{}}){
  const goals=desiredIds.map(Number),grade=id=>Number(talents[id]?.pinzhi);
  if(!goals.length||goals.length>4||new Set(goals).size!==goals.length||!goals.every(id=>[2,3,4].includes(grade(id)))||!goals.some(id=>[2,3].includes(grade(id))))return {routes:[],diagnostics:{method:'mixed-conflict-portfolio',unsupportedShape:true}};
  const clone=x=>JSON.parse(JSON.stringify(x)),original=clone(getState()),base={...clone(original),bag_pills:Math.max(100000,Number(original.bag_pills)||0),has_bag_pills:true},canonical=guard.canonicalJson;
@@ -185,7 +186,36 @@ async function runVerified({desiredIds,talents,aptitudes,getState,setState,washM
   const route={order_ids:goals.slice(),actions,final_slots:clone(end.talents),pills:candidate.pills-startC,washes:candidate.washes-startW,exchanges:actions.filter(a=>a.kind==='exchange').length,pad:0,native_verified:true,optimal:candidate.pills===startC,strategy:'원본 WASM 임시 잠금·동일 치환 비용 비교'};
   verified.push(route);verified.sort((a,b)=>a.pills-b.pills||a.washes-b.washes);if(onVerifiedCandidate)onVerifiedCandidate(clone(verified.slice(0,8)));return true;
  }finally{restore(live);}}
- try{restore(compact);const result=await run({goals,catalog:talents,get:getState,set:setState,batch:washMulti,exchange:exchangeTalent,canonical,cap:startC+(Number.isFinite(initialBest)?Math.max(0,initialBest):Math.min(12000,horizon*5)),horizon:startW+horizon,maxRuntimeMs:timeBudgetMs,validateCandidate:c=>{const ok=verify(c);if(!ok)rejected++;return ok;},progress});return {routes:verified.slice(0,8),scanned:result.stats?.washes||0,diagnostics:{method:'mixed-conflict-portfolio',...result.stats,fullReplayRejected:rejected,costOptimalityUnproven:!verified.some(r=>r.pills===0)}};
+ // Native pure-purple routes are useful independent starting milestones,
+ // not evidence of a valid mixed route until every transition is replayed.
+ // Run only on the new multi-color branch. Preserve the proven 3+1 strategy.
+ function nativePrefixes(){
+  const purple=goals.filter(id=>grade(id)===4),out=[],seen=new Set();
+  if(typeof nativeSearch!=='function'||!purple.length||(goals.length===4&&purple.length===3)||typeof guard.run!=='function')return out;
+  const names=new Map(Object.entries(talents).map(([id,t])=>[String(t.name),Number(id)]));
+  const resolve=(a,field)=>{const v=a[field+'_id']??a[field];return Number.isInteger(Number(v))?Number(v):names.get(String(v));};
+  const cap=Number.isFinite(initialBest)?initialBest:Infinity;
+  for(const ids of [purple,...(purple.length>1?purple.map(id=>[id]):[])]){
+   let result;try{restore(compact);result=guard.run({getState,setState,search:nativeSearch},{desired_ids:ids,max_pad:5,horizon:Math.min(1500,horizon),top_n:6});}catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;continue;}
+   for(const route of (result.routes||[]).slice(0,6)){
+    if(!Number.isFinite(Number(route.pills))||Number(route.pills)>cap||!Array.isArray(route.actions))continue;
+    restore(compact);const actions=[];let valid=true;
+    for(const a of route.actions){let st=getState(),at=Number(a.wash_no),expected=Number(a.pills_after);
+     if(!Number.isInteger(at)||at<Number(st.total_wash)||at>startW+horizon){valid=false;break;}
+     const n=at-Number(st.total_wash);if(n){const rows=washMulti(n);if(!Array.isArray(rows)||rows.length!==n){valid=false;break;}actions.push({kind:'wash_to',wash:at});st=getState();}
+     if(Number(st.total_wash)!==at||Number(st.total_pills)-startC!==expected){valid=false;break;}
+     if(['lock','unlock','keep'].includes(a.kind)){const id=resolve(a,'talent');if(!st.talents.some(t=>Number(t.id)===id)||!setState({...st,talents:st.talents.map(t=>Number(t.id)===id?{...t,locked:a.kind!=='unlock'}:t)})){valid=false;break;}actions.push({kind:a.kind==='unlock'?'unlock':'lock',id,wash:at});}
+     else if(a.kind==='open_slot'){const z=Number(String(a.note||'').match(/15[1-4]/)?.[0]),d=z-Number(st.zizhi);if(!Number.isInteger(z)||d<0||!setState({...st,zizhi:z,str_gift:Number(st.str_gift||0)+100*d,con_gift:Number(st.con_gift||0)+100*d})){valid=false;break;}actions.push({kind:'open_slot',z,wash:at});}
+     else if(a.kind==='exchange'){const from=resolve(a,'from'),to=resolve(a,'to'),index=st.talents.findIndex(t=>Number(t.id)===from);if(index<0){valid=false;break;}const ret=exchangeTalent(index),after=getState();if(!ret||ret.error||canonical(after)===canonical(st)||String(ret.exchanged_to)!==String(talents[to]?.name)||!after.talents.some(t=>Number(t.id)===to)){valid=false;break;}actions.push({kind:'exchange',id:from,index,wash:at});}
+     else if(!['wash_to','wash_until','skip'].includes(a.kind)){valid=false;break;}
+    }
+    const end=getState();if(!valid||Number(end.total_wash)-startW!==Number(route.washes)||Number(end.total_pills)-startC!==Number(route.pills)||!ids.every(id=>end.talents.some(t=>Number(t.id)===id)))continue;
+    const signature=canonical(end);if(seen.has(signature))continue;seen.add(signature);out.push({s:clone(end),actions});
+   }
+  }
+  return out;
+ }
+ try{restore(compact);const prefixStarted=Date.now(),anchors=nativePrefixes(),prefixMs=Date.now()-prefixStarted;restore(compact);const result=await run({goals,catalog:talents,get:getState,set:setState,batch:washMulti,exchange:exchangeTalent,canonical,anchors:anchors.length?anchors:null,cap:startC+(Number.isFinite(initialBest)?Math.max(0,initialBest):Math.min(12000,horizon*5)),horizon:startW+horizon,maxRuntimeMs:Math.max(1,timeBudgetMs-prefixMs),validateCandidate:c=>{const ok=verify(c);if(!ok)rejected++;return ok;},progress});return {routes:verified.slice(0,8),scanned:result.stats?.washes||0,diagnostics:{method:'mixed-conflict-portfolio',...result.stats,nativePrefixAnchors:anchors.length,nativePrefixMs:prefixMs,fullReplayRejected:rejected,costOptimalityUnproven:!verified.some(r=>r.pills===0)}};
  }finally{restore(original);}
 }
 root.YYMixedConflictPortfolio={run,runVerified};})(typeof self!=='undefined'?self:globalThis);

@@ -130,10 +130,10 @@ self.addEventListener('message',async event=>{
   const conflictBudget=ids.length===4&&anchor?.purple?.length===3?45000:20000;
   if(useConflictPortfolio){
    try{
-    importScripts('../../engine/mixed-conflict-portfolio.js?rev=20261213-general-milestones');
+    importScripts('../../engine/mixed-conflict-portfolio.js?rev=20261213-verified-prefix');
     conflictPortfolio=await self.YYMixedConflictPortfolio.runVerified({
      desiredIds:ids,talents:TALENT_DATA,aptitudes:ZZ_DATA,getState:wasmGetState,setState:wasmSetState,
-     washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,guard:canonical(),horizon:Math.max(horizon,2500),
+     washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,nativeSearch:wasmSearchWashRoutes,guard:canonical(),horizon:Math.max(horizon,2500),
      initialBest:Math.min(quickBound,...verifiedCosts(colorPrepass?.routes)),timeBudgetMs:conflictBudget,
      onVerifiedCandidate:routes=>publishPartial({routes},{method:'mixed-conflict-portfolio'},'확장 탐색 · 임시 잠금 및 동일 치환 경로 검증'),
      progress:data=>progress({...data,phase:'expanded-conflict-portfolio',completed:2,total:4})});
