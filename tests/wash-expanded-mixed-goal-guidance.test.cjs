@@ -49,4 +49,51 @@ async function run(){
  assert.equal(response.diagnostics.mixedGoalGuidance,true);
  console.log('PASS mixed expanded: blue intermediate, native exchange, final goal coexistence, state restoration');
 }
-run().catch(error=>{console.error(error);process.exitCode=1});
+// Exact-cost synthetic counterexample: all three existing locks are
+// necessary, no wash directly emits the purple goal, and two zero-pill
+// exchanges at the SAME wash complete the three-grade objective.
+async function minimumChain(){
+ const catalog={
+  11:{name:'white precursor',pinzhi:1,type:1},
+  12:{name:'green goal',pinzhi:2,type:2},
+  13:{name:'blue goal',pinzhi:3,type:3},
+  14:{name:'purple carrier A',pinzhi:4,type:1},
+  15:{name:'purple carrier B',pinzhi:4,type:1},
+  16:{name:'purple goal',pinzhi:4,type:1},
+  17:{name:'filler',pinzhi:1,type:7}
+ };
+ const initial={zizhi:154,total_wash:0,total_pills:0,
+  talents:[{id:11,locked:true},{id:12,locked:true},{id:13,locked:true},{id:17,locked:false}]};
+ let live=clone(initial);
+ const getState=()=>clone(live),setState=s=>{live=clone(s);return true};
+ const doWash=()=>{
+  const locked=live.talents.filter(t=>t.locked);
+  live.total_wash++;live.total_pills+=1+locked.length;
+  live.talents=locked.concat(Array.from({length:4-locked.length},()=>({
+   id:locked.some(t=>t.id===11)?14:17,locked:false})));
+  return {performed:1};
+ };
+ const exchangeTalent=i=>{
+  const from=live.talents[i]?.id;
+  if(!live.talents.some(t=>t.id===11&&t.locked)||![14,15].includes(from))
+   return {error:'not a valid exchange'};
+  live.talents[i]={id:from+1,locked:false};
+  return {success:true};
+ };
+ // Losing either colored goal is irreversible in this model. The white
+ // precursor is needed for the first carrier and both exchanges. Thus
+ // every completion must pay for at least one wash with three locks:
+ // 1+3=4 pills. This is an independently reasoned lower bound.
+ const response=await root.YYWashExpandedChain.run({
+  desiredIds:[12,13,16],talents:catalog,getState,setState,doWash,exchangeTalent,
+  guard:{canonicalJson:JSON.stringify},horizon:100,nodeLimit:200,topN:3,initialBest:4});
+ const route=response.routes[0];
+ assert.ok(route&&route.native_verified,'exact-cost chain must be replayed');
+ assert.equal(route.pills,4,'minimum against independent lower bound');
+ assert.equal(route.washes,1);
+ assert.equal(route.actions.filter(a=>a.kind==='exchange').length,2);
+ assert.ok(response.diagnostics.directExchangeHits>=2,'sampled chain must probe consecutive exchanges');
+ assert.deepEqual(live,initial);
+ console.log('PASS mixed minimum: 4-pill exact synthetic lower bound, two native exchanges, restoration');
+}
+run().then(minimumChain).catch(error=>{console.error(error);process.exitCode=1});
