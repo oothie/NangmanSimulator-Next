@@ -2289,3 +2289,18 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
  for(const id of ['707','1176','1565'])assert.equal(unknown.rowMap.get(id).sourceConfirmed,undefined);
  console.log('PASS original execution completion label distinct from raw catalogue count and unresolved handover records');
 }
+
+{
+ // Main story identifiers are integer keys. Keep the original sentinel semantics.
+ for(const id of [null,undefined,'1101010',true,NaN,Infinity,-1,1101010.5,Number.MAX_SAFE_INTEGER+1,0,1101000,1101010,9999999]){
+  const m=api.gameCatalogueModel({MainRole:{},Task:{id},Branch:{},globalVariable:{},Items:[]},src);
+  const valid=Number.isSafeInteger(id)&&id>=0;
+  assert.equal(m.rowMap.has('game:main'),valid&&id>0&&id!==9999999);
+  assert.equal(m.rowMap.get('1').finished,valid&&id>=1101010);
+ }
+ for(const n of [1101010.5,Number.MAX_SAFE_INTEGER+1,-1,NaN]){
+  const m=api.catalogModel({MainRole:{},Task:{id:n},Branch:{},globalVariable:{gt_task_num:n},Items:[]},src);
+  assert.equal(m.marker,null);assert.notEqual(m.rowMap.get('1').state,'done');
+ }
+ console.log('PASS malformed main story identifiers cannot invent completion or a live main quest');
+}
