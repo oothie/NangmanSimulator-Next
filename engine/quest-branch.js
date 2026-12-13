@@ -214,7 +214,7 @@ const own=(o,k)=>o!=null&&Object.prototype.hasOwnProperty.call(o,k);
 // Preserve text-valued flags and reject malformed numeric records before comparison.
 function unwrapValue(v){if(v!==null&&typeof v==='object'){for(const k of ['Value','value','V','v','Num','num'])if(own(v,k))return unwrapValue(v[k]);return null;}return v;}
 function scalar(v){v=unwrapValue(v);if(v==null||typeof v==='string'&&!v.trim())return null;if(typeof v==='boolean')return Number(v);if(typeof v!=='number'&&typeof v!=='string')return null;const n=Number(v);return Number.isFinite(n)?n:null;}
-function branchStep(v){v=unwrapValue(v);if(typeof v==='boolean'||typeof v==='string'&&!v.trim())return null;const n=scalar(v);return Number.isInteger(n)?n:null;}
+function branchStep(v){v=unwrapValue(v);if(typeof v==='boolean'||typeof v==='string'&&!v.trim())return null;const n=scalar(v);return Number.isSafeInteger(n)?n:null;}
 function terms(req){return Array.isArray(req)?(Array.isArray(req[0])?req:[req]).filter(Array.isArray):[];}
 function compare(a,op,b){if(a===null||b===null)return null;switch(op){case'==':return a===b;case'!=':case'~=':return a!==b;case'>=':return a>=b;case'<=':return a<=b;case'>':return a>b;case'<':return a<b;default:return null;}}
 function readRoot(s){
@@ -2373,7 +2373,7 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
   else if(kind===2){
    record=branch[key];
    if(branchKnown&&!own(branch,key)){actual=-2;defaulted=true;}
-   else actual=numeric(record?.step);
+   else {const step=numeric(record?.step);actual=Number.isSafeInteger(step)?step:null;}
   }else if(kind===3){
    if(flagsKnown&&!own(flags,String(key))){actual=0;defaulted=true;}
    else if(own(flags,String(key))){
