@@ -27,13 +27,17 @@ self.onmessage=async event=>{
   // specialized beam search. This preserves green/blue goals that are
   // otherwise pruned by purple-centric heuristics.
   const forward=self.NangmanMixedForward.forward(raw,targets,o);
+  // Forward routes already passed source replay. Send candidates before
+  // expensive independent beam passes so a later deadline cannot erase them.
+  if(forward?.route)self.postMessage({type:'candidate',id:message.id,
+   routes:[forward.route,...(forward.candidates||[])]});
   const originalBudget=Math.max(1,Number(o.budget)||1000000);
   // A forward path has only been verified by the source rules. It may
   // still fail Korean WASM replay, so it must not suppress an independent
   // beam candidate which could improve the verified Korean incumbent.
   const restrictedBudget=originalBudget;
   // Use a fresh mixed-only core asset; pure purple delegates above unchanged.
-  importScripts('../awash/wash_search_core.js?rev=20261213-colored-cost-beam');
+  importScripts('../awash/wash_search_core.js?rev=20261213-colored-cost-beam2');
   const totalMs=Math.min(600000,Number(o.limits?.maxRuntimeMs)||600000);
   const totalNodes=Math.min(500000,Number(o.limits?.maxExpandedNodes)||500000);
   const totalWashes=Math.min(2000000,Number(o.limits?.maxWashSteps)||2000000);
@@ -55,7 +59,12 @@ self.onmessage=async event=>{
       maxRunWashes:Math.min(2400,Number(o.runtime?.maxRunWashes)||1000),
       maxPolicyWashes:Math.min(400000,Number(o.runtime?.maxPolicyWashes)||300000)}
     },{onProgress:()=>self.postMessage({type:'progress',id:message.id})});
-    if(pass&&typeof pass==='object')results.push(pass);
+    if(pass&&typeof pass==='object'){
+     results.push(pass);
+     // Core buildRoute already independently replays the complete path.
+     // The browser will still require a separate Korean WASM verification.
+     if(pass.route)self.postMessage({type:'candidate',id:message.id,routes:[pass.route]});
+    }
    }catch(error){results.push({ok:false,status:'error',metrics:{beamExecutionRejected:true},stopReason:String(error?.message||error)})}
   }
   const result=results.find(r=>r.route)||results[0]||{ok:false,status:'error'};
