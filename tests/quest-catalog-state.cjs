@@ -2333,3 +2333,19 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
  }
  console.log('PASS boolean bag quantities cannot invent quest completion');
 }
+
+{
+ // Original numeric completion evidence cannot be replaced by JSON booleans.
+ const base={MainRole:{Level:100},Task:{id:9999999},Branch:{},Items:[],EncryptDepots:{fmz_taiqingdan:{Depots:{}}}};
+ const run=globalVariable=>api.gameCatalogueModel({...base,globalVariable},src);
+ for(const [key,id] of [['fmz_Taiqing','707'],['qjd_deep_finished','1176'],['qjd_reward_yunxing','1176'],['qjd_deep_yunxing','1176'],['qjd_deep_caokong','1177'],['qjd_pass','1177'],['td_wumingdao','1565']]){
+  for(const value of [true,false,{Value:true},{Value:false}]){
+   const row=run({[key]:value}).rowMap.get(id);
+   assert.equal(row.sourceConfirmed,undefined,key);assert.equal(row.finished,false,key);
+  }
+ }
+ for(const [key,id] of [['fmz_Taiqing','707'],['qjd_deep_finished','1176'],['qjd_reward_yunxing','1176'],['td_wumingdao','1565']]){
+  assert.equal(run({[key]:1}).rowMap.get(id).sourceConfirmed,true,key);
+ }
+ console.log('PASS malformed numeric source evidence does not invent historical quest completion');
+}

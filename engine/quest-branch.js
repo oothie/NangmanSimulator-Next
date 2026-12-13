@@ -302,10 +302,10 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{},branchLe
   if(!items||typeof items!=='object')return null;
   let found=null;
   for(const item of Object.values(items)){
-   const itemId=scalar(item?.ID??item?.id);
+   const itemId=bagScalar(item?.ID??item?.id);
    if(!Number.isSafeInteger(itemId)||itemId<=0)return null;
    if(itemId!==id)continue;
-   const n=scalar(item?.Num??item?.num);
+   const n=bagScalar(item?.Num??item?.num);
    if(!Number.isSafeInteger(n)||n<0||found!==null&&found!==n)return null;
    found=n;
   }
@@ -643,11 +643,11 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{},branchLe
    if(['1174','1175','1176','1177'].includes(r.id)){
     // GetP in these original tables defaults absent numeric keys to zero.
     // Do not conflate an absent key in a supplied table with malformed data.
-    const questFlag=k=>own(flags,k)?scalar(flags[k]):flagsKnown?0:null;
+    const questFlag=k=>own(flags,k)?branchStep(flags[k]):flagsKnown?0:null;
     const core=questFlag('qjd_core_finish'),rank=questFlag('qjd_rank_finish');
     const countMatches=(key,label)=>{
-     const n=scalar(flags[key]),str=flags[label];
-     return Number.isInteger(n)&&n>0&&typeof str==='string'&&Number(/^\s*([1-9][0-9]*)\s*회\s*연구\s*완료\s*$/.exec(str)?.[1])===n;
+     const n=branchStep(flags[key]),str=flags[label];
+     return Number.isSafeInteger(n)&&n>0&&typeof str==='string'&&Number(/^\s*([1-9][0-9]*)\s*회\s*연구\s*완료\s*$/.exec(str)?.[1])===n;
     };
     // qjd_study (423) sets reward_yunxing / reward_caokong after the
     // corresponding study report is read and the exit is used. These
@@ -657,12 +657,12 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{},branchLe
     // rank-four reward was already taken. Both values prove first study,
     // neither alone proves the second study. An explicit conflicting
     // report flag is not equivalent to an absent flag.
-    const deepFinished=scalar(flags.qjd_deep_finished);
-    const firstReported=scalar(flags.qjd_reward_yunxing)===1||
+    const deepFinished=branchStep(flags.qjd_deep_finished);
+    const firstReported=branchStep(flags.qjd_reward_yunxing)===1||
       !own(flags,'qjd_reward_yunxing')&&[1,2].includes(deepFinished);
-    const secondReported=scalar(flags.qjd_reward_caokong)===1;
-    const first=scalar(flags.qjd_deep_yunxing)===1||!own(flags,'qjd_deep_yunxing')&&(countMatches('qjd_yunxing_num','qjd_deep1_text')||firstReported);
-    const second=scalar(flags.qjd_deep_caokong)===1||!own(flags,'qjd_deep_caokong')&&(countMatches('qjd_caokong_num','qjd_deep2_text')||scalar(flags.qjd_pass)===1||secondReported);
+    const secondReported=branchStep(flags.qjd_reward_caokong)===1;
+    const first=branchStep(flags.qjd_deep_yunxing)===1||!own(flags,'qjd_deep_yunxing')&&(countMatches('qjd_yunxing_num','qjd_deep1_text')||firstReported);
+    const second=branchStep(flags.qjd_deep_caokong)===1||!own(flags,'qjd_deep_caokong')&&(countMatches('qjd_caokong_num','qjd_deep2_text')||branchStep(flags.qjd_pass)===1||secondReported);
     const recovered={
      // qjd_jump enables the core lever only after all three basic trials,
      // and allows deep study only after core completion. When BOTH legacy
@@ -732,7 +732,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{},branchLe
    const contents=depot?.Depots;
    const depotKnown=contents!==null&&typeof contents==='object';
    if(r.id==='707'){
-    const value=scalar(flags.fmz_Taiqing);
+    const value=branchStep(flags.fmz_Taiqing);
     if(value!==null&&value>=99)describe('연단로 보상 수령 완료','');
     else if(value===1){
      // fmz_taiqingdan and general refresh check GetDepotCount == 0.
@@ -1527,7 +1527,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{},branchLe
     // td_blademaster_3 explicitly advances to step 4; 30695_6
     // enables the repeatable technique exchange at >=4. The Wuming
     // quest checks exactly step 4 before setting td_wumingdao.
-    if(step===4||scalar(flags.td_wumingdao)===1){
+    if(step===4||branchStep(flags.td_wumingdao)===1){
      finish([step===4?'신비여인 이야기 종료 후 비기 교환 단계':'후속 무명도 임무 개방 기록'],r.conditions.find(c=>c.key==='td_blademaster'));
      describe('이야기 완료 · 비기 교환 및 감시 단계','');
      // Step 4 completes the story milestone, but the repeatable technique exchange remains an in-game journal record.

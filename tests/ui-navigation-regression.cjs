@@ -1708,3 +1708,16 @@ console.log('PASS equipment 100-row pagination boundary coverage');
  ui.cards(entries,'training');assert.equal(renders,5);
  console.log('PASS repeated account growth card reuse and save model/name/index/mode invalidation');
 }
+
+{
+ const assert=require('node:assert/strict');let builds=0;
+ const detail=new Function('buildQuestUnifiedDetail',take('const questDetailHtmlMemo=','function buildQuestUnifiedDetail(')+'return questUnifiedDetail;')((x,m)=>{builds++;return m.label+':'+x.id});
+ const m={label:'save A'},n={label:'save B'},rows=Array.from({length:32},(_,i)=>({id:i}));
+ for(let pass=0;pass<20;pass++)for(const x of rows)assert.equal(detail(x,m),'save A:'+x.id);
+ assert.equal(builds,32);
+ detail(rows[0],m);detail({id:32},m);detail(rows[0],m);assert.equal(builds,33);
+ detail(rows[1],m);assert.equal(builds,34);
+ assert.equal(detail(rows[0],n),'save B:0');assert.equal(builds,35);
+ assert.equal(detail(rows[0],m),'save A:0');assert.equal(builds,35);
+ console.log('PASS quest detail LRU: 608 repeated builds avoided, bounded eviction and model isolation');
+}
