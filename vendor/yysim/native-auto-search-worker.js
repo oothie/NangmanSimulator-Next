@@ -57,10 +57,16 @@ self.addEventListener('message',async event=>{
   const enableExpandedShenmaiSiblingReplay=false;
   const anchor=self.YYWashPurpleAnchorMixed?.requestShape(ids,TALENT_DATA);
   let bestExtendedRoutes=[];
+  const verifiedColorRoute=route=>route?.native_verified===true&&route.pills!=null&&route.washes!=null&&
+   String(route.pills).trim()!==''&&String(route.washes).trim()!==''&&
+   Number.isSafeInteger(Number(route.pills))&&Number(route.pills)>=0&&
+   Number.isSafeInteger(Number(route.washes))&&Number(route.washes)>=0&&
+   ids.every(id=>(route.final_slots||[]).some(t=>Number(t.id)===Number(id)));
+  const verifiedCosts=routes=>(routes||[]).filter(verifiedColorRoute).map(route=>Number(route.pills));
   const publishPartial=(result,diagnostics,stage)=>{
    if(!expanded||!Array.isArray(result?.routes))return;
    const all=[...bestExtendedRoutes,...result.routes]
-    .filter(route=>Number.isFinite(Number(route?.pills))&&
+    .filter(route=>colorGoals?verifiedColorRoute(route):Number.isFinite(Number(route?.pills))&&
      ids.every(id=>(route.final_slots||[]).some(t=>Number(t.id)===id)))
     .sort((a,b)=>Number(a.pills)-Number(b.pills)||
      Number(a.washes)-Number(b.washes));
@@ -89,7 +95,8 @@ self.addEventListener('message',async event=>{
   // every purple-anchor permutation BEFORE any independent cost-first pass.
   // Run a short replay-verified cost-first pass first. An existing quick
   // route supplies only an upper cost bound, never a synthetic search result.
-  const quickBound=expanded&&colorGoals&&Number.isFinite(Number(request?.initial_best))&&
+  const quickBound=expanded&&colorGoals&&request?.initial_best!=null&&
+   String(request.initial_best).trim()!==''&&Number.isSafeInteger(Number(request.initial_best))&&
    Number(request.initial_best)>=0?Number(request.initial_best):Infinity;
   let colorPrepass=null,colorPrepassError=null;
   if(expanded&&colorGoals&&
@@ -123,7 +130,7 @@ self.addEventListener('message',async event=>{
    // is strictly extended-only; the existing fast-search path is untouched.
    try{
     if(!self.YYWashExpandedChain)
-     importScripts('../../engine/yysim-expanded-chain-search.js?rev=20261213-goal-swap');
+     importScripts('../../engine/yysim-expanded-chain-search.js?rev=20261213-mixed-frontiers');
     chain=await self.YYWashExpandedChain.run({
      desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,
@@ -134,7 +141,7 @@ self.addEventListener('message',async event=>{
      // Target-first verified routes give a legitimate upper bound. Keep
      // equal-cost nodes: their last zero-pill exchange may be different.
      initialBest:colorGoals?Math.min(quickBound,
-      ...(colorPrepass?.routes||[]).map(route=>Number(route.pills))):
+      ...verifiedCosts(colorPrepass?.routes)):
       nativeBaseline?.routes?.length?
        Math.min(...nativeBaseline.routes.map(route=>Number(route.pills))):
        Infinity,
@@ -240,7 +247,7 @@ self.addEventListener('message',async event=>{
     deepSearch:expanded,timeBudgetMs:expanded&&colorGoals?55000:0,
     expandedPolicies:expanded&&colorGoals,
     initialBest:expanded&&colorGoals?Math.min(quickBound,
-     ...(colorPrepass?.routes||[]).map(route=>Number(route.pills))):Infinity,
+     ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(chain?.routes)):Infinity,
     getState:wasmGetState,setState:wasmSetState,doWash:wasmDoWash,
      exchangeTalent:wasmExchangeTalent,
     guard:canonical(),
@@ -261,8 +268,7 @@ self.addEventListener('message',async event=>{
     doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent,
     guard:canonical(),expanded,timeBudgetMs:expanded&&colorGoals?70000:0,
     initialBest:expanded&&colorGoals?Math.min(quickBound,
-     ...(colorPrepass?.routes||[]).map(route=>Number(route.pills)),
-     ...(chain?.routes||[]).map(route=>Number(route.pills))):Infinity,
+     ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(chain?.routes)):Infinity,
     onVerifiedCandidate:expanded?routes=>publishPartial({routes},
      {method:'purple-anchor-nearest-native-wash'},
      '확장 탐색 · 더 적은 세수단 혼합 경로 확인, 추가 분기 계산 중'):null,
@@ -281,9 +287,7 @@ self.addEventListener('message',async event=>{
    // existing fallback-only behavior to avoid excessive WASM work.
    if((expanded||anchor.purple.length<=2||!result.routes.length)&&
       self.YYWashColorOnly?.mixedShape(ids,TALENT_DATA)){
-    const baselineCost=result.routes.length?
-     Math.min(...result.routes.map(route=>Number(route.pills)).filter(Number.isFinite)):
-     Infinity;
+    const baselineCost=Math.min(Infinity,...verifiedCosts(result.routes));
     try{
      const supplementary=await self.YYWashColorOnly.run({
       // The heap remains node-bounded; the larger wash horizon allows
@@ -295,7 +299,7 @@ self.addEventListener('message',async event=>{
      exchangeTalent:wasmExchangeTalent,
       guard:canonical(),allowMixed:true,initialBest:expanded&&colorGoals?
        Math.min(baselineCost,quickBound,
-        ...(colorPrepass?.routes||[]).map(route=>Number(route.pills))):baselineCost,
+        ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(chain?.routes)):baselineCost,
       deepSearch:expanded,timeBudgetMs:expanded&&colorGoals?30000:0,
       expandedPolicies:expanded&&colorGoals,
       nodeLimit:expanded?(colorGoals?5000:28000):Number.isFinite(baselineCost)?
@@ -405,7 +409,7 @@ self.addEventListener('message',async event=>{
    // Merge independently verified chain routes with all native anchor/cost
    // candidates. Best-known cost never worsens as more stages finish.
    const joined=[...bestExtendedRoutes,...(colorPrepass?.routes||[]),...result.routes,...(nativeBaseline?.routes||[]),...(chain?.routes||[]),...(shenmai?.routes||[])]
-    .filter(route=>Number.isFinite(Number(route?.pills))&&
+    .filter(route=>colorGoals?verifiedColorRoute(route):Number.isFinite(Number(route?.pills))&&
      ids.every(id=>(route.final_slots||[]).some(t=>Number(t.id)===id)))
     .sort((a,b)=>Number(a.pills)-Number(b.pills)||
      Number(a.washes)-Number(b.washes));
