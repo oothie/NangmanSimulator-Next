@@ -79,6 +79,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  const hasLowGrade=goals.some(id=>grade(id)===2||grade(id)===3);
  const mixedGrades=hasLowGrade&&goals.some(id=>grade(id)===4);
  const colorSearch=hasLowGrade;
+ const purpleFamilies=colorSearch?new Set(Object.values(talents).filter(t=>Number(t?.pinzhi)===4).map(t=>Number(t.type)).filter(t=>Number.isInteger(t)&&t>0)):null;
+ const whitePrecursor=id=>colorSearch&&grade(id)===1&&purpleFamilies.has(Number(talents[String(id)]?.type));
  const coloredPriority=(s,c,w)=>{
   // Cost dominates every tiebreaker. Non-goal locked intermediates can
   // precede target talents on the cheapest valid route.
@@ -150,6 +152,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  let longProbeScans=0,longProbeWashes=0;
  const swapProfiles=new Map();
  let goalSwapScans=0,goalSwapEvents=0,goalSwapRecoveryScans=0;
+ const exchangeProbeProfiles=new Map(),exchangeProbeSeen=new Set();
+ let directExchangeScans=0,directExchangeHits=0,directExchangeCalls=0,whitePrecursorSamples=0;
  let timeCursor=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions,swapPriority=false){
@@ -177,6 +181,38 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    if(!timeHeaps.has(band))timeHeaps.set(band,new Heap());
    timeHeaps.get(band).push({...node,priority:c*1000+w/1000});
   }
+ }
+ // Bounded closure of actual native same-wash exchanges. Intermediate
+ // carriers may reveal a second legal exchange before heap expansion.
+ function probeExchangeChain(start,actions){
+  if(!colorSearch||directExchangeScans>=48||directExchangeCalls>=192||timeExpired())return;
+  const positions=exchangeCandidates(start,talents);
+  if(!positions.length)return;
+  const profile=[Math.floor(elapsed(start)/160),goals.filter(id=>ids(start).includes(id)).join(',')].join(':');
+  const used=exchangeProbeProfiles.get(profile)||0;
+  const signature=key(start);
+  if(used>=6||exchangeProbeSeen.has(signature))return;
+  exchangeProbeSeen.add(signature);exchangeProbeProfiles.set(profile,used+1);directExchangeScans++;
+  const visited=new Set([signature]);
+  function walk(state,path,depth){
+   if(depth>2||timeExpired()||directExchangeCalls>=192)return;
+   for(const index of exchangeCandidates(state,talents)){
+    if(timeExpired()||directExchangeCalls>=192)break;
+    restore(state);
+    const from=Number(state.talents[index].id);
+    let result;directExchangeCalls++;exchangeAttempts++;
+    try{result=exchangeTalent(index)}catch(_){exchangeRejected++;continue}
+    const after=cp(getState()),to=exchangeDestination(state,after,from),hash=key(after);
+    if(!result||result.error||!Number.isInteger(to)||visited.has(hash)||
+       cost(after)<cost(state)||cost(after)>ceiling||elapsed(after)!==elapsed(state))continue;
+    visited.add(hash);directExchangeHits++;
+    const next=flush(path,state).concat({kind:'exchange',from_id:from,to_id:to,from_index:index,
+     from:name(from),to:name(to),wash_no:elapsed(after),pills_after:cost(after)});
+    add(after,next,true);
+    if(!complete(after)&&depth<2)walk(after,next,depth+1);
+   }
+  }
+  try{walk(start,actions,1)}finally{restore(start)}
  }
  // Inspect alternate lock masks once a colored route is near completion.
  // The missing target may appear only while an existing goal is released.
@@ -228,6 +264,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     const nextActions=flush(actions,next);
     add(next,nextActions,true);
     if(complete(next))break;
+    probeExchangeChain(next,nextActions);
     // Recover a displaced goal from a genuine alternate lock stream.
     const nowHeld=goals.filter(id=>ids(next).includes(id));
     if(goalSwapRecoveryScans<16&&nowHeld.length>=2&&nowHeld.length<goals.length){
@@ -240,8 +277,10 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
        const recovery=cp(getState());
        if(!out||out.error||num(recovery.total_wash)!==before+1||cost(recovery)>ceiling)break;
        if(goals.some(id=>!nowHeld.includes(id)&&ids(recovery).includes(id))){
-        add(recovery,flush(recoveredActions,recovery),true);
+        const recoveryPath=flush(recoveredActions,recovery);
+        add(recovery,recoveryPath,true);
         if(complete(recovery))break;
+        probeExchangeChain(recovery,recoveryPath);
        }
       }
      }
@@ -525,13 +564,13 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
       (goalSet.has(Number(t.id))||grade(t.id)>=4||
        // Retain observed intermediate lower-grade carrier events.
        // Some low-cost routes first retain non-goal lower-grade carriers.
-       (colorSearch&&[2,3].includes(grade(t.id)))));
+       (colorSearch&&[2,3].includes(grade(t.id)))||whitePrecursor(t.id)));
      let found=false;
      for(const t of targets){
       const id=Number(t.id),count=quotas.get(id)||0;
       const target=goalSet.has(id);
       const band=Math.floor((k-1)/bandWidth);
-      const bandKey=band+':'+(grade(id)===4?'purple':grade(id)===3?'blue':'green');
+      const bandKey=band+':'+(grade(id)===4?'purple':grade(id)===3?'blue':grade(id)===2?'green':'white');
       const bandUsed=carrierBands.get(bandKey)||0;
       const targetBandKey=band+':'+id;
       const targetBandUsed=goalBands.get(targetBandKey)||0;
@@ -549,7 +588,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
        // occurrences. Keep one sighting of each carrier in every time
        // band, subject to a bounded per-grade band quota.
        (carrierSamples<72&&!carrierIdBands.has(precursorBandKey)&&
-        bandUsed<2));
+        bandUsed<(whitePrecursor(id)?1:2)));
       const acceptPurple=!colorSearch&&count<3;
       const spacing=colorSearch?Math.max(8,Math.floor(bandWidth/2)):0;
       if((acceptColor||acceptPurple)&&
@@ -562,6 +601,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
          goalBands.set(targetBandKey,targetBandUsed+1);
         }else{
          carrierSamples++;sampledCarriers++;
+         if(whitePrecursor(id))whitePrecursorSamples++;
          carrierBands.set(bandKey,bandUsed+1);
          carrierIdBands.add(precursorBandKey);
         }
@@ -572,7 +612,9 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
         (colorSearch&&k%bandWidth===0)){
       // A skipped wash interval must be represented explicitly, otherwise
       // subsequent lock/exchange replay starts at the wrong wash index.
-      add(next,flush(node.actions,next));
+      const sampledPath=flush(node.actions,next);
+      add(next,sampledPath);
+      if(colorSearch&&found&&exchangeCandidates(next,talents).length)probeExchangeChain(next,sampledPath);
      }
     }
    }
@@ -597,7 +639,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   timeFrontierExpanded:timeExpanded,visitedTimeBands:visitedTimeBands.size,maxExpandedWash,
   earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
   timedProbeScans,timedProbeHits,
-  ...(colorSearch?{longProbeScans,longProbeWashes,longProbeStages:Object.fromEntries(longProbeStageUses),goalSwapScans,goalSwapEvents,goalSwapRecoveryScans}:{}),
+  ...(colorSearch?{longProbeScans,longProbeWashes,longProbeStages:Object.fromEntries(longProbeStageUses),goalSwapScans,goalSwapEvents,goalSwapRecoveryScans,directExchangeScans,directExchangeHits,directExchangeCalls,whitePrecursorSamples}:{}),
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
   latestSampledWash:maxSampleWash,
   coloredEventSampling:'time-banded-grade-balanced',
