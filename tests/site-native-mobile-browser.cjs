@@ -395,23 +395,24 @@ const server=http.createServer((req,res)=>{
  await page.locator('#detailPrev233').click();assert.equal(await pos(),'99 / 100');
  await page.locator('#dback233').click();await page.locator('#useq [data-urow="98"]').first().waitFor();
  console.log('PASS actual unique crafting 100 rows, last detail and return');
- // 80-tier pity has no known lucky source in this fabricated save.
- const partialCraft={...third,MakeRnd:{...third.MakeRnd,Seeds:Object.fromEntries(Array.from({length:9},(_,i)=>[i+1,{8:12345,9:12345,10:23456}])),MakeLucky:{...third.MakeRnd.MakeLucky,4008:{count:9}}}};
- await page.locator('#file').setInputFiles({name:'synthetic-partial-craft.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(partialCraft))});
- await page.waitForFunction(async()=> (await window.NangmanPrivateSave.read())?.filename==='synthetic-partial-craft.json');
+ // The public catalogue intentionally excludes tier 80 and below.
+ // Exercise the actually available tier 90 with absent shared crafting state.
+ const missingCraft={...third,MakeRnd:{...third.MakeRnd,Seeds:Object.fromEntries(Array.from({length:9},(_,i)=>[i+1,{9:null,10:23456}]))}};
+ await page.locator('#file').setInputFiles({name:'synthetic-missing-craft.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(missingCraft))});
+ await page.waitForFunction(async()=> (await window.NangmanPrivateSave.read())?.filename==='synthetic-missing-craft.json');
  await page.locator('[data-view="equip"]').click();await page.locator('[data-module-tab="equip:region"]').click();
- await page.locator('#elv button').filter({hasText:/^80급$/}).click();
+ await page.locator('#elv button').filter({hasText:/^90급$/}).click();
  await page.locator('#eline button').filter({hasText:'단조 재료'}).click();
  await page.locator('#epart button').first().click();await page.locator('#eeq button').first().click();
  await page.locator('#regionInfo225').filter({hasText:'제작 시드 확인 불가'}).waitFor({timeout:30000});
- const prefix=page.locator('#regionBody225 [data-region-at="0"][data-route-label="축검 자금용로"].region-click231');
- await prefix.waitFor();await prefix.click();
- assert.equal(await pos(),'1 / 1');assert.equal(await page.locator('#detailNext233').isDisabled(),true);
- await page.locator('#dback233').click();await prefix.waitFor();
- console.log('PASS actual partial region retains verified prefix and refuses unverified next detail');
+ assert.equal(await page.locator('#regionBody225 .region-click231').count(),0);
+ assert.equal(await page.locator('#regionPityBody352 .region-click231').count(),0);
+ await page.locator('[data-module-tab="equip:unique"]').click();await page.locator('[data-uid="5821"]').click();
+ await page.locator('#useq').filter({hasText:'제작 RNG를 읽지 못했습니다'}).waitFor();
+ assert.equal(await page.locator('#useq [data-urow]').count(),0);
+ console.log('PASS actual missing shared craft source blocks normal and unique predictions');
  await page.locator('#file').setInputFiles({name:'synthetic-equipment.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(third))});
  await page.waitForFunction(async()=> (await window.NangmanPrivateSave.read())?.filename==='synthetic-equipment.json');
-
  // Additional actual subview geometry; no wash engine changes.
  const matrices=[
  ['character','[data-module-tab^="character:"]'],
