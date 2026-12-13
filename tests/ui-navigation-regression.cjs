@@ -1583,3 +1583,21 @@ console.log('PASS equipment 100-row pagination boundary coverage');
  await make();
  console.log('PASS local save clear failure keeps a usable retry action');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+{
+ const build=new Function(take('const growthSaveMemo=','function yyProgressView(')+'return buildYYProgressEntries;')();
+ const role={type:'동료',id:201,raw:{ID:201,Level:100}};
+ const base=[{Key:'join_LiuShanMen',Value:1},{Key:'lv_LiuShanMen',Value:5},{Key:'lv100_lsm',Value:1}];
+ const training=(flags)=>build({globalVariable:flags},role,'training').items;
+ const atk=flags=>training(flags).find(x=>x.title==='육선문 기문 연마').values[0].current;
+ for(const Value of [null,'','  ',-1,1.5,Infinity,Number.MAX_SAFE_INTEGER+1,{}]){
+  assert.equal(atk([...base,{Key:'2660_atk_201',Value}]),null);
+ }
+ for(const values of [[12,12],[12,'12'],[12,13],[null,12],[12,13,12]]){
+  assert.equal(atk([...base,...values.map(Value=>({Key:'2660_atk_201',Value}))]),values.every(x=>x!=null&&Number(x)===12)?12:null);
+ }
+ const conflict=training([...base,{Key:'join_LiuShanMen',Value:0},{Key:'2660_atk_201',Value:12}]);
+ assert.ok(!conflict.some(x=>x.title==='육선문 기문 연마'));
+ assert.ok(conflict.some(x=>x.title==='동료 육체 연마'));
+ console.log('PASS conflicting and malformed training records preserve unknown values and neutral faction history');
+}
