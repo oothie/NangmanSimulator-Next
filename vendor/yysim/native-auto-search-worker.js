@@ -9,7 +9,7 @@ self.window=self;
 importScripts('./wasm_data.js?rev=0.10.30','./core_glue.js?rev=0.10.30',
  './data.js?rev=0.10.30','../../engine/yysim-native-search-guard.js?rev=0.10.61',
  '../../engine/yysim-purple-anchor-mixed.js?rev=20261212-mixed-candidate-replay',
- '../../engine/yysim-color-only-search.js?rev=20261213-verified-incumbent');
+ '../../engine/yysim-color-only-search.js?rev=20261213-cost-bound');
 let initialized=null;
 const canonical=()=>self.YYWashNativeSearchGuard;
 const send=(id,kind,data)=>self.postMessage({kind,requestId:id,...data});
@@ -130,7 +130,7 @@ self.addEventListener('message',async event=>{
    // is strictly extended-only; the existing fast-search path is untouched.
    try{
     if(!self.YYWashExpandedChain)
-     importScripts('../../engine/yysim-expanded-chain-search.js?rev=20261213-mixed-frontiers');
+     importScripts('../../engine/yysim-expanded-chain-search.js?rev=20261213-cost-bound');
     chain=await self.YYWashExpandedChain.run({
      desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,
@@ -146,6 +146,9 @@ self.addEventListener('message',async event=>{
        Math.min(...nativeBaseline.routes.map(route=>Number(route.pills))):
        Infinity,
      nodeLimit:colorGoals?3000:4200,timeBudgetMs:colorGoals?105000:0,
+     // The original aptitude table charges at least one pill per wash.
+     // Apply this bound only to the colored branch with verified data.
+     ...(colorGoals&&[150,151,152,153,154].every(zi=>Number(ZZ_DATA[String(zi)]?.eat_xisui)>=1)?{positiveWashCost:true}:{}),
      onVerifiedCandidate:routes=>publishPartial({routes},
       {method:'expanded-native-event-chain'},
       '확장 탐색 · 임시 잠금·해제·치환으로 더 저렴한 경로 확인'),
