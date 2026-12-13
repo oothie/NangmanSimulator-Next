@@ -1,10 +1,10 @@
 /* Dedicated, same-origin improved search worker. */
 (function(root){
 'use strict';
-const workerURL=new URL('../vendor/awash/web/shared/awash-mixed-bridge-worker.js?rev=20261213-mixed-candidates',document.currentScript.src);
+const workerURL=new URL('../vendor/awash/web/shared/awash-mixed-bridge-worker.js?rev=20261213-verified-bound',document.currentScript.src);
 let active=null,epoch=0;
 function cancel(){epoch++;if(active)active.cancel()}
-async function search(raw,targets,onProgress,{colorGoals=false}={}){
+async function search(raw,targets,onProgress,{colorGoals=false,maxPills=null}={}){
  cancel();
  const token=epoch;
  // Check availability before handing any local character data to the worker.
@@ -24,7 +24,8 @@ async function search(raw,targets,onProgress,{colorGoals=false}={}){
    else if(m.type==='error')finish(reject,Error('관성 개선 엔진 계산 오류: '+String(m.error||'상세 정보 없음').slice(0,280)));
    else if(m.type==='progress')onProgress?.();
   };
-  const budget=1000000;
+  const budget=colorGoals&&Number.isSafeInteger(maxPills)&&maxPills>=0?
+   Math.max(1,Math.min(1000000,maxPills)):1000000;
   worker.postMessage({type:'search',id:1,request:{raw,targets,budget,options:{
    budget,concurrency:2,horizon:2000,mixedHorizon:5000,
    // Retain the original quick-stop contract for purple-only searches.
