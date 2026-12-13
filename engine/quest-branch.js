@@ -242,17 +242,18 @@ function flagsOf(s){const x=s?.globalVariable??s?.GlobalVariable??{};if(Array.is
 // A per-model inventory index preserves the two original predicate validation
 // modes and never retains a previous save. Invalid IDs invalidate the table;
 // invalid quantities invalidate only their own item, including overflow.
+function bagScalar(v){v=unwrapValue(v);return typeof v==='boolean'?null:scalar(v);}
 function createBagCounter(items,strictIds){
  let counts=null,valid=false;
  return id=>{
-  const target=strictIds?scalar(id):id;
+  const target=strictIds?bagScalar(id):id;
   if(strictIds&&(!Number.isSafeInteger(target)||target<=0))return null;
   if(counts===null){
    counts=new Map();valid=items!==null&&typeof items==='object';
    if(valid)for(const item of Object.values(items)){
-    const key=scalar(item?.ID??item?.id);
+    const key=bagScalar(item?.ID??item?.id);
     if(key===null||strictIds&&(!Number.isSafeInteger(key)||key<=0)){valid=false;break;}
-    const amount=scalar(item?.Num??item?.num),sum=counts.has(key)?counts.get(key):0;
+    const amount=bagScalar(item?.Num??item?.num),sum=counts.has(key)?counts.get(key):0;
     counts.set(key,sum===null||!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(sum+amount)?null:sum+amount);
    }
   }

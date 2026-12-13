@@ -1415,6 +1415,9 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(run([{ID:2741,Num:1},{ID:2741,Num:-1}]),null);
   assert.equal(run([{ID:2741,Num:1.5}]),null);
   assert.equal(run([{ID:2741,Num:'invalid'}]),null);
+  assert.equal(run([{ID:2741,Num:true}]),null);
+  assert.equal(run([{ID:2741,Num:{Value:false}}]),null);
+  assert.equal(run([{ID:true,Num:1},{ID:2741,Num:1}]),null);
   assert.equal(run([{Num:1}]),null);
   assert.equal(run([{ID:2741,Num:0},{ID:2719,Num:10}]),false);
   assert.equal(run(undefined),null);
@@ -2203,7 +2206,7 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
  {
   const code=fs.readFileSync('engine/quest-branch.js','utf8');
   const core=code.slice(code.indexOf('const own='),code.indexOf('function titleText('));
-  const {make,scalar}=new Function(core+'return {make:createBagCounter,scalar};')();
+  const {make,scalar}=new Function(core+'return {make:createBagCounter,scalar:bagScalar};')();
   function scan(items,id,strict){
    const key=strict?scalar(id):id;
    if(items===null||typeof items!=='object'||strict&&(!Number.isSafeInteger(key)||key<=0))return null;
@@ -2218,7 +2221,7 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
    }
    return total;
   }
-  const cases=[undefined,null,[],{},[{ID:1,Num:0},{ID:1,Num:3}],{a:{ID:'1',Num:{Value:2}},b:{id:2,num:-1}},[{ID:1,Num:Number.MAX_SAFE_INTEGER},{ID:1,Num:1},{ID:2,Num:5}],[{ID:1,Num:3},{ID:null,Num:1}],[{ID:0,Num:2},{ID:-1,Num:1},{ID:1.5,Num:2}]];
+  const cases=[[{ID:true,Num:1}],[{ID:1,Num:true}],[{ID:1,Num:{Value:false}},{ID:2,Num:3}],undefined,null,[],{},[{ID:1,Num:0},{ID:1,Num:3}],{a:{ID:'1',Num:{Value:2}},b:{id:2,num:-1}},[{ID:1,Num:Number.MAX_SAFE_INTEGER},{ID:1,Num:1},{ID:2,Num:5}],[{ID:1,Num:3},{ID:null,Num:1}],[{ID:0,Num:2},{ID:-1,Num:1},{ID:1.5,Num:2}]];
   let checked=0;
   for(const items of cases)for(const strict of [true,false]){
    const count=make(items,strict);
@@ -2320,4 +2323,13 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(m.rowMap.get('2').state,'done');
  }
  console.log('PASS explicit quest flags remain valid and unknown missing flags cannot invent completion');
+}
+
+{
+ const source={1:{id:1,type:4,name:'합성 수량',finish_req:[4,2741,'>=',1]}};
+ for(const model of ['catalogModel','gameCatalogueModel'])for(const Num of [true,false,{Value:true},{Value:false}]){
+  const m=api[model]({MainRole:{},Branch:{},globalVariable:{},Items:[{ID:2741,Num}]},source);
+  assert.equal(m.rowMap.get('1').conditions[0].match,null);assert.notEqual(m.rowMap.get('1').state,'done');
+ }
+ console.log('PASS boolean bag quantities cannot invent quest completion');
 }
