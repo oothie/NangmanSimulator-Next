@@ -353,7 +353,8 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{},branchLe
   return null;
  };
  const mainRows=data.filter(x=>Number(x.type)===1&&terms(x.finish_req).length===1&&Number(terms(x.finish_req)[0][0])===1).sort((a,b)=>Number(terms(a.finish_req)[0][1])-Number(terms(b.finish_req)[0][1]));
- const task=scalar(s?.Task?.id),savedStory=scalar(flags.gt_task_num);
+ const rawTask=scalar(s?.Task?.id),rawStory=scalar(flags.gt_task_num);
+ const task=Number.isSafeInteger(rawTask)&&rawTask>=0?rawTask:null,savedStory=Number.isSafeInteger(rawStory)&&rawStory>=0?rawStory:null;
  // 9999999 is a waiting sentinel; it must not mark later unreleased chapters complete.
  // gt_task_num is a stored story marker, not a verified Lua execution condition.
  const marker=task!==null&&task!==9999999&&task>=1000000?task:savedStory!==null&&savedStory>=1000000&&savedStory<9999999?savedStory:null;
@@ -2363,7 +2364,7 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  const rawFlags=s?.globalVariable??s?.GlobalVariable;
  const flags=flagsOf(s),flagsKnown=validTable(rawFlags)||Array.isArray(rawFlags)&&rawFlags.every(x=>x&&typeof x==='object'&&(x.Key??x.key)!=null);
  const numeric=x=>{x=unwrapValue(x);return typeof x==='number'&&Number.isFinite(x)?x:null;};
- const task=numeric(s?.Task?.id);
+ const rawTask=numeric(s?.Task?.id),task=Number.isSafeInteger(rawTask)&&rawTask>=0?rawTask:null;
  const countItem=createBagCounter(s?.Items,false);
  const labels={1:'주요 이야기',2:'분기 완료 조건',3:'저장 변수 조건',4:'가방 수량 조건'};
  function condition(t){
@@ -2420,7 +2421,7 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  }
  // General task list is separate from the review catalogue. A visible
  // journal record is not proof that any linked catalogue milestone is done.
- if(hasSave&&task!==null&&task!==9999999){
+ if(hasSave&&task!==null&&task>0&&task!==9999999){
   const next=allRows.filter(x=>x.type===1&&x.conditions.length===1&&x.conditions[0].type===1&&x.conditions[0].target>task).sort((a,b)=>a.conditions[0].target-b.conditions[0].target)[0];
   journalRows.push({id:'game:main',type:1,type2:next?.type2??null,type2name:null,name:next?.name||'주요 이야기',detail:'저장된 주요 이야기 진행 기록입니다.',conditions:[],parents:next?[next.id]:[],children:[],reward:[],state:'active',evidence:'인게임 주요 임무 기록',journal:true});
  }
