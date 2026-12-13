@@ -142,3 +142,22 @@ console.log('PASS regional cache row and LRU entry bounds');
  const empty=api.split({limit:0},20);assert.ok(empty.error);assert.equal(empty.normal.length,0);
  console.log('PASS verified regional prefix, replay and scan beyond requested normal count');
 }
+
+{
+ const code=src.split('\n').filter(l=>/^const RK_RNG_MUL228=/.test(l)||/^const RK_PROP_ORDER228=/.test(l)).join('\n')+'\n'+
+  sliceCode('function rkWhale228(','function rkUniqueInitialSpecial250(')+sliceCode('function parseCraftSeed233(','function rkMakePreviewNative233(')+
+  'return {seq:rkUniqueRegionSequence228,after:rkUniqueSeedAfterRegion250};';
+ const make=new Function('makeRndSnapshot','window','extractMakeRnd',code);
+ const cfg={id:10,lv:100,type:1,base:{atk:1},exts:{atk_add:[100,1]}},paper={id:1,min_color:5,max_color:5},npc={shouyi:[0,0,0,0,100],tx:['atk_add',5,100]};
+ for(const val of [null,'',false,{},[],undefined]){
+  const a=make({Seeds:{1:{10:val}}},{},()=>null);
+  assert.equal(a.seq(cfg,paper,npc,100).length,0);assert.equal(a.after(cfg,paper,npc,0),0);
+ }
+ for(const seed of [0,'0',1,100,12345]){
+  const a=make({Seeds:{1:{10:seed}}},{},()=>null),rows=a.seq(cfg,paper,npc,100);
+  assert.equal(rows.length,100);assert.equal(rows[99].at,100);
+  for(const i of [0,49,99])assert.ok(a.after(cfg,paper,npc,i)>0);
+ }
+ assert.ok(sliceCode('function paintUniqueRegionSeq(','function jianwangTargetIds(').includes('const count=100;'));
+ console.log('PASS unique equipment 100-row sequence, known source seeds and missing source guards');
+}
