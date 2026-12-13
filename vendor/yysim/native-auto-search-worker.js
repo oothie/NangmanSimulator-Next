@@ -9,7 +9,7 @@ self.window=self;
 importScripts('./wasm_data.js?rev=0.10.30','./core_glue.js?rev=0.10.30',
  './data.js?rev=0.10.30','../../engine/yysim-native-search-guard.js?rev=0.10.61',
  '../../engine/yysim-purple-anchor-mixed.js?rev=20261212-mixed-candidate-replay',
- '../../engine/yysim-color-only-search.js?rev=20261213-cost-bound');
+ '../../engine/yysim-color-only-search.js?rev=20261213-terminal-conflict');
 let initialized=null;
 const canonical=()=>self.YYWashNativeSearchGuard;
 const send=(id,kind,data)=>self.postMessage({kind,requestId:id,...data});
@@ -125,27 +125,42 @@ self.addEventListener('message',async event=>{
     colorPrepassError=String(error?.message||error);
    }
   }
+  let conflictPortfolio=null,conflictPortfolioError=null;
+  const useConflictPortfolio=expanded&&colorGoals&&ids.length===4&&anchor?.purple?.length===3&&typeof wasmWashMulti==='function';
+  if(useConflictPortfolio){
+   try{
+    importScripts('../../engine/mixed-conflict-portfolio.js?rev=20261213-portfolio-fair');
+    conflictPortfolio=await self.YYMixedConflictPortfolio.runVerified({
+     desiredIds:ids,talents:TALENT_DATA,aptitudes:ZZ_DATA,getState:wasmGetState,setState:wasmSetState,
+     washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,guard:canonical(),horizon:Math.max(horizon,2500),
+     initialBest:Math.min(quickBound,...verifiedCosts(colorPrepass?.routes)),timeBudgetMs:45000,
+     onVerifiedCandidate:routes=>publishPartial({routes},{method:'mixed-conflict-portfolio'},'확장 탐색 · 임시 잠금 및 동일 치환 경로 검증'),
+     progress:data=>progress({...data,phase:'expanded-conflict-portfolio',completed:2,total:4})});
+    publishPartial(conflictPortfolio,conflictPortfolio.diagnostics,'확장 탐색 · 혼합 연쇄 치환 후보 비교 완료');
+   }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;conflictPortfolioError=String(error?.message||error);}
+  }
   if(expanded&&!nativeFourPurple){
    // Private source states never leave the browser. The new generic graph
    // is strictly extended-only; the existing fast-search path is untouched.
    try{
     if(!self.YYWashExpandedChain)
-     importScripts('../../engine/yysim-expanded-chain-search.js?rev=20261213-cost-bound');
+     importScripts('../../engine/yysim-expanded-chain-search.js?rev=20261213-pure-same-id');
     chain=await self.YYWashExpandedChain.run({
      desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,
      doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent,
+     ...(colorGoals&&typeof wasmWashMulti==='function'?{washMulti:wasmWashMulti}:{}),
      getConflicts:wasmGetConflicts,
      guard:canonical(),horizon:colorGoals?Math.min(Math.max(horizon,4500),5000):
       Math.max(horizon,6000),topN,
      // Target-first verified routes give a legitimate upper bound. Keep
      // equal-cost nodes: their last zero-pill exchange may be different.
      initialBest:colorGoals?Math.min(quickBound,
-      ...verifiedCosts(colorPrepass?.routes)):
+      ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(conflictPortfolio?.routes)):
       nativeBaseline?.routes?.length?
        Math.min(...nativeBaseline.routes.map(route=>Number(route.pills))):
        Infinity,
-     nodeLimit:colorGoals?3000:4200,timeBudgetMs:colorGoals?105000:0,
+     nodeLimit:colorGoals?3000:4200,timeBudgetMs:colorGoals?(useConflictPortfolio?60000:105000):0,
      // The original aptitude table charges at least one pill per wash.
      // Apply this bound only to the colored branch with verified data.
      ...(colorGoals&&[150,151,152,153,154].every(zi=>Number(ZZ_DATA[String(zi)]?.eat_xisui)>=1)?{positiveWashCost:true}:{}),
@@ -250,7 +265,7 @@ self.addEventListener('message',async event=>{
     deepSearch:expanded,timeBudgetMs:expanded&&colorGoals?55000:0,
     expandedPolicies:expanded&&colorGoals,
     initialBest:expanded&&colorGoals?Math.min(quickBound,
-     ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(chain?.routes)):Infinity,
+     ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(conflictPortfolio?.routes),...verifiedCosts(chain?.routes)):Infinity,
     getState:wasmGetState,setState:wasmSetState,doWash:wasmDoWash,
      exchangeTalent:wasmExchangeTalent,
     guard:canonical(),
@@ -271,7 +286,7 @@ self.addEventListener('message',async event=>{
     doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent,
     guard:canonical(),expanded,timeBudgetMs:expanded&&colorGoals?70000:0,
     initialBest:expanded&&colorGoals?Math.min(quickBound,
-     ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(chain?.routes)):Infinity,
+     ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(conflictPortfolio?.routes),...verifiedCosts(chain?.routes)):Infinity,
     onVerifiedCandidate:expanded?routes=>publishPartial({routes},
      {method:'purple-anchor-nearest-native-wash'},
      '확장 탐색 · 더 적은 세수단 혼합 경로 확인, 추가 분기 계산 중'):null,
@@ -302,7 +317,7 @@ self.addEventListener('message',async event=>{
      exchangeTalent:wasmExchangeTalent,
       guard:canonical(),allowMixed:true,initialBest:expanded&&colorGoals?
        Math.min(baselineCost,quickBound,
-        ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(chain?.routes)):baselineCost,
+        ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(conflictPortfolio?.routes),...verifiedCosts(chain?.routes)):baselineCost,
       deepSearch:expanded,timeBudgetMs:expanded&&colorGoals?30000:0,
       expandedPolicies:expanded&&colorGoals,
       nodeLimit:expanded?(colorGoals?5000:28000):Number.isFinite(baselineCost)?
@@ -399,14 +414,30 @@ self.addEventListener('message',async event=>{
     unsupportedNotProven:isMixed&&completeRoutes.length===0};
   }
   }catch(error){
-   if(!expanded||(!colorPrepass?.routes?.length&&!chain?.routes?.length&&!shenmai?.routes?.length&&!nativeBaseline?.routes?.length)||
+   if(!expanded||(!colorPrepass?.routes?.length&&!conflictPortfolio?.routes?.length&&!chain?.routes?.length&&!shenmai?.routes?.length&&!nativeBaseline?.routes?.length)||
       /복원|restore/i.test(String(error?.message||error)))throw error;
    // Retain the chain's independently replayed, complete native path
    // even when another expanded-only search method rejects a branch.
-   result={routes:[...(colorPrepass?.routes||[]),...(nativeBaseline?.routes||[]),...(chain?.routes||[]),...(shenmai?.routes||[])],
+   result={routes:[...(colorPrepass?.routes||[]),...(conflictPortfolio?.routes||[]),...(nativeBaseline?.routes||[]),...(chain?.routes||[]),...(shenmai?.routes||[])],
     scanned:chain?.scanned||0,error:null};
    diagnostics={method:'expanded-chain-fallback',
     fallbackCause:String(error?.message||error)};
+  }
+  // Original pure-purple engines already support same-ID exchanges,
+  // but some existing conflict states are omitted from their route search.
+  // Only compare a proven zero-pill supplement when the original is worse.
+  if(ids.length&&ids.every(id=>Number(TALENT_DATA[String(id)]?.pinzhi)===4)&&
+     !(result?.routes||[]).some(route=>Number(route.pills)===0)&&
+     typeof wasmExchangeTalent==='function'){
+   try{
+    importScripts('../../engine/pure-same-id-closure.js?rev=20261213-pure-same-id');
+    const closure=self.YYPureSameIdClosure.run({desiredIds:ids,talents:TALENT_DATA,
+     getState:wasmGetState,setState:wasmSetState,exchangeTalent:wasmExchangeTalent,guard:canonical()});
+    if(closure.routes.length){
+     result={...result,routes:[...closure.routes,...(result?.routes||[])].slice(0,topN),error:null};
+     diagnostics={...diagnostics,pureSameIdSupplement:{attempted:closure.attempted,sameIdTransitions:closure.sameIdTransitions,verified:closure.verified},returned:result.routes.length,complete:result.routes.length};
+    }
+   }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;}
   }
   if(expanded&&Array.isArray(result?.routes)){
    // Merge independently verified chain routes with all native anchor/cost
@@ -426,6 +457,7 @@ self.addEventListener('message',async event=>{
     chainSearchError:chainFailure,
     colorPrepass:colorPrepass?.diagnostics||null,
     colorPrepassError,
+    ...(useConflictPortfolio?{conflictPortfolio:conflictPortfolio?.diagnostics||null,conflictPortfolioError}:{}),
     allShenmaiSearch:shenmai?.diagnostics||null,
     allShenmaiVerified:shenmai?.verified||0,
     allShenmaiError:shenmaiFailure,

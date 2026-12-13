@@ -109,4 +109,30 @@ async function minimumChain(){
  console.log('PASS mixed minimum: 4-pill exact synthetic lower bound, two native exchanges, restoration');
  console.log('PASS positive wash bound preserves 0-pill exchange-only completion');
 }
-run().then(minimumChain).catch(error=>{console.error(error);process.exitCode=1});
+// A rare final target occurs AFTER the original 96-wash swap window.
+// The mixed terminal queue must check the entire affordable native stream.
+async function terminalContinuation(){
+ const catalog={31:{name:'green',pinzhi:2,type:1},32:{name:'blue',pinzhi:3,type:2},
+ 33:{name:'purple',pinzhi:4,type:3},34:{name:'filler',pinzhi:1,type:4}};
+ const initial={zizhi:154,total_wash:0,total_pills:0,has_bag_pills:true,bag_pills:100000,
+  talents:[{id:31,locked:false},{id:32,locked:false},{id:34,locked:false}]};
+ let live=clone(initial);
+ function wash(){
+  const held=live.talents.filter(t=>t.locked);
+  live.total_wash++;live.total_pills+=1+held.length;
+  live.talents=held.concat({id:live.total_wash===170&&held.some(t=>t.id===31)&&held.some(t=>t.id===32)?33:34,locked:false});
+  return {ok:true};
+ }
+ function batch(n){return Array.from({length:n},()=>{wash();return {
+  wash_no:live.total_wash,total_pills:live.total_pills,talents:clone(live.talents)};});}
+ const result=await root.YYWashExpandedChain.run({
+  desiredIds:[31,32,33],talents:catalog,getState:()=>clone(live),
+  setState:s=>{live=clone(s);return true},doWash:wash,washMulti:batch,
+  exchangeTalent:()=>({error:true}),guard:{canonicalJson:JSON.stringify},
+  horizon:200,nodeLimit:200,topN:3,initialBest:510,positiveWashCost:true});
+ assert.equal(result.routes[0]?.pills,510);assert.equal(result.routes[0]?.washes,170);
+ assert.ok(result.routes[0].native_verified&&result.diagnostics.terminalHits>0);
+ assert.deepEqual(live,initial);
+ console.log('PASS native mixed batch terminal queue beyond 96-wash window');
+}
+run().then(minimumChain).then(terminalContinuation).catch(error=>{console.error(error);process.exitCode=1});
