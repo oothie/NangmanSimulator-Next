@@ -558,3 +558,5 @@ Next resume: latest CI/live audit, remaining exact source description and icon a
 - Previous 454cf6e full CI 12/12 and final live audit 22/22 exact, diagnostic paths 3/3 blocked. User requested additional optimization and bug fixes, with wash engine and unreleased content excluded.
 - Preserve unchanged character picker DOM across character subtab renders within the same save; update changed picker and main content, avoid unnecessary caret reset. Browser identity tests added.
 - Dungeon and purple lazy imports now retain explicit failure state across renders, and retry uses a fresh module URL rather than reusing a failed dynamic import cache entry. Pending dungeon placeholder survives redraw; no automatic retry loop. No drop RNG/engine rule changes. CI and live deployment pending.
+
+- Direct simulated module failures recovered in both lazy views; added persistent regressions covering off-tab failure, re-entry, redraw deduplication, explicit retry URL, success and no repeated import. Character picker browser suite on 47f425b passed. No new personal data or engine seeds committed.

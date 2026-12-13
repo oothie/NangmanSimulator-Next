@@ -1736,3 +1736,35 @@ console.log('PASS equipment 100-row pagination boundary coverage');
  assert.equal(preserve({children:[]},'x'),false);
  console.log('PASS unchanged character picker preserved; changed selection/markup replaces it');
 }
+
+(async()=>{
+ const assert=require('node:assert/strict');
+ for(const kind of ['dungeon','purple']){
+  const dungeon=kind==='dungeon';
+  const code=dungeon?take('let dungeonNativeNode=null','// Native purple forecast'):take('function updatePurpleVisibility(){',"window.addEventListener('message',event=>{");
+  const run=new Function('kind','assert',`
+let v='drop',dropSelectedMode=kind,save={id:1},attempts=[],pending=[];
+const node=()=>({parentNode:null,remove(){},replaceChildren(){}});
+function makeHost(){return {hidden:false,children:[],_text:'',set textContent(x){this._text=x;this.children=[]},get textContent(){return this._text},append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x;this._text='';for(const e of x)e.parentNode=this}}}
+let host=makeHost();
+const $=()=>host,document={createElement:()=>node()},window={EQUIP_DATA:{equipment:{}}},openPurpleEquipmentDetail=()=>{};
+const load=path=>{attempts.push(path);return new Promise((resolve,reject)=>pending.push({resolve,reject}))};
+${dungeon?'':"let purpleNativeView=null,purpleNativePending=null,purpleNativeSave=null,purpleNativeError='',purpleNativeAttempt=0;function releasePurpleView(){purpleNativeView?.dispose();purpleNativeView=null;purpleNativeSave=null;}"}
+${code.replaceAll('import(path)','load(path)')}
+const update=${dungeon?'updateDungeonVisibility':'updatePurpleVisibility'},current=()=>${dungeon?'dungeonNativePending':'purpleNativePending'};
+return (async()=>{
+ update();assert.equal(attempts.length,1);
+ ${dungeon?'host=makeHost();':''}update();assert.equal(attempts.length,1);assert.match(host.textContent,/준비 중/);
+ v='home';let first=current();pending.shift().reject(Error('synthetic network failure'));await first;
+ v='drop';${dungeon?'host=makeHost();':''}update();assert.equal(attempts.length,1);
+ assert.equal(host.children.at(-1).textContent,'다시 불러오기');
+ ${dungeon?'host=makeHost();':''}update();assert.equal(attempts.length,1);
+ host.children.at(-1).onclick();assert.equal(attempts.length,2);assert.match(attempts[1],/&retry=1$/);
+ let second=current();pending.shift().resolve(${dungeon?'({mountDungeon(){}})':'({createPurpleView(){return {node:node(),apply(){},dispose(){}}}})'});await second;
+ assert.equal(host.children.length,1);assert.equal(current(),null);
+ update();assert.equal(attempts.length,2);
+})();`);
+  await run(kind,assert);
+ }
+ console.log('PASS dungeon/purple import failure off-tab, redraw, retry cache bust and successful recovery');
+})().catch(error=>{console.error(error);process.exitCode=1});
