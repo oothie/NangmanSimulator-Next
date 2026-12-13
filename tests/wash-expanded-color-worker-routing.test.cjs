@@ -55,8 +55,8 @@ async function evaluate(goals,expanded,incumbent){
    calls.push({kind:'color',limit:args.timeBudgetMs,best:args.initialBest,
     expandedPolicies:args.expandedPolicies});
    // Match the production worker's bounded prepass, all-color and mixed supplemental stages.
-   const cost=args.timeBudgetMs===12000?15:args.timeBudgetMs===45000?7:
-    args.timeBudgetMs===30000?8:11;
+   const cost=!args.expandedPolicies?11:!args.deepSearch?15:
+    args.desiredIds.every(id=>grades[id]!==4)?7:8;
    const routes=[mkRoute(args.desiredIds,cost,'color')];
    args.onVerifiedCandidate?.(routes);
    return {routes,diagnostics:{method:'cost-first'}};
@@ -93,7 +93,7 @@ async function evaluate(goals,expanded,incumbent){
  assert.equal(color.final.result.routes[0].pills,7,
   'all lower-grade expanded must improve its first route');
  assert.deepEqual(color.calls.map(x=>x.kind),['color','chain','color']);
- assert.deepEqual(color.calls.filter(x=>x.kind==='color').map(x=>x.limit),[12000,45000]);
+ assert.deepEqual(color.calls.filter(x=>x.kind==='color').map(x=>x.limit),[12000,55000]);
  const purple=await evaluate([271,272,250,266],true);
  assert.equal(purple.final.result.routes[0].pills,10);
  assert.ok(purple.calls.length>0&&purple.calls.every(x=>x.kind==='native'),
