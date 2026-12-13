@@ -4884,8 +4884,8 @@ function buildYYProgressEntries(save,role,tab){
  const group=(title,items,detail='')=>({title,values:items,detail});
  // Original 60014: lv100_lsm_cf / 40978_2 and lv100_jhg_cf / jhg_xuechi.
  // Companion training shares the 2660_*_<role> counters across both factions.
- const joinedLsm=find('join_LiuShanMen')>0,joinedJhg=find('join_JuHunGe')>0;
- const faction=joinedLsm&&!joinedJhg?'lsm':joinedJhg&&!joinedLsm?'jhg':'';
+ const lsmMembership=find('join_LiuShanMen'),jhgMembership=find('join_JuHunGe');
+ const faction=lsmMembership>0&&jhgMembership===0?'lsm':jhgMembership>0&&lsmMembership===0?'jhg':'';
  const rank=faction==='lsm'?find('lv_LiuShanMen'):faction==='jhg'?find('lv_JuHunGe'):0;
  const advanced=faction==='lsm'?find('lv100_lsm')===1&&rank===5:faction==='jhg'?find('lv100_jhg')===1&&rank===5:false;
  const mainTraining=tab==='training'&&main?[
