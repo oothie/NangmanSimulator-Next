@@ -1,7 +1,8 @@
 /* Generic native mixed-goal continuation. No fixed route or seed. */
 (function(root){'use strict';
 async function run({goals,catalog,get,set,batch,exchange,canonical,anchors=null,cap,horizon=2500,maxRuntimeMs=90000,progress=()=>{},validateCandidate=()=>true}){
- const deadline=Date.now()+maxRuntimeMs,goalSet=new Set(goals),orig=get(),grade=id=>Number(catalog[id]?.pinzhi),family=id=>Number(catalog[id]?.type),held=s=>goals.filter(id=>s.talents.some(t=>t.id===id)),cost=s=>s.total_pills,w=s=>s.total_wash,alive=()=>Date.now()<deadline;
+ let phaseDeadline=Infinity;
+ const startedAt=Date.now(),deadline=startedAt+maxRuntimeMs,goalSet=new Set(goals),orig=get(),grade=id=>Number(catalog[id]?.pinzhi),family=id=>Number(catalog[id]?.type),held=s=>goals.filter(id=>s.talents.some(t=>t.id===id)),cost=s=>s.total_pills,w=s=>s.total_wash,alive=()=>Date.now()<Math.min(deadline,phaseDeadline);
  if(!goals.some(id=>[2,3].includes(grade(id))))return {routes:[],reason:'not-mixed'};
  const families=new Set(Object.values(catalog).filter(t=>t.pinzhi===4).map(t=>t.type));
  const stats={anchors:0,batches:0,washes:0,rebuilt:0,exchanges:0,sameIdAdvances:0,lowerGoalCaptures:0,temporaryProbes:0,terminalProbes:0,rejectedCandidates:0,duplicate:0,initialPrecursorProbes:0,firstCarrierDelayProbes:0,firstAnchors:0};let best=null;const seen=new Set();
@@ -45,7 +46,26 @@ async function run({goals,catalog,get,set,batch,exchange,canonical,anchors=null,
    if(out.length>=160)break;
   }progress({phase:'fresh-first-anchors',...stats});return out;
  }
- try{const sorted=(anchors||firstAnchors()).filter(a=>cost(a.s)<=cap).sort((a,b)=>cost(a.s)-cost(b.s)||w(a.s)-w(b.s)),work=[];for(const a of sorted){if(!alive())break;stats.anchors++;if(held(a.s).length===1){work.push(...seedAdvance(a),a);}else if(held(a.s).length===2)work.push(a);else finish(a);}work.sort((a,b)=>Number(!!b.same)-Number(!!a.same)||cost(a.s)-cost(b.s));progress({phase:'seed-advance',continuations:work.length,...stats});for(const a of work){if(!alive())break;if(held(a.s).length===1){for(const p of captureColor(a)){if(!alive())break;progressViaFiller(p);}}else progressViaFiller(a);}}
+ try{
+  // Reserve at least 60% of the budget for continuation. Some four-slot
+  // characters yield thousands of initial anchors in one aptitude stream.
+  phaseDeadline=startedAt+Math.max(1,Math.floor(maxRuntimeMs*0.40));
+  const sorted=(anchors||firstAnchors()).filter(a=>cost(a.s)<=cap).sort((a,b)=>cost(a.s)-cost(b.s)||w(a.s)-w(b.s));
+  stats.firstStageLimited=Date.now()>=phaseDeadline;
+  phaseDeadline=startedAt+Math.max(1,Math.floor(maxRuntimeMs*0.60));
+  // Even if the same-ID probe allocation expires, keep every original
+  // anchor eligible for the last stage rather than silently dropping it.
+  const work=[];let advanced=0;
+  for(const a of sorted){if(!alive())break;advanced++;stats.anchors++;if(held(a.s).length===1){work.push(...seedAdvance(a),a);}else if(held(a.s).length===2)work.push(a);else finish(a);}
+  stats.seedStageLimited=advanced<sorted.length;
+  for(const a of sorted.slice(advanced))work.push(a);
+  phaseDeadline=Infinity;
+  const limited=stats.firstStageLimited||stats.seedStageLimited;
+  work.sort((a,b)=>(limited?held(b.s).length-held(a.s).length:0)||Number(!!b.same)-Number(!!a.same)||cost(a.s)-cost(b.s));
+  stats.continuationsStarted=0;
+  progress({phase:'seed-advance',continuations:work.length,...stats});
+  for(const a of work){if(!alive())break;stats.continuationsStarted++;if(held(a.s).length===1){for(const p of captureColor(a)){if(!alive())break;progressViaFiller(p);}}else progressViaFiller(a);}
+ }
  finally{set(orig);}return {routes:best?[best]:[],stats};}
 // Candidate-only compact state. The full state is never modified in the
 // loaded save. Only an independently replayed full-state route may lower
