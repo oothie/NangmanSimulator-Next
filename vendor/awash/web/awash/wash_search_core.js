@@ -903,6 +903,7 @@
             }
         }
 
+        const coloredGoals = optionsValue.coloredCostBeam === true && targets.some(id => adapter.quality(id) === 2 || adapter.quality(id) === 3);
         const limits = Object.assign({}, DEFAULT_LIMITS, optionsValue.limits || {});
         const runtime = Object.assign({}, DEFAULT_RUNTIME, optionsValue.runtime || {});
         const beamWidth = Math.max(1, Math.floor(number(runtime.beamWidth, DEFAULT_RUNTIME.beamWidth)));
@@ -945,6 +946,8 @@
             releaseRecaptureActions: 0,
         };
         const stateSeen = new Map();
+        const coloredSeen = new Map();
+        const coloredCostOrder = (a,b) => (a.pillsUsed-b.pillsUsed)||(a.washes-b.washes)||(a.exchangeCount-b.exchangeCount)||compareNodes(a,b,targets.length);
         const dualTargetSeeds = new Map();
         const luckCache = new Map();
         const ticketCache = new Map();
@@ -1411,7 +1414,7 @@
             if (Object.keys(desiredTargetAnchors).length
                 && !matchesDesiredTargetAnchors(node.parent, node)) return;
             const existing = output.get(node.searchKey);
-            if (!existing || compareNodes(node, existing, targets.length) < 0) {
+            if (!existing || (coloredGoals ? coloredCostOrder(node, existing) : compareNodes(node, existing, targets.length)) < 0) {
                 output.set(node.searchKey, node);
             } else {
                 metrics.dominatedNodes++;
@@ -1486,6 +1489,8 @@
                     count++;
                     metrics.simulatedWashes++;
                     segmentCost += Number(result.cost) || 0;
+                    if (coloredGoals && (node.pillsUsed + segmentCost > budget ||
+                        (bestRoute && node.pillsUsed + segmentCost > bestRoute.pills) || capReached())) break;
                     const purples = (result.generatedEvents || [])
                         .filter(event => adapter.quality(event.id) === 4);
                     purples.forEach(event => generated.push({
@@ -1496,6 +1501,7 @@
                     if (result.pityPurpleId != null) pits.push({ at: count, id: Number(result.pityPurpleId) });
                     const field = new Set(state.talents.map(Number));
                     if (targets.every(id => field.has(id))
+                        || (coloredGoals && targets.some(id => field.has(id) && !mask.includes(id)))
                         || purples.length
                         || result.pityPurpleId != null
                         || adapter.replaceablePositions(state, mask).length
@@ -2846,6 +2852,19 @@
 
         function expand(node) {
             const output = new Map();
+            if (coloredGoals) {
+                // At most four slots: every legal subset is cheap to enumerate.
+                const field=uniqueNumbers(node.engineState.talents);
+                const slots=adapter.slotCount(node.engineState);
+                const masks=subsets(field).filter(mask=>mask.length<slots);
+                masks.sort((a,b)=>a.length-b.length);
+                generateExchanges(node,masks,output);
+                generateUpgrade(node,output);
+                generateWashOne(node,masks,output);
+                generateWashRun(node,masks,output);
+                if (!capReached()) generateExchangeClosure(node,masks,output);
+                return Array.from(output.values());
+            }
             if (node.targetHeldCount === 1) {
                 generateTargetWithConflictRuns(node, output);
             }
@@ -5426,6 +5445,9 @@
                 runDualChainSearch(rootNode, maxPolicyWashes);
             }
         }
+        // Preserve the original purple policy portfolio unchanged. Mixed
+        // searches use the separate forward portfolio and cost-diverse beam.
+        if (!coloredGoals) {
         policyLabel = 'pity-seed';
         const seedStarts = generateSeedProbeNodes(
             rootNode, chainBeamWidth
@@ -5537,9 +5559,26 @@
             }
             policyLabel = 'greedy';
             if (!bestRoute) greedyRollout(rootNode);
+        }
         policyLabel = 'beam';
         let frontier = [rootNode];
         let beamPruned = false;
+        function selectColoredBeam(nodes,width){
+            const ranked=nodes.slice().sort(coloredCostOrder),selected=[],used=new Set();
+            const take=node=>{if(selected.length<width&&!used.has(node.searchKey)){selected.push(node);used.add(node.searchKey);}};
+            for(const node of ranked.slice(0,Math.ceil(width/2)))take(node);
+            const groups=new Map();
+            for(const node of ranked){
+                const key=[node.targetMask,sorted(node.lockSet).join(','),Math.floor(node.washes/100)].join('|');
+                if(!groups.has(key))groups.set(key,[]);groups.get(key).push(node);
+            }
+            const groupsByProgress=[...groups.values()].sort((a,b)=>b[0].targetHeldCount-a[0].targetHeldCount||coloredCostOrder(a[0],b[0]));
+            for(let i=0;selected.length<width;i++){
+                let any=false;for(const group of groupsByProgress){if(group[i]){any=true;take(group[i]);}if(selected.length>=width)break;}
+                if(!any)break;
+            }
+            return selected;
+        }
 
         for (let depth = 0; depth < maxDepth && frontier.length && !stopped; depth++) {
             const next = new Map();
@@ -5561,7 +5600,7 @@
                     break;
                 }
                 const node = frontier[index];
-                if (bestRoute && node.pillsUsed >= bestRoute.pills) continue;
+                if (bestRoute && (coloredGoals?node.pillsUsed>bestRoute.pills:node.pillsUsed>=bestRoute.pills)) continue;
                 if (targetStats(node.engineState, targets) === targets.length) {
                     rememberBest(node);
                     continue;
@@ -5569,18 +5608,20 @@
                 metrics.expandedNodes++;
                 const children = expand(node);
                 for (const child of children) {
-                    const prior = stateSeen.get(child.stateKey);
-                    if (prior != null && prior <= child.pillsUsed) {
+                    const identity=coloredGoals?child.searchKey:child.stateKey;
+                    const prior = coloredGoals?coloredSeen.get(identity):stateSeen.get(identity);
+                    if (prior != null && (coloredGoals?coloredCostOrder(prior,child)<=0:prior<=child.pillsUsed)) {
                         metrics.dominatedNodes++;
                         continue;
                     }
-                    stateSeen.set(child.stateKey, child.pillsUsed);
+                    stateSeen.set(identity, child.pillsUsed);
+                    if(coloredGoals)coloredSeen.set(identity,child);
                     if (targetStats(child.engineState, targets) === targets.length) {
                         rememberBest(child);
                     }
-                    const existing = next.get(child.stateKey);
-                    if (!existing || compareNodes(child, existing, targets.length) < 0) {
-                        next.set(child.stateKey, child);
+                    const existing = next.get(identity);
+                    if (!existing || (coloredGoals?coloredCostOrder(child,existing):compareNodes(child, existing, targets.length)) < 0) {
+                        next.set(identity, child);
                     }
                 }
                 if (typeof hook.onProgress === 'function' && metrics.expandedNodes % 250 === 0) {
@@ -5599,7 +5640,7 @@
             }
             if (stopped) break;
             const generated = Array.from(next.values());
-            const children = configuredExchangeChain.length
+            const children = coloredGoals ? selectColoredBeam(generated,beamWidth) : configuredExchangeChain.length
                 ? generated.sort((a, b) =>
                     compareNodes(a, b, targets.length)
                 ).slice(0, beamWidth)
@@ -5647,7 +5688,7 @@
             };
         }
         if (bestRoute) {
-            const proven = !beamPruned && !metrics.beamPrunedNodes;
+            const proven = coloredGoals ? bestRoute.pills === 0 : !beamPruned && !metrics.beamPrunedNodes;
             return {
                 ok: true,
                 status: proven ? 'optimal' : 'resource-limited',
@@ -5660,7 +5701,7 @@
         return {
             ok: false,
             status: beamPruned ? 'resource-limited' : 'no-route',
-            provenOptimal: !beamPruned,
+            provenOptimal: !coloredGoals && !beamPruned,
             route: null,
             metrics,
             stopReason: beamPruned ? 'beam-pruned' : 'frontier-exhausted',
