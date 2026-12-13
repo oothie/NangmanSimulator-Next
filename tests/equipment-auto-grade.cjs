@@ -91,3 +91,40 @@ for(let i=0;i<20;i++)boundedRegion(cache,String(i),column(20));
 assert.ok(cache.size<=12);
 assert.ok([...cache.values()].reduce((sum,c)=>sum+c[0].normal.length,0)<=12000);
 console.log('PASS regional cache row and LRU entry bounds');
+
+ // Real crafting preview must distinguish missing values from an explicit zero.
+{
+ const previewCode=constants+'\n'+sliceCode('function rkWhale228(','function rkAdvanceUniqueSeed228(')+
+  sliceCode('function rkRegionRoll228(','function rkUniqueRegionSequence228(')+
+  sliceCode('function rkIntBetween233(','function rkXilianMudPct233(')+
+  sliceCode('function rkMakeExts233(','function rkStrongPreviewNative233(')+'return rkMakePreviewNative233;';
+ const make=new Function('EQUIP_DATA','makeRndSnapshot','window','extractMakeRnd','ename',previewCode);
+ const data={equipment:Object.fromEntries([8,9,10].map(id=>[id,{id,type:1,lv:id*10,base:{atk:1},exts:{atk_add:[180,40]}}])),papers:{1:{id:1,min_color:1,max_color:4}},craftsman:{1:{shouyi:[100,0,0,0]}}};
+ const req=id=>({equip_id:id,select_id:1,npc_id:1});
+ const preview=(st,r,n=1)=>make(data,st,{},()=>null,c=>String(c.id))(r,n);
+ for(const raw of [null,undefined,'','  ',false,true,{},[],NaN,Infinity,-1,1.5,'bad']){
+  const z=preview({Seeds:{1:{9:raw}}},req(9));assert.equal(z.items.length,0);assert.ok(z.error);
+ }
+ for(const raw of [0,'0',12,'12']){
+  const z=preview({Seeds:{1:{9:raw}}},req(9));assert.equal(z.error,undefined);assert.equal(z.items.length,1);
+ }
+ const st={Seeds:{1:{8:123,9:123,10:123}}};
+ for(const r of [null,{...req(9),equip_id:99},{...req(9),npc_id:99},{...req(9),select_id:99}]){
+  const z=preview(st,r);assert.equal(z.items.length,0);assert.ok(z.error);
+ }
+ // A 90+ first pity can still be derived from the valid shared seed.
+ const birth=preview({...st,MakeLucky:{9:{count:10}}},req(9));
+ const explicit=preview({...st,MakeLucky:{9:{count:10}},LuckySeeds:{9:132}},req(9));
+ assert.deepEqual(birth,explicit);assert.equal(birth.items[0].pity,true);
+ assert.deepEqual(preview({...st,MakeLucky:{9:{count:10}},LuckySeeds:{9:null}},req(9)),birth);
+ // Lower-tier missing pity and ID-only high-tier missing birth state stop before fake draws.
+ for(const s of [{...st,MakeLucky:{8:{count:10}}},{...st,LuckySeeds:{1:{8:null}},MakeLucky:{8:{count:10}}}]){
+  const z=preview(s,req(8));assert.equal(z.items.length,0);assert.ok(z.error);
+ }
+ const onlyId={IDSeeds:{10:123}};
+ assert.equal(preview(onlyId,req(10)).items.length,1);
+ assert.equal(preview({...onlyId,MakeLucky:{10:{count:10}}},req(10)).items.length,0);
+ const partial=preview({...st,MakeLucky:{8:{count:9}}},req(8),3);
+ assert.equal(partial.items.length,1);assert.equal(partial.items[0].pity,false);assert.ok(partial.error);
+ console.log('PASS missing crafting fields, explicit zero and verified first-pity seed derivation');
+}
