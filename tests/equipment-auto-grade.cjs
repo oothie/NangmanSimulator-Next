@@ -128,3 +128,17 @@ console.log('PASS regional cache row and LRU entry bounds');
  assert.equal(partial.items.length,1);assert.equal(partial.items[0].pity,false);assert.ok(partial.error);
  console.log('PASS missing crafting fields, explicit zero and verified first-pity seed derivation');
 }
+
+{
+ let calls=0;
+ const partial=(req,n)=>{calls++;return {items:Array.from({length:Math.min(n,req.limit)},(_,i)=>({index:i+1,S:i+10,pity:i===2,pity_order:i===2?1:0})),error:n>req.limit?'missing pity source':undefined}};
+ const api=new Function('rkMakePreviewNative233',sliceCode('function regionReplayReader352(','function findSpecialMaterials361(')+'return {split:regionSplitPity352,reader:regionReplayReader352};')(partial);
+ const short=api.split({limit:4},20);assert.equal(short.normal.length,3);assert.equal(short.pity.length,1);assert.ok(short.error);
+ const read=api.reader(partial),before=calls;
+ for(const item of [...short.normal,...short.pity])assert.equal(read(short,{limit:4},'same',item.index).S,item.S);
+ assert.equal(calls,before+1);
+ assert.equal(read(short,{limit:4},'same',5),null);
+ const enough=api.split({limit:21},20);assert.equal(enough.error,undefined);assert.equal(enough.normal.length,20);assert.equal(enough.pity.length,1);
+ const empty=api.split({limit:0},20);assert.ok(empty.error);assert.equal(empty.normal.length,0);
+ console.log('PASS verified regional prefix, replay and scan beyond requested normal count');
+}
