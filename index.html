@@ -6116,10 +6116,11 @@ function questUnifiedGroup(x){
  const parent=x.parents.map(id=>window.NANGMAN_QUEST_60014?.quests?.[id]).find(p=>p&&Number(p.type)!==99);
  return parent?questTypeInfo(parent.type):own;
 }
+const QUEST_REGION_NAMES={"wyc":"망우촌","nyz":"남양도","ly":"낙양","fmz":"봉명집","swz":"쌍왕진","lxz":"낙하진","hj_cz":"창주","taz":"태안진","ywg":"약왕곡","hss":"형산","hua":"화산","hsn":"항산","hz":"항주","gs":"고소","lqz":"용천진","qz":"천주","guiyun_1":"귀운도","cd":"성도","qc":"청성산","emei":"아미","nl":"남령","nz_dl":"남조·대리","yz":"유주","cbs":"백산","dh":"돈황","sfj":"십방집","qls":"기련산","sb":"새북","dxs":"대설산","kunlun":"곤륜산","ts":"천산","xueyuan01":"설원","wsc":"무쌍성"};
 function questUnifiedRegion(x){
  const original=window.NANGMAN_QUEST_60014?.quests||{};
  const parent=x.parents.map(id=>original[id]).find(p=>p&&Number(p.type)!==99),row=x.type===99&&parent?parent:x;
- const n=Number(row.type),regions={"wyc":"망우촌","nyz":"남양도","ly":"낙양","fmz":"봉명집","swz":"쌍왕진","lxz":"낙하진","hj_cz":"창주","taz":"태안진","ywg":"약왕곡","hss":"형산","hua":"화산","hsn":"항산","hz":"항주","gs":"고소","lqz":"용천진","qz":"천주","guiyun_1":"귀운도","cd":"성도","qc":"청성산","emei":"아미","nl":"남령","nz_dl":"남조·대리","yz":"유주","cbs":"백산","dh":"돈황","sfj":"십방집","qls":"기련산","sb":"새북","dxs":"대설산","kunlun":"곤륜산","ts":"천산","xueyuan01":"설원","wsc":"무쌍성"};
+ const n=Number(row.type),regions=QUEST_REGION_NAMES;
  if(regions[row.type2])return [String(row.type2),regions[row.type2]];
  if(n===12&&row.type2)return [String(row.type2),String(row.type2name||row.name||'').split(/[·・]/)[0]];
  if(n===13&&row.type2==='jxz'){const region=String(row.name||'').split(/[·・]/)[0],key=Object.keys(regions).find(k=>regions[k]===region);return [key||'dungeon:'+region,region];}
@@ -6208,17 +6209,31 @@ function questListIndex(m){
   if(region[0]&&!regions.has(region[0]))regions.set(region[0],region[1]);
   return {x,group,region,search:null};
  }).sort((a,b)=>Number(a.x.id)-Number(b.x.id)||a.x.name.localeCompare(b.x.name,'ko'));
- questIndexMemo={model:m,regions,rows,filtered:null};return questIndexMemo;
+ questIndexMemo={model:m,regions,rows,byRow:new Map(rows.map(e=>[e.x,e])),filters:new Map(),filtered:null};return questIndexMemo;
 }
 function questSearchText(entry,m){
- if(entry.search===null){const x=entry.x;entry.search=[questUnifiedTitle(x,m),x.detail,questUnifiedGroup(x)[1],questUnifiedRegion(x)[1],x.faction?.name||'',x.faction?.rank||'',...x.reward.map(r=>r.name||''),...(x.dungeon?x.children.map(id=>m.rowMap.get(id)?.name||''):[]),x.sourceStage?.label||'',x.sourceStage?.next||'',x.sourceNote||'',x.opening?.text||'',x.catalogueDetail||'',...(x.sourceGrants||[]).map(g=>g.name+' '+g.source),...(x.variants||[]).flatMap(y=>[y.name,y.detail,...y.reward.map(r=>r.name||'')])].join(' ').normalize('NFC').toLocaleLowerCase('ko');}
+ if(entry.search===null){const x=entry.x;entry.search=[questUnifiedTitle(x,m),x.detail,entry.group[1],entry.region[1],x.faction?.name||'',x.faction?.rank||'',...x.reward.map(r=>r.name||''),...(x.dungeon?x.children.map(id=>m.rowMap.get(id)?.name||''):[]),x.sourceStage?.label||'',x.sourceStage?.next||'',x.sourceNote||'',x.opening?.text||'',x.catalogueDetail||'',...(x.sourceGrants||[]).map(g=>g.name+' '+g.source),...(x.variants||[]).flatMap(y=>[y.name,y.detail,...y.reward.map(r=>r.name||'')])].join(' ').normalize('NFC').toLocaleLowerCase('ko');}
  return entry.search;
 }
 function questFilteredRows(index,m,tab,category,region,q,openingFilter='all'){
- const key=[tab,category,region,q,openingFilter];
+ const key=[tab,category,region,q,openingFilter],signature=JSON.stringify(key);
  if(equalWikiRefs(index.filtered?.key,key))return index.filtered.rows;
+ const cache=index.filters||(index.filters=new Map());
+ if(cache.has(signature)){
+  const rows=cache.get(signature);cache.delete(signature);cache.set(signature,rows);
+  index.filtered={key,rows};return rows;
+ }
  const rows=index.rows.filter(entry=>{const x=entry.x;return x.state===tab&&(tab!=='before'||openingFilter==='all'||(x.opening?.status||'unknown')===openingFilter)&&(category==='all'||entry.group[0]===category||(category==='sub'&&x.type===99))&&(region==='all'||entry.region[0]===region)&&(!q||questSearchText(entry,m).includes(q));}).map(entry=>entry.x);
+ cache.set(signature,rows);while(cache.size>16)cache.delete(cache.keys().next().value);
  index.filtered={key,rows};return rows;
+}
+function questSummaryHtml(index,x,m){
+ const entry=index.byRow?.get(x);
+ if(entry?.summary!==undefined)return entry.summary;
+ const group=entry?.group||questUnifiedGroup(x),region=entry?.region||questUnifiedRegion(x);
+ const html='<summary><div class="quest-unified-title"><strong>'+escape(questUnifiedTitle(x,m))+'</strong><small>'+escape(group[1])+(region[1]?' · '+escape(region[1]):'')+' · '+escape(x.evidence)+'</small>'+questUnifiedReward(x)+'</div></summary>';
+ if(entry)entry.summary=html;
+ return html;
 }
 function questView(){
  const api=window.NangmanQuest,original=window.NANGMAN_QUEST_60014?.quests;
@@ -6241,7 +6256,7 @@ function questView(){
  questPage=focus?1:Math.max(1,Math.min(questPage,pages));
  const first=(questPage-1)*questCatalogLimit,last=Math.min(first+questCatalogLimit,filtered.length);
  const pagination=pages>1&&!focus?'<nav class="quest-pagination" aria-label="임무 목록 페이지"><button type="button" data-quest-page="1" '+(questPage===1?'disabled':'')+'>처음</button><button type="button" data-quest-page="'+(questPage-1)+'" '+(questPage===1?'disabled':'')+'>이전</button>'+Array.from({length:pages},(_,i)=>i+1).filter(i=>i===1||i===pages||Math.abs(i-questPage)<=2).map((i,n,a)=>(n&&i-a[n-1]>1?'<span>…</span>':'')+'<button type="button" data-quest-page="'+i+'" class="'+(i===questPage?'active':'')+'" '+(i===questPage?'aria-current="page"':'')+'>'+i+'</button>').join('')+'<button type="button" data-quest-page="'+(questPage+1)+'" '+(questPage===pages?'disabled':'')+'>다음</button><button type="button" data-quest-page="'+pages+'" '+(questPage===pages?'disabled':'')+'>마지막</button></nav>':'';
- const rows=filtered.slice(first,last).map(x=>'<details class="quest-catalog-item quest-unified-item" data-quest-detail-id="'+escape(x.id)+'" '+(focus?'open':'')+'><summary><div class="quest-unified-title"><strong>'+escape(questUnifiedTitle(x,m))+'</strong><small>'+escape(questUnifiedGroup(x)[1])+(questUnifiedRegion(x)[1]?' · '+escape(questUnifiedRegion(x)[1]):'')+' · '+escape(x.evidence)+'</small>'+questUnifiedReward(x)+'</div></summary>'+(focus?questUnifiedDetail(x,m):'')+'</details>').join('');
+ const rows=filtered.slice(first,last).map(x=>'<details class="quest-catalog-item quest-unified-item" data-quest-detail-id="'+escape(x.id)+'" '+(focus?'open':'')+'>'+questSummaryHtml(index,x,m)+(focus?questUnifiedDetail(x,m):'')+'</details>').join('');
  const filters='<div class="quest-unified-toolbar"><input type="search" id="questSearch" placeholder="임무명 · 지역 · 보상 검색" value="'+escape(questSearch)+'"><label class="quest-region-picker">지역 <select id="questRegion"><option value="all">전체 지역</option>'+[...regions].sort((a,b)=>a[1].localeCompare(b[1],'ko')).map(([k,n])=>'<option value="'+escape(k)+'" '+(k===questRegion?'selected':'')+'>'+escape(n)+'</option>').join('')+'</select></label></div>'+
  '<div class="quest-branch-filters">'+groups.map(([k,n])=>'<button type="button" data-quest-category="'+k+'" class="'+(questCategory===k?'active':'')+'">'+n+'</button>').join('')+'</div>'+(questTab==='before'?'<div class="quest-branch-filters" aria-label="선행 조건 상태">'+[['all','전체'],['candidate','선행 조건 충족'],['blocked','미충족'],['partial','일부 충족'],['unknown','미확인']].map(([k,n])=>'<button type="button" data-quest-start="'+k+'" class="'+(questStartOnly===k?'active':'')+'">'+n+'</button>').join('')+'</div>':'');
  return '<div class="module-wrap">'+moduleHero('임무','')+nav+'<div class="module-panel quest-unified-page">'+
