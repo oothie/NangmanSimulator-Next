@@ -65,12 +65,14 @@ function exchangeCandidates(state,data){
   const family=type(slot.id);
   purpleCounts.set(family,(purpleCounts.get(family)||0)+1);
  }
+ // An earlier lower-grade family member causes a conflict even when
+ // unlocked; requiring a lock silently drops legal native exchanges.
  const first=new Map(),positions=[];
  for(let i=0;i<slots.length;i++){
   const slot=slots[i],family=type(slot.id),early=first.get(family);
   if(quality(slot.id)===4&&
      ((purpleCounts.get(family)||0)>=2||
-      (early?.locked&&quality(early.id)<4)))positions.push(i);
+      (early&&quality(early.id)<4)))positions.push(i);
   if(!first.has(family))first.set(family,slot);
  }
  return positions;
