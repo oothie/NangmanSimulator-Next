@@ -2304,3 +2304,20 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
  }
  console.log('PASS malformed main story identifiers cannot invent completion or a live main quest');
 }
+
+{
+ const source={1:{id:1,type:4,name:'합성 명시값',finish_req:[3,'yes','==',1]},2:{id:2,type:4,name:'합성 기본값',finish_req:[3,'missing','==',0]}};
+ for(const row of [null,{},[],{Key:''},{Key:' '},{Key:true},{Key:{x:1}},{Key:1.5}]){
+  for(const model of ['gameCatalogueModel','catalogModel']){
+   const m=api[model]({MainRole:{},Branch:{},globalVariable:[{Key:'yes',Value:1},row],Items:[]},source);
+   assert.equal(m.rowMap.get('1').state,'done');
+   assert.equal(m.rowMap.get('2').conditions[0].match,null);
+   assert.notEqual(m.rowMap.get('2').state,'done');
+  }
+ }
+ for(const flags of [[],[{Key:'other',Value:0}],[{Key:123,Value:1}],{}])for(const model of ['gameCatalogueModel','catalogModel']){
+  const m=api[model]({MainRole:{},Branch:{},globalVariable:flags,Items:[]},source);
+  assert.equal(m.rowMap.get('2').state,'done');
+ }
+ console.log('PASS explicit quest flags remain valid and unknown missing flags cannot invent completion');
+}
