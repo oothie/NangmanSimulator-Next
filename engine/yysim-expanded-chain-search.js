@@ -56,7 +56,7 @@ class Heap{
  pop(){const a=this.a,v=a[0],x=a.pop();if(a.length){let i=0;while(i*2+1<a.length){let c=i*2+1;if(c+1<a.length&&a[c+1].priority<a[c].priority)c++;if(a[c].priority>=x.priority)break;a[i]=a[c];i=c}a[i]=x}return v}
 }
 async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,guard,
- horizon=4500,nodeLimit=3400,topN=8,initialBest=Infinity,timeBudgetMs=0,
+ horizon=4500,nodeLimit=3400,topN=8,initialBest=Infinity,timeBudgetMs=0,positiveWashCost=false,
  onVerifiedCandidate=null,progress=()=>{}}={}){
  if(!Array.isArray(desiredIds)||desiredIds.length<1||desiredIds.length>4||
   new Set(desiredIds.map(Number)).size!==desiredIds.length)throw Error('체인 탐색 목표 오류');
@@ -155,6 +155,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  const exchangeProbeProfiles=new Map(),exchangeProbeSeen=new Set();
  let directExchangeScans=0,directExchangeHits=0,directExchangeCalls=0,whitePrecursorSamples=0;
  let timeCursor=0,goalCursor=0,goalFrontierExpanded=0;
+ let boundDiscardedNodes=0,reusedFirstWashes=0,zeroCostWashSkips=0;
+ const discardedNodes=new Set();
  const visitedGoalProfiles=new Set();
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions,swapPriority=false){
@@ -415,7 +417,12 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    // intermediate milestones and delayed native carrier opportunities.
    const take=q=>{
     while(q?.length){
-     const v=q.pop();if(!openedNodes.has(v.nodeId))return v;
+     const v=q.pop();
+     if(openedNodes.has(v.nodeId)||discardedNodes.has(v.nodeId))continue;
+     // Cost cannot decrease on a valid path. A stale expensive candidate
+     // must not consume a scarce expansion after a cheaper route is found.
+     if(colorSearch&&v.c>ceiling){discardedNodes.add(v.nodeId);boundDiscardedNodes++;continue;}
+     return v;
     }
     return null;
    };
@@ -457,7 +464,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    restore(node.s);
    if(complete(node.s)){accept(node);continue}
    const s=node.s,w=node.w,locks=(s.talents||[]).filter(t=>t.locked).length;
-   if(colorSearch)probeGoalSwap(node);
+   if(colorSearch&&node.c<ceiling)probeGoalSwap(node);
    if(num(s.zizhi)<154)
     change(node,old=>({...old,zizhi:num(old.zizhi)+1,
      str_gift:num(old.str_gift)+100,con_gift:num(old.con_gift)+100}),
@@ -507,7 +514,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    // same locked carrier can produce different outcomes after N washes,
    // even when no notable target is seen during the wait. Time-banded
    // quotas prevent one early carrier from exhausting every probe.
-   if(colorSearch&&w<limit&&exchangeCandidates(s,talents).length){
+   if(colorSearch&&node.c<ceiling&&w<limit&&exchangeCandidates(s,talents).length){
     const band=Math.floor(w/160),used=timedProbeBands.get(band)||0;
     if(used<8&&timedProbeScans<72){
      timedProbeScans++;timedProbeBands.set(band,used+1);
@@ -539,10 +546,16 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     }
    }
    if(w>=limit)continue;
+   // In the real game every wash costs a positive number of pills. At
+   // the incumbent, preserve all zero-pill slot/lock/exchange branches,
+   // but skip additional washes only when the caller certifies that rule.
+   if(colorSearch&&positiveWashCost&&node.c===ceiling){zeroCostWashSkips++;continue;}
+   let firstWash=null;
    restore(s);
    let before=num(getState().total_wash),ret=doWash();nativeWashes++;
-   if(ret&&!ret.error&&num(getState().total_wash)===before+1)
-    add(cp(getState()),node.actions);
+   if(ret&&!ret.error&&num(getState().total_wash)===before+1){
+    firstWash=cp(getState());add(firstWash,node.actions);
+   }
    // Jump only by replayable contiguous native washes; retain the one-step
    // successor so no speculative/partial RNG states enter the frontier.
    // Colored searches reserve long scans for newly reached lock configurations.
@@ -574,10 +587,13 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     let carrierSamples=0,goalSamples=0,previousColoredWash=num(s.total_wash);
     for(let k=1;k<=maxScan;k++){
      if(timeExpired())break;
-     const previous=colorSearch?previousColoredWash:num(getState().total_wash),out=doWash();nativeWashes++;
-     // One WASM get_state per simulated wash instead of two. Its returned
-     // snapshot is already parsed and owned by this JavaScript caller.
-     const next=getState();
+     const previous=colorSearch?previousColoredWash:num(getState().total_wash);
+     let out,next;
+     if(colorSearch&&k===1&&firstWash){
+      // Exact same starting state and lock mask: reuse the observed
+      // successor, never a predicted roll. Final replay remains independent.
+      restore(firstWash);next=cp(firstWash);out=true;reusedFirstWashes++;
+     }else{out=doWash();nativeWashes++;next=getState();}
      if(longProbe)longProbeWashes++;
      if(!out||out.error||num(next?.total_wash)!==previous+1)break;
      if(colorSearch)previousColoredWash=num(next.total_wash);
@@ -661,7 +677,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   timeFrontierExpanded:timeExpanded,visitedTimeBands:visitedTimeBands.size,maxExpandedWash,
   earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
   timedProbeScans,timedProbeHits,
-  ...(colorSearch?{longProbeScans,longProbeWashes,longProbeStages:Object.fromEntries(longProbeStageUses),goalSwapScans,goalSwapEvents,goalSwapRecoveryScans,directExchangeScans,directExchangeHits,directExchangeCalls,whitePrecursorSamples,goalFrontierExpanded,visitedGoalProfiles:visitedGoalProfiles.size}:{}),
+  ...(colorSearch?{longProbeScans,longProbeWashes,longProbeStages:Object.fromEntries(longProbeStageUses),goalSwapScans,goalSwapEvents,goalSwapRecoveryScans,directExchangeScans,directExchangeHits,directExchangeCalls,whitePrecursorSamples,goalFrontierExpanded,visitedGoalProfiles:visitedGoalProfiles.size,boundDiscardedNodes,reusedFirstWashes,zeroCostWashSkips}:{}),
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
   latestSampledWash:maxSampleWash,
   coloredEventSampling:'time-banded-grade-balanced',
