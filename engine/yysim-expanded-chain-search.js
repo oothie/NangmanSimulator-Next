@@ -139,7 +139,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    next.push({kind:'wash_to',wash_no:w,pills_after:cost(s)});
   return next;
  };
- const heap=new Heap(),stageHeap=new Heap(),timeHeaps=new Map(),seen=new Set(),
+ const heap=new Heap(),stageHeap=new Heap(),timeHeaps=new Map(),goalHeaps=new Map(),seen=new Set(),
   openedNodes=new Set(),routeKeys=new Set(),routes=[];
  let expanded=0,generated=0,pruned=0,nativeWashes=0,exchangeAttempts=0,
   replayRejected=0,exchangeRejected=0,exchangeCallsAvoided=0,sampledGoals=0,
@@ -154,7 +154,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  let goalSwapScans=0,goalSwapEvents=0,goalSwapRecoveryScans=0;
  const exchangeProbeProfiles=new Map(),exchangeProbeSeen=new Set();
  let directExchangeScans=0,directExchangeHits=0,directExchangeCalls=0,whitePrecursorSamples=0;
- let timeCursor=0;
+ let timeCursor=0,goalCursor=0,goalFrontierExpanded=0;
+ const visitedGoalProfiles=new Set();
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions,swapPriority=false){
   const c=cost(s),w=elapsed(s);
@@ -180,6 +181,13 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    const band=Math.floor(w/120);
    if(!timeHeaps.has(band))timeHeaps.set(band,new Heap());
    timeHeaps.get(band).push({...node,priority:c*1000+w/1000});
+   // Reserve a share of exploration for distinct goal/lock profiles.
+   // Exact state identity remains the only deduplication criterion.
+   const heldMask=goals.reduce((mask,id,i)=>mask|(ids(s).includes(id)?1<<i:0),0);
+   const lockMask=goals.reduce((mask,id,i)=>mask|((s.talents||[]).some(t=>Number(t.id)===id&&t.locked)?1<<i:0),0);
+   const profile=[heldMask,lockMask,num(s.zizhi)].join(':');
+   if(!goalHeaps.has(profile))goalHeaps.set(profile,new Heap());
+   goalHeaps.get(profile).push({...node,priority:c*1000+w/1000});
   }
  }
  // Bounded closure of actual native same-wash exchanges. Intermediate
@@ -248,7 +256,10 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    }
    return out;
   };
-  for(const mask of masks){
+  // Spread the bounded scans across near-complete states, rather than
+  // letting four early states consume all 32 masks.
+  const perProfile=Math.ceil(masks.length/2);
+  for(const mask of masks.slice(used*perProfile,(used+1)*perProfile)){
    if(goalSwapScans>=32||timeExpired())break;
    const actions=applyMask(origin,node.actions,mask);
    if(!actions)continue;
@@ -417,12 +428,21 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     }
     return null;
    };
+   const takeGoal=()=>{
+    const profiles=[...goalHeaps.keys()];
+    for(let j=0;j<profiles.length;j++){
+     const profile=profiles[(goalCursor++)%profiles.length],v=take(goalHeaps.get(profile));
+     if(v){visitedGoalProfiles.add(profile);return v}
+    }
+    return null;
+   };
    const order=!colorSearch?['cost']:
-    expanded%5===4?['time','cost','stage']:
-    expanded%5===3?['stage','cost','time']:['cost','stage','time'];
+    expanded%6===5?['goal','cost','stage','time']:
+    expanded%6===4?['time','cost','stage','goal']:
+    expanded%6===3?['stage','cost','time','goal']:['cost','stage','goal','time'];
    let node=null,origin='cost';
    for(const which of order){
-    const v=which==='time'?takeTime():
+    const v=which==='time'?takeTime():which==='goal'?takeGoal():
      take(which==='stage'?stageHeap:heap);
     if(v){node=v;origin=which;break}
    }
@@ -430,6 +450,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    openedNodes.add(node.nodeId);
    expanded++;maxExpandedWash=Math.max(maxExpandedWash,node.w);
    if(origin==='time')timeExpanded++;
+   else if(origin==='goal')goalFrontierExpanded++;
    else if(origin==='stage')stageExpanded++;
    else costExpanded++;
    if(colorSearch?node.c>ceiling:node.c>=ceiling)continue;
@@ -550,15 +571,16 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     // sightings in the first few washes and starve later blue/purple events.
     // Keep the original purple-only sampling untouched.
     const bandWidth=Math.max(1,Math.ceil(maxScan/12));
-    let carrierSamples=0,goalSamples=0;
+    let carrierSamples=0,goalSamples=0,previousColoredWash=num(s.total_wash);
     for(let k=1;k<=maxScan;k++){
      if(timeExpired())break;
-     const previous=num(getState().total_wash),out=doWash();nativeWashes++;
+     const previous=colorSearch?previousColoredWash:num(getState().total_wash),out=doWash();nativeWashes++;
      // One WASM get_state per simulated wash instead of two. Its returned
      // snapshot is already parsed and owned by this JavaScript caller.
      const next=getState();
      if(longProbe)longProbeWashes++;
      if(!out||out.error||num(next?.total_wash)!==previous+1)break;
+     if(colorSearch)previousColoredWash=num(next.total_wash);
      if(colorSearch?cost(next)>ceiling:cost(next)>=ceiling)break;
      const targets=(next.talents||[]).filter(t=>!t.locked&&
       (goalSet.has(Number(t.id))||grade(t.id)>=4||
@@ -639,7 +661,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   timeFrontierExpanded:timeExpanded,visitedTimeBands:visitedTimeBands.size,maxExpandedWash,
   earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
   timedProbeScans,timedProbeHits,
-  ...(colorSearch?{longProbeScans,longProbeWashes,longProbeStages:Object.fromEntries(longProbeStageUses),goalSwapScans,goalSwapEvents,goalSwapRecoveryScans,directExchangeScans,directExchangeHits,directExchangeCalls,whitePrecursorSamples}:{}),
+  ...(colorSearch?{longProbeScans,longProbeWashes,longProbeStages:Object.fromEntries(longProbeStageUses),goalSwapScans,goalSwapEvents,goalSwapRecoveryScans,directExchangeScans,directExchangeHits,directExchangeCalls,whitePrecursorSamples,goalFrontierExpanded,visitedGoalProfiles:visitedGoalProfiles.size}:{}),
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
   latestSampledWash:maxSampleWash,
   coloredEventSampling:'time-banded-grade-balanced',
