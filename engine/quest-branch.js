@@ -230,7 +230,15 @@ function readRoot(s){
  }
  return s;
 }
-function flagsOf(s){const x=s?.globalVariable??s?.GlobalVariable??{};if(Array.isArray(x)){const m=new Map();for(const row of x){if(!row||typeof row!=='object'||(row.Key??row.key)==null)continue;const k=String(row.Key??row.key),v=unwrapValue(row);m.set(k,m.has(k)&&!Object.is(m.get(k),v)?null:v);}return Object.fromEntries(m);}return x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,unwrapValue(v)])):{};}
+function validFlagRecord(row){
+ if(!row||typeof row!=='object'||Array.isArray(row))return false;
+ const key=row.Key??row.key;
+ return typeof key==='string'?Boolean(key.trim()):Number.isSafeInteger(key);
+}
+function flagsTableKnown(table){
+ return table!==null&&typeof table==='object'&&(!Array.isArray(table)||table.every(validFlagRecord));
+}
+function flagsOf(s){const x=s?.globalVariable??s?.GlobalVariable??{};if(Array.isArray(x)){const m=new Map();for(const row of x){if(!validFlagRecord(row))continue;const k=String(row.Key??row.key),v=unwrapValue(row);m.set(k,m.has(k)&&!Object.is(m.get(k),v)?null:v);}return Object.fromEntries(m);}return x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,unwrapValue(v)])):{};}
 // A per-model inventory index preserves the two original predicate validation
 // modes and never retains a previous save. Invalid IDs invalidate the table;
 // invalid quantities invalidate only their own item, including overflow.
@@ -275,7 +283,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{},branchLe
  // Do not synthesize defaults when the entire save table was not supplied.
  const branchKnown=s?.Branch!==null&&typeof s?.Branch==='object'&&!Array.isArray(s.Branch);
  const rawFlags=s?.globalVariable??s?.GlobalVariable;
- const flagsKnown=rawFlags!==null&&typeof rawFlags==='object'&&(!Array.isArray(rawFlags)||rawFlags.every(v=>v&&typeof v==='object'&&(v.Key??v.key)!=null));
+ const flagsKnown=flagsTableKnown(rawFlags);
  const data=Object.values(source).filter(x=>x&&x.id!=null).map(x=>String(x.id)==='495'&&Array.isArray(x.subtask)&&x.subtask.includes(497)&&source[496]?.name==='흑백무상'?{...x,subtask:[...new Set([496,...x.subtask])]}:x),byId=new Map(data.map(x=>[String(x.id),x])),parents=new Map(),refs=new Map();
  for(const x of data){
   for(const id of (Array.isArray(x.subtask)?x.subtask:x.subtask==null?[]:[x.subtask]).map(String)){const list=parents.get(id)||[];list.push(String(x.id));parents.set(id,list);}
@@ -2362,7 +2370,7 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  const validTable=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
  const branch=validTable(s?.Branch)?s.Branch:{},branchKnown=validTable(s?.Branch);
  const rawFlags=s?.globalVariable??s?.GlobalVariable;
- const flags=flagsOf(s),flagsKnown=validTable(rawFlags)||Array.isArray(rawFlags)&&rawFlags.every(x=>x&&typeof x==='object'&&(x.Key??x.key)!=null);
+ const flags=flagsOf(s),flagsKnown=flagsTableKnown(rawFlags);
  const numeric=x=>{x=unwrapValue(x);return typeof x==='number'&&Number.isFinite(x)?x:null;};
  const rawTask=numeric(s?.Task?.id),task=Number.isSafeInteger(rawTask)&&rawTask>=0?rawTask:null;
  const countItem=createBagCounter(s?.Items,false);
