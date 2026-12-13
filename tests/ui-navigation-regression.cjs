@@ -1628,3 +1628,56 @@ console.log('PASS equipment 100-row pagination boundary coverage');
  const fresh=api.index({...m});assert.notEqual(fresh,idx);assert.equal(fresh.filters.size,0);
  console.log('PASS bounded quest filters and summary reuse; 1800 redundant summary constructions avoided');
 }
+
+{
+ const assert=require('node:assert/strict');
+ const build=new Function(take('const growthSaveMemo=','function yyProgressView(')+'return yyProgressEntries;')();
+ const main={type:'주인공',id:101,name:'합성 주인공',raw:{ID:101}},comp={type:'동료',id:201,name:'합성 동료',raw:{ID:201}};
+ const people=[main,comp],entries=people.map(r=>({r}));
+ const save={globalVariable:{num_guiyun_hit:102,ng_addmaxhp:101,ng_addmaxzq:200,home_ssrx_max:31,duanwu_qc_mulan:1,first_2650:3,first_3746:1,'3765_101':4,'3765_201':2,'3766_101':5,'3767_101':3,'3768_101':1}};
+ const get=(r,mode,name)=>build(save,r,mode).items.find(g=>g.title===name);
+ assert.deepEqual(get(main,'training','귀운도 파도 수련').values[0],{label:'명중',current:102,max:100,soft:true});
+ assert.deepEqual(get(main,'training','남궁 선배 경락 조율').values.map(x=>[x.current,x.max]),[[505,null],[200,200]]);
+ assert.equal(get(main,'training','석쇄력 겨루기').scope,'account');
+ assert.deepEqual(get(main,'training','석쇄력 겨루기').values.map(x=>[x.current,x.max]),[[31,31]]);
+ assert.equal(get(comp,'training','석쇄력 겨루기'),undefined);
+ assert.equal(get(comp,'training','귀운도 파도 수련'),undefined);
+ assert.equal(get(comp,'training','남궁 선배 경락 조율'),undefined);
+ for(const [title,n] of [['미나리만두',4],['부추만두',5],['돼지고기만두',3],['소고기만두',1]]){
+  const val=get(main,'consumable',title).values[0];assert.equal(val.current,n);assert.equal(val.max,5);
+ }
+ assert.equal(get(comp,'consumable','미나리만두').values[0].current,2);
+ assert.equal(get(main,'consumable','단오절 목란탕').values[0].current,1);
+ assert.equal(get(main,'consumable','자오취골단').values[0].current,1);
+ assert.equal(get(main,'consumable','납팔죽').scope,'account');
+ assert.equal(get(comp,'consumable','납팔죽'),undefined);
+ const model=new Function('yyProgressEntries','yyGrowthRecordCard','escape','let save={},roles=[];'+take('const accountCharacterGrowthState=','function bindAccountGrowthCards(')+'return {set:(s,r)=>{save=s;roles=r},cards:accountCharacterGrowthCards,state:accountGrowthSelection};')(build,g=>'<section>'+g.title+'</section>',String);
+ model.set(save,people);
+ for(const mode of ['training','consumable'])for(const scope of ['main','companion']){
+  model.state(entries,mode).scope=scope;
+  const html=model.cards(entries,mode);
+  assert.equal((html.match(/class="growth-shared-card"/g)||[]).length,1);
+  assert.equal((html.match(/class="growth-role-card"/g)||[]).length,1);
+  for(const name of mode==='training'?['석쇄력 겨루기']:['자오취골단','납팔죽'])assert.equal(html.split(name).length-1,1);
+ }
+ console.log('PASS restored source growth counters, exact per-role limits and single shared account ownership');
+}
+{
+ const assert=require('node:assert/strict');let draws=0;
+ const card=new Function('escape','yyPillEffect','accountProgressBar',take('const growthRecordHtmlMemo=','function yyRoleGrowthOverview(')+'return yyGrowthRecordCard;')(String,()=>'',()=>{draws++;return '<meter></meter>'});
+ const groups=Array.from({length:100},(_,i)=>({title:'합성 '+i,values:[{label:'횟수',current:i,max:100}]}));
+ for(let pass=0;pass<20;pass++)for(const group of groups)assert.ok(card(group,'training').includes(group.title));
+ assert.equal(draws,100);
+ card(groups[0],'consumable');assert.equal(draws,101);
+ assert.ok(card(groups[0],'training',{values:[{label:'대체',current:1,max:2}]}).includes('대체'));assert.equal(draws,102);
+ card({...groups[0]},'training');assert.equal(draws,103);
+ assert.ok(card({title:'공통 기록',detail:'수령 인물 미확인',values:[{label:'횟수',current:1,max:1}]},'training').includes('수령 인물 미확인'));
+ console.log('PASS 1900 redundant growth tile builds avoided; kind, override and new-save record isolation');
+}
+{
+ const assert=require('node:assert/strict');
+ const search=new Function('questUnifiedTitle',take('function questSearchText(','function questFilteredRows(')+'return questSearchText;')(x=>x.name);
+ const entry={group:['main','주요'],region:['a','지역'],search:null,x:{name:'합성 임무',detail:'',evidence:'원본 실행 완료 확인',reward:[]}};
+ assert.ok(search(entry,{}).includes('원본 실행 완료 확인'));
+ console.log('PASS quest evidence label searchable');
+}
