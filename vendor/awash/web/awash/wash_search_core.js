@@ -4832,7 +4832,7 @@
             rememberBest(rootNode);
         }
         stateSeen.set(coloredGoals?rootNode.searchKey:rootNode.stateKey, rootNode.pillsUsed);
-        if(coloredGoals)coloredSeen.set(rootNode.searchKey,rootNode);
+
 
         function generateChainPrelude(node, output, targetKeepOverride) {
             const expected =
@@ -5603,7 +5603,11 @@
                 }
                 const node = frontier[index];
                 if (bestRoute && (coloredGoals?node.pillsUsed>bestRoute.pills:node.pillsUsed>=bestRoute.pills)) continue;
-                if(coloredGoals&&coloredSeen.get(node.searchKey)!==node)continue;
+                if(coloredGoals){
+                    const expandedPrior=coloredSeen.get(node.searchKey);
+                    if(expandedPrior&&coloredCostOrder(expandedPrior,node)<=0){metrics.dominatedNodes++;continue;}
+                    coloredSeen.set(node.searchKey,node);
+                }
                 if (targetStats(node.engineState, targets) === targets.length) {
                     rememberBest(node);
                     continue;
@@ -5617,8 +5621,11 @@
                         metrics.dominatedNodes++;
                         continue;
                     }
-                    stateSeen.set(identity, child.pillsUsed);
-                    if(coloredGoals)coloredSeen.set(identity,child);
+                    // A beam-discarded state was never expanded. Do not make
+                    // its generation a permanent dominance proof: a later
+                    // path to that exact state must remain eligible.
+                    if(!coloredGoals||!stateSeen.has(identity)||stateSeen.get(identity)>child.pillsUsed)
+                        stateSeen.set(identity, child.pillsUsed);
                     if (targetStats(child.engineState, targets) === targets.length) {
                         rememberBest(child);
                     }
