@@ -8,7 +8,16 @@ const cp=x=>JSON.parse(JSON.stringify(x)),num=x=>Number(x||0);
 // Native exchanges can REMOVE a carrier slot and APPEND the resulting
 // talent. Its new index is not necessarily the removed slot's index.
 // Compare talent multisets, not positions, and retain same-ID RNG advances.
-function exchangeDestination(before,after,removedId,result=null,catalog=null){
+function exchangeDestination(before,after,removedId,result=null,catalog=null,sameIdOnly=false){
+ // Pure-purple compatibility: correct only the independently reported
+ // same-ID transition. An empty-slot refill must not masquerade as the
+ // replacement. Keep the legacy destination rule for all other pure moves.
+ if(sameIdOnly){
+  const reported=String(result?.exchanged_to??''),id=Number(removedId);
+  if(reported!==''&&(reported===String(id)||reported===String(catalog?.[id]?.name||''))&&
+     (after?.talents||[]).some(t=>Number(t.id)===id))return id;
+  result=null;catalog=null;
+ }
  const counts=new Map();
  for(const t of before?.talents||[]){
   const id=Number(t.id);counts.set(id,(counts.get(id)||0)+1);
@@ -479,7 +488,7 @@ async function run({desiredIds,talents,getState,setState,doWash,washMulti,exchan
     if(i<0)return false;
     const ret=exchangeTalent(i),next=getState();exchangeAttempts++;
     if(!ret||ret.error||key(next)===key(old)||
-      exchangeDestination(old,next,Number(a.from_id),colorSearch?ret:null,colorSearch?talents:null)!==Number(a.to_id))
+      exchangeDestination(old,next,Number(a.from_id),ret,talents,!colorSearch)!==Number(a.to_id))
       return false;
    }else return false;
   }
@@ -642,7 +651,7 @@ async function run({desiredIds,talents,getState,setState,doWash,washMulti,exchan
     let ret;
     try{ret=exchangeTalent(i)}catch(_){exchangeRejected++;continue}
     exchangeAttempts++;
-    const after=cp(getState()),to=exchangeDestination(before,after,from,colorSearch?ret:null,colorSearch?talents:null);
+    const after=cp(getState()),to=exchangeDestination(before,after,from,ret,talents,!colorSearch);
     if(!ret||ret.error||!Number.isInteger(to)||
        key(before)===key(after)||cost(after)<node.c)continue;
     add(after,flush(node.actions,s).concat({
