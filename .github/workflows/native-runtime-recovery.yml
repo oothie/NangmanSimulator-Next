@@ -1,0 +1,29 @@
+name: Native runtime recovery
+on:
+  push:
+    branches: [experiment/native-runtime-recovery-20261213]
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify tracked runtime assets
+        run: |
+          test -s vendor/yysim/wasm_data.js
+          test -s vendor/yysim/core_glue.js
+          test -s vendor/yysim/data.js
+          test -s engine/yysim-native-search-guard.js
+          sha256sum vendor/yysim/wasm_data.js vendor/yysim/core_glue.js vendor/yysim/data.js engine/yysim-native-search-guard.js > native-runtime-sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-runtime-local-regression
+          retention-days: 3
+          path: |
+            vendor/yysim/wasm_data.js
+            vendor/yysim/core_glue.js
+            vendor/yysim/data.js
+            engine/yysim-native-search-guard.js
+            native-runtime-sha256.txt
+          if-no-files-found: error
