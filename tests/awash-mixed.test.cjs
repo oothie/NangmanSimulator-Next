@@ -219,6 +219,22 @@ async function run(id,ids,targets,opts={}){
  assert.equal(mixedBlueResult.result.ok,true,
   'green+blue combined search should acquire the missing blue goal');
  await replayNative([184,170,171,172],mixedBlueResult.result,[184,mixedBlue]);
+ // Test the independent colored beam itself, not merely the combined
+ // forward/legacy fallback. The original source supplied the witness.
+ const beamOnly=sandbox.WashSearchV2.search(probeRaw,[firstLow],{
+  budget:acquired.result.route.pills,coloredCostBeam:true,
+  limits:{maxRuntimeMs:10000,maxExpandedNodes:10000,maxWashSteps:30000,maxUniqueStates:10000},
+  runtime:{beamWidth:80,maxDepth:40,maxRunWashes:90}
+ });
+ assert.equal(beamOnly.metrics.coloredCostBeam,true,'opt-in cost beam must execute');
+ assert.ok(beamOnly.route,'independent mixed cost beam must acquire the native witness');
+ assert.ok(beamOnly.route.pills<=acquired.result.route.pills);
+ await replayNative([170,171,172,173],beamOnly,[firstLow]);
+ assert.ok(acquired.result.metrics.mixedBeamPasses?.some(p=>p.costBeam),
+  'mixed worker must run the cost beam independently of legacy policies');
+ assert.ok(acquired.result.metrics.mixedBeamPasses?.some(p=>!p.costBeam),
+  'mixed worker must retain the independent legacy search');
+ console.log('PASS independent mixed AWASH cost beam, source replay and Korean WASM replay');
  // Test the current mixed chain against an independently enumerated
  // feasible one-wash bound using the actual Korean WASM on synthetic data.
  // No personal save or game-account state is used.
