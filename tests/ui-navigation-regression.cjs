@@ -413,8 +413,21 @@ for(const [join,rank,unlock,title,other] of [['join_LiuShanMen','lv_LiuShanMen',
  const low=model({[join]:1,[rank]:5,[unlock]:1},{...role,raw:{...role.raw,Level:90}}).find(x=>x.title===title);assert(low.detail==='100급 달성 후 이용','level gate');
 }
 assert(!model({}).some(x=>x.title==='육선문 기문 연마'||x.title==='구혼각 혈지 정련'),'unjoined');
+const main={type:'주인공',id:1,raw:{ID:1,Level:100}};
+const mainGroups=flags=>model(flags,main).filter(x=>['육선문 용두 정련','구혼각 혈지 정련'].includes(x.title));
+let g=mainGroups({join_LiuShanMen:1,lv_LiuShanMen:5,'3255_atk':53,'2660_hp':42});
+assert(g.length===2&&g[0].title==='육선문 용두 정련'&&g[0].values[0].current===53&&g[0].detail===''&&g[1].values[1].current===42&&g[1].detail.includes('기존 수련 기록'),'distinct main faction histories');
+g=mainGroups({join_JuHunGe:1,lv_JuHunGe:5,'3255_def':12});
+assert(g.length===2&&g[0].detail.includes('현재 개방 미확인')&&g[1].detail==='','opposite historical faction retained');
+g=mainGroups({'3255_atk':10,'2660_atk':20});
+assert(g.length===2&&g.every(x=>x.detail.includes('현재 개방 미확인')),'unknown faction retains earned records only');
+assert(mainGroups({join_LiuShanMen:1,join_JuHunGe:1}).length===0,'conflicting membership does not invent records');
+assert(mainGroups({join_LiuShanMen:1,lv_LiuShanMen:5}).length===1,'zero-only other faction hidden');
+assert(mainGroups({join_JuHunGe:1,lv_JuHunGe:3,'2660_atk':8})[0].detail.includes('현재 개방 미확인'),'earned low-rank history retained');
+assert(mainGroups({join_LiuShanMen:1,lv_LiuShanMen:3,'3255_atk':'invalid'}).length===0,'invalid counter not earned');
+
 `)();
-console.log('PASS both faction training records stay visible with missing, locked and unlocked breakthrough flags');
+console.log('PASS faction training visibility, unlock flags and distinct main character earned records');
 
 
 

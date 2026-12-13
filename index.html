@@ -4921,8 +4921,18 @@ function buildYYProgressEntries(save,role,tab){
  let items=[];
  if(tab==='training'){
   if(main){
-   if(faction==='lsm'&&rank>=5)items.push(group('육선문 용두 정련',blood.map(([label,key,max])=>row(label,key.replace(/^2660_/,'3255_'),max,true))));
-   if(faction==='jhg'&&rank>=5)items.push(group('구혼각 혈지 정련',blood.map(x=>row(...x,true))));
+   // Main-character faction bonuses have distinct source keys. Preserve an
+   // explicitly earned record even when current membership/rank is unavailable.
+   // Do not offer zero-only records for an unrelated faction.
+   const mainFactionRecords=[
+    ['lsm','육선문 용두 정련',blood.map(([label,key,max])=>[label,key.replace(/^2660_/,'3255_'),max])],
+    ['jhg','구혼각 혈지 정련',blood]
+   ];
+   for(const [owner,title,fields] of mainFactionRecords){
+    const current=faction===owner&&rank>=5;
+    const earned=fields.some(([,key])=>find(key)>0);
+    if(current||earned)items.push(group(title,fields.map(x=>row(...x,true)),current?'':'기존 수련 기록 · 현재 개방 미확인'));
+   }
    items.push(...mainTraining);
   }else if(id!=null&&faction){
    // Keep the faction-specific record visible before the unlock quest.
