@@ -279,7 +279,7 @@ const server=http.createServer((req,res)=>{
  console.log('PASS original yy-sim worker state, preview, wash, constraints and automatic search parity');
  await page.locator('[data-view="quest"]').click();
  assert.equal(questRequests,1,'returning to quest must use cached catalogue');
- const second={...fake,MainRole:{...fake.MainRole,Name:'SYNTHETIC_SECOND_UI',EatDrugs:{2617:7}},Leavers:[{ID:10099,Name:'SYNTHETIC_DEPARTED_UI',Level:100,EatDrugs:{2617:3}}],globalVariable:{...fake.globalVariable,'2633_10044':2,'2633_10099':5,'seahit10099':42}};
+ const second={...fake,MainRole:{...fake.MainRole,Name:'SYNTHETIC_SECOND_UI',EatDrugs:{2617:7}},Leavers:[{ID:10099,Name:'SYNTHETIC_DEPARTED_UI',Level:100,EatDrugs:{2617:3}}],globalVariable:{...fake.globalVariable,'2633_10044':2,'2633_10099':5,'seahit10099':42,join_LiuShanMen:1,lv_LiuShanMen:5,'3255_atk':53,'2660_hp':42}};
  const switchTime=time();await page.locator('#file').setInputFiles({name:'synthetic-second.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(second))});
  await page.locator('[data-view="character"]').click();await page.locator('[data-module-tab="character:consumable"]').click();
  await page.locator('.wr-name').filter({hasText:'SYNTHETIC_SECOND_UI'}).waitFor();
@@ -296,6 +296,14 @@ const server=http.createServer((req,res)=>{
  assert.equal(await departed.locator('.growth-record-tile').filter({hasText:'대력환'}).locator('.account-count').innerText(),'3 / 300');
  assert.equal(await departed.locator('.growth-record-tile').filter({hasText:'용호단'}).locator('.account-count').innerText(),'5 / 5');
  await page.locator('[data-account-growth="training"]').click();
+ await page.locator('[data-growth-scope="main"]').click();
+ const mainGrowth=page.locator('.growth-role-card').filter({hasText:'SYNTHETIC_SECOND_UI'});
+ const currentFaction=mainGrowth.locator('.growth-record-group').filter({hasText:'육선문 용두 정련'});
+ const priorFaction=mainGrowth.locator('.growth-record-group').filter({hasText:'구혼각 혈지 정련'});
+ assert.equal(await currentFaction.locator('.yy-progress-row').filter({hasText:'공격'}).locator('.account-count').innerText(),'53 / 50+');
+ assert.equal(await priorFaction.locator('.yy-progress-row').filter({hasText:'기혈'}).locator('.account-count').innerText(),'42 / 200+');
+ assert.ok((await priorFaction.innerText()).includes('기존 수련 기록 · 현재 개방 미확인'));
+ console.log('PASS actual account main faction training histories and soft-cap display');
  await page.locator('[data-growth-scope="departed"]').click();
  assert.equal(await departed.locator('.growth-record-tile').filter({hasText:'해도 파도 수련'}).locator('.account-count').innerText(),'42 / 100');
  await departed.locator('[data-growth-detail]').click();
