@@ -45,6 +45,33 @@ function restoreImplicitInitialSlots(route,loaded){
  return {...route,actions:[prelude,...actions],
   initial_open_slots:implied-150,initial_slots_reconstructed:true};
 }
+// Native search compresses a sequence of exchanges into a single action.
+// Each chain entry is a destination, including the final destination.
+// Expand only well-formed chains; malformed traces must remain unverified.
+function expandNativeExchangeChains(route){
+ if(!Array.isArray(route?.actions))return route;
+ const actions=[];let changed=false;
+ const value=x=>typeof x==='string'&&x.trim()!==''||typeof x==='number'&&Number.isSafeInteger(x)&&x>0;
+ for(const a of route.actions){
+  if(a?.kind!=='exchange'||!Array.isArray(a.chain)||a.chain.length<2){actions.push(a);continue;}
+  const from=a.from_id??a.from,to=a.to_id??a.to??a.talent;
+  const endpoint=a.chain[a.chain.length-1];
+  if(a.chain.length>64||!value(from)||!value(to)||!a.chain.every(value)||
+     ![a.to_id,a.to,a.talent].some(x=>x!=null&&String(x)===String(endpoint))){actions.push(a);continue;}
+  changed=true;let source=from;
+  for(let i=0;i<a.chain.length;i++){
+   const dest=a.chain[i],last=i===a.chain.length-1;
+   const step={...a,from:source,to:dest,talent:dest};
+   delete step.chain;delete step.from_id;delete step.to_id;delete step.talent_id;
+   if(i>0)delete step.from_index;
+   if(typeof source==='number'||/^\d+$/.test(String(source)))step.from_id=Number(source);
+   if(typeof dest==='number'||/^\d+$/.test(String(dest)))step.to_id=Number(dest);
+   if(!last){delete step.roll_idx;delete step.note;}
+   actions.push(step);source=dest;
+  }
+ }
+ return changed?{...route,actions,exchanges:actions.filter(a=>a?.kind==='exchange').length}:route;
+}
 function run({getState,setState,search},request){
  if(typeof getState!=='function'||typeof setState!=='function'||
     typeof search!=='function')throw Error('원본 WASM 상태 보호 함수가 준비되지 않았습니다');
@@ -83,7 +110,7 @@ function run({getState,setState,search},request){
  if(searchError)throw searchError;
  if(!result||typeof result!=='object'||!Array.isArray(result.routes))
   throw Error('원본 WASM 자동 경로 탐색 결과 형식을 확인할 수 없습니다');
- return {...result,routes:result.routes.map(route=>restoreImplicitInitialSlots(route,saved))};
+ return {...result,routes:result.routes.map(route=>expandNativeExchangeChains(restoreImplicitInitialSlots(route,saved)))};
 }
-root.YYWashNativeSearchGuard={run,canonicalJson,statesEqual,restoreImplicitInitialSlots};
+root.YYWashNativeSearchGuard={run,canonicalJson,statesEqual,restoreImplicitInitialSlots,expandNativeExchangeChains};
 })(window);
