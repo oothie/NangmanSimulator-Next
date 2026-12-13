@@ -2496,7 +2496,15 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    // separate guidance, not as the catalogue state.
    attachStage(row,guide);
    attachRewards(row,row.id);
-   if(guide?.completionOverride?.length)row.sourceNote=guide.completionOverride.join(' · ');
+   if(guide?.completionOverride?.length){
+    row.sourceNote=guide.completionOverride.join(' · ');
+    // Expose exact restored execution completion separately from raw
+    // catalogue points. Never move this row into the raw done bucket.
+    if(!row.finished&&guide.state==='done'){
+     row.sourceConfirmed=true;
+     row.evidence='도감 완료값 미충족 · 원본 실행 완료 확인';
+    }
+   }
   }
   const activeOwners=new Map();
   for(const row of restored.rows){
