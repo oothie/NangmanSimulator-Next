@@ -1476,7 +1476,7 @@ html[data-theme="ink"] :is(
 <script src="./engine/yysim-auto-search.js?rev=1.3.1-all-grade-cost"></script>
 <script src="./engine/awash-adapter.js?rev=20261212-slot-flags"></script>
 <script src="./engine/awash-merge.js?rev=20261212-valid-cost"></script>
-<script src="./engine/awash-runner.js?rev=20261212-incumbent-fallback"></script>
+<script src="./engine/awash-runner.js?rev=20261213-mixed-candidates"></script>
 <script src="./engine/yysim-auto-progressive.js?rev=1.3.1-all-grade-cost"></script>
 <script src="./engine/yysim-target-catalog.js?rev=0.10.50"></script>
 <script src="./engine/yysim-route-replay.js?rev=20261129-step-talents"></script>
@@ -7510,7 +7510,7 @@ window.NangmanPrivateSave?.read().then(record=>{if(record?.data&&!save&&saveRequ
 })();
 </script>
 <script type="module">
-import {washEngine,washSearchEngine,washRouteInspectEngine} from './engine/local-engine-bridge.js?rev=20261212-mixed-candidate-replay';
+import {washEngine,washSearchEngine,washRouteInspectEngine} from './engine/local-engine-bridge.js?rev=20261213-colored-minimum';
 const state=window.__washRuntime={ready:false,active:false,error:'',output:'',loading:false,log:[],undoStates:[],generation:0};
 window.addEventListener('nangman-wash-release',()=>{washEngine.cancel();state.ready=false;state.loading=false;state.seed=null;state.roleId=null;});
 function syncWasmBag(obj){state.bagPills=obj?.has_bag_pills===true&&Number.isFinite(Number(obj.bag_pills))?Number(obj.bag_pills):null;}
@@ -7692,6 +7692,41 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
     if(valid()){state.autoExpandedProgress={...state.autoExpandedProgress,stage:'관성 개선 탐색 중'};announce()}
    },{colorGoals:colorSearch});
    if(!valid())return;
+   if(colorSearch){
+    // Mixed AWASH can return several independent source-replayed candidates.
+    // Source replay alone is not proof of the Korean WASM transition.
+    const seen=new Set();
+    const candidates=[improved?.route,...(improved?.candidates||[])].filter(route=>{
+     if(!route)return false;
+     const key=JSON.stringify([route.pills,route.washes,route.steps]);
+     if(seen.has(key))return false;seen.add(key);return true;
+    }).sort((a,b)=>Number(a.pills)-Number(b.pills)||Number(a.washes)-Number(b.washes)).slice(0,6);
+    let added=false,rejected=0;
+    for(const route of candidates){
+     if(!valid())return;
+     const known=(state.autoExpandedResult?.result?.routes||[])
+      .filter(r=>routeMerge.verified(r,options.desiredIds))
+      .sort((a,b)=>Number(a.pills)-Number(b.pills)||Number(a.washes)-Number(b.washes))[0];
+     if(known&&(Number(route.pills)>Number(known.pills)||
+       (Number(route.pills)===Number(known.pills)&&Number(route.washes)>=Number(known.washes))))break;
+     try{
+      const candidate=window.NangmanAWashAdapter.convert(route,awashInitial,options.desiredIds);
+      if(!candidate?.actions?.length)continue;
+      state.autoExpandedProgress={stage:'관성 경로 한국판 WASM 재현 검증 중'};announce();
+      await washSearchEngine.call('set-state',{...awashInitial,has_bag_pills:true,bag_pills:Math.max(100000,candidate.pills+10000)});
+      if(!valid())return;
+      const check=await washSearchEngine.call('inspect-route',{actions:candidate.actions,finalSlots:candidate.final_slots,washes:candidate.washes,pills:candidate.pills});
+      if(!valid())return;
+      if(check?.verified!==true)throw Error('관성 개선 경로의 한국판 재현 불일치');
+      candidate.native_verified=true;
+      const current=state.autoExpandedResult?.result||result.result;
+      state.autoExpandedResult={...result,colorSearch,result:window.NangmanAWashMerge.merge(current,candidate)};
+      added=true;announce();break;
+     }catch(error){if(!valid())return;rejected++;}
+    }
+    state.autoExpandedAWashNotice=added?'관성 개선 탐색 완료 · 한국판 검증 경로 추가':
+     rejected?'관성 후보 재현 불일치 · 기존 검증 경로 유지':'관성 개선 탐색 완료 · 추가 경로 없음';
+   }else{
    const candidate=window.NangmanAWashAdapter.convert(improved?.route,awashInitial,options.desiredIds);
    // A zero-action route is already satisfied at the unlocked starting state.
    // inspect-route deliberately rejects empty actions, so avoid a false error.
@@ -7708,6 +7743,7 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
      result:window.NangmanAWashMerge.merge(current,candidate)};
    }
    state.autoExpandedAWashNotice=candidate?.actions?.length?'관성 개선 탐색 완료 · 한국판 검증 경로 추가':'관성 개선 탐색 완료 · 추가 경로 없음';
+   }
   }catch(error){
    if(!valid())return;
    state.autoExpandedAWashNotice=window.YYWashAutoSearch.koreanError(error?.message,'관성 개선 탐색 실패 · 기존 경로 유지');
