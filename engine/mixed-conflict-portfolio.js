@@ -1,0 +1,79 @@
+/* Generic native mixed-goal continuation. No fixed route or seed. */
+(function(root){'use strict';
+async function run({goals,catalog,get,set,batch,exchange,canonical,anchors=null,cap,horizon=2500,maxRuntimeMs=90000,progress=()=>{},validateCandidate=()=>true}){
+ const deadline=Date.now()+maxRuntimeMs,goalSet=new Set(goals),orig=get(),grade=id=>Number(catalog[id]?.pinzhi),family=id=>Number(catalog[id]?.type),held=s=>goals.filter(id=>s.talents.some(t=>t.id===id)),cost=s=>s.total_pills,w=s=>s.total_wash,alive=()=>Date.now()<deadline;
+ if(!goals.some(id=>[2,3].includes(grade(id))))return {routes:[],reason:'not-mixed'};
+ const families=new Set(Object.values(catalog).filter(t=>t.pinzhi===4).map(t=>t.type));
+ const stats={anchors:0,batches:0,washes:0,rebuilt:0,exchanges:0,sameIdAdvances:0,lowerGoalCaptures:0,temporaryProbes:0,terminalProbes:0,rejectedCandidates:0,duplicate:0,initialPrecursorProbes:0,firstCarrierDelayProbes:0,firstAnchors:0};let best=null;const seen=new Set();
+ const positions=s=>s.talents.map((t,i)=>grade(t.id)===4&&s.talents.some((u,j)=>j!==i&&family(u.id)===family(t.id)&&(grade(u.id)===4||j<i))?i:-1).filter(i=>i>=0);
+ function unique(node,tag){const k=tag+':'+canonical(node.s);if(seen.has(k)){stats.duplicate++;return false;}seen.add(k);return true;}
+ function config(node,keep,zi=node.s.zizhi){let s=node.s,a=node.actions.slice();if(zi>s.zizhi){a.push({kind:'open_slot',z:zi,wash:w(s)});s={...s,zizhi:zi,str_gift:s.str_gift+100*(zi-s.zizhi),con_gift:s.con_gift+100*(zi-s.zizhi)};}const want=new Set(keep);for(const t of s.talents)if(t.locked&&!want.has(t.id))a.push({kind:'unlock',id:t.id,wash:w(s)});for(const t of s.talents)if(!t.locked&&want.has(t.id))a.push({kind:'lock',id:t.id,wash:w(s)});return {s:{...s,talents:s.talents.map(t=>({...t,locked:want.has(t.id)}))},actions:a};}
+ function scan(node,n,filter){if(!alive())return [];const s=node.s,k=s.talents.filter(t=>t.locked).length;if(k>=s.zizhi-150)return [];const unit=({150:1,151:1,152:2,153:3,154:5})[s.zizhi]+(k?2*k-1:0);n=Math.min(n,Math.floor((cap-cost(s))/unit),horizon-w(s));if(n<=0||!set(s))return [];const rows=batch(n);stats.batches++;stats.washes+=rows.length;const selected=[];for(let i=0;i<rows.length;i++){if(rows[i].total_pills>cap)break;if(filter(rows[i],i))selected.push(i);}if(!selected.length)return [];const out=[];set(s);let previous=0;for(const i of selected){if(!alive())break;const delta=i+1-previous;if(batch(delta).length!==delta)throw Error('batch reconstruct');stats.rebuilt+=delta;previous=i+1;const next=get();if(w(next)!==rows[i].wash_no||cost(next)!==rows[i].total_pills||canonical(next.talents)!==canonical(rows[i].talents))throw Error('batch mismatch');out.push({s:next,actions:node.actions.concat({kind:'wash_to',wash:w(next)})});}return out;}
+ function exchanges(node){const out=[];for(const i of positions(node.s)){if(!alive())break;set(node.s);const from=node.s.talents[i].id;stats.exchanges++;const r=exchange(i),after=get();if(!r||r.error||canonical(after)===canonical(node.s)||cost(after)>cap)continue;const dest=after.talents.find(t=>catalog[t.id]?.name===r.exchanged_to)?.id;if(!dest)continue;const same=from===dest;if(same)stats.sameIdAdvances++;out.push({s:after,actions:node.actions.concat({kind:'exchange',id:from,index:i,wash:w(node.s)}),same});}return out;}
+ function finish(node){if(!alive())return;const h=held(node.s);if(h.length===goals.length){const candidate={pills:cost(node.s),washes:w(node.s),actions:node.actions};if((!best||candidate.pills<best.pills||candidate.pills===best.pills&&candidate.washes<best.washes)&&validateCandidate(candidate)){best=candidate;cap=Math.min(cap,best.pills);progress({...stats,found:best.pills,finalWashes:best.washes});}else stats.rejectedCandidates++;return;}if(h.length!==goals.length-1)return;const c=config(node,h,Math.max(node.s.zizhi,150+goals.length));if(!unique(c,'terminal'))return;stats.terminalProbes++;for(const p of scan(c,horizon-w(c.s),e=>held(e).length===goals.length||positions(e).length)){if(held(p.s).length===goals.length)finish(p);else for(const x of exchanges(p))if(held(x.s).length===goals.length)finish(x);}}
+ function captureColor(node){const h=held(node.s),missing=goals.filter(id=>!h.includes(id)&&[2,3].includes(grade(id)));if(!missing.length)return [];const cfg=config(node,h,Math.max(node.s.zizhi,150+goals.length));if(!unique(cfg,'color'))return [];const result=scan(cfg,120,e=>missing.some(id=>e.talents.some(t=>t.id===id)));stats.lowerGoalCaptures+=result.length;return result;}
+ function progressViaFiller(node){const h=held(node.s);if(h.length>=goals.length-1){finish(node);return;}const cfg=config(node,h,Math.max(node.s.zizhi,150+goals.length));if(!unique(cfg,'filler'))return;const start=scan(cfg,110,e=>e.talents.some(t=>!goalSet.has(t.id)&&grade(t.id)===1)||held(e).length>h.length);for(const p of start){if(!alive())return;if(held(p.s).length>h.length){finish(p);}for(const t of p.s.talents){if(goalSet.has(t.id)||grade(t.id)!==1)continue;stats.temporaryProbes++;const c=config(p,h.concat(t.id));for(const hit of scan(c,6,e=>positions(e).length||held(e).length>h.length)){if(held(hit.s).length>h.length)finish(hit);for(const x of exchanges(hit))if(held(x.s).length>h.length)finish(x);}}}}
+ function seedAdvance(anchor){const h=held(anchor.s);if(h.length!==1)return [];const cfg=config(anchor,h,Math.max(anchor.s.zizhi,150+goals.length)),out=[];for(const p of scan(cfg,12,e=>e.talents.some(t=>!goalSet.has(t.id)&&grade(t.id)<4&&families.has(family(t.id))))){if(!alive())break;for(const t of p.s.talents){if(goalSet.has(t.id)||grade(t.id)===4||!families.has(family(t.id)))continue;stats.temporaryProbes++;const c=config(p,h.concat(t.id));for(const hit of scan(c,8,e=>positions(e).length)){for(const x of exchanges(hit)){if(x.same&&held(x.s).length===h.length)out.push(x);else if(held(x.s).length>=goals.length-1)finish(x);}}}}return out;}
+ function firstAnchors(){
+  const out=[],dedup=new Set(),start={s:orig,actions:[]};
+  const retain=node=>{if(!held(node.s).length||cost(node.s)>cap)return;const k=canonical(node.s);if(dedup.has(k))return;dedup.add(k);out.push(node);stats.firstAnchors++;};
+  // Explore the cheaper initial aptitude first. Every native precursor
+  // sighting is eligible, including later sightings of an identical ID.
+  // No timestamp or character-specific ID is used to choose a precursor.
+  for(let zi=orig.zizhi;zi<=154&&alive();zi++){
+   const base=config(start,[],zi);
+   if(held(base.s).length)retain(base);
+   const observations=scan(base,horizon-w(base.s),e=>held(e).length||positions(e).length||e.talents.some(t=>grade(t.id)<4&&families.has(family(t.id))));
+   for(const p of observations){if(!alive())break;if(held(p.s).length)retain(p);for(const x of exchanges(p))retain(x);
+    for(const t of p.s.talents){if(!alive())break;if(grade(t.id)>=4||!families.has(family(t.id)))continue;
+     const cfg=config(p,[t.id]);if(!unique(cfg,'first-precursor'))continue;stats.initialPrecursorProbes++;
+     for(const hit of scan(cfg,32,e=>held(e).length||positions(e).length)){
+      if(!alive())break;retain(hit);for(const x of exchanges(hit))retain(x);
+      // A collision carrier can be locked while luck/pity advances. Its
+      // replacement may change without any visible slot change.
+      for(const i of positions(hit.s)){
+       const carrier=hit.s.talents[i].id,delay=config(hit,[t.id,carrier]);if(!unique(delay,'first-delay'))continue;stats.firstCarrierDelayProbes++;
+       for(const future of scan(delay,24,e=>positions(e).length)){
+        if(!alive())break;for(const x of exchanges(future))retain(x);
+       }
+      }
+     }
+    }
+   }
+   // Leave budget for the continuation itself; further aptitude levels
+   // can be explored by the normal chain solver, independently.
+   if(out.length>=160)break;
+  }progress({phase:'fresh-first-anchors',...stats});return out;
+ }
+ try{const sorted=(anchors||firstAnchors()).filter(a=>cost(a.s)<=cap).sort((a,b)=>cost(a.s)-cost(b.s)||w(a.s)-w(b.s)),work=[];for(const a of sorted){if(!alive())break;stats.anchors++;if(held(a.s).length===1){work.push(...seedAdvance(a),a);}else if(held(a.s).length===2)work.push(a);else finish(a);}work.sort((a,b)=>Number(!!b.same)-Number(!!a.same)||cost(a.s)-cost(b.s));progress({phase:'seed-advance',continuations:work.length,...stats});for(const a of work){if(!alive())break;if(held(a.s).length===1){for(const p of captureColor(a)){if(!alive())break;progressViaFiller(p);}}else progressViaFiller(a);}}
+ finally{set(orig);}return {routes:best?[best]:[],stats};}
+// Candidate-only compact state. The full state is never modified in the
+// loaded save. Only an independently replayed full-state route may lower
+// the verified bound or be published. Other search phases are unchanged.
+async function runVerified({desiredIds,talents,aptitudes,getState,setState,washMulti,exchangeTalent,guard,horizon=2500,initialBest=Infinity,timeBudgetMs=45000,onVerifiedCandidate=null,progress=()=>{}}){
+ const goals=desiredIds.map(Number),grade=id=>Number(talents[id]?.pinzhi);
+ if(goals.length!==4||goals.filter(id=>grade(id)===4).length!==3||!goals.some(id=>[2,3].includes(grade(id))))return {routes:[],diagnostics:{method:'mixed-conflict-portfolio',unsupportedShape:true}};
+ const clone=x=>JSON.parse(JSON.stringify(x)),original=clone(getState()),base={...clone(original),bag_pills:Math.max(100000,Number(original.bag_pills)||0),has_bag_pills:true},canonical=guard.canonicalJson;
+ const startW=Number(base.total_wash)||0,startC=Number(base.total_pills)||0;
+ const keys=new Set(Object.values(talents).flatMap(t=>t.limits?.par_limit?[String(t.limits.par_limit[0])]:[]));
+ const compact={...base,global_vars:Object.fromEntries(Object.entries(base.global_vars||{}).filter(([k])=>keys.has(k)))};
+ const verified=[];let rejected=0;
+ const restore=s=>{if(!setState(clone(s))||canonical(getState())!==canonical(s))throw Error('원본 WASM 상태 복원 실패');};
+ function verify(candidate){const live=clone(getState()),actions=[];try{restore(base);
+  for(const a of candidate.actions){let s=getState();if(a.wash<Number(s.total_wash))return false;
+   if(a.wash>Number(s.total_wash)){const n=a.wash-Number(s.total_wash),rows=washMulti(n);if(!Array.isArray(rows)||rows.length!==n)return false;s=getState();if(Number(s.total_wash)!==a.wash)return false;}
+   const step={kind:a.kind,wash_no:a.wash-startW,pills_after:Number(s.total_pills)-startC};
+   if(a.kind==='lock'||a.kind==='unlock'){if(!s.talents.some(t=>Number(t.id)===a.id))return false;step.talent_id=a.id;step.talent=talents[a.id]?.name||String(a.id);if(!setState({...s,talents:s.talents.map(t=>Number(t.id)===a.id?{...t,locked:a.kind==='lock'}:t)}))return false;}
+   else if(a.kind==='open_slot'){const d=a.z-Number(s.zizhi);if(d<0||!setState({...s,zizhi:a.z,str_gift:Number(s.str_gift||0)+100*d,con_gift:Number(s.con_gift||0)+100*d}))return false;step.note='자질 '+a.z;}
+   else if(a.kind==='exchange'){const i=a.index??s.talents.findIndex(t=>Number(t.id)===a.id);if(Number(s.talents[i]?.id)!==a.id)return false;const result=exchangeTalent(i),after=getState();if(!result||result.error||canonical(after)===canonical(s))return false;const to=after.talents.find(t=>talents[t.id]?.name===result.exchanged_to)?.id;if(to==null)return false;step.from_id=a.id;step.from_index=i;step.to_id=Number(to);step.from=talents[a.id]?.name||String(a.id);step.to=talents[to]?.name||String(to);}
+   else if(a.kind!=='wash_to')return false;
+   step.pills_after=Number(getState().total_pills)-startC;actions.push(step);
+  }
+  const end=getState();if(Number(end.total_pills)!==candidate.pills||Number(end.total_wash)!==candidate.washes||!goals.every(id=>end.talents.some(t=>Number(t.id)===id)))return false;
+  const route={order_ids:goals.slice(),actions,final_slots:clone(end.talents),pills:candidate.pills-startC,washes:candidate.washes-startW,exchanges:actions.filter(a=>a.kind==='exchange').length,pad:0,native_verified:true,optimal:candidate.pills===startC,strategy:'원본 WASM 임시 잠금·동일 치환 비용 비교'};
+  verified.push(route);verified.sort((a,b)=>a.pills-b.pills||a.washes-b.washes);if(onVerifiedCandidate)onVerifiedCandidate(clone(verified.slice(0,8)));return true;
+ }finally{restore(live);}}
+ try{restore(compact);const result=await run({goals,catalog:talents,get:getState,set:setState,batch:washMulti,exchange:exchangeTalent,canonical,cap:startC+(Number.isFinite(initialBest)?Math.max(0,initialBest):Math.min(12000,horizon*5)),horizon:startW+horizon,maxRuntimeMs:timeBudgetMs,validateCandidate:c=>{const ok=verify(c);if(!ok)rejected++;return ok;},progress});return {routes:verified.slice(0,8),scanned:result.stats?.washes||0,diagnostics:{method:'mixed-conflict-portfolio',...result.stats,fullReplayRejected:rejected,costOptimalityUnproven:!verified.some(r=>r.pills===0)}};
+ }finally{restore(original);}
+}
+root.YYMixedConflictPortfolio={run,runVerified};})(typeof self!=='undefined'?self:globalThis);
