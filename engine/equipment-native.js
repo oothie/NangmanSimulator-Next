@@ -4256,8 +4256,9 @@ function rkRegionRoll228(seed,tx,lv){
 function rkUniqueRegionSequence228(cfg,paper,npc,count){
  const st=makeRndSnapshot||extractMakeRnd(window.__EQUIP_SAVE_ROOT__)||{};
  const shared=st.Seeds?.[String(cfg.type)]?.[String(Math.floor(Number(cfg.lv)/10))];
- if(!Number.isFinite(Number(shared)))return [];
- let bucket=Number(shared),out=[];
+ const initial=parseCraftSeed233(shared);
+ if(!Number.isFinite(initial))return [];
+ let bucket=initial,out=[];
  for(let i=0;i<count;i++){
    const seed=bucket+Number(paper.id);
    let s=rkAdvanceUniqueSeed228(seed,cfg,npc,paper),regions=[];
@@ -4270,8 +4271,9 @@ function rkUniqueRegionSequence228(cfg,paper,npc,count){
 function rkUniqueSeedAfterRegion250(cfg,paper,npc,rowIndex){
  const st=makeRndSnapshot||extractMakeRnd(window.__EQUIP_SAVE_ROOT__)||{};
  const shared=st.Seeds?.[String(cfg.type)]?.[String(Math.floor(Number(cfg.lv)/10))];
- if(!Number.isFinite(Number(shared)))return 0;
- let bucket=Number(shared),idx=Math.max(0,Number(rowIndex)||0);
+ const initial=parseCraftSeed233(shared);
+ if(!Number.isFinite(initial))return 0;
+ let bucket=initial,idx=Math.max(0,Number(rowIndex)||0);
  for(let i=0;i<idx;i++)bucket=rkWhale228(bucket,99999999).seed;
  const seed=bucket+Number(paper.id);
  let z=rkAdvanceUniqueSeed228(seed,cfg,npc,paper);
@@ -4334,7 +4336,7 @@ function paintUniqueRegionSeq(h,id){
  const allRoutes=paper?uniqueFixedRoutes229(id,paper):[];
  let routes=(routeMat===3025||routeMat===3035)?allRoutes.filter(rt=>uniqueRouteRank228(rt,routeMat)<99).sort((a,b)=>uniqueRouteRank228(a,routeMat)-uniqueRouteRank228(b,routeMat)):allRoutes;
  if(!paper||!routes.length){h.innerHTML='<p class="note218">이 유일템의 지정 제작처를 찾지 못했습니다.</p>';return}
- const count=50;
+ const count=100;
  /* v2.64: 지역부가 시퀀스는 v2.46에서 검증된 경량 엔진을 그대로 사용한다.
     상세 이동용 전체 제작 결과는 별도로 준비하며 지역표 계산에는 절대 사용하지 않는다. */
  const cols=routes.map(rt=>({rt,items:rkUniqueRegionSequence228(cfg,paper,rt.npc,count),detailItems:null}));
