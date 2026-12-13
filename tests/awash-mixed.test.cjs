@@ -282,5 +282,39 @@ async function run(id,ids,targets,opts={}){
   'verified mixed chain may not exceed the independent one-wash bound');
  assert.equal(canonical(read()),canonical(initial),'native mixed search restores exact state');
  console.log('PASS actual Korean WASM mixed one-wash cost bound and exact restoration');
+ // Actual native conflict on an UNLOCKED earlier lower-grade slot.
+ // A subsequent native exchange may also populate a previously empty slot.
+ // The source-reported replacement is not necessarily the last appended ID.
+ vm.runInContext(fs.readFileSync(path.join(engineDir,'yysim-color-only-search.js'),'utf8'),nc);
+ const conflictStart={...native.start,zizhi:154,
+  talents:[170,267,184].map(id=>({id,locked:false}))};
+ assert.ok(write(conflictStart));
+ const conflictInitial=read();
+ const conflicts=vm.runInContext('wasmGetConflicts()',nc);
+ assert.ok(conflicts.some(c=>c?.index===1&&c.can_exchange),
+  'native lower-grade unlocked earlier slot must allow exchange');
+ const actualExchange=exchange(1),afterExchange=read();
+ assert.ok(actualExchange&&!actualExchange.error);
+ assert.equal(afterExchange.talents.length,4,'native fills empty fourth slot');
+ const expected=afterExchange.talents.find(t=>
+  catalog[String(t.id)]?.name===actualExchange.exchanged_to)?.id;
+ assert.ok(expected&&Number(catalog[String(expected)]?.pinzhi)===4);
+ assert.notEqual(expected,afterExchange.talents.at(-1).id,
+  'replacement is distinct from the appended refill');
+ for(const solver of [native.YYWashExpandedChain,native.YYWashColorOnly]){
+  assert.ok(write(conflictInitial));
+  const answer=await solver.run({desiredIds:[184,expected],talents:catalog,
+   getState:read,setState:write,doWash:wash,exchangeTalent:exchange,
+   guard:native.YYWashNativeSearchGuard,horizon:100,nodeLimit:220,topN:4,
+   initialBest:0,allowMixed:true,expandedPolicies:true,positiveWashCost:true,
+   timeBudgetMs:10000});
+  assert.ok(answer.routes[0]?.native_verified,'valid zero-pill mixed exchange path');
+  assert.equal(answer.routes[0].pills,0);
+  assert.ok(answer.routes.some(route=>route.actions.some(a=>a.kind==='exchange'&&
+   Number(a.from_id)===267&&Number(a.to_id)===Number(expected))),
+   'exchange action must identify the source replacement, not the refill');
+  assert.equal(canonical(read()),canonical(conflictInitial));
+ }
+ console.log('PASS original Korean WASM unlocked conflict and exchange refill identity');
  console.log('Mixed-grade held-target routes and all-unlocked baseline passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
