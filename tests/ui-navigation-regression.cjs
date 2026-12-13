@@ -1600,6 +1600,11 @@ console.log('PASS equipment 100-row pagination boundary coverage');
  const conflict=training([...base,{Key:'join_LiuShanMen',Value:0},{Key:'2660_atk_201',Value:12}]);
  assert.ok(!conflict.some(x=>x.title==='육선문 기문 연마'));
  assert.ok(conflict.some(x=>x.title==='동료 육체 연마'));
+
+ for(const [lsm,jhg,expected] of [[1,0,'육선문 기문 연마'],[0,1,'구혼각 혈지 정련'],[1,null,'동료 육체 연마'],[null,1,'동료 육체 연마'],[1,1,'동료 육체 연마'],[0,0,'동료 육체 연마']]){
+  const g=training({join_LiuShanMen:lsm,join_JuHunGe:jhg,lv_LiuShanMen:5,lv_JuHunGe:5,'2660_atk_201':20}).filter(x=>/기문 연마|혈지 정련|동료 육체 연마/.test(x.title));
+  assert.equal(g.length,1);assert.equal(g[0].title,expected);assert.equal(g[0].values[0].current,20);
+ }
  console.log('PASS conflicting and malformed training records preserve unknown values and neutral faction history');
 }
 
