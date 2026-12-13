@@ -284,13 +284,19 @@ const server=http.createServer((req,res)=>{
  console.log('PASS original yy-sim worker state, preview, wash, constraints and automatic search parity');
  await page.locator('[data-view="quest"]').click();
  assert.equal(questRequests,1,'returning to quest must use cached catalogue');
- const second={...fake,EncryptDepots:{fmz_taiqingdan:{Depots:{}}},MainRole:{...fake.MainRole,Name:'SYNTHETIC_SECOND_UI',EatDrugs:{2617:7}},Leavers:[{ID:10099,Name:'SYNTHETIC_DEPARTED_UI',Level:100,EatDrugs:{2617:3}}],globalVariable:{...fake.globalVariable,fmz_Taiqing:1,'2633_10044':2,'2633_10099':5,'seahit10099':42,join_LiuShanMen:1,lv_LiuShanMen:5,'3255_atk':53,'2660_hp':42}};
+ const second={...fake,EncryptDepots:{fmz_taiqingdan:{Depots:{}}},MainRole:{...fake.MainRole,Name:'SYNTHETIC_SECOND_UI',EatDrugs:{2617:7}},Leavers:[{ID:10099,Name:'SYNTHETIC_DEPARTED_UI',Level:100,EatDrugs:{2617:3}}],globalVariable:{...fake.globalVariable,fmz_Taiqing:1,'2633_10044':2,'2633_10099':5,'seahit10099':42,join_LiuShanMen:1,lv_LiuShanMen:5,'3255_atk':53,'2660_hp':42,ng_addmaxhp:3,ng_addmaxzq:100,home_ssrx_max:31,duanwu_qc_mulan:1,first_3746:1,'3765_10044':4,'3766_10044':2,'3767_10044':3,'3768_10044':1}};
  const switchTime=time();await page.locator('#file').setInputFiles({name:'synthetic-second.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(second))});
  await page.locator('[data-view="character"]').click();await page.locator('[data-module-tab="character:consumable"]').click();
  await page.locator('.wr-name').filter({hasText:'SYNTHETIC_SECOND_UI'}).waitFor();
  assert.equal(await page.locator('.growth-record-tile').filter({hasText:'대력환'}).locator('.account-count').innerText(),'7 / 300');
  assert.equal(await page.locator('.growth-record-tile').filter({hasText:'용호단'}).locator('.account-count').innerText(),'2 / 5');
 
+ const hiddenGrowth=/남궁 선배 경락 조율|단전 상한 증가|석쇄력 겨루기|가택 석쇄 힘겨루기|미나리만두|부추만두|돼지고기만두|소고기만두|단오절 목란탕|납팔죽/;
+ assert.equal(await page.locator('.growth-record-tile,.growth-record-group').filter({hasText:hiddenGrowth}).count(),0);
+ await page.locator('[data-module-tab="character:training"]').click();
+ assert.equal(await page.locator('.growth-record-tile,.growth-record-group').filter({hasText:hiddenGrowth}).count(),0);
+ await page.locator('[data-module-tab="character:other"]').click();
+ assert.equal(await page.locator('.yy-progress-row').filter({hasText:hiddenGrowth}).count(),0);
  metrics.replacementToCharacterMs=Math.round(time()-switchTime);
 
  await page.locator('[data-view="account"]').click();
@@ -298,11 +304,13 @@ const server=http.createServer((req,res)=>{
  await page.locator('[data-growth-scope="departed"]').click();
  const departed=page.locator('.growth-role-card').filter({hasText:'SYNTHETIC_DEPARTED_UI'});
  await departed.waitFor();
+ assert.equal(await page.locator('.growth-record-tile,.growth-record-group').filter({hasText:hiddenGrowth}).count(),0);
  assert.equal(await departed.locator('.growth-record-tile').filter({hasText:'대력환'}).locator('.account-count').innerText(),'3 / 300');
  assert.equal(await departed.locator('.growth-record-tile').filter({hasText:'용호단'}).locator('.account-count').innerText(),'5 / 5');
  await page.locator('[data-account-growth="training"]').click();
  await page.locator('[data-growth-scope="main"]').click();
  const mainGrowth=page.locator('.growth-role-card').filter({hasText:'SYNTHETIC_SECOND_UI'});
+ assert.equal(await page.locator('.growth-record-tile,.growth-record-group').filter({hasText:hiddenGrowth}).count(),0);
  const currentFaction=mainGrowth.locator('.growth-record-group').filter({hasText:'육선문 용두 정련'});
  const priorFaction=mainGrowth.locator('.growth-record-group').filter({hasText:'구혼각 혈지 정련'});
  assert.equal(await currentFaction.locator('.yy-progress-row').filter({hasText:'공격'}).locator('.account-count').innerText(),'53 / 50+');

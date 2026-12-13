@@ -1637,30 +1637,22 @@ console.log('PASS equipment 100-row pagination boundary coverage');
  const save={globalVariable:{num_guiyun_hit:102,ng_addmaxhp:101,ng_addmaxzq:200,home_ssrx_max:31,duanwu_qc_mulan:1,first_2650:3,first_3746:1,'3765_101':4,'3765_201':2,'3766_101':5,'3767_101':3,'3768_101':1}};
  const get=(r,mode,name)=>build(save,r,mode).items.find(g=>g.title===name);
  assert.deepEqual(get(main,'training','귀운도 파도 수련').values[0],{label:'명중',current:102,max:100,soft:true});
- assert.deepEqual(get(main,'training','남궁 선배 경락 조율').values.map(x=>[x.current,x.max]),[[505,null],[200,200]]);
- assert.equal(get(main,'training','석쇄력 겨루기').scope,'account');
- assert.deepEqual(get(main,'training','석쇄력 겨루기').values.map(x=>[x.current,x.max]),[[31,31]]);
- assert.equal(get(comp,'training','석쇄력 겨루기'),undefined);
+ const hidden=['남궁 선배 경락 조율','석쇄력 겨루기','미나리만두','부추만두','돼지고기만두','소고기만두','단오절 목란탕','납팔죽'];
+ for(const role of [main,comp])for(const mode of ['training','consumable','other'])
+  for(const name of hidden)assert.equal(get(role,mode,name),undefined);
  assert.equal(get(comp,'training','귀운도 파도 수련'),undefined);
- assert.equal(get(comp,'training','남궁 선배 경락 조율'),undefined);
- for(const [title,n] of [['미나리만두',4],['부추만두',5],['돼지고기만두',3],['소고기만두',1]]){
-  const val=get(main,'consumable',title).values[0];assert.equal(val.current,n);assert.equal(val.max,5);
- }
- assert.equal(get(comp,'consumable','미나리만두').values[0].current,2);
- assert.equal(get(main,'consumable','단오절 목란탕').values[0].current,1);
  assert.equal(get(main,'consumable','자오취골단').values[0].current,1);
- assert.equal(get(main,'consumable','납팔죽').scope,'account');
- assert.equal(get(comp,'consumable','납팔죽'),undefined);
  const model=new Function('yyProgressEntries','yyGrowthRecordCard','escape','let save={},roles=[];'+take('const accountCharacterGrowthState=','function bindAccountGrowthCards(')+'return {set:(s,r)=>{save=s;roles=r},cards:accountCharacterGrowthCards,state:accountGrowthSelection};')(build,g=>'<section>'+g.title+'</section>',String);
  model.set(save,people);
  for(const mode of ['training','consumable'])for(const scope of ['main','companion']){
   model.state(entries,mode).scope=scope;
   const html=model.cards(entries,mode);
-  assert.equal((html.match(/class="growth-shared-card"/g)||[]).length,1);
+  assert.equal((html.match(/class="growth-shared-card"/g)||[]).length,mode==='training'?0:1);
   assert.equal((html.match(/class="growth-role-card"/g)||[]).length,1);
-  for(const name of mode==='training'?['석쇄력 겨루기']:['자오취골단','납팔죽'])assert.equal(html.split(name).length-1,1);
+  for(const name of hidden)assert.ok(!html.includes(name));
+   if(mode==='consumable')assert.equal(html.split('자오취골단').length-1,1);
  }
- console.log('PASS restored source growth counters, exact per-role limits and single shared account ownership');
+ console.log('PASS Korean server hides unreleased growth records even with positive counters; released caps and shared ownership retained');
 }
 {
  const assert=require('node:assert/strict');let draws=0;
@@ -1686,20 +1678,20 @@ console.log('PASS equipment 100-row pagination boundary coverage');
  const assert=require('node:assert/strict');
  const build=new Function(take('const growthSaveMemo=','function yyProgressView(')+'return yyProgressEntries;')();
  const main={type:'주인공',id:101,raw:{ID:101,EatDrugs:[{ID:2617,Count:7},null]}};
- const s={MainRole:{ID:101},globalVariable:[{Key:'num_guiyun_hit',Value:102},{Key:'3765_101',Value:3},null]};
+ const s={MainRole:{ID:101},globalVariable:[{Key:'num_guiyun_hit',Value:102},{Key:'2633_101',Value:3},null]};
  const get=(save,mode,name)=>build(save,main,mode).items.find(g=>g.title===name).values[0].current;
  for(const obj of [s,[s],{data:s},[{data:s}],{data:[s]},{data:[{data:s}]}]){
   assert.equal(get(obj,'training','귀운도 파도 수련'),102);
-  assert.equal(get(obj,'consumable','미나리만두'),3);
-  assert.equal(get(obj,'consumable','부추만두'),null);
+  assert.equal(get(obj,'consumable','용호단'),3);
+  assert.equal(get(obj,'consumable','풍령단'),null);
   assert.equal(get(obj,'consumable','대력환'),7);
   assert.equal(get(obj,'consumable','영허단'),null);
  }
  for(const invalid of [null,{},[],{Key:''},{Key:true},{Key:1.5},{Key:' '}]){
-  const obj={globalVariable:[{Key:'3765_101',Value:3},invalid]};
-  assert.equal(get(obj,'consumable','미나리만두'),3);
-  assert.equal(get(obj,'consumable','부추만두'),null);
+  const obj={globalVariable:[{Key:'2633_101',Value:3},invalid]};
+  assert.equal(get(obj,'consumable','용호단'),3);
+  assert.equal(get(obj,'consumable','풍령단'),null);
  }
- assert.equal(get({globalVariable:[]},'consumable','미나리만두'),0);
+ assert.equal(get({globalVariable:[]},'consumable','용호단'),0);
  console.log('PASS nested save envelopes and incomplete growth array guards');
 }

@@ -4153,7 +4153,7 @@ function characterGlobalNumber(root,key){
 }
 function characterProgressView(root,role,kind){
  const id=role?.id;
- const entries=characterProgressDefinitions.filter(r=>r[0]===kind);
+ const entries=characterProgressDefinitions.filter(r=>r[0]===kind&&r[2]!=='home_ssrx_max');
  if(!root||id===undefined)return '<p class="micro">세이브를 불러오면 육성 진행도가 표시됩니다.</p>';
  return '<section class="card"><h3>'+(kind==='training'?'문파·지역별 영구 수련':'단약·음식 복용 기록')+'</h3>'+
  '<p class="micro">세이브 저장값 기준. 무작위 능력치 상승값은 복용 횟수만으로 역산하지 않습니다.</p>'+
@@ -4266,7 +4266,7 @@ function characterSanbujinComplete(root,role){
   if(group.id==='hengshan'||group.id==='cultivation')continue;
   for(const entry of group.entries||[]){
    const name=characterProgressKo[entry.id];
-   if(!name)continue;
+   if(!name||entry.id==='stone-lock')continue;
    const fields=entry.metrics||entry.permanentMetrics;
    const gains=Array.isArray(entry.gains)&&entry.gains.length?'<p class="micro">고정 증가량: '+entry.gains.map(x=>translate(x.label)+' '+fmt(x.current)+' / '+fmt(x.max)).join(' · ')+'</p>':'';
    const value=entry.current==null?'기록 없음':entry.current+' / '+(entry.max??'—');
@@ -5018,7 +5018,9 @@ function buildYYProgressEntries(save,role,tab){
     {...group(name,[row(label,key,max)],'계정 공통 기록 · 수령 인물 미확인'),scope:'account'}:
     group(name,[row(label,key,max)]));
  if(tab==='consumable'&&main)items.push(group('단오절 목란탕',[row('영구 보상 수령','duanwu_qc_mulan',1)],'기혈 +5 · 인내 +1'));
- return {available:true,items};
+ // Korean server: keep original definitions but hide unreleased groups regardless of saved counters.
+ const unreleased=new Set(['남궁 선배 경락 조율','석쇄력 겨루기','미나리만두','부추만두','돼지고기만두','소고기만두','단오절 목란탕','납팔죽']);
+ return {available:true,items:items.filter(item=>!unreleased.has(item.title))};
 }
 function yyProgressView(save,role,tab){
  const model=yyProgressEntries(save,role,tab),title=tab==='training'?'수련':tab==='consumable'?'단약':'기타';
