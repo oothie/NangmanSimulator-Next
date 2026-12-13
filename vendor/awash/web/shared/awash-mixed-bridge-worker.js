@@ -28,9 +28,10 @@ self.onmessage=async event=>{
   // otherwise pruned by purple-centric heuristics.
   const forward=self.NangmanMixedForward.forward(raw,targets,o);
   const originalBudget=Math.max(1,Number(o.budget)||1000000);
-  // Equal-pill routes may still use fewer washes. Keep the incumbent inclusive.
-  const restrictedBudget=forward?.route&&Number.isFinite(forward.route.pills)
-   ?Math.min(originalBudget,Math.max(1,forward.route.pills)):originalBudget;
+  // A forward path has only been verified by the source rules. It may
+  // still fail Korean WASM replay, so it must not suppress an independent
+  // beam candidate which could improve the verified Korean incumbent.
+  const restrictedBudget=originalBudget;
   let result;
   try{result=self.WashSearchV2.search(raw,targets,{
    budget:restrictedBudget,
