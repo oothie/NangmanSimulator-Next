@@ -164,15 +164,16 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   if(c<0||w<0||w>limit||(colorSearch?c>ceiling:c>=ceiling)){pruned++;return}
   const hash=key(s);
   if(seen.has(hash)){pruned++;return}
-  seen.add(hash);generated++;
+  generated++;
   // Completed colored routes should not wait behind thousands of cheap
   // intermediate states in either frontier. Validate the actual replay
   // immediately, then tighten the verified incumbent for later branches.
   if(colorSearch&&complete(s)){
    earlyCompleted++;
-   accept({s:cp(s),actions,c,w});
+   if(accept({s:cp(s),actions,c,w}))seen.add(hash);
    return;
   }
+  seen.add(hash);
   const priority=colorSearch?coloredPriority(s,c,w):
    c*1000-locked(s)*30-goals.filter(id=>ids(s).includes(id)).length*10+w/1000;
   const node={s:cp(s),actions,c,w,nodeId:generated};
@@ -363,11 +364,11 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   let valid=false;
   try{valid=replay(route)}catch(_){replayRejected++}
   finally{restore(previous)}
-  if(!valid||route.pills>proven)return;
+  if(!valid||route.pills>proven)return false;
   route.native_verified=true;
   if(route.pills<proven){proven=route.pills;routes.length=0;routeKeys.clear()}
   const signature=JSON.stringify([route.actions,route.final_slots]);
-  if(routeKeys.has(signature))return;
+  if(routeKeys.has(signature))return true;
   routeKeys.add(signature);
   if(!colorSearch){if(routes.length<topN)routes.push(route)}
   else{
@@ -378,6 +379,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   ceiling=Math.min(ceiling,route.pills);
   if(typeof onVerifiedCandidate==='function')
    try{onVerifiedCandidate(cp(routes))}catch(_){}
+  return true;
  }
  const stats={method:colorSearch?'expanded-colored-native-cost-first-chain':
    'expanded-native-event-chain',costOptimalityUnproven:true,
@@ -464,7 +466,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    restore(node.s);
    if(complete(node.s)){accept(node);continue}
    const s=node.s,w=node.w,locks=(s.talents||[]).filter(t=>t.locked).length;
-   if(colorSearch&&node.c<ceiling)probeGoalSwap(node);
+   if(colorSearch&&(!positiveWashCost||node.c<ceiling))probeGoalSwap(node);
    if(num(s.zizhi)<154)
     change(node,old=>({...old,zizhi:num(old.zizhi)+1,
      str_gift:num(old.str_gift)+100,con_gift:num(old.con_gift)+100}),
@@ -514,7 +516,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    // same locked carrier can produce different outcomes after N washes,
    // even when no notable target is seen during the wait. Time-banded
    // quotas prevent one early carrier from exhausting every probe.
-   if(colorSearch&&node.c<ceiling&&w<limit&&exchangeCandidates(s,talents).length){
+   if(colorSearch&&(!positiveWashCost||node.c<ceiling)&&w<limit&&exchangeCandidates(s,talents).length){
     const band=Math.floor(w/160),used=timedProbeBands.get(band)||0;
     if(used<8&&timedProbeScans<72){
      timedProbeScans++;timedProbeBands.set(band,used+1);
