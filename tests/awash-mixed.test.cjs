@@ -219,5 +219,50 @@ async function run(id,ids,targets,opts={}){
  assert.equal(mixedBlueResult.result.ok,true,
   'green+blue combined search should acquire the missing blue goal');
  await replayNative([184,170,171,172],mixedBlueResult.result,[184,mixedBlue]);
+ // Test the current mixed chain against an independently enumerated
+ // feasible one-wash bound using the actual Korean WASM on synthetic data.
+ // No personal save or game-account state is used.
+ const engineDir=path.resolve(__dirname,'../engine');
+ vm.runInContext(fs.readFileSync(path.join(engineDir,'yysim-native-search-guard.js'),'utf8'),nc);
+ vm.runInContext(fs.readFileSync(path.join(engineDir,'yysim-expanded-chain-search.js'),'utf8'),nc);
+ const catalog=JSON.parse(vm.runInContext('JSON.stringify(TALENT_DATA)',nc));
+ const read=()=>JSON.parse(vm.runInContext('JSON.stringify(wasmGetState())',nc));
+ const write=value=>{native.testState=value;return vm.runInContext('wasmSetState(testState)',nc)};
+ const wash=()=>vm.runInContext('wasmDoWash()',nc);
+ const exchange=index=>{native.testIndex=index;return vm.runInContext('wasmExchangeTalent(testIndex)',nc)};
+ assert.ok(write({...native.start,talents:native.start.talents.map(t=>({...t,locked:Number(t.id)===184}))}));
+ let witness=null;
+ for(let i=0;i<150&&!witness;i++){
+  const before=read(),ret=wash(),after=read();
+  assert.ok(ret&&!ret.error,'synthetic native witness draw');
+  const target=after.talents.map(t=>Number(t.id)).find(id=>
+   Number(catalog[String(id)]?.pinzhi)===3&&
+   Number(catalog[String(id)]?.type)!==Number(catalog['184']?.type)&&
+   !before.talents.some(t=>Number(t.id)===id));
+  if(target&&after.talents.some(t=>Number(t.id)===184))witness={before,goals:[184,target]};
+ }
+ assert.ok(witness,'actual WASM green+blue one-wash witness');
+ const initial=witness.before,goals=witness.goals;
+ let cap=Infinity;
+ for(let bits=0;bits<(1<<initial.talents.length);bits++){
+  const mask=initial.talents.map((t,i)=>({...t,locked:!!(bits&(1<<i))}));
+  if(mask.every(t=>t.locked))continue;
+  if(!write({...initial,talents:mask}))continue;
+  const ret=wash(),after=read();
+  if(ret&&!ret.error&&goals.every(id=>after.talents.some(t=>Number(t.id)===id)))
+   cap=Math.min(cap,after.total_pills-initial.total_pills);
+ }
+ assert.ok(Number.isFinite(cap)&&cap>=0,'independent native one-wash cost bound');
+ assert.ok(write(initial));
+ const canonical=native.YYWashNativeSearchGuard.canonicalJson;
+ const found=await native.YYWashExpandedChain.run({
+  desiredIds:goals,talents:catalog,getState:read,setState:write,doWash:wash,
+  exchangeTalent:exchange,guard:native.YYWashNativeSearchGuard,
+  horizon:100,nodeLimit:200,topN:4,initialBest:cap,timeBudgetMs:15000});
+ assert.ok(found.routes.length,'mixed chain must find the known native witness');
+ assert.ok(found.routes[0].native_verified&&found.routes[0].pills<=cap,
+  'verified mixed chain may not exceed the independent one-wash bound');
+ assert.equal(canonical(read()),canonical(initial),'native mixed search restores exact state');
+ console.log('PASS actual Korean WASM mixed one-wash cost bound and exact restoration');
  console.log('Mixed-grade held-target routes and all-unlocked baseline passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
