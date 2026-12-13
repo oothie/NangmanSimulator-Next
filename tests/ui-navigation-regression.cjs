@@ -1721,3 +1721,18 @@ console.log('PASS equipment 100-row pagination boundary coverage');
  assert.equal(detail(rows[0],m),'save A:0');assert.equal(builds,35);
  console.log('PASS quest detail LRU: 608 repeated builds avoided, bounded eviction and model isolation');
 }
+
+{
+ const assert=require('node:assert/strict');
+ const oldAside={isEqualNode:n=>n.same,replaceWith:n=>{aside=n;changes++}},oldMain={replaceWith:n=>{main=n;replaced++}};
+ let aside=oldAside,main=oldMain,changes=0,replaced=0;
+ const old={classList:{contains:x=>x==='role-page'},querySelector:s=>s==='.role-page-aside'?oldAside:oldMain};
+ let nextAside={same:true},nextMain={id:1},next={classList:{contains:x=>x==='role-page'},querySelector:s=>s==='.role-page-aside'?nextAside:nextMain};
+ const doc={createElement:()=>({content:{firstElementChild:next}})};
+ const preserve=new Function('document',take('function preserveCharacterPicker(','function renderMainView(')+'return preserveCharacterPicker;')(doc);
+ const host={children:[old],firstElementChild:old};
+ assert.equal(preserve(host,'x'),true);assert.equal(aside,oldAside);assert.equal(changes,0);assert.equal(main,nextMain);
+ nextAside={same:false};nextMain={id:2};assert.equal(preserve(host,'x'),true);assert.equal(aside,nextAside);assert.equal(changes,1);assert.equal(replaced,2);
+ assert.equal(preserve({children:[]},'x'),false);
+ console.log('PASS unchanged character picker preserved; changed selection/markup replaces it');
+}

@@ -6401,10 +6401,25 @@ function preserveWashAlternatives(oldWork,nextWork,previous,current){
  }
  for(const detail of nextWork.querySelectorAll('.wash-guide-alternative'))if(opened.has(detail.closest('[data-wash-route-key]')?.dataset.washRouteKey))detail.open=true;
 }
+let characterPickerSave=null;
+function preserveCharacterPicker(host,html){
+ const old=host.firstElementChild;
+ if(host.children.length!==1||!old?.classList.contains('role-page'))return false;
+ const tpl=document.createElement('template');tpl.innerHTML=html;
+ const next=tpl.content.firstElementChild,oldAside=old.querySelector('.role-page-aside'),nextAside=next?.querySelector('.role-page-aside');
+ const oldMain=old.querySelector('.role-page-main'),nextMain=next?.querySelector('.role-page-main');
+ if(!next?.classList.contains('role-page')||!oldAside||!nextAside||!oldMain||!nextMain)return false;
+ if(!oldAside.isEqualNode(nextAside))oldAside.replaceWith(nextAside);
+ oldMain.replaceWith(nextMain);
+ return true;
+}
 function renderMainView(html){
  const runtime=window.__washRuntime||{},previous=washRenderedReports;
  washRenderedReports=v==='wash'&&sub==='auto'?{quick:runtime.autoResult,extended:runtime.autoExpandedResult}:null;
  const host=$('view'),frame=$('manualWashHost');
+ const sameCharacterSave=v==='character'&&characterPickerSave===save;
+ characterPickerSave=v==='character'?save:null;
+ if(sameCharacterSave&&preserveCharacterPicker(host,html))return;
  const old=v==='wash'?host.firstElementChild:null;
  if(old?.classList.contains('wash-role-layout')&&host.children.length===1){
   const tpl=document.createElement('template');tpl.innerHTML=html;
@@ -6456,7 +6471,7 @@ function render(){
  }
  window.NangmanResponsive?.observe($('view'));recordWashAutoPaint();updateMarketClock();
  if(washCaret&&$('search')&&$('search')!==washField){const field=$('search');field.focus({preventScroll:true});if(washCaret[0]!=null&&washCaret[1]!=null)try{field.setSelectionRange(...washCaret)}catch(_){} }
- if(characterCaret&&$('characterSearch')){const field=$('characterSearch');field.focus({preventScroll:true});if(characterCaret[0]!=null&&characterCaret[1]!=null)try{field.setSelectionRange(...characterCaret)}catch(_){} }
+ if(characterCaret&&$('characterSearch')&&$('characterSearch')!==characterField){const field=$('characterSearch');field.focus({preventScroll:true});if(characterCaret[0]!=null&&characterCaret[1]!=null)try{field.setSelectionRange(...characterCaret)}catch(_){} }
 if(v==='wiki'){bindWikiCalculators();if(focusedWikiCalc)document.querySelectorAll('[data-wiki-calc]').forEach(el=>{if(el.dataset.wikiCalc===focusedWikiCalc)el.focus({preventScroll:true});});document.querySelectorAll('[data-wiki-link]').forEach(b=>b.onclick=()=>openWikiLinkedRow(b.dataset.wikiLink));restoreWikiList();if(wikiCaret&&$('wikiSearch')){const field=$('wikiSearch');field.focus({preventScroll:true});if(wikiCaret[0]!=null&&wikiCaret[1]!=null)try{field.setSelectionRange(...wikiCaret)}catch(_){}}const back=$('wikiMobileBack');if(back)back.onclick=closeWikiMobileDetail;}document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigateMainView(b.dataset.view));
 if($('questRetryLoad'))$('questRetryLoad').onclick=()=>{if(featureLoads.get('quest')?.status==='error')featureLoads.delete('quest');loadQuestCatalogue(true);render()};
 if($('retryQuestEngine'))$('retryQuestEngine').onclick=()=>{featureLoads.delete('quest');render()};
@@ -7178,7 +7193,7 @@ function updateDropVisibility(){
 }
 // Keep the dungeon workspace alive across render() and tab changes. Recreate it
 // only for a different common save; detached views must never keep old saves.
-let dungeonNativeNode=null,dungeonNativeSave=null,dungeonNativeModule=null,dungeonNativePending=null;
+let dungeonNativeNode=null,dungeonNativeSave=null,dungeonNativeModule=null,dungeonNativePending=null,dungeonNativeError='',dungeonNativeAttempt=0;
 function releaseDungeonNativeView(){
  if(dungeonNativeNode){dungeonNativeNode.remove();dungeonNativeNode.replaceChildren();}
  dungeonNativeNode=null;dungeonNativeSave=null;
@@ -7196,14 +7211,20 @@ function updateDungeonVisibility(){
   // The persistent #view observer already covers this temporary host.
  };
  if(dungeonNativeModule){try{attach();}catch(error){target.textContent='관문 계산 화면 오류: '+String(error?.message||error);}return;}
- if(dungeonNativePending)return;
+ if(dungeonNativeError){
+  target.textContent='관문 계산 화면 로드 실패: '+dungeonNativeError;
+  const retry=document.createElement('button');retry.type='button';retry.className='btn';retry.textContent='다시 불러오기';retry.onclick=()=>{dungeonNativeError='';dungeonNativeAttempt++;updateDungeonVisibility();};target.append(retry);return;
+ }
  target.textContent='관문 계산 화면 준비 중…';
- dungeonNativePending=import('./engine/dungeon-test.js?rev=20261212-theme-grades').then(module=>{dungeonNativeModule=module;attach();}).catch(error=>{
-  const host=$('dungeonTestHost');if(!host)return;host.textContent='관문 계산 화면 로드 실패: '+String(error?.message||error);const retry=document.createElement('button');retry.className='btn';retry.textContent='다시 불러오기';retry.onclick=()=>updateDungeonVisibility();host.append(retry);
+ if(dungeonNativePending)return;
+ const path='./engine/dungeon-test.js?rev=20261212-theme-grades'+(dungeonNativeAttempt?'&retry='+dungeonNativeAttempt:'');
+ dungeonNativePending=import(path).then(module=>{dungeonNativeModule=module;attach();}).catch(error=>{
+  dungeonNativeError=String(error?.message||error);dungeonNativeModule=null;
+  if(v==='drop'&&dropSelectedMode==='dungeon')updateDungeonVisibility();
  }).finally(()=>{dungeonNativePending=null;});
 }
 // Native purple forecast: direct save reference; no duplicate equipment data or iframe.
-let purpleNativeView=null,purpleNativePending=null,purpleNativeSave=null;
+let purpleNativeView=null,purpleNativePending=null,purpleNativeSave=null,purpleNativeError='',purpleNativeAttempt=0;
 function releasePurpleView(){purpleNativeView?.dispose();purpleNativeView=null;purpleNativeSave=null;}
 function openPurpleEquipmentDetail(item,place,purpleNav){
  if(!equipDetail){equipPrevious=equipTab;equipPreviousView=v;rememberEquipmentReturn();history.pushState({equipmentDetail:true,previousView:v,previousTab:equipTab},'','#equip-detail');}
@@ -7238,14 +7259,19 @@ function updatePurpleVisibility(){
   return;
  }
  if(!active)return;
+ if(purpleNativeError){
+  host.replaceChildren();const p=document.createElement('p');p.className='notice';p.textContent='자색 드랍 화면 로드 실패: '+purpleNativeError;
+  const retry=document.createElement('button');retry.type='button';retry.className='btn';retry.textContent='다시 불러오기';retry.onclick=()=>{purpleNativeError='';purpleNativeAttempt++;updatePurpleVisibility();};host.append(p,retry);return;
+ }
  if(purpleNativePending)return;
  host.textContent='자색 드랍 계산 화면 준비 중…';
- purpleNativePending=import('./engine/purple-view-native.js?rev=20261213-timeline100').then(module=>{
+ const path='./engine/purple-view-native.js?rev=20261213-timeline100'+(purpleNativeAttempt?'&retry='+purpleNativeAttempt:'');
+ purpleNativePending=import(path).then(module=>{
   if(v!=='drop'||dropSelectedMode!=='purple')return;
   const data=window.EQUIP_DATA;if(!data?.equipment)throw Error('장비 데이터 로드 실패');
   purpleNativeView=module.createPurpleView(data,openPurpleEquipmentDetail);
   purpleNativeView.apply(save);purpleNativeSave=save;host.replaceChildren(purpleNativeView.node);
- }).catch(error=>{if(v==='drop'&&dropSelectedMode==='purple'){host.replaceChildren();const p=document.createElement('p');p.className='notice';p.textContent='자색 드랍 화면 로드 실패: '+String(error?.message||error);const retry=document.createElement('button');retry.type='button';retry.className='btn';retry.textContent='다시 불러오기';retry.onclick=()=>updatePurpleVisibility();host.append(p,retry);}}).finally(()=>{purpleNativePending=null;});
+ }).catch(error=>{releasePurpleView();purpleNativeError=String(error?.message||error);if(v==='drop'&&dropSelectedMode==='purple')updatePurpleVisibility();}).finally(()=>{purpleNativePending=null;});
 }
 window.addEventListener('message',event=>{
  if(event.origin!==location.origin||event.data?.kind!=='nangman-max-sheet-height')return;

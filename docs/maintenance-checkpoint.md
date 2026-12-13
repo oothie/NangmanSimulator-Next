@@ -552,3 +552,9 @@ Next resume: latest CI/live audit, remaining exact source description and icon a
 - User selected only remaining quest completion and overall engine/UI optimization; account growth validation, wash, icon restoration and other unchecked items excluded. Resume 3854ca1: all 12 workflows successful; live audit 49062810768 confirmed 22/22 runtime hashes, 3 diagnostic paths blocked, 0 heuristic privacy findings across 4672 repository / 4590 deployed files.
 - Final source-proof guards: require integer numeric evidence for Nangong-independent quest predicates for 707, Tianji 1174–1177 and 1565, reject malformed boolean depot item IDs and quantities; raw catalogue predicates/points unchanged. 28 malformed source inputs and four valid source recovery cases tested directly. No newly established handover proof for 711/1200; no invented completion.
 - Quest detail markup bounded 32-row per-model LRU; 640 repeated render calls require 32 builds (608 avoided), eviction and model isolation directly verified. Tests added, module cache revision refreshed. No live device speedup claim. Latest full CI and live deployment pending verification. v1.5.1 unchanged. No private saves or raw identifiers uploaded.
+
+
+## 2026-12-13 optimization continuation
+- Previous 454cf6e full CI 12/12 and final live audit 22/22 exact, diagnostic paths 3/3 blocked. User requested additional optimization and bug fixes, with wash engine and unreleased content excluded.
+- Preserve unchanged character picker DOM across character subtab renders within the same save; update changed picker and main content, avoid unnecessary caret reset. Browser identity tests added.
+- Dungeon and purple lazy imports now retain explicit failure state across renders, and retry uses a fresh module URL rather than reusing a failed dynamic import cache entry. Pending dungeon placeholder survives redraw; no automatic retry loop. No drop RNG/engine rule changes. CI and live deployment pending.

@@ -52,6 +52,12 @@ const server=http.createServer((req,res)=>{
  assert.equal(await page.locator('.role-btn[data-character-role]:visible').count(),1);
  assert.equal(await page.locator('.role-btn-group:visible').count(),1);
  await characterSearch.fill('');
+ await page.locator('[data-module-tab="character:panel"]').click();
+ await characterSearch.evaluate(el=>{el.__pickerIdentity=91;});
+ await page.locator('[data-module-tab="character:training"]').click();
+ assert.equal(await characterSearch.evaluate(el=>el.__pickerIdentity),91);
+ await page.locator('[data-module-tab="character:consumable"]').click();
+ assert.equal(await characterSearch.evaluate(el=>el.__pickerIdentity),91);
  await page.locator('[data-view="wash"]').click();
  for(const mode of ['sim','auto']){
   await page.locator('[data-sub="'+mode+'"]').click();
