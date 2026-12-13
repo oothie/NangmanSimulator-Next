@@ -217,13 +217,14 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    const actions=applyMask(origin,node.actions,mask);
    if(!actions)continue;
    goalSwapScans++;
+   let sightings=0;
    for(let n=0;n<Math.min(96,limit-node.w);n++){
     if(timeExpired())break;
     const at=num(getState().total_wash),ret=doWash();nativeWashes++;
     const next=cp(getState());
     if(!ret||ret.error||num(next.total_wash)!==at+1||cost(next)>ceiling)break;
     if(!ids(next).includes(missing))continue;
-    goalSwapEvents++;
+    goalSwapEvents++;sightings++;
     const nextActions=flush(actions,next);
     add(next,nextActions,true);
     if(complete(next))break;
@@ -247,7 +248,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
      restore(next);
     }
     // Keep at most two sightings per mask to avoid starving other states.
-    if(n>=48)break;
+    if(sightings>=2)break;
    }
   }
   restore(origin);
