@@ -1450,6 +1450,11 @@ html[data-theme="ink"] :is(
  .compact-reference>summary::before{content:"▸";color:var(--sub);flex:none}
  .compact-reference[open]>summary::before{content:"▾"}
  .character-audit-link{min-height:48px!important}
+ .wiki-browser-detail .wiki-detail-fields:empty{display:none}
+ .wiki-browser-detail .wiki-description{margin:6px 0;padding:8px;line-height:1.55}
+ .wiki-browser-detail .wiki-equip-section{margin-top:8px;padding:8px 0}
+ .wiki-browser-detail .wiki-move-card{padding:8px}
+ .wash-guide-actions .btn{min-height:44px;white-space:normal;min-width:0}
  .quest-branch-filters button,.wiki-module .wiki-category-bar button{min-height:44px}
 }
 </style></head>
@@ -1999,11 +2004,11 @@ if(sub==='auto'){
     escape(inspectedUnlockIds.map(id=>talentName(id)).join(' / '))+
     ' 잠금을 모두 해제한 상태에서 시작합니다 (세수단 소모 0개).</p>':'')+
    (inspectFailed?
-    '<p class="micro">원본 탐색 경로는 그대로 유지됩니다. 별도의 단계별 재능 목록 확인에서 '+
+    '<p class="micro">경로 유지 · 단계별 재능 미검증: '+
     escape(stepCache.failedStep?'단계 '+stepCache.failedStep+' · ':'')+
     escape(stepCache.message||'추가 검증이 끝나지 않았습니다')+
-    ' · 미확인 구간은 실제 재능으로 단정하지 않습니다.</p>':'')+
-   (missingOpening?'<p class="micro">이 경로는 최종 '+escape(x.finalSlots.length)+'칸이지만, 원본 경로에 해당 슬롯 개방 회차가 기록되지 않았습니다. 임의의 개방 시점은 표시하지 않습니다.</p>':'')+
+    ' · 미확인 구간은 실제 재능 미확정.</p>':'')+
+   (missingOpening?'<p class="micro">최종 '+escape(x.finalSlots.length)+'칸 · 슬롯 개방 회차 미확인</p>':'')+
    '<div class="wash-guide-actions"><button type="button" class="btn" data-yy-copy-route="'+i+'" data-yy-route-source="'+sourceKey+'">전체 경로 복사</button>'+
    (x.complete?'<button type="button" class="btn" data-yy-export-route="'+i+'" data-yy-route-source="'+sourceKey+'">경로 내보내기 (.txt)</button>':'')+'</div>'+
    (displayIndex>0?'<details class="wash-guide-alternative"><summary>다른 경로의 세수 단계 펼치기</summary>':'')+
@@ -2056,7 +2061,7 @@ if(sub==='auto'){
     '<p>자맥 순서 '+(x.order||[]).map(id=>escape(talentName(id))).join(' → ')+
     ' · '+escape(api.koreanError(x.reason||'확인 불가'))+'</p>').join('')+
    '</div></details>':''):
-  '<p class="micro">자맥·녹맥·파맥 중 원하는 재능 1~4개를 선택하세요. 자맥만, 녹맥만, 파맥만, 혼합 조합을 모두 계산하며 세수단 소모량이 가장 적은 발견 경로부터 표시합니다.</p>';
+  '<p class="micro">목표 재능 1~4개 선택 · 자·녹·파맥 혼합 가능 · 세수단 최소 소모 경로 우선</p>';
  body='<section class="wash-section"><div class="section-header"><h3>자동 탐색</h3></div>'+
   
   (!r?'<p class="micro">먼저 세이브를 불러오세요.</p>':'')+ 
@@ -2096,7 +2101,7 @@ if(sub==='auto'){
      expandedMinPills===minPills?' · 빠른 탐색 최저 소모량과 동일':
      ' · 빠른 탐색 최저 소모량 '+escape(minPills.toLocaleString())+'개 유지')+
     '</p>':
-    state.autoExpandedStatus==='running'?'<p class="micro">확장 탐색에서 아직 완료된 경로가 없습니다. 탐색은 계속됩니다.</p>':
+    state.autoExpandedStatus==='running'?'<p class="micro">완성 경로 탐색 중</p>':
     state.autoExpandedStatus==='done'?'<p class="micro">확장 범위에서 추가 완성 경로를 찾지 못했습니다.</p>':
     '<p class="micro">'+(result?'다시 자동 탐색을 시작하면 확장 탐색도 함께 실행됩니다.':'빠른 탐색이 끝나면 추가 탐색을 시작합니다.')+'</p>')+
    expandedCard+'</section></div>'+
@@ -2502,7 +2507,7 @@ function ensureWikiData(){
  }).catch(()=>window.dispatchEvent(new Event('nangman-wiki-source-error')));
 }
 // Feature-only classic scripts are loaded once, in dependency order.
-const featureScripts={"referenceNames":[["./data/wiki-martial-54506-ko.js","NANGMAN_54506_MARTIAL_KO"],["./data/wiki-skills-54506-ko.js","NANGMAN_54506_SKILLS_KO"],["./data/wiki-craft-ko.js","NANGMAN_WIKI_CRAFT_KO"],["./data/wiki-arts-ko.js","NANGMAN_WIKI_ARTS_KO"],["./data/wiki-craft-id-ko.js","NANGMAN_CRAFT_ID_KO"],["./data/wiki-arts-id-ko.js","NANGMAN_ARTS_ID_KO"]],"wikiEquip":[["./vendor/yysim/equip_data.js","NANGMAN_YY_EQUIP_DATA","EQUIP_DATA"]],"combat":[["./vendor/yysim/kongfu_data.js","NANGMAN_YY_KONGFU_DATA","KONGFU_DATA"],["./vendor/yysim/equip_data.js","NANGMAN_YY_EQUIP_DATA","EQUIP_DATA"],["./vendor/yysim/extra_attr_data.js","EXTRA_ATTR_DATA"],["./engine/yysim-combat-original.js?rev=v0102","NangmanYYCombat"]],"wikiMartial":[["./data/wiki-martial-player-ko.js?rev=20261213-restored-fields","NANGMAN_MARTIAL_PLAYER_KO"],["./data/wiki-inner-energy-ko.js?rev=20261213-related-status","NANGMAN_INNER_ENERGY_KO"],["./engine/wiki-martial.js?rev=20261213-round-effects","NangmanWikiMartial"]],"wikiStatus":[["./data/wiki-status-effects-ko.js?rev=20261213-point-scaled-status","NANGMAN_STATUS_EFFECTS_KO"],["./data/wiki-status-dictionary-ko.js","NANGMAN_STATUS_DICTIONARY_KO"],["./data/wiki-status-ko.js","NANGMAN_STATUS_KO"],["./data/wiki-status-ko-256-315.js","NANGMAN_STATUS_KO_BATCH_2"],["./data/wiki-status-ko-316-374.js","NANGMAN_STATUS_KO_BATCH_3"],["./data/wiki-status-54506-ko.js","NANGMAN_54506_BUFF_KO"],["./data/wiki-status-v620.js","NANGMAN_V620_BUFF_KO"],["./data/wiki-status-v620-additional.js?rev=20261213-unnamed324",null],["./data/wiki-status-relations-ko.js?rev=20261212-kill-stack","NANGMAN_STATUS_RELATIONS_KO"]],"quest":[["./engine/quest-branch.js?rev=20261213-final-source-guards","NangmanQuest"]],"market":[["./vendor/yysim/daily_data.js","DAILY_DATA"],["./data/market-item-ko.js?rev=20261121a","NANGMAN_MARKET_ITEM_KO"],["./engine/daily-market.js?rev=20261213-search-future","NangmanMarket"]],"tiger":[["./engine/tiger-native.js?rev=20261213-page100","NangmanTigerNative"]],"drop":[["./vendor/sanbujin/drops/wild-data.js?rev=20261212-field-json-branch-order","SBJWildCatalog"],["./vendor/sanbujin/drops/wild-core.js?rev=20261212-field-view-lite","SBJWildDrop"],["./vendor/sanbujin/drops/tomb-core.js?rev=20261212-field-view-lite","SBJTombDrop"],["./vendor/sanbujin/drops/treasure-v7-core.js?rev=20261211-server-restricted","SBJTreasureV7"],["./engine/drop-native.js?rev=20261213-available-target","NangmanNativeDrop"]],"max":[["./engine/equipment-max-native.js?rev=20261212-responsive-container","NangmanNativeMaxSheet"]],"map":[["./data/map-loot-60014.js?rev=60014a",null]]};
+const featureScripts={"referenceNames":[["./data/wiki-martial-54506-ko.js","NANGMAN_54506_MARTIAL_KO"],["./data/wiki-skills-54506-ko.js","NANGMAN_54506_SKILLS_KO"],["./data/wiki-craft-ko.js","NANGMAN_WIKI_CRAFT_KO"],["./data/wiki-arts-ko.js","NANGMAN_WIKI_ARTS_KO"],["./data/wiki-craft-id-ko.js","NANGMAN_CRAFT_ID_KO"],["./data/wiki-arts-id-ko.js","NANGMAN_ARTS_ID_KO"]],"wikiEquip":[["./vendor/yysim/equip_data.js","NANGMAN_YY_EQUIP_DATA","EQUIP_DATA"]],"combat":[["./vendor/yysim/kongfu_data.js","NANGMAN_YY_KONGFU_DATA","KONGFU_DATA"],["./vendor/yysim/equip_data.js","NANGMAN_YY_EQUIP_DATA","EQUIP_DATA"],["./vendor/yysim/extra_attr_data.js","EXTRA_ATTR_DATA"],["./engine/yysim-combat-original.js?rev=v0102","NangmanYYCombat"]],"wikiMartial":[["./data/wiki-martial-player-ko.js?rev=20261213-restored-fields","NANGMAN_MARTIAL_PLAYER_KO"],["./data/wiki-inner-energy-ko.js?rev=20261213-related-status","NANGMAN_INNER_ENERGY_KO"],["./engine/wiki-martial.js?rev=20261213-round-effects","NangmanWikiMartial"]],"wikiStatus":[["./data/wiki-status-effects-ko.js?rev=20261213-point-scaled-status","NANGMAN_STATUS_EFFECTS_KO"],["./data/wiki-status-dictionary-ko.js","NANGMAN_STATUS_DICTIONARY_KO"],["./data/wiki-status-ko.js","NANGMAN_STATUS_KO"],["./data/wiki-status-ko-256-315.js","NANGMAN_STATUS_KO_BATCH_2"],["./data/wiki-status-ko-316-374.js","NANGMAN_STATUS_KO_BATCH_3"],["./data/wiki-status-54506-ko.js","NANGMAN_54506_BUFF_KO"],["./data/wiki-status-v620.js","NANGMAN_V620_BUFF_KO"],["./data/wiki-status-v620-additional.js?rev=20261213-unnamed324",null],["./data/wiki-status-relations-ko.js?rev=20261212-kill-stack","NANGMAN_STATUS_RELATIONS_KO"]],"quest":[["./engine/quest-branch.js?rev=20261213-final-source-guards","NangmanQuest"]],"market":[["./vendor/yysim/daily_data.js","DAILY_DATA"],["./data/market-item-ko.js?rev=20261121a","NANGMAN_MARKET_ITEM_KO"],["./engine/daily-market.js?rev=20261213-search-future","NangmanMarket"]],"tiger":[["./engine/tiger-native.js?rev=20261213-page100","NangmanTigerNative"]],"drop":[["./vendor/sanbujin/drops/wild-data.js?rev=20261212-field-json-branch-order","SBJWildCatalog"],["./vendor/sanbujin/drops/wild-core.js?rev=20261212-field-view-lite","SBJWildDrop"],["./vendor/sanbujin/drops/tomb-core.js?rev=20261212-field-view-lite","SBJTombDrop"],["./vendor/sanbujin/drops/treasure-v7-core.js?rev=20261211-server-restricted","SBJTreasureV7"],["./engine/drop-native.js?rev=20261213-compact-copy","NangmanNativeDrop"]],"max":[["./engine/equipment-max-native.js?rev=20261212-responsive-container","NangmanNativeMaxSheet"]],"map":[["./data/map-loot-60014.js?rev=60014a",null]]};
 const featureLoads=new Map(),featureScriptPromises=new Map();
 function parseFeatureReference(text,sourceVariable){
  // These two upstream assets are pure var declarations of JSON objects.
@@ -3452,6 +3457,14 @@ function buildWikiMartialInfo(x,ko,src){
    return wikiLinkedEffectData(row,ko);}
  })||'<p class="micro">무학 초식 자료를 불러오는 중입니다.</p>';
 }
+function wikiAdditionalFields(row){
+ if(['martial','inner'].includes(row.source))return '';
+ const o=row.obj||{};
+ const fields=Object.entries(o).filter(([key])=>!['id','n','desc','name','koName','origin_desc','origin','acquisition','acquire','source_cn'].includes(key))
+  .filter(([key])=>!(key==='lv'&&(row.cat==='equip'||o.lv))&&!(row.cat==='equip'&&key==='type'))
+  .map(([key,val])=>wikiFormatField(key,val)).join('');
+ return fields?'<div class="wiki-detail-fields">'+fields+'</div>':'';
+}
 function wikiView(){
  if(wikiSelectedCategory==='equip')ensureFeatureScripts('wikiEquip',()=>{if(v==='wiki'&&wikiSelectedCategory==='equip')scheduleWikiRedraw();});
  ensureWikiOriginalBuffIcons();
@@ -3466,13 +3479,13 @@ function wikiView(){
  const compact=wikiCompactMedia.matches,detailOnly=compact&&wikiMobileDetailOpen&&!!selected;
  const showList=!detailOnly,showDetail=!compact||detailOnly;
  const list=showList?wikiListMarkup(rows,ko,catLabel,wikiDetail):'';
- let detail='<div class="wiki-detail-empty">항목을 선택하면 원본 이미지·설명·효과가 표시됩니다.</div>';
+ let detail='<div class="wiki-detail-empty">항목을 선택하세요.</div>';
  if(selected&&showDetail){
-  const k=ko.get(selected.key),o=selected.obj;
+  const o=selected.obj;
   const title=wikiName(selected,ko);
   const desc=wikiDescription(selected,ko);
-  detail='<article class="wiki-browser-detail"><button type="button" class="wiki-mobile-back btn" id="wikiMobileBack">목록으로</button><div class="wiki-detail-head">'+wikiImgTag(selected,true)+'<div><h2>'+escape(title)+'</h2><p>'+escape(selected.source==='inner'?'내기 효과':catLabel)+' · #'+escape(selected.id)+(o.lv?' · '+escape(o.lv)+'레벨':'')+'</p>'+'</div></div>'+'<div class="wiki-description">'+escape(desc)+'</div>'+
-  (selected.source==='martial'?'<div class="wiki-martial-calculated">'+wikiMartialInfo(selected,ko,src)+'</div>'+wikiStatusRelations(selected,ko,src):selected.cat==='equip'?wikiEquipmentInfo(selected,ko,src):selected.source==='inner'?wikiInnerInput()+'<div data-wiki-inner-live="'+escape(selected.id)+'" data-wiki-inner-view="detail">'+(window.NangmanWikiMartial?.innerMarkup(o,escape,wikiCalcStats.neij)||'')+'</div>'+wikiStatusRelations(selected,ko,src):wikiEffectDescription(selected,desc)+wikiStatusRelations(selected,ko,src))+'<div class="wiki-detail-fields">'+Object.entries(['martial','inner'].includes(selected.source)?{}:o).filter(([key])=>!['id','n','desc','name','koName','origin_desc','origin','acquisition','acquire','source_cn'].includes(key)).map(([key,val])=>selected.cat==='equip'&&['lv','type'].includes(key)?'':wikiFormatField(key,val)).join('')+'</div></article>';
+  detail='<article class="wiki-browser-detail"><button type="button" class="wiki-mobile-back btn" id="wikiMobileBack">목록으로</button><div class="wiki-detail-head">'+wikiImgTag(selected,true)+'<div><h2>'+escape(title)+'</h2><p>'+escape(selected.source==='inner'?'내기 효과':catLabel)+' · #'+escape(selected.id)+(selected.cat!=='equip'&&o.lv?' · '+escape(o.lv)+'레벨':'')+'</p>'+'</div></div>'+'<div class="wiki-description">'+escape(desc)+'</div>'+
+  (selected.source==='martial'?'<div class="wiki-martial-calculated">'+wikiMartialInfo(selected,ko,src)+'</div>'+wikiStatusRelations(selected,ko,src):selected.cat==='equip'?wikiEquipmentInfo(selected,ko,src):selected.source==='inner'?wikiInnerInput()+'<div data-wiki-inner-live="'+escape(selected.id)+'" data-wiki-inner-view="detail">'+(window.NangmanWikiMartial?.innerMarkup(o,escape,wikiCalcStats.neij)||'')+'</div>'+wikiStatusRelations(selected,ko,src):wikiEffectDescription(selected,desc)+wikiStatusRelations(selected,ko,src))+wikiAdditionalFields(selected)+'</article>';
  }
  return '<div class="module-wrap wiki-module">'+
  '<div class="wiki-main-heading"><strong>백과</strong><span>'+escape(catLabel)+' '+rows.length+'건</span></div>'+
@@ -6431,7 +6444,7 @@ function updateManualWash(){
  };
  if(manualWashView){attach();return;}
  if(manualWashPending)return;
- manualWashPending=import('./engine/manual-wash-native.js?rev=20261211-native-v1').then(module=>{
+ manualWashPending=import('./engine/manual-wash-native.js?rev=20261213-compact-copy').then(module=>{
   if(!$('manualWashHost')||v!=='wash'||sub!=='sim'||!save||roles[selected]?.id==null)return;
   manualWashView=module.createManualWash();attach();
  }).catch(error=>{
@@ -7113,7 +7126,7 @@ function updateNativeEquipment(area){
  if(nativeEquipmentPending)return;
  const owner=nativeEquipmentHost;
  const current=()=>owner===nativeEquipmentHost&&!nativeEquipmentDisabled&&v==='equip'&&nativeEquipmentVisible;
- const path='./engine/equipment-native.js?rev=20261213-focus-retry'+(nativeEquipmentAttempt?'&retry='+nativeEquipmentAttempt:'');
+ const path='./engine/equipment-native.js?rev=20261213-compact-copy'+(nativeEquipmentAttempt?'&retry='+nativeEquipmentAttempt:'');
  nativeEquipmentPending=Promise.all([loadFeatureScript(...featureScripts.wikiEquip[0]),import(path)]).then(async ([,module])=>{
   if(!current())return;
   const instance=await module.createEquipmentView({onOpen:nativeEquipmentOpenDetail,onClose:nativeEquipmentCloseDetail,onTabChange:tab=>{if(equipDetail)equipDetail.mode=({xl:'refine',mj:'mangjing',cl:'strong',route:'route'})[tab]||'route';}});
@@ -7320,7 +7333,7 @@ function updatePurpleVisibility(){
  }
  if(purpleNativePending)return;
  host.textContent='자색 드랍 계산 화면 준비 중…';
- const path='./engine/purple-view-native.js?rev=20261213-timeline100'+(purpleNativeAttempt?'&retry='+purpleNativeAttempt:'');
+ const path='./engine/purple-view-native.js?rev=20261213-compact-copy'+(purpleNativeAttempt?'&retry='+purpleNativeAttempt:'');
  purpleNativePending=import(path).then(module=>{
   if(v!=='drop'||dropSelectedMode!=='purple')return;
   const data=window.EQUIP_DATA;if(!data?.equipment)throw Error('장비 데이터 로드 실패');

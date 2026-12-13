@@ -1040,7 +1040,7 @@ async function showDaoPullRouteV290(targetName,sourceRaw,sourceName,sourceCol){
  const remainAfterExtra=daoCurrentPills>0?Math.max(0,daoCurrentPills-best.cost):null;
  const pillBalanceHtml=daoCurrentPills>0
    ? `<div class="good" style="margin-top:6px"><b>현재 세수단 ${daoCurrentPills.toLocaleString()}개</b> · 잡맥 추가 소모 ${best.cost.toLocaleString()}개 · <b>잡맥 적용 후 남음 ${remainAfterExtra.toLocaleString()}개</b></div>`
-   : `<div class="small" style="margin-top:6px">모의 세수작의 <b>현재 세수단</b>에 값을 입력하면 이 경로 적용 후 남은 세수단을 함께 표시합니다.</div>`;
+   : `<div class="small" style="margin-top:6px">현재 세수단을 입력하면 적용 후 잔량을 표시합니다.</div>`;
  let h=`<div class="good"><b>목표 seed 도달 최소비용 경로</b> · 목표 seed <b>${targetSeed}</b> · 추가 잠금 세수 소모 <b>${best.cost.toLocaleString()}단</b></div>`+pillBalanceHtml+
    `<div class="small" style="line-height:1.8;margin:6px 0">시작 페이지: <b>원시 #${best.rawStart}~#${best.rawEnd}</b> · 천장에서 ${best.dist}회차 앞<br>`+
    `시작 3칸: <b>${pageText}</b><br>잠금 대상: <b>${lockNames}</b> · 유지 ${best.hold}회<br>`+
@@ -1462,7 +1462,7 @@ async function analyzeRawUntilSecondPurple(){
  · 가장 가까운 충돌맥: ${near1?`${near1.name} (#${near1.rawNo})`:"없음"}<br>
  <b>2번 자맥</b>: 원시 #${p2.rawNo} ${p2.name}
  · 가장 가까운 충돌맥: ${near2?`${near2.name} (#${near2.rawNo})`:"없음"}<br>
- <span class="small">원시 #1부터 두 번째 자맥이 나온 행까지 전부 표시합니다. 교체 N=18 검토 시 1·2번 자맥 전에 필요한 하위맥이 실제로 존재하는지 확인할 수 있습니다.</span>
+ <span class="small">원시 #1~두 번째 자맥 · 교체 N=18 하위맥 확인</span>
  </div>`;
 }
 

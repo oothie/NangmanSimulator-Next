@@ -1844,3 +1844,13 @@ return (async()=>{
  const nonempty=view(m);assert.match(nonempty,/<details class="account-track compact-reference"><summary>습득 무학별 수련 기여분 · 1건/);assert.match(nonempty,/무학 #42/);assert.match(nonempty,/합성 수련 5/);
  console.log('PASS empty contribution hidden and nonempty detail records retained');
 }
+
+{
+ const assert=require('node:assert/strict');
+ const fields=new Function('wikiFormatField',take('function wikiAdditionalFields(','function wikiView(')+'return wikiAdditionalFields;')((key,val)=>'<span>'+key+':'+val+'</span>');
+ assert.equal(fields({source:'martial',obj:{lv:80}}),'');
+ assert.equal(fields({source:'equips',cat:'equip',obj:{lv:90,type:3}}),'');
+ assert.equal(fields({source:'items',cat:'misc',obj:{lv:10,grade:2}}),'<div class="wiki-detail-fields"><span>grade:2</span></div>');
+ assert.equal(fields({source:'items',obj:{id:1,n:'항목'}}),'');
+ console.log('PASS wiki duplicate level and empty field blocks removed');
+}

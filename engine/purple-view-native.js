@@ -89,9 +89,9 @@ export function createPurpleView(equipmentData,onDetail){
  .groups button{text-align:left}.groups button.active{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}.groups small{display:block;font-size:12px}
  .route{border:1px solid var(--border);border-radius:8px;padding:10px;margin:8px 0;background:var(--paper);overflow-wrap:anywhere}.route h3{margin:0 0 6px}.route button{width:100%;margin-top:6px}.unavailable{opacity:.78}.pager{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);align-items:center;text-align:center;font-size:12px}
  .timeline-day{border:1px solid var(--border);border-radius:7px;padding:10px;margin:7px 0;background:var(--paper)}.timeline-day summary{font-size:14px;overflow-wrap:anywhere}.timeline-place{margin:12px 0 4px}.timeline-place table{margin-top:4px}.timeline-place th:first-child{width:22%}.timeline-place td{text-align:left}.timeline-place .grade1{color:var(--text)}.timeline-place .grade2{color:#206b37}.timeline-place .grade3{color:#1c589a}:host-context(html[data-theme=ink]) .timeline-place .grade2{color:#9ad49d}:host-context(html[data-theme=ink]) .timeline-place .grade3{color:#9fcaff}.timeline-place .grade4{color:#7644a3;font-weight:700}:host-context(html[data-theme=ink]) .timeline-place .grade4{color:#d4a8f1}.timeline-pager{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:6px;text-align:center;margin-top:6px;font-size:12px}.timeline-pager button{min-height:40px}
- @container purple (max-width:550px){.panel{padding:10px}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.groups{grid-template-columns:repeat(2,minmax(0,1fr))}input,select{font-size:16px;min-height:44px}button{min-height:42px}.grid{gap:7px}.summary b{font-size:16px}.route{padding:9px}}
+ @container purple (max-width:550px){.panel{padding:8px;margin-bottom:8px}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.groups{grid-template-columns:repeat(2,minmax(0,1fr))}input,select{font-size:16px;min-height:44px}button{min-height:42px}.grid{gap:7px}.summary b{font-size:16px}.route{padding:7px}.timeline-day{padding:7px}.timeline-day summary{min-height:40px;display:flex;align-items:center}.timeline-place{margin:8px 0 4px}p:empty{display:none}}
  </style>
- <section class="panel"><h2>예측 조건</h2><p class="muted">장비 옵션은 예측값입니다. 실제 획득 결과와 다를 수 있습니다.</p>
+ <section class="panel"><h2>예측 조건</h2><p class="muted">장비 옵션은 실제 획득 전 예상값입니다.</p>
  <h3>관문 · 하루 진행 횟수</h3><div id="gateInputs" class="grid"></div><p id="gateTotal" class="muted"></p>
  <h3>필드 · 총 사냥 횟수</h3><div id="fieldInputs" class="grid"></div><div class="actions"><button id="run" type="button" class="primary">드랍 예측</button><button id="reset" type="button">횟수 초기화</button></div><p id="status" role="status" aria-live="polite"></p></section>
  <section class="panel" id="results" hidden><h2>예측 결과</h2><div id="summary" class="summary"></div><details id="countDetails"><summary>예측 장비 전체 수량</summary><div id="countTable"></div></details><details id="notes" hidden><summary>예측 참고사항</summary><p id="warnings" class="muted"></p></details></section>
@@ -188,7 +188,7 @@ export function createPurpleView(equipmentData,onDetail){
   const {min,max,detail:readDetail}=routeReader;
   const total=Math.max(0,items.length-min+1),pages=Math.max(1,Math.ceil(total/pageSize));page=Math.max(1,Math.min(page,pages));
   const start=min+(page-1)*pageSize,end=Math.min(items.length,start+pageSize-1);
-  $('targetMeta').textContent='동일 장비 ID '+items.length+'개 · '+min+'~'+items.length+'번째 획득 검토';
+  $('targetMeta').textContent='동일 장비 '+items.length+'개 · '+min+'~'+items.length+'번째 획득';
   const cards=[];
   for(let k=start;k<=end;k++){
    const {route,op,item,error}=readDetail(k)||{};
