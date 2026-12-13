@@ -284,7 +284,7 @@ const server=http.createServer((req,res)=>{
  console.log('PASS original yy-sim worker state, preview, wash, constraints and automatic search parity');
  await page.locator('[data-view="quest"]').click();
  assert.equal(questRequests,1,'returning to quest must use cached catalogue');
- const second={...fake,MainRole:{...fake.MainRole,Name:'SYNTHETIC_SECOND_UI',EatDrugs:{2617:7}},Leavers:[{ID:10099,Name:'SYNTHETIC_DEPARTED_UI',Level:100,EatDrugs:{2617:3}}],globalVariable:{...fake.globalVariable,'2633_10044':2,'2633_10099':5,'seahit10099':42,join_LiuShanMen:1,lv_LiuShanMen:5,'3255_atk':53,'2660_hp':42}};
+ const second={...fake,EncryptDepots:{fmz_taiqingdan:{Depots:{}}},MainRole:{...fake.MainRole,Name:'SYNTHETIC_SECOND_UI',EatDrugs:{2617:7}},Leavers:[{ID:10099,Name:'SYNTHETIC_DEPARTED_UI',Level:100,EatDrugs:{2617:3}}],globalVariable:{...fake.globalVariable,fmz_Taiqing:1,'2633_10044':2,'2633_10099':5,'seahit10099':42,join_LiuShanMen:1,lv_LiuShanMen:5,'3255_atk':53,'2660_hp':42}};
  const switchTime=time();await page.locator('#file').setInputFiles({name:'synthetic-second.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(second))});
  await page.locator('[data-view="character"]').click();await page.locator('[data-module-tab="character:consumable"]').click();
  await page.locator('.wr-name').filter({hasText:'SYNTHETIC_SECOND_UI'}).waitFor();
@@ -314,6 +314,21 @@ const server=http.createServer((req,res)=>{
  await departed.locator('[data-growth-detail]').click();
  await page.locator('.wr-name').filter({hasText:'SYNTHETIC_DEPARTED_UI'}).waitFor();
  console.log('PASS actual departed character pill, training and detail navigation');
+
+ await page.locator('[data-view="quest"]').click();
+ await page.locator('[data-module-tab="quest:before"]').click();
+ await page.locator('#questSearch').fill('장생의 길');
+ const recoveredQuest=page.locator('[data-quest-detail-id="707"]');
+ await recoveredQuest.waitFor({timeout:30000});
+ assert.ok((await recoveredQuest.locator('summary').innerText()).includes('원본 실행 완료 확인'));
+ await recoveredQuest.locator('summary').click();
+ await recoveredQuest.locator('.quest-field').filter({hasText:'원본 실행 완료 근거'}).waitFor();
+ assert.ok((await recoveredQuest.innerText()).includes('인게임 도감의 완료값 및 점수는 별도로 유지'));
+ await page.locator('#questSearch').fill('');
+ await page.locator('[data-module-tab="quest:done"]').click();
+ assert.equal(await page.locator('[data-quest-detail-id="707"]').count(),0);
+ console.log('PASS actual quest source-confirmed completion distinct from raw catalogue state');
+
 
  // A fresh generated equipment fixture, never imported player values.
  const third={...second,MakeRnd:{...second.MakeRnd,Seeds:Object.fromEntries(Array.from({length:9},(_,i)=>[i+1,{9:12345,10:23456}])),MakeLucky:{4009:{count:10},4019:{count:10},4020:{count:10},4021:{count:10}},LuckySeeds:{4009:1234,4019:2345,4020:3456,4021:4567}},
