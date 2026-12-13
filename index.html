@@ -4845,8 +4845,16 @@ function yyProgressEntries(save,role,tab){
 }
 function buildYYProgressEntries(save,role,tab){
  // 세수의 $L/qL/HL/NL/AL/vL/SL 저장 키를 세이브에 매핑한다.
- const obj=Array.isArray(save)?save[0]:save||{};
- const root=obj.globalVariable??obj.GlobalVariable??obj.P;
+ let obj=save||{},seen=new Set();
+ // Accept the same combined array/data envelopes as the quest model.
+ while(obj&&typeof obj==='object'&&!seen.has(obj)){
+  seen.add(obj);
+  if(Array.isArray(obj)){obj=obj[0];continue;}
+  if(obj.MainRole&&typeof obj.MainRole==='object'&&!Array.isArray(obj.MainRole))break;
+  if(obj.data&&typeof obj.data==='object'){obj=obj.data;continue;}
+  break;
+ }
+ const root=obj?.globalVariable??obj?.GlobalVariable??obj?.P;
  const hasGlobal=!!root&&typeof root==='object';
  const drug=role?.raw?.EatDrugs,hasDrug=!!drug&&typeof drug==='object';
  if(!hasGlobal&&!(tab==='consumable'&&hasDrug))return {items:[],available:false};
@@ -4862,20 +4870,20 @@ function buildYYProgressEntries(save,role,tab){
  const readCounter=(collection,key)=>{
   if(!collection||typeof collection!=='object')return null;
   if(Array.isArray(collection)){
-   let lookup=growthGlobalIndex.get(collection);
-   if(!lookup){
-    lookup=new Map();
+   let indexed=growthGlobalIndex.get(collection);
+   if(!indexed){
+    const lookup=new Map();let complete=true;
     for(const x of collection){
      const id=x?.ID??x?.Id??x?.Key??x?.key??x?.One;
-     if(id==null)continue;
+     if(!x||typeof x!=='object'||Array.isArray(x)||!['string','number'].includes(typeof id)||!String(id).trim()||typeof id==='number'&&!Number.isSafeInteger(id)){complete=false;continue;}
      const k=String(id),n=decodeCounter(x);
      // Equal duplicate records agree. Conflicting or malformed copies
      // cannot establish a count or a faction membership.
      lookup.set(k,lookup.has(k)&&lookup.get(k)!==n?null:n);
     }
-    growthGlobalIndex.set(collection,lookup);
+    indexed={lookup,complete};growthGlobalIndex.set(collection,indexed);
    }
-   return lookup.has(String(key))?lookup.get(String(key)):0;
+   return indexed.lookup.has(String(key))?indexed.lookup.get(String(key)):indexed.complete?0:null;
   }
   return Object.prototype.hasOwnProperty.call(collection,key)?decodeCounter(collection[key]):0;
  };
