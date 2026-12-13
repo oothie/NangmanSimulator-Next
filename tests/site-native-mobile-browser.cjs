@@ -529,6 +529,16 @@ const server=http.createServer((req,res)=>{
  const returnedAnchor=await purple.locator('[data-ordinal="31"]').evaluate(el=>{const box=el.getBoundingClientRect();return box.top>=0&&box.bottom<=window.innerHeight});
  assert.equal(returnedAnchor,true,'return scroll restores the selected destination ordinal');
  assert.equal(await purple.locator('[data-group="5409"]').getAttribute('aria-pressed'),'true');
+ // The browser Back button must restore the selected route as well as the in-page Back button.
+ await purple.locator('[data-ordinal="30"]').click();assert.equal(await purplePos(),'30번째 획득');
+ await page.goBack();
+ await page.waitForFunction(()=>location.hash==='#drop');
+ await purple.locator('[data-ordinal="30"]').waitFor();
+ await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ const historyAnchor=await purple.locator('[data-ordinal="30"]').evaluate(el=>{const box=el.getBoundingClientRect();return box.top>=0&&box.bottom<=window.innerHeight});
+ assert.equal(historyAnchor,true,'browser history restores the selected destination ordinal');
+ assert.equal(await purple.locator('[data-group="5409"]').getAttribute('aria-pressed'),'true');
+ console.log('PASS actual browser Back restores purple equipment route and selected group');
  // Changed save has no item-specific Eds; route remains visible, detail must be unavailable.
  await page.locator('#file').setInputFiles({name:'synthetic-purple-missing.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...fourth,Rnds:{...fourth.Rnds,Eds:{}}}))});
  await page.waitForFunction(async()=> (await window.NangmanPrivateSave.read())?.filename==='synthetic-purple-missing.json');
