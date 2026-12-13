@@ -220,7 +220,10 @@ const server=http.createServer((req,res)=>{
  assert.match(await page.locator('.growth-role-card').first().locator('.growth-record-group').filter({hasText:'구혼각 혈지 정련'}).innerText(),/30 \/ 50/);
  await page.locator('[data-growth-scope="main"]').click();
  assert.equal(await page.locator('.growth-role-card').getByText('구혼각 혈지 정련',{exact:true}).count(),1);
- assert.equal(await page.locator('.growth-role-card').getByText('육선문 용두 정련',{exact:true}).count(),0);
+ assert.equal(await page.locator('.growth-role-card').getByText('육선문 용두 정련',{exact:true}).count(),1);
+ const historical=page.locator('.growth-role-card').locator('.growth-record-group').filter({hasText:'육선문 용두 정련'});
+ assert.match(await historical.innerText(),/기존 수련 기록 · 현재 개방 미확인/);
+ assert.match(await historical.innerText(),/10 \/ 50\+/);
  await page.locator('[data-view="drop"]').click();await page.locator('#dunGate').waitFor();assert.equal(await page.locator('#dunGate').getAttribute('data-regression'),null);
  await tab('jianwangAuto');await autoStart.waitFor({state:'visible'});assert.equal(await autoStart.inputValue(),'__provider__');
  await page.locator('#homeBrand').click();await page.locator('#homeClearJson').click();
