@@ -148,9 +148,11 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
  const timedProbeBands=new Map(),visitedTimeBands=new Set();
  const longProbeKeys=new Set(),longProbeStageUses=new Map();
  let longProbeScans=0,longProbeWashes=0;
+ const swapProfiles=new Map();
+ let goalSwapScans=0,goalSwapEvents=0,goalSwapRecoveryScans=0;
  let timeCursor=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
- function add(s,actions){
+ function add(s,actions,swapPriority=false){
   const c=cost(s),w=elapsed(s);
   if(c<0||w<0||w>limit||(colorSearch?c>ceiling:c>=ceiling)){pruned++;return}
   const hash=key(s);
@@ -169,12 +171,86 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   const node={s:cp(s),actions,c,w,nodeId:generated};
   heap.push({...node,priority});
   if(colorSearch){
-   stageHeap.push({...node,priority:coloredStagePriority(s,c,w)});
+   stageHeap.push({...node,priority:coloredStagePriority(s,c,w)-(swapPriority?120000:0)});
    // Preserve low-pill candidates across different real wash-time strata.
    const band=Math.floor(w/120);
    if(!timeHeaps.has(band))timeHeaps.set(band,new Heap());
    timeHeaps.get(band).push({...node,priority:c*1000+w/1000});
   }
+ }
+ // Inspect alternate lock masks once a colored route is near completion.
+ // The missing target may appear only while an existing goal is released.
+ // Preserve such an actual WASM state, then probe recovery under a new mask.
+ function probeGoalSwap(node){
+  if(!colorSearch||goals.length<3||goalSwapScans>=32||timeExpired())return;
+  const origin=node.s,held=goals.filter(id=>ids(origin).includes(id));
+  if(held.length!==goals.length-1||num(origin.zizhi)-150<goals.length)return;
+  const missing=goals.find(id=>!held.includes(id));
+  const profile=[held.join(','),Math.floor(node.w/180)].join(':');
+  const used=swapProfiles.get(profile)||0;
+  if(used>=2)return;
+  swapProfiles.set(profile,used+1);
+  const masks=[];
+  for(let bits=(1<<held.length)-1;bits>=0;bits--){
+   const mask=held.filter((_,i)=>bits&(1<<i));
+   if(mask.length<goals.length)masks.push(mask);
+  }
+  // First try all held goals, then releasing one, then fewer locks.
+  masks.sort((a,b)=>b.length-a.length);
+  const applyMask=(start,actions,mask)=>{
+   restore(start);
+   let out=flush(actions,start);
+   const wanted=new Set(mask);
+   const ordered=(start.talents||[]).filter(t=>t.locked&&!wanted.has(Number(t.id)))
+    .concat((start.talents||[]).filter(t=>!t.locked&&wanted.has(Number(t.id))));
+   for(const t of ordered){
+    const before=cp(getState()),id=Number(t.id),lock=wanted.has(id);
+    before.talents=before.talents.map(x=>Number(x.id)===id?{...x,locked:lock}:x);
+    if(!checked(before))return null;
+    out=out.concat({kind:lock?'lock':'unlock',talent_id:id,talent:name(id),
+     wash_no:elapsed(before),pills_after:cost(before)});
+   }
+   return out;
+  };
+  for(const mask of masks){
+   if(goalSwapScans>=32||timeExpired())break;
+   const actions=applyMask(origin,node.actions,mask);
+   if(!actions)continue;
+   goalSwapScans++;
+   for(let n=0;n<Math.min(96,limit-node.w);n++){
+    if(timeExpired())break;
+    const at=num(getState().total_wash),ret=doWash();nativeWashes++;
+    const next=cp(getState());
+    if(!ret||ret.error||num(next.total_wash)!==at+1||cost(next)>ceiling)break;
+    if(!ids(next).includes(missing))continue;
+    goalSwapEvents++;
+    const nextActions=flush(actions,next);
+    add(next,nextActions,true);
+    if(complete(next))break;
+    // Recover a displaced goal from a genuine alternate lock stream.
+    const nowHeld=goals.filter(id=>ids(next).includes(id));
+    if(goalSwapRecoveryScans<16&&nowHeld.length>=2&&nowHeld.length<goals.length){
+     const recoveredActions=applyMask(next,nextActions,nowHeld);
+     if(recoveredActions){
+      goalSwapRecoveryScans++;
+      for(let j=0;j<Math.min(96,limit-elapsed(next));j++){
+       if(timeExpired())break;
+       const before=num(getState().total_wash),out=doWash();nativeWashes++;
+       const recovery=cp(getState());
+       if(!out||out.error||num(recovery.total_wash)!==before+1||cost(recovery)>ceiling)break;
+       if(goals.some(id=>!nowHeld.includes(id)&&ids(recovery).includes(id))){
+        add(recovery,flush(recoveredActions,recovery),true);
+        if(complete(recovery))break;
+       }
+      }
+     }
+     restore(next);
+    }
+    // Keep at most two sightings per mask to avoid starving other states.
+    if(n>=48)break;
+   }
+  }
+  restore(origin);
  }
  function change(node,produce,action){
   const updated=produce(cp(node.s));
@@ -320,6 +396,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
    restore(node.s);
    if(complete(node.s)){accept(node);continue}
    const s=node.s,w=node.w,locks=(s.talents||[]).filter(t=>t.locked).length;
+   if(colorSearch)probeGoalSwap(node);
    if(num(s.zizhi)<154)
     change(node,old=>({...old,zizhi:num(old.zizhi)+1,
      str_gift:num(old.str_gift)+100,con_gift:num(old.con_gift)+100}),
@@ -519,7 +596,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   timeFrontierExpanded:timeExpanded,visitedTimeBands:visitedTimeBands.size,maxExpandedWash,
   earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
   timedProbeScans,timedProbeHits,
-  ...(colorSearch?{longProbeScans,longProbeWashes,longProbeStages:Object.fromEntries(longProbeStageUses)}:{}),
+  ...(colorSearch?{longProbeScans,longProbeWashes,longProbeStages:Object.fromEntries(longProbeStageUses),goalSwapScans,goalSwapEvents,goalSwapRecoveryScans}:{}),
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
   latestSampledWash:maxSampleWash,
   coloredEventSampling:'time-banded-grade-balanced',
