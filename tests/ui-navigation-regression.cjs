@@ -1695,3 +1695,16 @@ console.log('PASS equipment 100-row pagination boundary coverage');
  assert.equal(get({globalVariable:[]},'consumable','용호단'),0);
  console.log('PASS nested save envelopes and incomplete growth array guards');
 }
+
+{
+ const assert=require('node:assert/strict');let renders=0;
+ const r={type:'동료',name:'합성 동료',id:1},entries=[{r}];
+ let current={available:true,items:[{title:'합성 단약',values:[{current:1,max:5}]}]};
+ const ui=new Function('yyProgressEntries','yyGrowthRecordCard','escape','let save={},roles=[];'+take('const accountCharacterGrowthState=','function bindAccountGrowthCards(')+'return {set:(s,r)=>{save=s;roles=r},cards:accountCharacterGrowthCards};')(()=>current,g=>{renders++;return '<section>'+g.title+':'+g.values[0].current+'</section>'},String);
+ ui.set({},[r]);const first=ui.cards(entries,'consumable');for(let i=0;i<100;i++)assert.equal(ui.cards(entries,'consumable'),first);assert.equal(renders,1);
+ r.name='새 이름';assert.ok(ui.cards(entries,'consumable').includes('새 이름'));assert.equal(renders,2);
+ ui.set({},[{},r]);assert.ok(ui.cards(entries,'consumable').includes('data-growth-detail="1"'));assert.equal(renders,3);
+ current={available:true,items:[{title:'합성 단약',values:[{current:4,max:5}]}]};assert.ok(ui.cards(entries,'consumable').includes('합성 단약:4'));assert.equal(renders,4);
+ ui.cards(entries,'training');assert.equal(renders,5);
+ console.log('PASS repeated account growth card reuse and save model/name/index/mode invalidation');
+}

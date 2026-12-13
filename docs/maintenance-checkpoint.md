@@ -544,3 +544,5 @@ Next resume: latest CI/live audit, remaining exact source description and icon a
 - Previous c680629 full CI confirmed 12/12. No private saves or raw seeds uploaded.
 
 - Quest inventory validation: Boolean quantities or item IDs must not be converted to numeric 0/1 when determining delivery availability or catalogue completion. Shared indexed bag counter rejects these while preserving valid numeric/numeric-string input and separate catalogue predicate modes. 48 direct parity and 16 malformed-input guards passed; regression tests added. No new final-delivery evidence for 711/1200, so no completion override.
+
+- d2e7c0b first run: 11/12 CI passed, native Jianwang/common browser expected now-hidden rows (old assertions). Updated those assertions to verify non-display while retaining released shared card, cap and navigation checks. Added immutable account growth role-card markup memoization scoped to model/mode/name/navigation index; direct 100 repeated render comparisons and four invalidation checks passed. Full newest CI pending; no claimed live speedup.

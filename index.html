@@ -5917,7 +5917,7 @@ function accountGrowthModel(entries,activeMode){
  }
  const result={roleRefs,deps,rows,metrics};byMode?.set(activeMode,result);return result;
 }
-const accountCharacterGrowthState=new WeakMap();
+const accountCharacterGrowthState=new WeakMap(),accountGrowthRoleMarkupMemo=new WeakMap();
 function accountGrowthSelection(entries,mode){
  let states=accountCharacterGrowthState.get(save);
  if(!states){states=new Map();accountCharacterGrowthState.set(save,states);}
@@ -5931,12 +5931,21 @@ function accountCharacterGrowthCards(entries,mode){
  const shared=main.length?yyProgressEntries(save,main[0].r,mode).items.filter(g=>g.scope==='account'):[];
  const sharedCard=shared.length?'<article class="growth-shared-card"><header><h3>계정 공통 기록</h3></header><div class="growth-record-grid">'+shared.map(g=>yyGrowthRecordCard(g,mode)).join('')+'</div></article>':'';
  const cards=selected.map(({r})=>{
-  const model=yyProgressEntries(save,r,mode),groups=(model.items||[]).filter(g=>g.scope!=='account'),values=groups.flatMap(g=>g.values);
-  const content=groups.map(g=>yyGrowthRecordCard(g,mode)).join('');
-  const summary=model.available?'<span class="growth-role-summary">전체 <b>'+values.length+'개</b></span>':'';
-  const roleIndex=roles.indexOf(r),detail=roleIndex>=0?'<button type="button" class="btn growth-detail-link" data-growth-detail="'+roleIndex+'">인물 상세</button>':'';
-  return '<article class="growth-role-card"><header><h3>'+escape(r.name)+'</h3>'+summary+detail+'</header>'+
-   (model.available?(content?'<div class="growth-record-grid">'+content+'</div>':'<p class="micro">기록 없음</p>'):'<p class="micro">수련·단약 기록 없음</p>')+'</article>';
+  const model=yyProgressEntries(save,r,mode),roleIndex=roles.indexOf(r);
+   // The progress model is immutable and save/role scoped. Cache one rendered
+   // card per mode, but rebuild when the role's label or navigation index changes.
+   let modes=accountGrowthRoleMarkupMemo.get(model);
+   if(!modes){modes=new Map();accountGrowthRoleMarkupMemo.set(model,modes);}
+   const prior=modes.get(mode);
+   if(prior&&prior.name===r.name&&prior.index===roleIndex)return prior.html;
+   const groups=(model.items||[]).filter(g=>g.scope!=='account');
+   const count=groups.reduce((n,g)=>n+g.values.length,0);
+   const content=groups.map(g=>yyGrowthRecordCard(g,mode)).join('');
+   const summary=model.available?'<span class="growth-role-summary">전체 <b>'+count+'개</b></span>':'';
+   const detail=roleIndex>=0?'<button type="button" class="btn growth-detail-link" data-growth-detail="'+roleIndex+'">인물 상세</button>':'';
+   const markup='<article class="growth-role-card"><header><h3>'+escape(r.name)+'</h3>'+summary+detail+'</header>'+
+    (model.available?(content?'<div class="growth-record-grid">'+content+'</div>':'<p class="micro">기록 없음</p>'):'<p class="micro">수련·단약 기록 없음</p>')+'</article>';
+   modes.set(mode,{name:r.name,index:roleIndex,html:markup});return markup;
  }).join('');
  const scopeButton=(id,label,count)=>'<button type="button" data-growth-scope="'+id+'" aria-pressed="'+(state.scope===id)+'" class="'+(state.scope===id?'active':'')+'">'+label+' <small>'+count+'</small></button>';
  return '<div class="growth-character-view"><div class="growth-record-toolbar"><nav class="growth-record-switch" aria-label="인물 구분">'+scopeButton('main','주인공',main.length)+scopeButton('companion','동료',companions.length)+(departed.length?scopeButton('departed','이탈',departed.length):'')+'</nav></div>'+
