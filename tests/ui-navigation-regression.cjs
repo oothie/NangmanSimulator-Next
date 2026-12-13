@@ -1585,6 +1585,7 @@ console.log('PASS equipment 100-row pagination boundary coverage');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
 {
+ const assert=require('node:assert/strict');
  const build=new Function(take('const growthSaveMemo=','function yyProgressView(')+'return buildYYProgressEntries;')();
  const role={type:'동료',id:201,raw:{ID:201,Level:100}};
  const base=[{Key:'join_LiuShanMen',Value:1},{Key:'lv_LiuShanMen',Value:5},{Key:'lv100_lsm',Value:1}];
