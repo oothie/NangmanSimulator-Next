@@ -265,6 +265,8 @@ async function run(id,ids,targets,opts={}){
   if(mask.every(t=>t.locked))continue;
   if(!write({...initial,talents:mask}))continue;
   const ret=wash(),after=read();
+  if(ret&&!ret.error)assert.ok(after.total_pills>initial.total_pills,
+   'original Korean WASM successful wash always charges positive pills for tested lock masks');
   if(ret&&!ret.error&&goals.every(id=>after.talents.some(t=>Number(t.id)===id)))
    cap=Math.min(cap,after.total_pills-initial.total_pills);
  }
@@ -274,7 +276,7 @@ async function run(id,ids,targets,opts={}){
  const found=await native.YYWashExpandedChain.run({
   desiredIds:goals,talents:catalog,getState:read,setState:write,doWash:wash,
   exchangeTalent:exchange,guard:native.YYWashNativeSearchGuard,
-  horizon:100,nodeLimit:200,topN:4,initialBest:cap,timeBudgetMs:15000});
+  horizon:100,nodeLimit:200,topN:4,initialBest:cap,timeBudgetMs:15000,positiveWashCost:true});
  assert.ok(found.routes.length,'mixed chain must find the known native witness');
  assert.ok(found.routes[0].native_verified&&found.routes[0].pills<=cap,
   'verified mixed chain may not exceed the independent one-wash bound');
