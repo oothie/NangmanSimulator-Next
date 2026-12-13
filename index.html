@@ -1356,9 +1356,9 @@ html[data-theme="ink"] :is(
 .growth-record-switch button.active{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 15%,var(--panel));color:var(--text)}
 .growth-record-switch button small{font-size:12px;color:var(--sub);margin-left:3px}
 .growth-role-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
-.growth-role-card{min-width:0;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--panel)}
-.growth-role-card>header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
-.growth-role-card h3{font-size:17px;line-height:1.35;margin:0;color:var(--text);overflow-wrap:anywhere}
+.growth-role-card,.growth-shared-card{min-width:0;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--panel)}
+.growth-role-card>header,.growth-shared-card>header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.growth-role-card h3,.growth-shared-card h3{font-size:17px;line-height:1.35;margin:0;color:var(--text);overflow-wrap:anywhere}
 .growth-role-summary{font-size:12px;color:var(--sub);white-space:normal}
 .growth-role-summary b{color:var(--green);font-variant-numeric:tabular-nums}
 .growth-record-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
@@ -1377,7 +1377,7 @@ html[data-theme="ink"] :is(
 .growth-record-grid .yy-progress-row .account-count{grid-column:3;text-align:right;font-variant-numeric:tabular-nums;font-size:12px}
 @media(max-width:850px){
  .growth-role-grid{grid-template-columns:minmax(0,1fr);gap:8px}
- .growth-role-card{padding:8px}
+ .growth-role-card,.growth-shared-card{padding:8px}
  .growth-record-grid{gap:5px}
  .growth-record-grid>.account-track{padding:7px}
  .growth-record-toolbar{gap:6px}
@@ -5407,7 +5407,15 @@ function yyPillEffect(name){
  '혈령환':'기혈 +20','미나리만두':'팔힘 +1','부추만두':'근골 +1','돼지고기만두':'신법 +1','소고기만두':'내식 +1','납팔죽':'팔힘·신법·근골·내식 +1 (계정 최초 복용)'};
  return known[name]||'';
 }
+const growthRecordHtmlMemo=new WeakMap();
 function yyGrowthRecordCard(group,kind,options={}){
+ if(options.values)return buildYYGrowthRecordCard(group,kind,options);
+ let cached=growthRecordHtmlMemo.get(group);
+ if(!cached){cached=new Map();growthRecordHtmlMemo.set(group,cached);}
+ if(!cached.has(kind))cached.set(kind,buildYYGrowthRecordCard(group,kind,options));
+ return cached.get(kind);
+}
+function buildYYGrowthRecordCard(group,kind,options={}){
  const values=options.values||group.values;
  if(!values.length)return '';
  const color=kind==='training'?'teal':'violet';
@@ -5911,7 +5919,7 @@ function accountCharacterGrowthCards(entries,mode){
  if(!['main','companion','departed'].includes(state.scope)||state.scope==='departed'&&!departed.length)state.scope=companions.length?'companion':main.length?'main':'departed';
  const selected=state.scope==='main'?main:state.scope==='departed'?departed:companions;
  const shared=main.length?yyProgressEntries(save,main[0].r,mode).items.filter(g=>g.scope==='account'):[];
- const sharedCard=shared.length?'<article class="growth-role-card growth-shared-card"><header><h3>계정 공통 기록</h3></header><div class="growth-record-grid">'+shared.map(g=>yyGrowthRecordCard(g,mode)).join('')+'</div></article>':'';
+ const sharedCard=shared.length?'<article class="growth-shared-card"><header><h3>계정 공통 기록</h3></header><div class="growth-record-grid">'+shared.map(g=>yyGrowthRecordCard(g,mode)).join('')+'</div></article>':'';
  const cards=selected.map(({r})=>{
   const model=yyProgressEntries(save,r,mode),groups=(model.items||[]).filter(g=>g.scope!=='account'),values=groups.flatMap(g=>g.values);
   const content=groups.map(g=>yyGrowthRecordCard(g,mode)).join('');
@@ -6230,7 +6238,7 @@ function questListIndex(m){
  questIndexMemo={model:m,regions,rows,byRow:new Map(rows.map(e=>[e.x,e])),filters:new Map(),filtered:null};return questIndexMemo;
 }
 function questSearchText(entry,m){
- if(entry.search===null){const x=entry.x;entry.search=[questUnifiedTitle(x,m),x.detail,entry.group[1],entry.region[1],x.faction?.name||'',x.faction?.rank||'',...x.reward.map(r=>r.name||''),...(x.dungeon?x.children.map(id=>m.rowMap.get(id)?.name||''):[]),x.sourceStage?.label||'',x.sourceStage?.next||'',x.sourceNote||'',x.opening?.text||'',x.catalogueDetail||'',...(x.sourceGrants||[]).map(g=>g.name+' '+g.source),...(x.variants||[]).flatMap(y=>[y.name,y.detail,...y.reward.map(r=>r.name||'')])].join(' ').normalize('NFC').toLocaleLowerCase('ko');}
+ if(entry.search===null){const x=entry.x;entry.search=[questUnifiedTitle(x,m),x.detail,x.evidence||'',entry.group[1],entry.region[1],x.faction?.name||'',x.faction?.rank||'',...x.reward.map(r=>r.name||''),...(x.dungeon?x.children.map(id=>m.rowMap.get(id)?.name||''):[]),x.sourceStage?.label||'',x.sourceStage?.next||'',x.sourceNote||'',x.opening?.text||'',x.catalogueDetail||'',...(x.sourceGrants||[]).map(g=>g.name+' '+g.source),...(x.variants||[]).flatMap(y=>[y.name,y.detail,...y.reward.map(r=>r.name||'')])].join(' ').normalize('NFC').toLocaleLowerCase('ko');}
  return entry.search;
 }
 function questFilteredRows(index,m,tab,category,region,q,openingFilter='all'){
