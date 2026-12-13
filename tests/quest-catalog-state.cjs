@@ -2275,3 +2275,17 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
  }
  console.log('PASS malformed branch steps cannot invent completion or an active journal record');
 }
+
+{
+ const base={MainRole:{Level:100},Task:{id:9999999},Branch:{td_blademaster:{step:4,hint:false}},globalVariable:{fmz_Taiqing:1,branch_swz_yaojiu:2,yz_shizhen:7,qjd_deep_finished:1},Items:[],EncryptDepots:{fmz_taiqingdan:{Depots:{}}}};
+ const m=api.gameCatalogueModel(base,src);
+ for(const id of ['707','1176','1565']){
+  const row=m.rowMap.get(id);assert.equal(row.sourceConfirmed,true);assert.equal(row.state,'before');assert.equal(row.finished,false);
+  assert.match(row.evidence,/도감 완료값 미충족 · 원본 실행 완료 확인/);assert.ok(row.sourceNote);
+ }
+ for(const id of ['711','1200']){const row=m.rowMap.get(id);assert.equal(row.sourceConfirmed,undefined);assert.equal(row.finished,false);}
+ assert.equal(m.rowMap.has('game:branch:td_blademaster'),false);
+ const unknown=api.gameCatalogueModel({...base,globalVariable:{...base.globalVariable,qjd_deep_yunxing:0},EncryptDepots:{},Branch:{td_blademaster:{step:3,hint:false}}},src);
+ for(const id of ['707','1176','1565'])assert.equal(unknown.rowMap.get(id).sourceConfirmed,undefined);
+ console.log('PASS original execution completion label distinct from raw catalogue count and unresolved handover records');
+}
