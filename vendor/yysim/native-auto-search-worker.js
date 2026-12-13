@@ -423,6 +423,22 @@ self.addEventListener('message',async event=>{
    diagnostics={method:'expanded-chain-fallback',
     fallbackCause:String(error?.message||error)};
   }
+  // Original pure-purple engines already support same-ID exchanges,
+  // but some existing conflict states are omitted from their route search.
+  // Only compare a proven zero-pill supplement when the original is worse.
+  if(ids.length&&ids.every(id=>Number(TALENT_DATA[String(id)]?.pinzhi)===4)&&
+     !(result?.routes||[]).some(route=>Number(route.pills)===0)&&
+     typeof wasmExchangeTalent==='function'){
+   try{
+    importScripts('../../engine/pure-same-id-closure.js?rev=20261213-pure-same-id');
+    const closure=self.YYPureSameIdClosure.run({desiredIds:ids,talents:TALENT_DATA,
+     getState:wasmGetState,setState:wasmSetState,exchangeTalent:wasmExchangeTalent,guard:canonical()});
+    if(closure.routes.length){
+     result={...result,routes:[...closure.routes,...(result?.routes||[])].slice(0,topN),error:null};
+     diagnostics={...diagnostics,pureSameIdSupplement:{attempted:closure.attempted,sameIdTransitions:closure.sameIdTransitions,verified:closure.verified},returned:result.routes.length,complete:result.routes.length};
+    }
+   }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;}
+  }
   if(expanded&&Array.isArray(result?.routes)){
    // Merge independently verified chain routes with all native anchor/cost
    // candidates. Best-known cost never worsens as more stages finish.
