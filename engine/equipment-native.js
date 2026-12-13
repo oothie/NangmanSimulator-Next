@@ -4233,18 +4233,33 @@ function rkWsel228(s,w){
  let c=0,idx=0; for(;idx<w.length;idx++){c+=Number(w[idx]||0);if(d.value<=c)break}
  return {seed:d.seed,index:Math.min(idx,w.length-1)};
 }
+// Fixed-orange draw order from preserved Sanbujin core_glue.js source correction.
 function rkAdvanceUniqueSeed228(seed,cfg,npc,paper){
- let s=seed;
- /* 품질 추첨: 주황 고정도 한 발은 반드시 진행 */
- const slice=(npc.shouyi||[]).slice(Number(paper.min_color)-1,Number(paper.max_color));
- s=rkWsel228(s,slice.reduce((a,b)=>a+Number(b||0),0)>0?slice:[0]).seed;
- /* 기본 능력치마다 한 발. gq_base는 제외. */
- Object.keys(cfg.base||{}).forEach(k=>{if(k!=='gq_base')s=rkWhale228(s,1).seed});
- /* 주황 유일템도 고정 옵션 3개를 고르는 발은 진행하되 값은 고정이라 결과에는 쓰지 않는다. */
- const names=RK_PROP_ORDER228.filter(p=>cfg.exts&&cfg.exts[p]);
- const weights=names.map(p=>Number(cfg.exts[p][1]||0));
- for(let i=0;i<3;i++)s=rkWsel228(s,weights).seed;
+ let s=rkWhale228(seed-3,3).seed;
+ for(const _ of Object.keys(cfg.base||{}))s=rkWhale228(s,1).seed;
+ const configured=cfg.exts||{};
+ let weight=Object.values(configured).reduce((sum,v)=>sum+(Array.isArray(v)&&Number(v[1])>0?Number(v[1]):0),0);
+ if(weight<=0)weight=1;
+ const props=RK_PROP_ORDER228.concat(Number(cfg.lv)>=100?['gangqi','neij']:[]).filter(p=>Object.hasOwn(configured,p));
+ const slots=props.length?Math.min(3,props.length+1):0;
+ for(let i=0;i<slots;i++)s=rkWhale228(s,weight).seed;
  return s;
+}
+function rkFixedOrangeRegion228(seed,cfg,npc,paper){
+ let s=rkAdvanceUniqueSeed228(seed,cfg,npc,paper),regions=[];
+ const tier=Math.floor(Number(cfg.lv)/10);
+ const tx=Array.isArray(npc?.tx)&&npc.tx.length?npc.tx:null;
+ const tx2=!tx&&Array.isArray(npc?.tx2)&&npc.tx2.length?npc.tx2:null;
+ const entries=(tx||tx2||[]).map(row=>({prop:String(row?.[0]||''),value:(Number(row?.[1])||0)+(tx2?tier*(Number(row?.[2])||0):0),weight:Math.max(0,Number(row?.[tx2?3:2])||0)})).filter(row=>row.prop&&row.weight>0);
+ if(entries.length){
+  const draw=rkWhale228(s,100);s=draw.seed;let cursor=draw.value;
+  for(const entry of entries){if(cursor<=entry.weight){regions.push({prop:entry.prop,value:entry.value});break}cursor-=entry.weight}
+ }
+ return {seed:s,regions};
+}
+function rkFixedOrangeExts228(cfg){
+ const configured=cfg.exts||{};
+ return RK_PROP_ORDER228.concat(['gangqi','neij']).filter(p=>Object.hasOwn(configured,p)).map(prop=>({prop,value:Array.isArray(configured[prop])?configured[prop][0]:configured[prop]})).filter(x=>typeof x.value==='number'&&Number.isFinite(x.value)).slice(0,3);
 }
 function rkRegionRoll228(seed,tx,lv){
  if(!tx)return {seed,got:null};
@@ -4261,8 +4276,7 @@ function rkUniqueRegionSequence228(cfg,paper,npc,count){
  let bucket=initial,out=[];
  for(let i=0;i<count;i++){
    const seed=bucket+Number(paper.id);
-   let s=rkAdvanceUniqueSeed228(seed,cfg,npc,paper),regions=[];
-   for(const k of ['tx','tx2']){const z=rkRegionRoll228(s,npc[k],cfg.lv);s=z.seed;if(z.got)regions.push(z.got)}
+   const {regions}=rkFixedOrangeRegion228(seed,cfg,npc,paper);
    out.push({at:i+1,region:regions});
    bucket=rkWhale228(bucket,99999999).seed;
  }
@@ -4276,9 +4290,7 @@ function rkUniqueSeedAfterRegion250(cfg,paper,npc,rowIndex){
  let bucket=initial,idx=Math.max(0,Number(rowIndex)||0);
  for(let i=0;i<idx;i++)bucket=rkWhale228(bucket,99999999).seed;
  const seed=bucket+Number(paper.id);
- let z=rkAdvanceUniqueSeed228(seed,cfg,npc,paper);
- for(const k of ['tx','tx2'])z=rkRegionRoll228(z,npc[k],cfg.lv).seed;
- return z;
+ return rkFixedOrangeRegion228(seed,cfg,npc,paper).seed;
 }
 function rkUniqueInitialSpecial250(cfg,paper,npc,rowIndex,material){
  if(!material)return null;
@@ -4361,7 +4373,9 @@ function paintUniqueRegionSeq(h,id){
      try{col.detailItems=(rkMakePreviewNative233(req,count).items||[])}catch(_){col.detailItems=[]}
    }
    const raw=col.detailItems[ri];if(!raw)return null;
-   const z={...raw,region:clone(col.items[ri]?.region||[])};
+   const expected=col.items[ri]?.region||[];
+   if(JSON.stringify(raw.region||[])!==JSON.stringify(expected)){alert('지역 제작 목록과 상세 결과가 일치하지 않습니다. 다시 계산해 주세요.');return null;}
+   const z={...raw,region:clone(expected)};
    const eq=virtualFromMake(z,Number(paper.id));
    if(!eq)return null;
    eq._make_region=clone(z.region||[]);
@@ -5183,14 +5197,20 @@ function rkMakePreviewNative233(req,n){
    // v2.64 Roboking parity: 천장도 품질 RNG 1회는 진행하지만, 범위는 max~max 한 칸만 사용한다.
    const maxColor=Number(req.max_color??paper.max_color), normalMin=Number(req.min_color??paper.min_color);
    const drawMin=pity?maxColor:normalMin;
-   const slice=(npc.shouyi||[]).slice(drawMin-1,maxColor);
-   const csel=rkWsel228(z,slice.reduce((a,b)=>a+Number(b||0),0)>0?slice:[0]);z=csel.seed;
-   let color=drawMin+csel.index;
-   Object.keys(cfg.base||{}).forEach(k=>{if(k!=='gq_base')z=rkWhale228(z,1).seed});
-   const ex=rkMakeExts233(z,cfg,color);z=ex.seed;
-   const regions=[];for(const k of ['tx','tx2']){const rr=rkRegionRoll228(z,npc[k],cfg.lv);z=rr.seed;if(rr.got)regions.push(rr.got)}
+   let color,exts,regions;
+   if(normalMin===5&&maxColor===5){
+     color=5;exts=rkFixedOrangeExts228(cfg);
+     const fixed=rkFixedOrangeRegion228(z,cfg,npc,paper);z=fixed.seed;regions=fixed.regions;
+   }else{
+     const slice=(npc.shouyi||[]).slice(drawMin-1,maxColor);
+     const csel=rkWsel228(z,slice.reduce((a,b)=>a+Number(b||0),0)>0?slice:[0]);z=csel.seed;
+     color=drawMin+csel.index;
+     Object.keys(cfg.base||{}).forEach(k=>{if(k!=='gq_base')z=rkWhale228(z,1).seed});
+     const ex=rkMakeExts233(z,cfg,color);z=ex.seed;exts=ex.exts;
+     regions=[];for(const k of ['tx','tx2']){const rr=rkRegionRoll228(z,npc[k],cfg.lv);z=rr.seed;if(rr.got)regions.push(rr.got)}
+   }
    let special=[];if(req.special_id){const mat=EQUIP_DATA.special[String(req.special_id)];if(mat){try{const props=specialMaterialProperties(mat),pd=drawWeightedIndex(z,props.map(x=>x.weight),'재료옵션');z=pd.seed;const qd=drawWeightedIndex(z,[5000,500,50,5,1],'재료품질');z=qd.seed;const ranges=[[85,95],[95,105],[105,115],[115,125],[125,150]],rg=ranges[qd.index],fd=drawWhaleInt(z,rg[1]-rg[0]+1);z=fd.seed;const factor=rg[0]+fd.value-1,base=specialMaterialBaseValue(mat,cfg.lv,pd.index);special=[{prop:props[pd.index].prop,value:scaleSpecialMaterialValue(base,factor)}]}catch(_){}}}
-   out.push({index:i+1,equip_id:Number(cfg.id),name:ename(cfg),color,exts:ex.exts,region:regions,special,MJSeed:sd.MJSeed,CZSeed:sd.CZSeed,S:z,pity:!!pity,pity_order:pity?pityOrder:0,blind:!!blind,seed_kind:pity?'pity':'normal'});
+   out.push({index:i+1,equip_id:Number(cfg.id),name:ename(cfg),color,exts,region:regions,special,MJSeed:sd.MJSeed,CZSeed:sd.CZSeed,S:z,pity:!!pity,pity_order:pity?pityOrder:0,blind:!!blind,seed_kind:pity?'pity':'normal'});
    if(pity){luckyBucket=rkWhale228(luckyKnown?luckyBucket:0,99999999).seed;lucky=0}
    else{bucket=rkWhale228(bucket,99999999).seed;lucky=color>=Number(req.max_color??paper.max_color)?0:lucky+1}
  }
