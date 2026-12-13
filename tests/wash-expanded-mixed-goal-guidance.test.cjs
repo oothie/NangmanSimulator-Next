@@ -86,7 +86,7 @@ async function minimumChain(){
  // 1+3=4 pills. This is an independently reasoned lower bound.
  const response=await root.YYWashExpandedChain.run({
   desiredIds:[12,13,16],talents:catalog,getState,setState,doWash,exchangeTalent,
-  guard:{canonicalJson:JSON.stringify},horizon:100,nodeLimit:200,topN:3,initialBest:4});
+  guard:{canonicalJson:JSON.stringify},horizon:100,nodeLimit:200,topN:3,initialBest:4,positiveWashCost:true});
  const route=response.routes[0];
  assert.ok(route&&route.native_verified,'exact-cost chain must be replayed');
  assert.equal(route.pills,4,'minimum against independent lower bound');
@@ -94,6 +94,19 @@ async function minimumChain(){
  assert.equal(route.actions.filter(a=>a.kind==='exchange').length,2);
  assert.ok(response.diagnostics.directExchangeHits>=2,'sampled chain must probe consecutive exchanges');
  assert.deepEqual(live,initial);
+ assert.ok(response.diagnostics.zeroCostWashSkips>0,'at cost bound, skip paid washes');
+ // The same carrier already present: zero pills is globally unbeatable.
+ // An incumbent of zero must not suppress two legal free exchanges.
+ const zeroInitial={...initial,talents:initial.talents.slice(0,3).concat({id:14,locked:false})};
+ live=clone(zeroInitial);
+ const zero=await root.YYWashExpandedChain.run({
+  desiredIds:[12,13,16],talents:catalog,getState,setState,doWash,exchangeTalent,
+  guard:{canonicalJson:JSON.stringify},horizon:100,nodeLimit:200,topN:3,initialBest:0,positiveWashCost:true});
+ assert.ok(zero.routes[0]?.native_verified,'zero-cost exchange completion must remain eligible');
+ assert.equal(zero.routes[0].pills,0);assert.equal(zero.routes[0].washes,0);
+ assert.equal(zero.routes[0].exchanges,2);assert.equal(zero.scanned,0,'no paid wash simulation at zero cost bound');
+ assert.deepEqual(live,zeroInitial);
  console.log('PASS mixed minimum: 4-pill exact synthetic lower bound, two native exchanges, restoration');
+ console.log('PASS positive wash bound preserves 0-pill exchange-only completion');
 }
 run().then(minimumChain).catch(error=>{console.error(error);process.exitCode=1});
