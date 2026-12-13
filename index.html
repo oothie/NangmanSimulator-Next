@@ -1424,6 +1424,33 @@ html[data-theme="ink"] :is(
  .market-goal-controls label{min-width:0}
  .market-goal-controls :is(select,input){font-size:16px;min-height:42px}
 }
+</style><style id="mobile-content-density-v151">
+.compact-reference>summary{cursor:pointer;font-weight:650;overflow-wrap:anywhere}
+.compact-reference[open]>summary{margin-bottom:8px}
+.compact-reference>summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.market-purchase-note{border:1px solid var(--border);border-radius:7px;padding:8px 10px;margin:6px 0}
+.market-purchase-note p{margin:6px 0 0}
+.drop-forecast-note{margin:6px 0 10px;line-height:1.5}
+@media(max-width:760px){
+ .module-head{margin:0 0 4px;align-items:center}
+ .module-head h2{font-size:20px;line-height:1.3}
+ .module-wrap .module-panel{margin-top:6px}
+ .module-panel>h3{font-size:17px;margin:4px 0 8px}
+ .market-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:10px 0 5px}
+ .market-nav button{padding:5px 3px;min-width:0;min-height:44px;font-size:12px;white-space:normal;overflow-wrap:anywhere}
+ .market-sim-controls{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-items:stretch}
+ .market-sim-controls label{grid-column:1/-1;min-width:0;justify-content:space-between}
+ .market-sim-controls select,.market-slots-control select,.market-period-label select{font-size:16px;min-height:42px;max-width:100%;min-width:0}
+ .market-sim-controls button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;padding:6px 4px;font-size:13px;line-height:1.4}
+ .market-clock,.market-limit-note{font-size:12px;line-height:1.5;margin:6px 0}
+ .market-slots-control{padding:6px 0}
+ .market-section{padding:8px 0}
+ .compact-reference>summary{min-height:40px;display:flex;align-items:center;gap:6px}
+ .compact-reference>summary::before{content:"▸";color:var(--sub);flex:none}
+ .compact-reference[open]>summary::before{content:"▾"}
+ .character-audit-link{min-height:48px!important}
+ .quest-branch-filters button,.wiki-module .wiki-category-bar button{min-height:44px}
+}
 </style></head>
 <body><div class="app-shell-bg" aria-hidden="true"></div><div class="shell"><header class="top"><button class="brand" id="homeBrand" type="button" aria-label="홈 화면으로 이동">낭만강호 통합 시뮬레이터 v1.5.1</button><nav class="nav" id="nav"></nav><div class="tools"><span id="topSaveStatus" class="micro">세이브 미연결</span><input id="file" type="file" accept=".json,application/json" hidden><div class="theme"><button id="paper" class="on" aria-label="밝은 테마">밝은 테마</button><button id="ink" aria-label="어두운 테마">어두운 테마</button></div></div></header>
 <main class="page"><div id="view"></div><section id="equipmentWorkspace" class="equipment-workspace" hidden aria-label="장비 계산 영역"></section><section id="dropWorkspace" class="drop-workspace" hidden aria-label="드랍 계산 영역"></section><section id="purpleDropWorkspace" class="drop-workspace" hidden aria-label="자색 드랍 예측 계산 영역"></section></main><footer class="site-footer" aria-label="사이트 정보"><span>© 2026 낭만강호 통합 시뮬레이터 · 비공식 팬 제작 도구</span><span class="site-footer-separator" aria-hidden="true">·</span><a href="https://github.com/oothie/NangmanSimulator-Next" target="_blank" rel="noopener noreferrer">GitHub 공개 저장소</a></footer></div>
@@ -2284,7 +2311,7 @@ function tabRow(options,current,key){
 return '<nav class="simple-tabs">'+options.map(([id,name])=>'<button data-module-tab="'+key+':'+id+'" class="'+(current===id?'active':'')+'">'+name+'</button>').join('')+'</nav>'
 }
 function moduleHero(name,lead){
-return '<div class="module-head"><div><h2>'+name+'</h2></div><span class="micro">v1.5.1</span></div>'+(lead?'<p class="module-lead">'+lead+'</p>':'')
+return '<div class="module-head"><h2>'+name+'</h2></div>'+(lead?'<p class="module-lead">'+lead+'</p>':'')
 }
 
 function embeddedEngine(url,label,caption){
@@ -3790,7 +3817,7 @@ function dailyMarketView(){
  const marketQuotaLine='<p class="market-limit-note"><b>원본 세이브 원보 갱신</b> · 사용 '+(rawFresh===null?'확인 불가':rawFresh+'회')+
   ' · 선택 VIP '+vipChoice+' 기준 한도 '+vipLimit+'회 · 세이브 기준 잔여 '+rawRemaining+
   (savedResetTime>0?' · 마지막 일일 초기화 '+escape(marketDate(savedResetTime)):'')+
-  '. <b>아래 모의 잔여는 현재 시간·가상 05시 초기화와 수동 선택 VIP를 반영하므로 원본 세이브 값과 다를 수 있습니다.</b></p>'+
+  '. 모의 잔여는 현재 시각·05시 초기화·선택 VIP 기준입니다.</p>'+
   (rawFresh!==null&&rawFresh>vipLimit?'<p class="market-limit-note">세이브 사용 횟수가 현재 선택 VIP 한도를 초과합니다. VIP 등급 선택을 확인하세요.</p>':'');
 
  const clockLine='<p class="market-clock micro"><b>현재 시각</b> <span id="marketLiveClock">'+
@@ -3816,11 +3843,11 @@ function dailyMarketView(){
  
  
  '<div class="market-slots-control">'+
- '<label>예측 슬롯 수 <select id="marketSlotsSelect">'+[3,4,5,6].map(x=>'<option value="'+x+'" '+(x===marketEffectiveSlots()?'selected':'')+'>'+x+'칸'+(x===marketEffectiveSlots()?' (현재 설정)':'')+'</option>').join('')+'</select></label><span class="micro">원보·자동 갱신·한정 상품 탐색 모두 동일하게 적용 · 실제 세이브 슬롯 '+state.saveSlots+'칸</span></div>'+
- clockLine+marketQuotaLine+
+ '<label>예측 슬롯 수 <select id="marketSlotsSelect">'+[3,4,5,6].map(x=>'<option value="'+x+'" '+(x===marketEffectiveSlots()?'selected':'')+'>'+x+'칸</option>').join('')+'</select></label></div>'+
+ clockLine+marketQuotaLine+(!state.seedOk?'<p class="market-limit-note">'+escape(status)+'</p>':'')+
  '<nav class="market-nav" role="group" aria-label="암시장 기능">'+[['current','현재 상품 · 모의 갱신'],['strategy','한정 상품 전략'],['search','상품 검색']].map(([id,label])=>'<button type="button" data-market-tab="'+id+'" class="'+(marketPanel===id?'active':'')+'">'+label+'</button>').join('')+'</nav>'+ 
  (marketPanel==='current'?'<section class="market-section" data-market-panel="current"><h4>암시장 상품 · 통합 모의 갱신</h4>'+
- '<p class="micro">세이브에 기록된 상품부터 원보 갱신과 08시·20시 무료 갱신을 원하는 순서로 모의실행합니다. 무료 갱신 최대 30일(60회), 매일 05시 원보 갱신 한도 자동 초기화. 실제 게임의 원보·세이브는 변경되지 않습니다.</p>'+
+ '<p class="micro">무료 갱신 08시·20시 · 최대 60회(30일) · 원보 한도 05시 초기화</p>'+
  '<div class="actions market-sim-controls">'+
  '<label>VIP 등급 <select id="marketVipSelect" aria-label="VIP 등급 수동 선택">'+[0,1,2,3,4,5].map(l=>'<option value="'+l+'" '+(vipChoice===l?'selected':'')+'>VIP '+l+' · 하루 '+window.NangmanMarket.VIP_REFRESH[l]+'회</option>').join('')+'</select></label>'+
  '<button id="marketSimNext" class="btn primary" '+(!state.seedOk||!simulation||simulation.paidLeft<=0?'disabled':'')+'>모의 원보 갱신 +1회</button>'+
@@ -3836,8 +3863,7 @@ function dailyMarketView(){
  '현재 상품'+(context.assumed?' · 전회차 무료 갱신 가정':''))+'</h5>'+
  marketItemTable(simulation?.items||state.today,ko,
   !simulation?.last?'current':undefined)+
- (autoStep>0?'<p class="micro">무료 자동 갱신 이후에도 원보 갱신을 이어서 모의실행할 수 있습니다. 다음날 05시가 지나면 VIP별 갱신 횟수가 초기화됩니다.</p>':
-  '<p class="micro">원보 갱신을 원하는 만큼 진행한 다음 「다음 무료 자동 갱신」을 누르면 해당 시드에서 이어서 계산합니다.</p>')+
+ ''+
  (state.seedOk?'<details class="market-prediction"><summary>현재 경로의 다음 정시 갱신 '+periods+'회 펼쳐보기</summary>'+
  timedWithPaid.map((x,i)=>'<details class="market-prediction"><summary>예정 · '+escape(marketDate(x.time))+'</summary>'+marketItemTable(x.items,ko)+'</details>').join('')+
  '</details>':'')+
@@ -3847,7 +3873,7 @@ function dailyMarketView(){
   '<input id="marketQuery" type="search" placeholder="한국어 이름 / 아이템 ID / 상품 ID 검색" value="'+escape(marketQuery)+'" aria-label="암시장 상품 검색">'+
  '<label class="market-period-label">정시 교체 예측 범위 <select id="marketPeriods">'+[3,6,9,12,30,60].map(x=>
  '<option value="'+x+'" '+(x===periods?'selected':'')+'>'+x+'회</option>').join('')+'</select></label>'+
- '<p class="micro">정시 변경만 기다리는 경우와 지금 원보를 갱신하는 경우는 RNG 시퀀스가 서로 다릅니다. 별개 시나리오로 계산하며, 실제 갱신하지 않은 가상의 원보 소비를 정시 변경 예측에 섞지 않습니다. 현재 판매 목록과 향후 첫 등장 위치를 분리하여 표시합니다. 검색 대상 '+lookup.length+'종.</p>'+
+ '<p class="micro">정시 갱신만 하는 경우와 즉시 원보 갱신을 별도로 예측 · '+lookup.length+'종</p>'+
  (marketQuery.trim()?marketListPager(listBounds)+'<div class="market-search-results">'+shownItems.map(item=>{
   const timedEvent=timedTargets.find(x=>x.item.id===item.id);
   const paidEvent=paidTargets.find(x=>x.item.id===item.id&&x.via==='paid');
@@ -3857,7 +3883,7 @@ function dailyMarketView(){
    ' · 정시 교체만: '+(timedEvent?escape(marketDate(timedEvent.when)):state.seedOk?'범위 내 미발견':'시드 미연결')+
    ' · 지금 원보 갱신: '+(paidEvent?'갱신 '+escape(paidEvent.label.replace(/[^0-9]/g,''))+'회차':!state.seedOk?'시드 미연결':!allowance.known?'갱신 횟수 미확인':allowance.left===0?'잔여 갱신 없음':'잔여 횟수 내 미발견')+
    '</small></div>';
- }).join('')+'</div>'+marketListPager(listBounds):'<p class="micro">검색어를 입력하면 원본 RNG 시퀀스에서 최초 등장 위치를 조회합니다.</p>')+'</section>'+
+ }).join('')+'</div>'+marketListPager(listBounds):'<p class="micro">상품명 또는 ID를 입력하세요.</p>')+'</section>'+
  '<section class="market-section" data-market-panel="search"><h4>암시장 전체 상품 후보</h4>'+
  '<p class="micro">미출시·제한 상품이 포함될 수 있습니다. 개별 상품의 가중치는 구매 확률을 직접 의미하지 않습니다.</p>'+
  '<details id="marketCatalogueDetails"><summary>현재 구매 가능한 후보 '+state.available.length+'종 · 품절 '+state.soldOut.length+'종</summary>'+marketListPager(listBounds)+
@@ -3870,9 +3896,9 @@ function dailyView(){
  const body=dailyTab==='ghost'?dailyMarketView():
  '<p class="role-status-note">항산파 기능은 준비중입니다.</p>';
  const timingNote=dailyTab==='ghost'?
-  '<p class="micro" style="font-size:14px;line-height:1.65"><b>암시장 정시 갱신 안내:</b> 매일 08:00·20:00 정시가 지나도 상품이 자동으로 확정 교체되는 것은 아닙니다. <b>게임에 접속하여 암시장을 열고 실제 상품 목록을 확인해야</b> 해당 시점의 무료 갱신이 적용됩니다. 암시장을 확인하지 않은 정시 갱신은 소급하여 누적 적용되지 않습니다. 사이트의 정시 갱신 예측은 그때마다 실제로 암시장을 확인하는 상황을 가정합니다.</p>':'';
+  '<p class="market-limit-note"><b>08시·20시마다 게임에서 암시장을 열어야 무료 갱신이 적용됩니다.</b> 미확인 갱신은 누적되지 않으며 예측은 매회 확인 기준입니다.</p>':'';
  return '<div class="module-wrap">'+moduleHero('일일 콘텐츠','')+
- tabRow(opts,dailyTab,'daily')+'<div class="module-panel"><h3>'+title+'</h3>'+timingNote+(dailyTab==='ghost'?'<p class="micro" style="font-size:14px;line-height:1.65"><b>상품 구매가 다음 갱신에 영향을 주나요?</b> 상품을 구매 제한 수량까지 모두 구입해야 해당 상품이 다음 갱신의 후보 목록에서 제외됩니다. 암시장의 일반 상품은 구매 상한이 수천 개에 달해 사실상 제외되기 어렵습니다. 반면 희귀 상품 13종은 구매 상한이 존재하므로, 경로 탐색 과정 중 물품을 한도까지 구매하면 이후 후보 목록이 달라질 수 있습니다.</p>':'')+body+'</div></div>';
+ tabRow(opts,dailyTab,'daily')+'<div class="module-panel"><h3>'+title+'</h3>'+timingNote+(dailyTab==='ghost'?'<details class="compact-reference market-purchase-note"><summary>상품 구매 한도 안내</summary><p class="micro">한도까지 구매하면 다음 갱신 후보에서 제외됩니다. 일반 상품은 한도가 수천 개이며, 희귀 상품 13종은 구매 한도에 따라 이후 갱신 결과가 달라질 수 있습니다.</p></details>':'')+body+'</div></div>';
 }
 function characterNumber(raw,key){
  const value=raw?.[key];
@@ -4523,15 +4549,13 @@ function yyRoleSavedCultivationSummary(role){
 }
 function yyRoleBaseAptitudesView(role){
  const rows=yyRoleBaseAptitudes(role?.raw||{});
- return yyRoleSection('사대 자질 · 기본 계산',
- yyRoleStatGrid(rows.map(x=>[x.label,x.base,'배분 '+x.assigned+' · 태생 '+x.born+' · 자질 '+x.gift]),'base-aptitudes')+
- '<p class="micro">장비·무학 등 보정 전 수치</p>');
+ return yyRoleSection('사대 자질 · 보정 전',
+ yyRoleStatGrid(rows.map(x=>[x.label,x.base,'배분 '+x.assigned+' · 태생 '+x.born+' · 자질 '+x.gift]),'base-aptitudes'));
 }
 function yyRoleBaseIntermediate(role){
  const entries=characterSourceBaseStats(role?.raw||{});
- return yyRoleSection('기본 능력치',
- yyRoleStatGrid(entries.map(item=>[item.label,item.value,'']),'base-intermediate')+
- '<p class="micro">보정 전 기본값</p>');
+ return yyRoleSection('기본 능력치 · 보정 전',
+ yyRoleStatGrid(entries.map(item=>[item.label,item.value,'']),'base-intermediate'));
 }
 /* Character sheet from persisted save: exact visible equipped flat stats
  * combined with separately reconstructed naked-base stats. The complete
@@ -4835,9 +4859,8 @@ function characterDataAudit(role){
   const zero=['Taolus','Neis','Qings'].includes(key)?rows.filter(x=>Number(x.Level)===0).length:0;
   return '<button type="button" class="character-audit-link" data-module-tab="character:'+tab+'">'+
    '<span>'+escape(label)+'</span><strong>'+escape(present?rows.length:'—')+'</strong>'+
-   '<small>'+escape(!present?'세이브 필드 없음':zero?'수련 0 기록 '+zero+'개 포함':'저장 기록 '+rows.length+'개')+'</small></button>';
+   (!present||zero?'<small>'+escape(!present?'기록 없음':'수련 0 · '+zero+'개')+'</small>':'')+'</button>';
  });
- const total=groups.filter(([,key])=>Object.prototype.hasOwnProperty.call(raw,key)).length;
  return '<section class="role-section character-audit"><p class="wr-kicker">기록 바로가기</p>'+
   ''+
   '<div class="character-audit-grid">'+lines.join('')+'</div></section>';
@@ -5179,7 +5202,7 @@ function yyCultivationView(role){
  '</tbody></table></div>'+
  '<div class="yy-cult-history">'+m.records.map(x=>x.history.length?
   '<p class="micro"><b>'+escape(x.name)+'</b> · 과거 수련 획득 이력: '+x.history.map(h=>escape(h.name)+' '+h.value).join(' / ')+'</p>':'').join('')+'</div>'+
- '<div class="account-track"><div class="account-track-top"><strong>습득 무학별 수련 기여분</strong></div>'+
+ '<details class="account-track compact-reference"><summary>습득 무학별 수련 기여분 · '+m.records.reduce((n,x)=>n+x.skills.length,0)+'건</summary>'+
  '<div class="yy-account-scroll"><table class="module-table"><thead><tr><th>계열</th><th>무학</th><th>복제 원본</th><th>정진</th><th>수련</th><th>기여</th></tr></thead><tbody>'+
  m.records.flatMap(x=>x.skills.map(k=>{
   const ko=(window.NANGMAN_54506_MARTIAL_KO||{})[String(k.id)];
@@ -5187,7 +5210,7 @@ function yyCultivationView(role){
   return '<tr><td>'+escape(x.name)+'</td><td>'+escape(label)+' <small>#'+escape(k.id)+'</small></td>'+
   '<td>'+(k.copyId?'#'+escape(k.copyId):'—')+'</td><td>'+escape(k.chong??'—')+'</td><td>'+escape(k.level??'—')+'</td><td>'+(k.current===null?'미확인':k.current)+'</td></tr>';
  })).join('')+
- '</tbody></table></div></div>'+
+ '</tbody></table></div></details>'+
  '<p class="micro">총 수련 '+(m.total??'미확인')+' / 9,000 · 저장 추가 수련 합계 '+(m.savedExtra??'미확인')+
  ' · 이전 가능 합계 '+(m.transferable??'미확인')+'</p>');
 }
@@ -5812,12 +5835,12 @@ function yyAccountMappedLootView(root,mapName){
   ['일부 수령 상자',model.partial+'개','내용물 남음'],
   ['지도',mapsSorted.length+'곳','전체 지역']
  ].map(([label,value,note])=>'<div class="account-kpi"><small>'+escape(label)+'</small><strong>'+escape(value)+'</strong><small>'+escape(note)+'</small></div>').join('')+'</div>'+
- '<p class="micro">획득 기록 없음은 미획득 확정이 아닙니다. 미개방 지역이 포함될 수 있습니다.</p>'+
+ '<p class="micro">기록 없음: 미획득·미개방 여부 미확인.</p>'+
  '<label class="wiki-search-label">지역 검색<input type="search" id="accountMapSearch" placeholder="지도명 또는 코드" value="'+escape(accountMapSearch||'')+'"></label>'+
  '<nav class="account-loot-filters" aria-label="지도 획득 상태">'+[
   ['active','진행 중'],['untouched','획득 기록 없음'],['complete','기록상 전부 획득'],['all','전체 지역']
  ].map(([id,title])=>'<button type="button" data-loot-filter="'+id+'" class="btn '+(accountLootFilter===id?'primary':'')+'">'+title+'</button>').join('')+'</nav>'+
- '<p class="micro">필터 결과 '+filtered.length+'곳 / 원본 전체 '+mapsSorted.length+'곳 · '+(visible.length?first+1:0)+'–'+(first+visible.length)+'곳</p>'+
+ '<p class="micro">'+(visible.length?first+1:0)+'–'+(first+visible.length)+' / '+filtered.length+'곳</p>'+
  (cards?'<div class="account-resource-list">'+cards+'</div>':'<p class="micro">조건에 맞는 지역이 없습니다.</p>')+
  accountPager('map',accountMapPage,pages)+
  '</section>';
@@ -6340,7 +6363,7 @@ function questView(){
  '<div class="quest-branch-filters">'+groups.map(([k,n])=>'<button type="button" data-quest-category="'+k+'" class="'+(questCategory===k?'active':'')+'">'+n+'</button>').join('')+'</div>'+(questTab==='before'?'<div class="quest-branch-filters" aria-label="선행 조건 상태">'+[['all','전체'],['candidate','선행 조건 충족'],['blocked','미충족'],['partial','일부 충족'],['unknown','미확인']].map(([k,n])=>'<button type="button" data-quest-start="'+k+'" class="'+(questStartOnly===k?'active':'')+'">'+n+'</button>').join('')+'</div>':'');
  return '<div class="module-wrap">'+moduleHero('임무','')+nav+'<div class="module-panel quest-unified-page">'+
  (m.waiting&&questTab==='active'?'<p class="micro">주요 이야기는 다음 이야기 대기 상태입니다.</p>':'')+
- '<p class="micro">진행 중 임무와 도감 미완료는 중복될 수 있습니다.</p>'+
+ (questTab==='before'?'<p class="micro">진행 중 임무 포함 가능</p>':'')+
  (focus?'<button type="button" class="btn" id="questClearFocus">임무 목록으로</button>':filters)+
  '<p class="micro" id="questPageAnchor">검색 결과 '+filtered.length+'건'+(focus||!filtered.length?'':' · '+(first+1)+'–'+last+'건 · '+questPage+' / '+pages+' 페이지')+'</p>'+
  (rows?'<div class="quest-result-list">'+rows+'</div>':'<p class="notice">'+'조건에 맞는 임무가 없습니다.'+'</p>')+
@@ -6367,7 +6390,7 @@ function others(){
  if(v==='drop')return '<div class="module-wrap">'+moduleHero('드랍','')+
  '<nav class="simple-tabs" aria-label="드랍 종류">'+[['wild','필드 사냥 · 제릉 포함'],['dungeon','관문 드랍'],['purple','자색 드랍 예측'],['tiger','호골 드랍'],['treasure','보물지도']].map(([key,label])=>
  '<button type="button" data-drop-mode="'+key+'" class="'+(dropSelectedMode===key?'active':'')+'">'+label+'</button>').join('')+'</nav>'+
- (dropSelectedMode==='dungeon'?'<div id="dungeonTestHost" class="module-panel" aria-label="관문 드랍 테스트"></div>':dropSelectedMode==='purple'?'<p class="micro" style="margin:12px 0;line-height:1.7">관문 자색 장비 드랍 예측은 <strong>예측 시작일에 필드 사냥과 관문을 아직 진행하지 않은 세이브 파일</strong>을 불러와서 이용해 주세요.<br>7일 범위 예측으로 자색 장비 드랍 범위를 찾고, 당일 사냥 전 세이브로 다시 예측하는 것을 권장합니다.<br>패자투연에서 동일 장비 ID가 드랍될 수 있으며 이는 예측 범위에 포함되지 않으므로, <strong>7일마다 새 세이브로 예측해 주세요.</strong></p>':
+ (dropSelectedMode==='dungeon'?'<div id="dungeonTestHost" class="module-panel" aria-label="관문 드랍 테스트"></div>':dropSelectedMode==='purple'?'<p class="micro drop-forecast-note"><strong>사냥·관문 진행 전 세이브</strong>로 예측하세요. 7일 범위로 검색 후 당일 세이브로 재예측을 권장합니다.<br>패자투연 드랍은 제외되므로 <strong>7일마다 새 세이브</strong>를 불러오세요.</p>':
  dropSelectedMode==='tiger'?'<div id="tigerDropHost" class="module-panel"><p class="micro">호골 드랍 엔진을 연결하고 있습니다.</p></div>':
  '')+
  '</div>';

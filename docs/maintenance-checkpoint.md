@@ -568,3 +568,9 @@ Next resume: latest CI/live audit, remaining exact source description and icon a
 - Equipment: failed focus not retained as success cache; explicit retry uses fresh import URL. Pending creation is bound to host ownership; releasing/replacing the common save invalidates pending host, stale result is disposed, new visible host resumes after pending settles; no overlapping creation. Rules and deterministic calculations unchanged. Added direct regressions; current CI/live verification pending.
 
 - Added bounded 8-entry martial detail markup cache with stat, data and loaded icon invalidation; 100 repeats/one build. Common save replacement now clears prior quest/map search text and picker save reference. Persisted equipment async creation/retry regression (six import attempts, stale A and old error ignored, B/C applied only). No unrelated engine or icon restoration work.
+
+
+## 2026-12-13 mobile content density and copy cleanup
+- Resume ee3c32f: verified all 12 CI and deployed 22/22 in previous run. User requested further mobile UI optimization and unnecessary text removal. No new engine rule or availability changes.
+- Removed repeated version text from module headers (global version remains); removed duplicate per-character audit counts, combined pre-bonus labels with section titles. Collapsed optional per-martial cultivation contribution breakdown without removing data. Condensed map/quest notes. Condensed market timing, simulation and search explanations; keep 08/20 actual entry, missed refresh, 05 reset, 60 refresh, and purchase-limit caveats. Purchase-limit explanation collapsible, and missing RNG-seed warning now actually displayed. Purple forecast retains prior user-specified save/day/7-day and excluded arena requirements in shorter wording.
+- Mobile market nav/controls grid, larger touch targets, 16px selects, tighter headings and spacing. Added source regression assertions. Full CI/deployment pending. No private save data committed.

@@ -1821,3 +1821,16 @@ return (async()=>{
 })();`)(assert);
  console.log('PASS equipment pending host ownership, retry and stale save/error isolation');
 })().catch(error=>{console.error(error);process.exitCode=1});
+
+{
+ const assert=require('node:assert/strict');
+ const hero=new Function(take('function moduleHero(','function embeddedEngine(')+'return moduleHero;')();
+ assert.equal(hero('장비',''),'<div class="module-head"><h2>장비</h2></div>');
+ assert.ok(index.includes('id="mobile-content-density-v151"'));
+ assert.ok(index.includes('08시·20시마다 게임에서 암시장을 열어야 무료 갱신이 적용됩니다.'));
+ assert.ok(index.includes('희귀 상품 13종은 구매 한도에 따라 이후 갱신 결과가 달라질 수 있습니다.'));
+ assert.ok(index.includes('패자투연 드랍은 제외되므로'));
+ assert.ok(index.includes("!state.seedOk?'<p class=\"market-limit-note\">'+escape(status)"));
+ assert.ok(index.includes('습득 무학별 수련 기여분 · '));
+ console.log('PASS compact mobile copy retains predictive conditions and error notice');
+}
