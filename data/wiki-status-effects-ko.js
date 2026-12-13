@@ -266,9 +266,13 @@ window.NANGMAN_STATUS_EFFECTS_KO=(function buildWikiStatusEffects(){
  // The original 60014 tables contain two mp=-9.9 records without an
  // explicit unit or decrement formula. Do not infer a 9.9-point drain.
  function unverifiedDrain(id,key,value){return ['1746','29020'].includes(String(id))&&key==='mp'&&value===-9.9;}
+ // 371: source move 21195 describes HP recovery but the linked status
+ // stores mp=1.01, with a separate buff_yb reference to 370.
+ // The full original table does not establish the conversion formula.
+ function conflictingReturn(id,key,value){return String(id)==='371'&&key==='mp'&&value===1.01;}
  function details(id,meta,row){
   if(String(id)==='738')return ['방어 관통 10% 증가','회피파기 20% 증가','막기파기 10% 증가','무공 공격력의 30%만큼 초식 공격량 증가'];
-  return [...new Set(effectPairs(meta,row).map(([k,v])=>unverifiedDrain(id,k,v)?'진원 감소 (정확한 적용량 미확인)':effectLine(k,v)).filter(Boolean))];
+  return [...new Set(effectPairs(meta,row).map(([k,v])=>unverifiedDrain(id,k,v)?'진원 감소 (정확한 적용량 미확인)':conflictingReturn(id,k,v)?'귀환 효과 (기혈·진원 적용량 미확인)':effectLine(k,v)).filter(Boolean))];
  }
  function duration(meta,row){
   const v=meta?meta.buff_round:row?.round;if(v==null||v==='')return '';
@@ -295,7 +299,7 @@ window.NANGMAN_STATUS_EFFECTS_KO=(function buildWikiStatusEffects(){
    // A missing numbered source slot must not borrow another slot's value.
    const k=meta?meta['buff_type_'+i]:pairs[Number(i)-1]?.[0];
    const val=meta?meta['buff_fudu_'+i]:pairs[Number(i)-1]?.[1];
-   const f=label(k)&&!unverifiedDrain(id,k,val)?valueInfo(k,val):null;
+   const f=label(k)&&!unverifiedDrain(id,k,val)&&!conflictingReturn(id,k,val)?valueInfo(k,val):null;
    if(!f||f.dynamic)return '조건에 따른 수치';
    const after=s.slice(offset+all.length,offset+all.length+14);
    const sign=f.num<0&&!/^\s*(?:만큼\s*)?(?:감소|하락|저하|낮아|잃|소모)/.test(after)?'−':'';

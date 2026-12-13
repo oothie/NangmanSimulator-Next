@@ -813,6 +813,17 @@ for(const id of [1746,29020]){
 if(!wikiEffects.details(99999,{buff_type_1:'mp',buff_fudu_1:-9.9},{}).join(' ').includes('9.9점 감소'))throw Error('unrelated value suppressed');
 console.log('PASS exact uncertain mana-drain records without guessed units');
 
+{
+ const meta=guideRecords[371]?.[3];
+ if(meta?.buff_type_1!=='mp'||meta?.buff_fudu_1!==1.01)throw Error('original return signature');
+ if(wikiEffects.details(371,meta,{}).join(' ')!=='귀환 효과 (기혈·진원 적용량 미확인)')throw Error('conflicting return displays unsupported points');
+ if(wikiEffects.resolve(371,'진원 {buff_fudu_1} 증가',meta,{}).includes('1.01'))throw Error('conflicting return placeholder inferred');
+ if(!wikiEffects.details(371,{...meta,buff_fudu_1:2},{}).join(' ').includes('2점 증가'))throw Error('changed return suppressed');
+ if(!wikiEffects.details(99999,meta,{}).join(' ').includes('1.01점 증가'))throw Error('unrelated return suppressed');
+ console.log('PASS conflicting original HP/MP return description preserves uncertainty');
+}
+
+
 
 const sparseBuff={buff_type_2:'atk',buff_fudu_2:0.2,buff_round:999};
 if(wikiEffects.resolve(1,'첫째 {buff_fudu_1}, 둘째 {buff_fudu_2}',sparseBuff,{fx:[['def',0.5]]})!=='첫째 조건에 따른 수치, 둘째 20%')throw Error('borrowed absent source slot');
