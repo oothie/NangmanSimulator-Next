@@ -161,3 +161,35 @@ console.log('PASS regional cache row and LRU entry bounds');
  assert.ok(sliceCode('function paintUniqueRegionSeq(','function jianwangTargetIds(').includes('const count=100;'));
  console.log('PASS unique equipment 100-row sequence, known source seeds and missing source guards');
 }
+
+{
+ // Compare against the preserved source correction, not a second copy of the native implementation.
+ const sourceGlue=fs.readFileSync(path.join(__dirname,'../vendor/sanbujin/shared/core_glue.js'),'utf8');
+ const sourceStart=sourceGlue.indexOf('const FIXED_ORANGE_EXT_PROP_ORDER'),sourceEnd=sourceGlue.indexOf('function _needsFixedOrangeSourceCorrection(',sourceStart);
+ assert.ok(sourceStart>=0&&sourceEnd>sourceStart);
+ const data=new Function(fs.readFileSync(path.join(__dirname,'../vendor/yysim/equip_data.js'),'utf8')+';return EQUIP_DATA;')();
+ const original=new Function('wasmMakeTables',sourceGlue.slice(sourceStart,sourceEnd)+'return {ext:correctFixedOrangeExtsFromSource,region:correctFixedOrangeRegionFromSource};')(data);
+ const code=src.split('\n').filter(l=>/^const RK_(RNG_MUL228|MAKE_PROP_ORDER233|MAKE_TIER_W233|PROP_ORDER228)=/.test(l)).join('\n')+'\n'+
+  sliceCode('function rkWhale228(','function rkUniqueInitialSpecial250(')+sliceCode('function rkIntBetween233(','function rkXilianMudPct233(')+
+  sliceCode('function rkMakeExts233(','function rkStrongPreviewNative233(')+
+  'return {seq:rkUniqueRegionSequence228,after:rkUniqueSeedAfterRegion250,make:rkMakePreviewNative233,draw:rkWhale228};';
+ const build=new Function('EQUIP_DATA','makeRndSnapshot','window','extractMakeRnd','ename',code);
+ let checked=0;
+ for(const p of Object.values(data.papers).filter(p=>p.min_color===5&&p.max_color===5)){
+  const cfg=data.equipment[p.dz_equip];if(!cfg||cfg.lv>=100)continue;
+  for(const npcId of [40520,40800,30682,31230,32256,35902]){
+   const npc=data.craftsman[npcId];if(!npc)continue;
+   const tier=Math.floor(cfg.lv/10),state={Seeds:{[cfg.type]:{[tier]:12345}}};
+   const api=build(data,state,{},()=>null,c=>c.name),req={equip_id:cfg.id,select_id:p.id,npc_id:npc.id,min_color:5,max_color:5};
+   const rows=api.make(req,20).items,seq=api.seq(cfg,p,npc,20);let bucket=12345;
+   for(let i=0;i<20;i++){
+    const expected={color:5,pity:false};original.ext(req,expected);original.region(req,expected,{Seeds:{[cfg.type]:{[tier]:bucket}}});
+    assert.deepEqual(rows[i].region,expected.region);assert.deepEqual(rows[i].exts,expected.exts);assert.equal(rows[i].S,expected.S);
+    assert.deepEqual(seq[i].region,expected.region);assert.equal(api.after(cfg,p,npc,i),expected.S);
+    checked++;bucket=api.draw(bucket,99999999).seed;
+   }
+  }
+ }
+ assert.equal(checked,4920);
+ console.log('PASS '+checked+' fixed-orange source correction, detail and region parity');
+}
