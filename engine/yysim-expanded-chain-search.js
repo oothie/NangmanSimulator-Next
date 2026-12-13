@@ -146,6 +146,8 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   initialReleaseBranches=0,
   timedProbeScans=0,timedProbeHits=0;
  const timedProbeBands=new Map(),visitedTimeBands=new Set();
+ const longProbeKeys=new Set(),longProbeStageUses=new Map();
+ let longProbeScans=0,longProbeWashes=0;
  let timeCursor=0;
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions){
@@ -238,7 +240,12 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   const signature=JSON.stringify([route.actions,route.final_slots]);
   if(routeKeys.has(signature))return;
   routeKeys.add(signature);
-  if(routes.length<topN)routes.push(route);
+  if(!colorSearch){if(routes.length<topN)routes.push(route)}
+  else{
+   // Equal-pill completions discovered later can require fewer washes.
+   routes.push(route);routes.sort((a,b)=>a.pills-b.pills||a.washes-b.washes);
+   if(routes.length>topN){const removed=routes.pop();routeKeys.delete(JSON.stringify([removed.actions,removed.final_slots]));}
+  }
   ceiling=Math.min(ceiling,route.pills);
   if(typeof onVerifiedCandidate==='function')
    try{onVerifiedCandidate(cp(routes))}catch(_){}
@@ -400,12 +407,26 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
     add(cp(getState()),node.actions);
    // Jump only by replayable contiguous native washes; retain the one-step
    // successor so no speculative/partial RNG states enter the frontier.
-   if(expanded<=Math.min(maxNodes,1000)){
+   // Colored searches reserve long scans for newly reached lock configurations.
+   // The original pure-purple path and its early scan quota are unchanged.
+   let longProbe=false;
+   if(colorSearch&&expanded>12&&w<limit&&longProbeScans<18&&node.c<ceiling){
+    const mask=(s.talents||[]).filter(t=>t.locked).map(t=>Number(t.id)).sort((a,b)=>a-b);
+    const goalLocks=mask.filter(id=>goalSet.has(id)).length;
+    const stage=Math.min(4,goalLocks+(mask.some(id=>!goalSet.has(id))?1:0));
+    const stageUsed=longProbeStageUses.get(stage)||0;
+    const probeKey=[num(s.zizhi),mask.join(','),Math.floor(w/240)].join(':');
+    if(stage>0&&stageUsed<6&&!longProbeKeys.has(probeKey)){
+     longProbe=true;longProbeScans++;longProbeKeys.add(probeKey);
+     longProbeStageUses.set(stage,stageUsed+1);
+    }
+   }
+   if(longProbe||expanded<=Math.min(maxNodes,1000)){
     restore(s);
     const quotas=new Map(),lastSighting=new Map(),carrierBands=new Map(),
      goalBands=new Map(),carrierIdBands=new Set();
     const maxScan=Math.min(limit-w,
-     colorSearch?(expanded<=12?1150:expanded<80?360:expanded<360?160:60):
+     colorSearch?(longProbe?950:expanded<=12?1150:expanded<80?360:expanded<360?160:60):
      expanded<100?1200:expanded<400?360:90);
     // Color carrier choices are sampled across the ENTIRE lookahead window.
     // The old per-ID allowance could enqueue hundreds of common green
@@ -419,6 +440,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
      // One WASM get_state per simulated wash instead of two. Its returned
      // snapshot is already parsed and owned by this JavaScript caller.
      const next=getState();
+     if(longProbe)longProbeWashes++;
      if(!out||out.error||num(next?.total_wash)!==previous+1)break;
      if(colorSearch?cost(next)>ceiling:cost(next)>=ceiling)break;
      const targets=(next.talents||[]).filter(t=>!t.locked&&
@@ -497,6 +519,7 @@ async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,g
   timeFrontierExpanded:timeExpanded,visitedTimeBands:visitedTimeBands.size,maxExpandedWash,
   earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
   timedProbeScans,timedProbeHits,
+  ...(colorSearch?{longProbeScans,longProbeWashes,longProbeStages:Object.fromEntries(longProbeStageUses)}:{}),
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
   latestSampledWash:maxSampleWash,
   coloredEventSampling:'time-banded-grade-balanced',
