@@ -4919,6 +4919,10 @@ function buildYYProgressEntries(save,role,tab){
   ['염라화','2647_',3,'복용','consumable'],
   ['쇄혈정','2648_',3,'복용','consumable'],
   ['칠보현단','2656_',7,'복용','consumable'],
+  ['미나리만두','3765_',5,'복용','consumable'],
+  ['부추만두','3766_',5,'복용','consumable'],
+  ['돼지고기만두','3767_',5,'복용','consumable'],
+  ['소고기만두','3768_',5,'복용','consumable'],
   ['쉬원금단','8806_',5,'복용','consumable'],
   ['응천옥고','8807_',5,'복용','consumable'],
   ['명사단','8823_',5,'복용','consumable'],
@@ -4933,9 +4937,10 @@ function buildYYProgressEntries(save,role,tab){
   ['자미하단','eat_2657',20,'consumable','복용'],
   ['인삼계탕','qx_soup_8210',200,'consumable','기혈'],
   ['쇠고기 무국','qx_soup_8211',400,'consumable','기혈'],
-  ['석쇄력 겨루기','home_ssrx_max',30,'other','횟수'],
+  ['석쇄력 겨루기','home_ssrx_max',31,'other','계정 공통 횟수'],
   ['벽린내단','eat_2655',1,'consumable','복용'],
-  ['자오취골단','first_2650',1,'consumable','복용']
+  ['자오취골단','first_2650',1,'consumable','계정 최초 복용'],
+  ['납팔죽','first_3746',1,'consumable','계정 최초 복용']
  ];
  const oneTime=[['태극신단','2658_'],['자청금단','2649_']];
  let items=[];
@@ -4976,6 +4981,14 @@ function buildYYProgressEntries(save,role,tab){
    ['창랑 교관 창곤','adwxwcl',100],['동자공 팔힘','334_str',30],
    ['동자공 근골','334_con',30],['동자공 내식','334_int',30]];
   for(const [name,key,max] of extraTraining)items.push(group(name,[row('수련',key,max,key==='mh_mr_qgxw')]));
+  // Source event 5730 may cross the 100-hit gate by up to two points.
+  items.push(group('귀운도 파도 수련',[row('명중','num_guiyun_hit',100,true)]));
+  // Source branch 8656 records five HP per grant and a separate qi cap.
+  const hp=row('기혈 증가','ng_addmaxhp',null);
+  hp.current=hp.current!==null&&Number.isSafeInteger(hp.current*5)?hp.current*5:null;
+  items.push(group('남궁 선배 경락 조율',[hp,row('단전 상한 증가','ng_addmaxzq',200)]));
+  // This shared counter does not establish the winning character.
+  items.push({...group('석쇄력 겨루기',[row('계정 공통 횟수','home_ssrx_max',31)],'수령 인물 미확인'),scope:'account'});
  }
  if(tab==='consumable'&&id!=null){
   const types=[['팔힘 초과 상한','str'],['신법 초과 상한','dex'],['근골 초과 상한','con'],['내식 초과 상한','int']];
@@ -4993,7 +5006,10 @@ function buildYYProgressEntries(save,role,tab){
  }
  for(const [name,key,max,kind,label] of extras)
   if(kind===tab&&(main||key==='home_ssrx_max'))
-   items.push(group(name,[row(label,key,max)]));
+   items.push(['first_2650','first_3746','home_ssrx_max'].includes(key)?
+    {...group(name,[row(label,key,max)],'계정 공통 기록 · 수령 인물 미확인'),scope:'account'}:
+    group(name,[row(label,key,max)]));
+ if(tab==='consumable'&&main)items.push(group('단오절 목란탕',[row('영구 보상 수령','duanwu_qc_mulan',1)],'기혈 +5 · 인내 +1'));
  return {available:true,items};
 }
 function yyProgressView(save,role,tab){
@@ -5388,7 +5404,7 @@ function yyPillEffect(name){
  '인청단':'인내 +6',
  '경금환':'공격 +5',
  '을목환':'인내 +10',
- '혈령환':'기혈 +20'};
+ '혈령환':'기혈 +20','미나리만두':'팔힘 +1','부추만두':'근골 +1','돼지고기만두':'신법 +1','소고기만두':'내식 +1','납팔죽':'팔힘·신법·근골·내식 +1 (계정 최초 복용)'};
  return known[name]||'';
 }
 function yyGrowthRecordCard(group,kind,options={}){
@@ -5405,7 +5421,7 @@ function yyGrowthRecordCard(group,kind,options={}){
  const title='<span class="growth-record-name">'+escape(group.title)+'</span>';
  if(group.values.length===1){
   const v=values[0];
-  return '<div class="account-track growth-record-tile"><div class="account-track-top">'+title+count(v)+'</div>'+meter(v)+note(v.label)+'</div>';
+  return '<div class="account-track growth-record-tile"><div class="account-track-top">'+title+count(v)+'</div>'+meter(v)+note(v.label)+(group.detail?'<small>'+escape(group.detail)+'</small>':'')+'</div>';
  }
  return '<div class="account-track growth-record-group"><div class="account-track-top">'+title+(group.detail?'<small>'+escape(group.detail)+'</small>':'')+'</div>'+
   (effect?'<small>효과: '+escape(effect)+'</small>':'')+'<div class="yy-progress-list">'+values.map(v=>'<div class="yy-progress-row"><span>'+escape(v.label)+'</span>'+meter(v)+count(v)+'</div>').join('')+'</div></div>';
@@ -5894,8 +5910,10 @@ function accountCharacterGrowthCards(entries,mode){
  const state=accountGrowthSelection(entries,mode),main=entries.filter(({r})=>r.type==='주인공'),companions=entries.filter(({r})=>r.type==='동료'),departed=entries.filter(({r})=>r.type==='이탈');
  if(!['main','companion','departed'].includes(state.scope)||state.scope==='departed'&&!departed.length)state.scope=companions.length?'companion':main.length?'main':'departed';
  const selected=state.scope==='main'?main:state.scope==='departed'?departed:companions;
+ const shared=main.length?yyProgressEntries(save,main[0].r,mode).items.filter(g=>g.scope==='account'):[];
+ const sharedCard=shared.length?'<article class="growth-role-card growth-shared-card"><header><h3>계정 공통 기록</h3></header><div class="growth-record-grid">'+shared.map(g=>yyGrowthRecordCard(g,mode)).join('')+'</div></article>':'';
  const cards=selected.map(({r})=>{
-  const model=yyProgressEntries(save,r,mode),groups=model.items||[],values=groups.flatMap(g=>g.values);
+  const model=yyProgressEntries(save,r,mode),groups=(model.items||[]).filter(g=>g.scope!=='account'),values=groups.flatMap(g=>g.values);
   const content=groups.map(g=>yyGrowthRecordCard(g,mode)).join('');
   const summary=model.available?'<span class="growth-role-summary">전체 <b>'+values.length+'개</b></span>':'';
   const roleIndex=roles.indexOf(r),detail=roleIndex>=0?'<button type="button" class="btn growth-detail-link" data-growth-detail="'+roleIndex+'">인물 상세</button>':'';
@@ -5904,7 +5922,7 @@ function accountCharacterGrowthCards(entries,mode){
  }).join('');
  const scopeButton=(id,label,count)=>'<button type="button" data-growth-scope="'+id+'" aria-pressed="'+(state.scope===id)+'" class="'+(state.scope===id?'active':'')+'">'+label+' <small>'+count+'</small></button>';
  return '<div class="growth-character-view"><div class="growth-record-toolbar"><nav class="growth-record-switch" aria-label="인물 구분">'+scopeButton('main','주인공',main.length)+scopeButton('companion','동료',companions.length)+(departed.length?scopeButton('departed','이탈',departed.length):'')+'</nav></div>'+
-  (cards?'<div class="growth-role-grid">'+cards+'</div>':'<p class="micro">해당 인물 없음</p>')+'</div>';
+  sharedCard+(cards?'<div class="growth-role-grid">'+cards+'</div>':'<p class="micro">해당 인물 없음</p>')+'</div>';
 }
 function bindAccountGrowthCards(){
  if(!save||accountGrowthMode==='cultivation')return;
