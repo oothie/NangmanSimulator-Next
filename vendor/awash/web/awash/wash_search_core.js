@@ -1438,7 +1438,7 @@
                     metrics.budgetPrunedNodes++;
                     continue;
                 }
-                if (bestRoute && pills >= bestRoute.pills) {
+                if (bestRoute && (coloredGoals ? pills > bestRoute.pills : pills >= bestRoute.pills)) {
                     metrics.incumbentPrunedNodes++;
                     continue;
                 }
@@ -1515,7 +1515,7 @@
                     metrics.budgetPrunedNodes++;
                     continue;
                 }
-                if (bestRoute && pills >= bestRoute.pills) {
+                if (bestRoute && (coloredGoals ? pills > bestRoute.pills : pills >= bestRoute.pills)) {
                     metrics.incumbentPrunedNodes++;
                     continue;
                 }
@@ -4830,7 +4830,8 @@
         if (targetStats(rootNode.engineState, targets) === targets.length) {
             rememberBest(rootNode);
         }
-        stateSeen.set(rootNode.stateKey, rootNode.pillsUsed);
+        stateSeen.set(coloredGoals?rootNode.searchKey:rootNode.stateKey, rootNode.pillsUsed);
+        if(coloredGoals)coloredSeen.set(rootNode.searchKey,rootNode);
 
         function generateChainPrelude(node, output, targetKeepOverride) {
             const expected =
@@ -5601,6 +5602,7 @@
                 }
                 const node = frontier[index];
                 if (bestRoute && (coloredGoals?node.pillsUsed>bestRoute.pills:node.pillsUsed>=bestRoute.pills)) continue;
+                if(coloredGoals&&coloredSeen.get(node.searchKey)!==node)continue;
                 if (targetStats(node.engineState, targets) === targets.length) {
                     rememberBest(node);
                     continue;
