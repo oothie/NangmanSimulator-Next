@@ -347,13 +347,13 @@ for(const input of [root,{data:root},{save:root},[{meta:true},root],{data:[{},ro
 for(const input of [null,{},[],{MainRole:{}},{MainRole:[]},{account:root},{data:[{account:root}]}]){let failed=false;try{normalizeSaveRoot(input)}catch{failed=true}assert(failed,'invalid JSON rejected');}`)();
 console.log('PASS shared save normalization and invalid JSON rejection');
 new Function(
-`let save={},filename='old',roles=[{}],selected=2,questModelMemo={},questIndexMemo={},questPage=5,questFocusedId='old',accountMapPage=6,accountGrowthPage=3,filter='old',characterFilter='old',equipDetail={},equipmentLastOriginalTab='old',marketStrategyResults={},marketSimActions=[1],marketSimStep=5,marketAutoStep=6,marketListPage=7,dropSaveVersion=4,v='equip',characterSearchComposing=true,characterRenderDeferred=true,questIme=true,questRenderDeferred=true,washSearchComposing=true,washRenderDeferred=true,accountJianghuLists={},equipmentReturnScroll=400;
+`let save={},filename='old',roles=[{}],selected=2,questModelMemo={},questIndexMemo={},questPage=5,questFocusedId='old',questSearch='old',accountMapPage=6,accountGrowthPage=3,accountMapSearch='old',filter='old',characterFilter='old',characterPickerSave={},equipDetail={},equipmentLastOriginalTab='old',marketStrategyResults={},marketSimActions=[1],marketSimStep=5,marketAutoStep=6,marketListPage=7,dropSaveVersion=4,v='equip',characterSearchComposing=true,characterRenderDeferred=true,questIme=true,questRenderDeferred=true,washSearchComposing=true,washRenderDeferred=true,accountJianghuLists={},equipmentReturnScroll=400;
 const viewScrollPositions=new Map([['quest',100]]);let viewScrollEpoch=0;const calls=[],events=[],location={hash:'#equip-detail',origin:'https://example.invalid'},history={replaceState(a,b,hash){location.hash=hash}},window={dispatchEvent(e){events.push(e.detail)}},$=()=>null;
 class CustomEvent{constructor(type,options){this.detail=options.detail}}
 const invalidateWashLink=()=>calls.push('wash'),releaseManualWash=()=>calls.push('manual'),broadcastEquipmentSave=()=>calls.push('equipment'),clearEquipmentSessions=()=>calls.push('clearEquipment'),stopMarketStrategy=()=>calls.push('market'),clearNativeDropViews=()=>calls.push('drop'),releaseDungeonNativeView=()=>calls.push('dungeon'),releasePurpleView=()=>calls.push('purple'),applyTigerState=()=>calls.push('tiger');`+
 take('function replaceCommonSave(','async function clearHomeSave(')+
 `const next={MainRole:{ID:1}},nextRoles=[{id:1}];replaceCommonSave(next,'next',nextRoles);
-if(save!==next||roles!==nextRoles||filename!=='next'||selected||questModelMemo||questIndexMemo||questPage!==1||questFocusedId||accountMapPage!==1||accountGrowthPage!==1||filter||characterFilter||equipDetail||equipmentLastOriginalTab||marketStrategyResults||marketSimActions.length||marketSimStep||marketAutoStep||marketListPage!==1||characterSearchComposing||characterRenderDeferred||questIme||questRenderDeferred||washSearchComposing||washRenderDeferred||accountJianghuLists||equipmentReturnScroll!==null||dropSaveVersion!==5||viewScrollPositions.size!==0||viewScrollEpoch!==1||location.hash!=='#equip')throw Error('replacement retained old account state');
+if(save!==next||roles!==nextRoles||filename!=='next'||selected||questModelMemo||questIndexMemo||questPage!==1||questFocusedId||questSearch||accountMapPage!==1||accountGrowthPage!==1||accountMapSearch||filter||characterFilter||characterPickerSave||equipDetail||equipmentLastOriginalTab||marketStrategyResults||marketSimActions.length||marketSimStep||marketAutoStep||marketListPage!==1||characterSearchComposing||characterRenderDeferred||questIme||questRenderDeferred||washSearchComposing||washRenderDeferred||accountJianghuLists||equipmentReturnScroll!==null||dropSaveVersion!==5||viewScrollPositions.size!==0||viewScrollEpoch!==1||location.hash!=='#equip')throw Error('replacement retained old account state');
 if(calls.join(',')!=='wash,manual,equipment,market,drop,dungeon,purple,tiger'||events.length!==1||events[0]!==next)throw Error('replacement invalidation');
 calls.length=0;replaceCommonSave(null,'',[]);
 if(save||roles.length||filename||dropSaveVersion!==6||viewScrollEpoch!==2||calls.join(',')!=='wash,manual,clearEquipment,market,drop,dungeon,purple,tiger'||events.length!==2||events[1]!==null)throw Error('clear invalidation');`)();
@@ -1785,3 +1785,39 @@ return (async()=>{
  const role={raw:{name:'A'}};for(let i=0;i<100;i++)assert.equal(ui.render(role),'A');assert.equal(ui.builds(),1);ui.reload();ui.render(role);assert.equal(ui.builds(),2);role.raw={name:'B'};assert.equal(ui.render(role),'B');assert.equal(ui.builds(),3);
  console.log('PASS active loadout reuse and save/reference identity');
 }
+
+{
+ const assert=require('node:assert/strict');
+ const ui=new Function(`let builds=0;const window={},wikiIconGroups=new Map(),wikiCalcStats={str:200,neij:1000},equalWikiRefs=(a,b)=>!!a&&a.length===b.length&&a.every((v,i)=>v===b[i]);function buildWikiMartialInfo(x,ko,src){builds++;return x.id+':'+wikiCalcStats.str;}\n`+take('const wikiMartialMarkupMemo=','function buildWikiMartialInfo(')+`return {render:wikiMartialInfo,builds:()=>builds,size:()=>wikiMartialMarkupMemo.size,stat(n){wikiCalcStats.str=n},load(){window.NangmanWikiMartial={}},icons(){wikiIconGroups.set('buff',{loaded:new Set([1])})}};`)();
+ const a={id:1},ko=new Map(),src=[];
+ for(let i=0;i<100;i++)assert.equal(ui.render(a,ko,src),'1:200');assert.equal(ui.builds(),1);
+ ui.stat(300);assert.equal(ui.render(a,ko,src),'1:300');ui.load();ui.render(a,ko,src);ui.icons();ui.render(a,ko,src);assert.equal(ui.builds(),4);
+ for(let i=0;i<12;i++)ui.render({id:i},ko,src);assert.equal(ui.size(),8);ui.render(a,ko,src);assert.equal(ui.builds(),17);
+ ui.render(a,new Map(),src);assert.equal(ui.builds(),18);console.log('PASS bounded martial detail reuse, stat, catalogue and icon invalidation');
+}
+(async()=>{
+ const assert=require('node:assert/strict');
+ const source=take('let nativeEquipmentView=null','function nativeEquipmentOpenDetail(')+take('function showNativeEquipmentError(','function sendSaveToEquipment(');
+ await new Function('assert',`
+let v='equip',save={id:'A'},equipTab='find',equipDetail=null,applied=[],disposed=[],imports=[],create=[],equipmentStatus={},equipmentFrames=new Map();
+const node=()=>({parentNode:null,children:[],hidden:false,_text:'',set textContent(x){this._text=x;this.children=[]},get textContent(){return this._text},append(...xs){this.children.push(...xs);for(const x of xs)x.parentNode=this},replaceChildren(...xs){this.children=[];this.append(...xs)},remove(){this.parentNode=null}});
+const area=node(),document={createElement:node,documentElement:{dataset:{theme:'paper'}}};
+const featureScripts={wikiEquip:[[]]},loadFeatureScript=()=>Promise.resolve(),nativeEquipmentOpenDetail=()=>{},nativeEquipmentCloseDetail=()=>{},sendEquipmentFocus=()=>true,updateEquipmentVisibility=()=>updateNativeEquipment(area);
+const load=path=>new Promise((resolve,reject)=>imports.push({path,resolve,reject}));
+const module={createEquipmentView:()=>new Promise(resolve=>create.push(resolve))};
+const instance=id=>({node:node(),apply(s){applied.push([id,s.id])},open(){},pause(){},dispose(){disposed.push(id)}});
+${source.replaceAll('import(path)','load(path)')}
+const tick=async()=>{for(let i=0;i<10;i++)await Promise.resolve()};
+return (async()=>{
+ updateNativeEquipment(area);const a=nativeEquipmentPending;imports[0].resolve(module);await tick();assert.equal(create.length,1);
+ releaseNativeEquipment();save={id:'B'};updateNativeEquipment(area);assert.equal(imports.length,1);
+ create[0](instance('A'));await a;await tick();assert.deepEqual(disposed,['A']);assert.equal(applied.length,0);assert.equal(imports.length,2);
+ imports[1].resolve(module);await tick();const b=nativeEquipmentPending;create[1](instance('B'));await b;assert.deepEqual(applied,[['B','B']]);
+ releaseNativeEquipment();updateNativeEquipment(area);let c=nativeEquipmentPending;imports[2].reject(Error('failed'));await c;assert.equal(nativeEquipmentFailed,true);
+ nativeEquipmentHost.children[1].onclick();assert.equal(imports.length,4);assert.match(imports[3].path,/&retry=1$/);
+ let d=nativeEquipmentPending;imports[3].resolve(module);await tick();create[2](instance('retry'));await d;assert.deepEqual(applied.at(-1),['retry','B']);
+ releaseNativeEquipment();updateNativeEquipment(area);let stale=nativeEquipmentPending;releaseNativeEquipment();save={id:'C'};updateNativeEquipment(area);imports[4].reject(Error('old failed'));await stale;await tick();assert.equal(nativeEquipmentFailed,false);assert.equal(imports.length,6);
+ const latest=nativeEquipmentPending;imports[5].resolve(module);await tick();create[3](instance('C'));await latest;assert.deepEqual(applied.at(-1),['C','C']);
+})();`)(assert);
+ console.log('PASS equipment pending host ownership, retry and stale save/error isolation');
+})().catch(error=>{console.error(error);process.exitCode=1});

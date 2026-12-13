@@ -1515,8 +1515,8 @@ function homeView(){
 function replaceCommonSave(root,name,nextRoles){
  save=root;filename=root?name:'';roles=nextRoles;selected=0;
  viewScrollPositions.clear();viewScrollEpoch++;
- questModelMemo=null;questIndexMemo=null;questPage=1;questFocusedId=null;
- accountMapPage=1;accountGrowthPage=1;filter='';characterFilter='';
+ questModelMemo=null;questIndexMemo=null;questPage=1;questFocusedId=null;questSearch='';
+ accountMapPage=1;accountGrowthPage=1;accountMapSearch='';filter='';characterFilter='';characterPickerSave=null;
  // An account replacement is authoritative even during an old input's IME composition.
  characterSearchComposing=false;characterRenderDeferred=false;questIme=false;questRenderDeferred=false;
  washSearchComposing=false;washRenderDeferred=false;accountJianghuLists=null;equipmentReturnScroll=null;
@@ -3403,7 +3403,19 @@ function bindWikiCalculators(){
   input.onchange=()=>{input.value=String(wikiCalcStats[input.dataset.wikiCalc]);};
  }
 }
+const wikiMartialMarkupMemo=new Map();
 function wikiMartialInfo(x,ko,src){
+ const refs=[src,ko,window.NangmanWikiMartial,window.NANGMAN_STATUS_EFFECTS_KO,window.NANGMAN_STATUS_RELATIONS_KO,window.NANGMAN_V620_BUFF_KO,window.NANGMAN_BUFF_ICON_DATA,window.NANGMAN_HOSTED_BUFF_ICONS,window.NANGMAN_HOSTED_MARTIAL_ICONS,wikiIconGroups.get('buff')?.loaded.size,...Object.values(wikiCalcStats)];
+ const cached=wikiMartialMarkupMemo.get(x);
+ if(cached&&equalWikiRefs(cached.refs,refs)){
+  wikiMartialMarkupMemo.delete(x);wikiMartialMarkupMemo.set(x,cached);return cached.html;
+ }
+ const html=buildWikiMartialInfo(x,ko,src);
+ wikiMartialMarkupMemo.delete(x);wikiMartialMarkupMemo.set(x,{refs,html});
+ while(wikiMartialMarkupMemo.size>8)wikiMartialMarkupMemo.delete(wikiMartialMarkupMemo.keys().next().value);
+ return html;
+}
+function buildWikiMartialInfo(x,ko,src){
  const api=window.NANGMAN_STATUS_EFFECTS_KO, catalogue=wikiCatalogueIndex(src),index=catalogue.buffs;
  return window.NangmanWikiMartial?.render(x.obj,{escape,clean:wikiCleanDescription,attrs:wikiCalcStats,
   icon:m=>wikiImgTag({source:'martial',cat:'martial',id:String(m.id),obj:{icons:[m.icon]}}),
