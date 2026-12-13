@@ -103,6 +103,25 @@ async function main(){
  }
  assert(api.sourceResistance(sourceRecords.get(22095))===null,'unconfirmed poison resistance not inferred');
  assert(rows.flatMap(r=>[...r.moves,...r.variants]).filter(m=>api.sourceResistance(m)).length===5,'five exact resistance fields');
+ const allMoves=rows.flatMap(r=>[...r.moves,...r.variants]);
+ assert(allMoves.filter(m=>api.sourceRoundEffect(m)).length===6,'six source-confirmed round descriptions');
+ assert(allMoves.filter(m=>api.sourceInvalidEffect(m)).length===4,'four source-confirmed resistance descriptions');
+ for(const id of [22255,22257]){
+  const m=sourceRecords.get(id),html=api.render({kind:'내공',moves:[m]});
+  assert(html.includes('회차별 공격력 증가')&&html.includes('매 턴 50점')&&!html.includes('최대 1000'),'round increase uses exact related description without inferred cap '+id);
+  assert(api.sourceRoundEffect({...m,fields:{...m.fields,round_inf:[1,'atk',51,1000]}})===null,'changed round tuple rejected '+id);
+ }
+ for(const id of [22375,23224,23234,53067]){
+  const m=sourceRecords.get(id);
+  assert(api.render({kind:'내공',moves:[m]}).includes('정확한 적용 수치 미확인'),'uncertain round units not fabricated '+id);
+ }
+ for(const id of [23244,23424,23434,23444]){
+  const m=sourceRecords.get(id);
+  assert(api.render({kind:'내공',moves:[m]}).includes('정확한 적용 수치 미확인'),'resistance units not fabricated '+id);
+  assert(api.sourceInvalidEffect({...m,fields:{...m.fields,buff_invalid:[4,-1]}})===null,'changed resistance tuple rejected '+id);
+ }
+ for(const id of [21482,23033])assert(api.sourceRoundEffect(sourceRecords.get(id))===null,'unconfirmed round semantics '+id);
+ for(const id of [22081,22095])assert(api.sourceInvalidEffect(sourceRecords.get(id))===null,'ambiguous resistance semantics '+id);
  const lifesteal=rows.flatMap(r=>[...r.moves,...r.variants]).filter(m=>m.fields.blood!=null);
  assert(lifesteal.length===8,'all source blood fields');
  for(const m of lifesteal){

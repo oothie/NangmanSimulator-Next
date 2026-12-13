@@ -112,6 +112,31 @@ function sourceResistance(m){
  if(!e||!Array.isArray(v)||v.length!==2||v[0]!==e[0]||v[1]!==e[1])return null;
  return [e[2],number(v[1]*100)+'%'];
 }
+// Exact Korean V6.24 player tuples, corroborated by the original descriptions.
+// 22256 explicitly gives 50 attack per turn; 22255 and 22257 share its
+// martial and the same round_inf tuple. Do not infer the cap or turn formula.
+const verifiedRoundFields={
+ 22255:[[1,'atk',50,1000],'회차별 공격력 증가','매 턴 50점 (관련 초식 설명 기준)'],
+ 22257:[[1,'atk',50,1000],'회차별 공격력 증가','매 턴 50점 (관련 초식 설명 기준)'],
+ 22375:[[1,'atk',30,600],'회차별 공격력 증가','증가 (정확한 적용 수치 미확인)'],
+ 23224:[[1,'hp_back',5,40],'회차별 기혈 회복량','증가 (정확한 적용 수치 미확인)'],
+ 23234:[[1,'hp_back',8,80],'회차별 기혈 회복량','증가 (정확한 적용 수치 미확인)'],
+ 53067:[[1,'atk',100,1000],'회차별 공격력 증가','회합 시작 시 증가 (정확한 적용 수치 미확인)']
+};
+const verifiedInvalidFields={
+ 23244:[[7,1200],'음한 내기 저항','저항력 증가 (정확한 적용 수치 미확인)'],
+ 23424:[[4,200],'지체상잔 저항','면역 능력 증가 (정확한 적용 수치 미확인)'],
+ 23434:[[4,800],'지체상잔 저항','면역 능력 증가 (정확한 적용 수치 미확인)'],
+ 23444:[[4,1500],'신체 손상 저항','면역 효과 (정확한 적용 수치 미확인)']
+};
+function sourceRoundEffect(m){
+ const r=verifiedRoundFields[m.id],v=m.fields?.round_inf;
+ return r&&Array.isArray(v)&&v.length===r[0].length&&v.every((x,i)=>x===r[0][i])?r.slice(1):null;
+}
+function sourceInvalidEffect(m){
+ const r=verifiedInvalidFields[m.id],v=m.fields?.buff_invalid;
+ return r&&Array.isArray(v)&&v.length===r[0].length&&v.every((x,i)=>x===r[0][i])?r.slice(1):null;
+}
 function sourceHealthCondition(m){
  const raw=m.fields?.req2,desc=String(m.desc||''),placeholder=moveConditionText('req2',raw,desc);
  if(placeholder)return '기혈 '+placeholder+' 미만';
@@ -232,6 +257,8 @@ function render(row,opts={}){
   const desc=cleanDesc(description,f,kind,clean,inputs),entries=stats(f,kind,moveNames,inputs),links=buffs(f.buff),conditionLinks=buffs(sourceStatusReference(m));
   const condition=sourceHealthCondition(m);if(condition)entries.push(['발동 조건',condition]);
   const resistance=sourceResistance(m);if(resistance)entries.push(resistance);
+  const round=sourceRoundEffect(m);if(round)entries.push(round);
+  const invalid=sourceInvalidEffect(m);if(invalid)entries.push(invalid);
   const reference=sourceMoveReference(m,moveNames);if(reference)entries.push(['연결 초식',reference]);
   const relatedId=sourceRelatedMoveReference(m),related=relatedId!=null?opts.moveLookup?.(relatedId):null;
   const relatedMarkup=related?'<div class="wiki-move-links"><small>원본 조건 관련 초식</small><button type="button" class="wiki-link" data-wiki-link="'+e(related.key)+'">'+e(related.parent+' · '+related.name)+'</button></div>':'';
@@ -294,5 +321,5 @@ function innerMarkup(r,escape=esc,neij=null){
  const formula=(r.effects||[]).some(([,v])=>Array.isArray(v))||Array.isArray(r.pro)||Array.isArray(r.enter);
  return '<div class="wiki-inner-details">'+(lines.length?'<div class="wiki-move-effect-grid">'+lines.map(s=>'<div class="wiki-field"><span>'+e(s)+'</span></div>').join('')+'</div>':'')+(formula?'<p class="micro">내경 연동: 기본값 × [1 + (계수−1) × 3 × 내경 ÷ (4000+내경)] · 원본 정리 자료 기준</p>':'')+(r.uncertain&&lines.length?'<p class="micro">원본 수치는 확인되지만 정확한 발동 조건 및 해석은 미확인입니다.</p>':'')+'</div>';
 }
-root.NangmanWikiMartial={render,searchText,value,refs,stats,kindLabel,attrCalc,skillNames,skillLinked,skillCalc,skillInputs,sourceMoveReference,sourceRelatedMoveReference,sourceStatusReference,sourceHealthCondition,sourceResistance,upgradeDescription,upgradeValues,innerCalc,innerValue,innerDetails,innerDescription,innerMarkup};
+root.NangmanWikiMartial={render,searchText,value,refs,stats,kindLabel,attrCalc,skillNames,skillLinked,skillCalc,skillInputs,sourceMoveReference,sourceRelatedMoveReference,sourceStatusReference,sourceHealthCondition,sourceResistance,sourceRoundEffect,sourceInvalidEffect,upgradeDescription,upgradeValues,innerCalc,innerValue,innerDetails,innerDescription,innerMarkup};
 })(typeof window!=='undefined'?window:globalThis);
