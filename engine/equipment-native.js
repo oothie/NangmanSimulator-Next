@@ -5147,14 +5147,22 @@ function rkXilianPlanNative233(eq,accepts){
  return{items,equip:z,total_lianjin:spent}
 }
 function rkMakeExts233(seed,cfg,color){let s=seed,names=RK_MAKE_PROP_ORDER233.concat(color===5&&Number(cfg.lv)>=100?['gangqi','neij']:[]).filter(p=>cfg.exts&&cfg.exts[p]),weights=names.map(p=>Number(cfg.exts[p][1]||0)),out=[];const n=RK_MAKE_EXT_COUNT233[color]||0;for(let i=0;i<n;i++){const a=rkWsel228(s,weights);s=a.seed;const prop=names[a.index];const b=rkWsel228(s,RK_MAKE_TIER_W233);s=b.seed;const rg=RK_MAKE_TIER_RANGE233[b.index],c=rkIntBetween233(s,rg[0],rg[1]);s=c.seed;if(color===5)continue;const base=Number(cfg.exts[prop]?.[0]||0);let v=base*c.value/100*RK_MAKE_SLOT_PCT233[Math.min(i,4)]/100;if(base>=1)v=Math.max(1,Math.floor(v));out.push({prop,value:v,tier:b.index,pct:c.value})}if(color===5)out=names.slice(0,3).map(prop=>({prop,value:Number(cfg.exts[prop][0]||0)}));return{seed:s,exts:out}}
+// Null/blank/boolean seed fields are missing data, not a numeric zero.
+function parseCraftSeed233(raw){
+ if(typeof raw!=='number'&&typeof raw!=='string')return NaN;
+ if(typeof raw==='string'&&!raw.trim())return NaN;
+ const value=Number(raw);
+ return Number.isSafeInteger(value)&&value>=0?value:NaN;
+}
 function rkMakePreviewNative233(req,n){
- const cfg=EQUIP_DATA.equipment[String(req.equip_id)]||{},paper=EQUIP_DATA.papers[String(req.select_id)]||Object.values(EQUIP_DATA.papers||{}).find(p=>Number(p.dz_equip)===Number(req.equip_id)),npc=EQUIP_DATA.craftsman[String(req.npc_id)]||{};
+ if(!req)return{items:[],error:'제작 데이터 없음'};
+ const cfg=EQUIP_DATA.equipment[String(req.equip_id)],paper=EQUIP_DATA.papers[String(req.select_id)]||Object.values(EQUIP_DATA.papers||{}).find(p=>Number(p.dz_equip)===Number(req.equip_id)),npc=EQUIP_DATA.craftsman[String(req.npc_id)];
  if(!cfg||!paper||!npc)return{items:[],error:'제작 데이터 없음'};
  const st=makeRndSnapshot||extractMakeRnd(window.__EQUIP_SAVE_ROOT__)||{},tier=String(Math.floor(Number(cfg.lv)/10));
- const sharedRaw=st.Seeds?.[String(cfg.type)]?.[tier],sharedBucket=Number(sharedRaw);
- let bucket=Number(cfg.lv)>=100?Number(st.IDSeeds?.[String(cfg.id)]??(sharedBucket+Number(cfg.id))):sharedBucket;
+ const sharedBucket=parseCraftSeed233(st.Seeds?.[String(cfg.type)]?.[tier]);
+ let bucket=Number(cfg.lv)>=100?parseCraftSeed233(st.IDSeeds?.[String(cfg.id)]??(sharedBucket+Number(cfg.id))):sharedBucket;
  if(!Number.isFinite(bucket))return{items:[],error:'제작 RNG 없음'};
- let luckyBucket=Number(cfg.lv)>=90?Number(st.LuckySeeds?.[String(cfg.id)]):Number(st.LuckySeeds?.[String(cfg.type)]?.[tier]);
+ let luckyBucket=parseCraftSeed233(Number(cfg.lv)>=90?st.LuckySeeds?.[String(cfg.id)]:st.LuckySeeds?.[String(cfg.type)]?.[tier]);
  let luckyKnown=Number.isFinite(luckyBucket),lucky=Number(st.MakeLucky?.[String(cfg.id)]?.count||0),out=[],pityOrder=0;
  for(let i=0;i<n;i++){
    const pity=lucky>=10;if(pity)pityOrder++;
@@ -5163,8 +5171,10 @@ function rkMakePreviewNative233(req,n){
      const birthBucket=Number(cfg.lv)>=100?sharedBucket:bucket;
      if(Number.isFinite(birthBucket)){luckyBucket=birthBucket+Number(cfg.id);luckyKnown=true}
    }
-   const blind=pity&&!luckyKnown;
-   const baseBucket=pity?(luckyKnown?luckyBucket:0):bucket,seed=baseBucket+Number(paper.id);
+   // A missing pity seed must not create options from an invented zero seed.
+   if(pity&&!luckyKnown)return{items:out,error:'천장 제작 RNG 확인 불가'};
+   const blind=false;
+   const baseBucket=pity?luckyBucket:bucket,seed=baseBucket+Number(paper.id);
    const sd={MJSeed:Math.floor(seed/10)+Number(paper.id)*123,CZSeed:Math.floor(seed/10)+Number(paper.id)*321};
    let z=seed;
    // v2.64 Roboking parity: 천장도 품질 RNG 1회는 진행하지만, 범위는 max~max 한 칸만 사용한다.
