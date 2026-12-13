@@ -168,8 +168,8 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   // In colored expanded searches a finished candidate may otherwise wait
   // behind thousands of cheaper filler states. Replay it NOW and tighten
   // the incumbent only if every original WASM action reproduces exactly.
-  // Quick mode still uses its original enqueue-and-pop logic.
-  if(expandedPolicies&&present(state,desiredIds)){
+  // All-purple calls bypass this colored solver.
+  if(present(state,desiredIds)){
    acceptComplete(state,actions,cost,washes);
    return;
   }
@@ -282,10 +282,12 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   route.native_verified=true;
   verifiedInstances.add(route);
   if(cost<best){best=cost;routes.length=0}
-  if(cost===best&&routes.length<topN){
+  if(cost===best){
    const signature=JSON.stringify([route.actions,route.final_slots]);
-   if(!routes.some(r=>JSON.stringify([r.actions,r.final_slots])===signature))
-    routes.push(route);
+   if(!routes.some(r=>JSON.stringify([r.actions,r.final_slots])===signature)){
+    routes.push(route);routes.sort((a,b)=>a.pills-b.pills||a.washes-b.washes);
+    if(routes.length>topN)routes.pop();
+   }
    notifyCandidate();
   }
  }
@@ -308,7 +310,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
      }
     }catch(_){}
    }
-   if(deepSearch||expandedPolicies){
+   {
     // No unverified result may lower the incumbent, including candidates
     // from short expanded prepasses with deepSearch disabled.
     routes.splice(0,routes.length,...verified);
@@ -369,15 +371,9 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
      pills_after:pills(current)-startPills});
    }
    if(present(current,desiredIds)){
-    const cost=pills(current)-startPills;
-    if(cost<best){best=cost;routes.length=0}
-    if(cost===best&&routes.length<topN)routes.push({
-     order_ids:[...desiredIds],final_slots:clone(current.talents),
-     actions:clone(actions),pills:cost,washes:at-startWash,
-     exchanges:0,pad:0,optimal:false,native_verified:true,
-     strategy:supplemental?'원본 WASM 자맥·녹파맥 통합 비용순 예비 탐색':'원본 WASM 녹·파맥 선행 완성 경로'
-    });
-    notifyCandidate();
+    // A tentative greedy result cannot lower the bound until its exact
+    // actions (including the final wash) reproduce independently.
+    acceptComplete(current,actions,pills(current)-startPills,at-startWash);
     return true;
    }
    if(offset===greedyMaxWashes||pills(current)-startPills>=best)break;
@@ -445,30 +441,14 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
    if(node.cost>best)continue;
    restore(node.state);
    if(present(node.state,desiredIds)){
-    if(node.cost<best){best=node.cost;routes.length=0;}
-    if(node.cost===best&&routes.length<topN){
-     const actions=node.actions.map(a=>({...a}));
-     const finalWash=washNo(node.state);
-     // The last color may appear in an unlocked slot during a wash. The
-     // final wash is essential even if no explicit lock follows it.
-     if(finalWash-startWash>Number(actions[actions.length-1]?.wash_no??0))
-      actions.push({kind:'wash_to',wash_no:finalWash-startWash,pills_after:node.cost});
-     routes.push({
-      order_ids:[...desiredIds],final_slots:clone(node.state.talents),
-      actions,pills:node.cost,washes:node.washes,
-      exchanges:actions.filter(a=>a.kind==='exchange').length,
-      pad:0,optimal:false,native_verified:true,
-      strategy:supplemental?'원본 WASM 자맥·녹파맥 통합 비용순 경로':'원본 WASM 비용순 녹·파맥 탐색'
-     });
-     notifyCandidate();
-    }
+    acceptComplete(node.state,node.actions,node.cost,node.washes);
     // At this cost, no further wash/lock action is needed.
     continue;
    }
    // Equal-cost expanded states can still complete through zero-pill
    // open-slot, lock, unlock, or native exchange operations. Quick mode
    // retains its existing pruning rule.
-   if(node.cost>best||(!expandedPolicies&&node.cost>=best)){
+   if(node.cost>best){
     pruned++;continue;
    }
    const state=node.state,at=washNo(state);
@@ -618,7 +598,6 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
       let hits=0,carrierHits=0,goalHits=0;
       for(let step=0;step<lookaheadWashLimit&&
           node.washes+step<maxWashes;step++){
-       if(timeExpired())break;
        if(timeExpired())break;
        const beforeWash=washNo(getState());
        nativeWashes++;
