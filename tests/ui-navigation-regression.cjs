@@ -1681,3 +1681,25 @@ console.log('PASS equipment 100-row pagination boundary coverage');
  assert.ok(search(entry,{}).includes('원본 실행 완료 확인'));
  console.log('PASS quest evidence label searchable');
 }
+
+{
+ const assert=require('node:assert/strict');
+ const build=new Function(take('const growthSaveMemo=','function yyProgressView(')+'return yyProgressEntries;')();
+ const main={type:'주인공',id:101,raw:{ID:101,EatDrugs:[{ID:2617,Count:7},null]}};
+ const s={MainRole:{ID:101},globalVariable:[{Key:'num_guiyun_hit',Value:102},{Key:'3765_101',Value:3},null]};
+ const get=(save,mode,name)=>build(save,main,mode).items.find(g=>g.title===name).values[0].current;
+ for(const obj of [s,[s],{data:s},[{data:s}],{data:[s]},{data:[{data:s}]}]){
+  assert.equal(get(obj,'training','귀운도 파도 수련'),102);
+  assert.equal(get(obj,'consumable','미나리만두'),3);
+  assert.equal(get(obj,'consumable','부추만두'),null);
+  assert.equal(get(obj,'consumable','대력환'),7);
+  assert.equal(get(obj,'consumable','영허단'),null);
+ }
+ for(const invalid of [null,{},[],{Key:''},{Key:true},{Key:1.5},{Key:' '}]){
+  const obj={globalVariable:[{Key:'3765_101',Value:3},invalid]};
+  assert.equal(get(obj,'consumable','미나리만두'),3);
+  assert.equal(get(obj,'consumable','부추만두'),null);
+ }
+ assert.equal(get({globalVariable:[]},'consumable','미나리만두'),0);
+ console.log('PASS nested save envelopes and incomplete growth array guards');
+}
