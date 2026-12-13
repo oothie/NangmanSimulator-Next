@@ -79,6 +79,34 @@ async function smoke(){
   await page.waitForFunction(()=>document.querySelector('#marketStrategyStatus')?.textContent
     ?.includes('탐색 완료'),null,{timeout:60000});
   assert.match(await page.locator('[data-market-panel="strategy"]').innerText(),/목표 수량 전체 획득 전략/);
+  // Current (including purchased) products must not mask future searches.
+  // Derive the synthetic fixture and independent expectations from the
+  // public RNG model, then verify the actual file input and visible result.
+  const searchFixture=await page.evaluate(base=>{
+   const now=Math.floor(Date.now()/1000),fixture={...base,UploadTime:now,RandShop:{...base.RandShop,Time:now,Fresh:0,Items:[]}};
+   const state=window.NangmanMarket.predict(fixture,window.DAILY_DATA,now,{slots:6});
+   const paid=state.getPaid(27,{vip:5}),timed=state.timed(60);
+   const id=paid.flatMap(x=>x.items).find(item=>timed.some(x=>x.items.some(i=>i.id===item.id)))?.id;
+   if(!id)throw Error('no overlap in synthetic search fixture');
+   const p=paid.find(x=>x.items.some(i=>i.id===id)),t=timed.find(x=>x.items.some(i=>i.id===id));
+   fixture.RandShop.Items=[{ID:id,Buyed:1}];
+   return {fixture,id,step:p.step,date:new Date(t.time*1000).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})};
+  },testSave);
+  await page.locator('#file').setInputFiles({name:'artificial-market-search.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(searchFixture.fixture))});
+  await page.waitForFunction(async()=> (await window.NangmanPrivateSave.read())?.filename==='artificial-market-search.json');
+  await page.locator('[data-market-tab="current"]').click();
+  await page.locator('#marketSlotsSelect').selectOption('6');
+  await page.locator('#marketVipSelect').selectOption('5');
+  await page.locator('[data-market-tab="search"]').click();
+  await page.locator('#marketPeriods').selectOption('60');
+  await page.locator('#marketQuery').fill(String(searchFixture.id));
+  const searchRow=page.locator('.market-search-row').filter({hasText:new RegExp('#'+searchFixture.id+'(?![0-9])')});
+  await searchRow.waitFor();
+  const searchText=await searchRow.innerText();
+  assert.ok(searchText.includes('현재 목록에 있음(구매 완료)'),searchText);
+  assert.ok(searchText.includes('정시 교체만: '+searchFixture.date),searchText);
+  assert.ok(searchText.includes('지금 원보 갱신: 갱신 '+searchFixture.step+'회차'),searchText);
+  console.log('PASS actual market search separates purchased current shelf and future free/paid appearances');
   // Original 60014 item PNG must be served locally, without yy-sim.
   const wikiIcon=await page.evaluate(async()=>{
    const ids=window.NANGMAN_HOSTED_ITEM_ICONS;
