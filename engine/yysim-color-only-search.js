@@ -10,7 +10,7 @@ const num=x=>Number(x||0);
 // Native exchanges can REMOVE a carrier slot and APPEND the resulting
 // talent. Its new index is not necessarily the removed slot's index.
 // Compare talent multisets, not positions, and retain same-ID RNG advances.
-function exchangeDestination(before,after,removedId){
+function exchangeDestination(before,after,removedId,result=null,catalog=null){
  const counts=new Map();
  for(const t of before?.talents||[]){
   const id=Number(t.id);counts.set(id,(counts.get(id)||0)+1);
@@ -21,8 +21,23 @@ function exchangeDestination(before,after,removedId){
   if(remaining>0)counts.set(id,remaining-1);
   else added.push(id);
  }
+ // A native exchange can also fill an empty slot. Match the native
+ // replacement report rather than mistaking the refill for the new talent.
+ if(result&&catalog&&result.exchanged_to!=null){
+  const reported=String(result.exchanged_to);
+  const matches=[...new Set((after?.talents||[]).map(t=>Number(t.id)))].filter(id=>
+   String(id)===reported||String(catalog[String(id)]?.name||'')===reported);
+  if(matches.length===1)return matches[0];
+  const newlyMatched=matches.filter(id=>added.includes(id));
+  if(newlyMatched.length===1)return newlyMatched[0];
+ }
  if(added.length===1)return added[0];
  if(added.length===0)return Number(removedId);
+ if(result&&catalog){
+  const purple=[...new Set(added.filter(id=>Number(catalog[String(id)]?.pinzhi)===4))];
+  if(purple.length===1)return purple[0];
+  return NaN;
+ }
  const last=after?.talents?.at(-1);
  return last?Number(last.id):NaN;
 }
@@ -256,7 +271,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
     const exchange=exchangeTalent(index),after=getState();
     if(!exchange||exchange.error||
        guard.canonicalJson(current)===guard.canonicalJson(after)||
-       exchangeDestination(current,after,from)!==to)return false;
+       exchangeDestination(current,after,from,exchange,talents)!==to)return false;
    }else return false;
   }
   const final=getState();
@@ -534,7 +549,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
      let exchange;
      try{exchange=exchangeTalent(index)}catch(error){failures++;continue}
      const next=clone(getState());
-     const to=exchangeDestination(before,next,from);
+     const to=exchangeDestination(before,next,from,exchange,talents);
      if(!exchange||exchange.error||!Number.isSafeInteger(to)||
         guard.canonicalJson(before)===guard.canonicalJson(next))continue;
      diagnostics.nativeExchangeBranches++;
