@@ -384,6 +384,34 @@ const server=http.createServer((req,res)=>{
  assert.ok((await page.locator('.rk-detail-head233').innerText()).includes('천장'));
  await page.locator('#dback233').click();
  console.log('PASS owned and regional normal/pity detail navigation, list restoration and boundary controls');
+
+ // Actual unique 100-row list, last-item navigation and return.
+ await page.locator('[data-module-tab="equip:unique"]').click();
+ await page.locator('[data-uid="5821"]').click();
+ await page.locator('#useq [data-urow="99"]').first().waitFor({timeout:30000});
+ assert.equal(await page.locator('#useq tbody tr').count(),100);
+ await page.locator('#useq [data-urow="99"]').first().click();
+ assert.equal(await pos(),'100 / 100');assert.equal(await page.locator('#detailNext233').isDisabled(),true);
+ await page.locator('#detailPrev233').click();assert.equal(await pos(),'99 / 100');
+ await page.locator('#dback233').click();await page.locator('#useq [data-urow="98"]').first().waitFor();
+ console.log('PASS actual unique crafting 100 rows, last detail and return');
+ // 80-tier pity has no known lucky source in this fabricated save.
+ const partialCraft={...third,MakeRnd:{...third.MakeRnd,Seeds:Object.fromEntries(Array.from({length:9},(_,i)=>[i+1,{8:12345,9:12345,10:23456}])),MakeLucky:{...third.MakeRnd.MakeLucky,4008:{count:9}}}};
+ await page.locator('#file').setInputFiles({name:'synthetic-partial-craft.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(partialCraft))});
+ await page.waitForFunction(async()=> (await window.NangmanPrivateSave.read())?.filename==='synthetic-partial-craft.json');
+ await page.locator('[data-view="equip"]').click();await page.locator('[data-module-tab="equip:region"]').click();
+ await page.locator('#elv button').filter({hasText:/^80급$/}).click();
+ await page.locator('#eline button').filter({hasText:'단조 재료'}).click();
+ await page.locator('#epart button').first().click();await page.locator('#eeq button').first().click();
+ await page.locator('#regionInfo225').filter({hasText:'제작 시드 확인 불가'}).waitFor({timeout:30000});
+ const prefix=page.locator('#regionBody225 [data-region-at="0"][data-route-label="축검 자금용로"].region-click231');
+ await prefix.waitFor();await prefix.click();
+ assert.equal(await pos(),'1 / 1');assert.equal(await page.locator('#detailNext233').isDisabled(),true);
+ await page.locator('#dback233').click();await prefix.waitFor();
+ console.log('PASS actual partial region retains verified prefix and refuses unverified next detail');
+ await page.locator('#file').setInputFiles({name:'synthetic-equipment.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(third))});
+ await page.waitForFunction(async()=> (await window.NangmanPrivateSave.read())?.filename==='synthetic-equipment.json');
+
  // Additional actual subview geometry; no wash engine changes.
  const matrices=[
  ['character','[data-module-tab^="character:"]'],
