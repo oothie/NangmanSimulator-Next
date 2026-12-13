@@ -94,12 +94,25 @@ try{
    const startState=wasmGetState();
    if(!startState||typeof startState!=='object')
     throw Error('원본 자동탐색 시작 상태를 읽지 못했습니다');
-   const worker=new Worker('./native-auto-search-worker.js?rev=20261212-mixed-candidate-replay');
+   const worker=new Worker('./native-auto-search-worker.js?rev=20261213-colored-long-probe');
    const response=await new Promise((resolve,reject)=>{
     const expanded=searchMode==='expanded';
     const colorExpanded=expanded&&ids.some(id=>[2,3].includes(Number(TALENT_DATA[String(id)]?.pinzhi)));
-    const maxWait=expanded?(colorExpanded?265000:595000):295000;
+    const maxWait=expanded?(colorExpanded?325000:595000):295000;
+    let lastColoredPartial=null;
     const limit=setTimeout(()=>{
+     if(colorExpanded){
+      if(!close())return;
+      // This nested worker owns an isolated copy of the initial WASM state.
+      // Keep only candidates already replayed inside it, then let AWASH run.
+      const partial=lastColoredPartial;
+      const nameIds=Object.fromEntries(Object.entries(TALENT_DATA)
+       .filter(([,v])=>v?.name).map(([id,v])=>[v.name,Number(id)]));
+      resolve({desiredIds:ids,maxPad,horizon,topN,nameIds,nativeFunction:'wasmSearchWashRoutes',
+       result:{...(partial?.result||{}),routes:partial?.result?.routes||[],error:partial?.result?.routes?.length?null:'녹·파맥 확장 탐색 시간 제한'},
+       nativeDiagnostics:{...(partial?.nativeDiagnostics||{}),timeBudgetReached:true,workerTimedOut:true}});
+      return;
+     }
      worker.terminate();
      reject(Error(colorExpanded?'녹·파맥 확장 탐색 시간 제한에 도달했습니다':
       expanded?'확장 탐색이 10분 응답 제한을 초과했습니다':'빠른 탐색이 5분 응답 제한을 초과했습니다'));
@@ -110,7 +123,20 @@ try{
      const packet=event.data||{};
      if(packet.requestId!==requestId)return;
      if(packet.kind==='nangman-native-auto-progress'){
-      if(!finished)progress(requestId,packet.data);
+      if(!finished){
+       const partial=packet.data?.partialResult;
+       if(colorExpanded&&Array.isArray(partial?.result?.routes)){
+        const routes=partial.result.routes.filter(route=>route?.native_verified===true&&
+         route.pills!=null&&route.washes!=null&&Number.isSafeInteger(Number(route.pills))&&Number(route.pills)>=0&&
+         Number.isSafeInteger(Number(route.washes))&&Number(route.washes)>=0&&
+         ids.every(id=>(route.final_slots||[]).some(slot=>Number(slot.id)===Number(id))));
+        const seen=new Set(),all=[...(lastColoredPartial?.result?.routes||[]),...routes]
+         .sort((a,b)=>Number(a.pills)-Number(b.pills)||Number(a.washes)-Number(b.washes));
+        const retained=all.filter(route=>{const key=JSON.stringify([route.actions,route.final_slots,route.pills]);if(seen.has(key))return false;seen.add(key);return true}).slice(0,topN);
+        if(retained.length)lastColoredPartial={...partial,result:{...partial.result,routes:retained}};
+       }
+       progress(requestId,packet.data);
+      }
       return;
      }
      if(packet.kind==='nangman-native-auto-result'&&close()){
