@@ -13,6 +13,21 @@ window.NANGMAN_STATUS_EFFECTS_KO=(function buildWikiStatusEffects(){
  // Korean 60014 V6.24: empty buff descriptions supplemented from explicit move buff references.
  // Only use these summaries when the Korean metadata signature matches; do not replace an existing description.
  const sourceBlankGuides={
+ "254": [{"buff_round":0,"buff_fudu_1":-999999,"buff_type_1":"hp"},"혈살공의 혈살 비술 자폭과 연결되는 기혈 감소 효과입니다. 원본에는 특수 수치가 설정되어 있어 정확한 적용량은 미확인입니다."],
+ "418": [{"buff_round":0},"현명경의 현명내기 3중첩 이후 능동 초식으로 한독을 부여할 때의 현명경 제거 처리와 연결됩니다."],
+ "918": [{"buff_round":1},"태현진경의 태현경 폭발과 연결되는 상태입니다. 공격 시 내식에 영향을 받는 확률로 폭발하여 추가 피해와 기혈 회복이 발생합니다."],
+ "1514": [{"buff_round":0,"buff_fudu_1":20,"buff_type_1":"mp"},"대량검전의 협객행 격살과 연결되는 진원 20점 증가 설정입니다. 격살의 발동 조건은 협객행 초식 설명을 참조합니다."],
+ "2609": [{"buff_round":-1},"파랑창의 봉낭거서로 적을 처치할 때 아군 전체에 강화 효과를 부여하는 처리와 연결됩니다. 개별 수치와 지속 조건은 미확인입니다."],
+ "2616": [{"buff_round":0},"파랑창의 핏빛 황사 시전 시 적의 랑서가 5중첩에 도달하면 창랑소풍으로 변초합니다. 이 상태는 랑서 제거 처리와 연결됩니다."],
+ "2804": [{"buff_round":-1,"buff_type_1":"hit","buff_fudu_1":0.15},"영서보감의 영서일지와 연결되는 이경역도 상태입니다. 원본 명중 증가 설정은 15%이며 실제 적용 조건은 초식 설명을 참조합니다."],
+ "2805": [{"buff_round":-1,"buff_fudu_1":0.3,"buff_type_1":"hit"},"영서보감의 이경역도와 연결되는 점촉연등 상태입니다. 원본 명중 증가 설정은 30%이며 실제 적용 조건은 초식 설명을 참조합니다."],
+ "2806": [{"buff_round":-1,"buff_fudu_1":0.45,"buff_type_1":"hit"},"영서보감의 점촉연등과 연결되는 유사심궁 상태입니다. 원본 명중 증가 설정은 45%이며 실제 적용 조건은 초식 설명을 참조합니다."],
+ "2816": [{"buff_fudu_2":-2,"buff_type_3":"mp","buff_fudu_1":0.07,"buff_type_1":"hp","buff_round":0,"buff_type_2":"wgcd","buff_fudu_3":20},"도심종마의 마종 4중첩 시 연마와 연결되는 기혈 회복, 능동 초식 재사용 대기시간 2턴 감소, 진원 20점 증가 설정입니다."],
+ "2840": [{"buff_round":0,"buff_fudu_1":1,"buff_type_1":"jinghuarand"},"영서보감의 영서일지 사용 시 얻는 도기보원과 연결되는 무작위 상태 정화 효과입니다. 원본 제거 개수 설정은 1개입니다."],
+ "2841": [{"buff_round":0,"buff_fudu_1":1,"buff_type_1":"jinghuarand"},"영서보감의 도기보원 추가 효과와 연결되는 무작위 상태 정화 설정입니다. 원본 제거 개수 설정은 1개이며 추가 발동 조건은 미확인입니다."],
+ "3212": [{"buff_round":0,"buff_fudu_1":0.01,"buff_type_1":"hp"},"합일신통의 후이위안과 연결되는 즉시 기혈 회복 효과입니다. 원본 회복량의 적용 기준은 미확인입니다."],
+ "7209": [{"buff_round":-1},"안란수미결의 천비우는 최대 3중첩이며 최대 중첩에 도달하면 정도와 식랑을 더 이상 획득하지 않습니다. 이 상태는 최대 중첩 처리와 연결됩니다."],
+ "7210": [{"buff_round":-1},"안란수미결의 천비우는 최대 3중첩이며 최대 중첩에 도달하면 정도와 식랑을 더 이상 획득하지 않습니다. 이 상태는 최대 중첩 처리와 연결됩니다."],
  "247": [{"buff_type_3":"jinghua_3","buff_type_2":"jinghua_2","buff_fudu_2":1,"buff_round":0,"buff_fudu_1":1,"buff_fudu_3":1,"buff_type_1":"jinghua_1"},"무하곤법의 무하가격이 기혈 50% 미만에서 발동할 때 부정적 효과를 제거하는 처리 중 하나입니다. 무하가격 전체는 전투당 한 번 발동합니다."],
  "272": [{"buff_round":5,"buff_type_1":"dun","buff_fudu_1":0.03,"buff_type_2":"renxing","buff_fudu_2":0.25},"종옥결의 마기로 상대 내력을 흡수하여 호체강기를 형성합니다. 보호막과 인내 보정이 함께 설정되며 지속 설정은 5턴입니다."],
  "286": [{"buff_round":0,"buff_type_2":"mp","buff_fudu_2":-0.1,"buff_fudu_1":-0.05,"buff_type_1":"hp"},"풍뢰검법과 분뇌도법·분뇌도결의 연결 효과로 대상의 기혈과 진원을 감소시킵니다. 원본에 감소 기준과 세부 발동 조건은 명시되지 않습니다."],
