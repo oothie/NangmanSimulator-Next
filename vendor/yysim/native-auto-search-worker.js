@@ -431,7 +431,7 @@ self.addEventListener('message',async event=>{
      !(result?.routes||[]).some(route=>Number(route.pills)===0)&&
      typeof wasmExchangeTalent==='function'){
    try{
-    importScripts('../../engine/pure-same-id-closure.js?rev=20261213-pure-same-id');
+    importScripts('../../engine/pure-same-id-closure.js?rev=20261213-free-chain');
     const closure=self.YYPureSameIdClosure.run({desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,exchangeTalent:wasmExchangeTalent,guard:canonical()});
     if(closure.routes.length){
