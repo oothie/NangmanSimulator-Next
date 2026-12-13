@@ -8,7 +8,7 @@ const cp=x=>JSON.parse(JSON.stringify(x)),num=x=>Number(x||0);
 // Native exchanges can REMOVE a carrier slot and APPEND the resulting
 // talent. Its new index is not necessarily the removed slot's index.
 // Compare talent multisets, not positions, and retain same-ID RNG advances.
-function exchangeDestination(before,after,removedId,result=null,catalog=null){
+function exchangeDestination(before,after,removedId){
  const counts=new Map();
  for(const t of before?.talents||[]){
   const id=Number(t.id);counts.set(id,(counts.get(id)||0)+1);
@@ -19,26 +19,8 @@ function exchangeDestination(before,after,removedId,result=null,catalog=null){
   if(remaining>0)counts.set(id,remaining-1);
   else added.push(id);
  }
- // Native exchange may also fill a previously empty slot. In that case
- // the final appended talent is not necessarily the replacement. Use the
- // source-reported replacement identity, restricted to actual output slots.
- // The legacy purple-only caller does not supply this metadata.
- if(result&&catalog&&result.exchanged_to!=null){
-  const reported=String(result.exchanged_to);
-  const matches=[...new Set((after?.talents||[]).map(t=>Number(t.id)))].filter(id=>
-   String(id)===reported||String(catalog[String(id)]?.name||'')===reported);
-  if(matches.length===1)return matches[0];
-  const newlyMatched=matches.filter(id=>added.includes(id));
-  if(newlyMatched.length===1)return newlyMatched[0];
- }
  if(added.length===1)return added[0];
  if(added.length===0)return Number(removedId);
- if(result&&catalog){
-  const purple=[...new Set(added.filter(id=>Number(catalog[String(id)]?.pinzhi)===4))];
-  if(purple.length===1)return purple[0];
-  // Do not label an unrelated refill as the exchange destination.
-  return NaN;
- }
  const last=after?.talents?.at(-1);
  return last?Number(last.id):NaN;
 }
@@ -58,14 +40,12 @@ function exchangeCandidates(state,data){
  for(const slot of slots)if(quality(slot.id)===4){
   const family=type(slot.id);purpleCounts.set(family,(purpleCounts.get(family)||0)+1);
  }
- // An earlier lower-grade family member causes a conflict even when
- // unlocked; requiring a lock silently drops legal native exchanges.
  const first=new Map(),positions=[];
  for(let i=0;i<slots.length;i++){
   const slot=slots[i],family=type(slot.id),early=first.get(family);
   if(quality(slot.id)===4&&
      ((purpleCounts.get(family)||0)>=2||
-      (early&&quality(early.id)<4)))positions.push(i);
+      (early?.locked&&quality(early.id)<4)))positions.push(i);
   if(!first.has(family))first.set(family,slot);
  }
  return positions;
@@ -75,7 +55,7 @@ class Heap{
  push(v){const a=this.a;let i=a.length;a.push(v);while(i){const p=(i-1)>>1;if(a[p].priority<=v.priority)break;a[i]=a[p];i=p}a[i]=v}
  pop(){const a=this.a,v=a[0],x=a.pop();if(a.length){let i=0;while(i*2+1<a.length){let c=i*2+1;if(c+1<a.length&&a[c+1].priority<a[c].priority)c++;if(a[c].priority>=x.priority)break;a[i]=a[c];i=c}a[i]=x}return v}
 }
-async function run({desiredIds,talents,getState,setState,doWash,washMulti,exchangeTalent,guard,
+async function run({desiredIds,talents,getState,setState,doWash,exchangeTalent,guard,
  horizon=4500,nodeLimit=3400,topN=8,initialBest=Infinity,timeBudgetMs=0,positiveWashCost=false,
  onVerifiedCandidate=null,progress=()=>{}}={}){
  if(!Array.isArray(desiredIds)||desiredIds.length<1||desiredIds.length>4||
@@ -178,11 +158,6 @@ async function run({desiredIds,talents,getState,setState,doWash,washMulti,exchan
  let boundDiscardedNodes=0,reusedFirstWashes=0,zeroCostWashSkips=0;
  const discardedNodes=new Set();
  const visitedGoalProfiles=new Set();
- // A three-goal milestone has its own continuation queue. Never wait for
- // thousands of cheaper filler-state heap pops to test the final target.
- const terminalQueues=new Map(),terminalVisited=new Set();
- let terminalCursor=0,terminalProbes=0,terminalBatchWashes=0,terminalRebuildWashes=0,terminalHits=0,terminalExchangeCalls=0,terminalRejected=0;
- const useTerminal=colorSearch&&goals.length>=3&&typeof washMulti==='function';
  let proven=Infinity,ceiling=Number.isFinite(initialBest)?Number(initialBest):Infinity;
  function add(s,actions,swapPriority=false){
   const c=cost(s),w=elapsed(s);
@@ -203,15 +178,6 @@ async function run({desiredIds,talents,getState,setState,doWash,washMulti,exchan
    c*1000-locked(s)*30-goals.filter(id=>ids(s).includes(id)).length*10+w/1000;
   const node={s:cp(s),actions,c,w,nodeId:generated};
   heap.push({...node,priority});
-  if(useTerminal){
-   const held=goals.filter(id=>ids(s).includes(id));
-   if(held.length===goals.length-1){
-    const missing=goals.find(id=>!held.includes(id));
-    const group=missing+':'+Math.floor(w/60);
-    if(!terminalQueues.has(group))terminalQueues.set(group,new Heap());
-    terminalQueues.get(group).push({...node,priority:c*1000+w/1000});
-   }
-  }
   if(colorSearch){
    stageHeap.push({...node,priority:coloredStagePriority(s,c,w)-(swapPriority?120000:0)});
    // Preserve low-pill candidates across different real wash-time strata.
@@ -226,106 +192,6 @@ async function run({desiredIds,talents,getState,setState,doWash,washMulti,exchan
    if(!goalHeaps.has(profile))goalHeaps.set(profile,new Heap());
    goalHeaps.get(profile).push({...node,priority:c*1000+w/1000});
   }
- }
- // Execute a full affordable terminal lock stream in native batches.
- // Batch observations are only event indexes, NOT authoritative states:
- // reconstruct a chosen event from its exact pre-batch state and verify it.
- function probeTerminal(node){
-  if(!useTerminal||terminalProbes>=96||terminalBatchWashes>=24000||timeExpired()||node.c>ceiling)return;
-  const origin=node.s,held=goals.filter(id=>ids(origin).includes(id));
-  if(held.length!==goals.length-1)return;
-  const missing=goals.find(id=>!held.includes(id));
-  const startZi=Math.max(num(origin.zizhi),150+goals.length);
-  const previous=cp(getState());
-  try{
-   for(let zi=startZi;zi<=154;zi++){
-    if(timeExpired()||terminalProbes>=96||terminalBatchWashes>=24000)break;
-    let actions=flush(node.actions,origin),configured=cp(origin);
-    // Record individual slot openings and lock changes for native replay.
-    while(num(configured.zizhi)<zi){
-     configured.zizhi=num(configured.zizhi)+1;
-     configured.str_gift=num(configured.str_gift)+100;
-     configured.con_gift=num(configured.con_gift)+100;
-     actions=actions.concat({kind:'open_slot',note:'자질 '+configured.zizhi,wash_no:node.w,pills_after:node.c});
-    }
-    const slots=configured.talents||[];
-    const wanted=new Set(held),changes=slots.filter(t=>t.locked&&!wanted.has(Number(t.id)))
-     .concat(slots.filter(t=>!t.locked&&wanted.has(Number(t.id))));
-    for(const t of changes){
-     const id=Number(t.id),lock=wanted.has(id);
-     actions=actions.concat({kind:lock?'lock':'unlock',talent_id:id,talent:name(id),wash_no:node.w,pills_after:node.c});
-    }
-    configured.talents=slots.map(t=>({...t,locked:wanted.has(Number(t.id))}));
-    if(terminalVisited.has(key(configured)))continue;
-    terminalVisited.add(key(configured));terminalProbes++;
-    if(!checked(configured)){terminalRejected++;continue;}
-    // Try the entire affordable remaining stream, including rare purple
-    // conflicts and a final target appearing beyond the old 96-wash window.
-    while(!timeExpired()&&terminalBatchWashes<24000){
-     const before=cp(getState()),w=elapsed(before),c=cost(before);
-     let count=Math.min(128,limit-w,24000-terminalBatchWashes);
-     if(positiveWashCost&&Number.isFinite(ceiling))count=Math.min(count,Math.floor(ceiling-c));
-     if(count<1||c>ceiling)break;
-     const rows=washMulti(count);
-     if(!Array.isArray(rows)||!rows.length)break;
-     nativeWashes+=rows.length;terminalBatchWashes+=rows.length;
-     const end=cp(getState());
-     const candidates=[];
-     let overBound=false;
-     for(let i=0;i<rows.length;i++){
-      const row=rows[i];
-      if(!row||row.error||num(row.wash_no)!==num(before.total_wash)+i+1||!Array.isArray(row.talents)){terminalRejected++;overBound=true;break;}
-      if(num(row.total_pills)-pillStart>ceiling){overBound=true;break;}
-      if(complete(row)){candidates.push({i,complete:true});break;}
-      // A purple missing goal can arrive via a zero-cost native exchange.
-      // All eligible conflicts in this bounded terminal stream are inspected.
-      if(grade(missing)===4&&exchangeCandidates(row,talents).length)candidates.push({i,complete:false});
-     }
-     let offset=0,current=before;
-     for(const hit of candidates){
-      if(timeExpired())break;
-      restore(current);
-      const n=hit.i+1-offset;
-      const observed=washMulti(n);
-      if(!Array.isArray(observed)||observed.length!==n){terminalRejected++;break;}
-      nativeWashes+=n;terminalRebuildWashes+=n;
-      current=cp(getState());offset=hit.i+1;
-      const row=rows[hit.i];
-      if(num(current.total_wash)!==num(row.wash_no)||num(current.total_pills)!==num(row.total_pills)||
-         canonical(current.talents)!==canonical(row.talents)){terminalRejected++;break;}
-      const path=flush(actions,current);
-      if(complete(current)){terminalHits++;add(current,path,true);break;}
-      if(cost(current)>ceiling)break;
-      for(const index of exchangeCandidates(current,talents)){
-       if(timeExpired()||terminalExchangeCalls>=512)break;
-       restore(current);terminalExchangeCalls++;exchangeAttempts++;
-       const from=Number(current.talents[index].id),ret=exchangeTalent(index),after=cp(getState());
-       const to=exchangeDestination(current,after,from,ret,talents);
-       if(!ret||ret.error||!Number.isInteger(to)||key(after)===key(current)||
-          cost(after)<cost(current)||cost(after)>ceiling||elapsed(after)!==elapsed(current))continue;
-       const next=path.concat({kind:'exchange',from_id:from,to_id:to,from_index:index,
-        from:name(from),to:name(to),wash_no:elapsed(after),pills_after:cost(after)});
-       if(complete(after)){terminalHits++;add(after,next,true);}
-       else if(goals.filter(id=>ids(after).includes(id)).length>=held.length)add(after,next,true);
-      }
-     }
-     restore(end);
-     if(overBound||rows.length<count||cost(end)>=ceiling||elapsed(end)<=w||candidates.some(h=>h.complete))break;
-    }
-   }
-  }finally{restore(previous)}
- }
- function takeTerminal(){
-  const groups=[...terminalQueues.values()];
-  for(let i=0;i<groups.length;i++){
-   const queue=groups[(terminalCursor++)%groups.length];
-   while(queue.length){
-    const node=queue.pop();
-    if(node.c>ceiling)continue;
-    return node;
-   }
-  }
-  return null;
  }
  // Bounded closure of actual native same-wash exchanges. Intermediate
  // carriers may reveal a second legal exchange before heap expansion.
@@ -347,7 +213,7 @@ async function run({desiredIds,talents,getState,setState,doWash,washMulti,exchan
     const from=Number(state.talents[index].id);
     let result;directExchangeCalls++;exchangeAttempts++;
     try{result=exchangeTalent(index)}catch(_){exchangeRejected++;continue}
-    const after=cp(getState()),to=exchangeDestination(state,after,from,result,talents),hash=key(after);
+    const after=cp(getState()),to=exchangeDestination(state,after,from),hash=key(after);
     if(!result||result.error||!Number.isInteger(to)||visited.has(hash)||
        cost(after)<cost(state)||cost(after)>ceiling||elapsed(after)!==elapsed(state))continue;
     visited.add(hash);directExchangeHits++;
@@ -479,7 +345,7 @@ async function run({desiredIds,talents,getState,setState,doWash,washMulti,exchan
     if(i<0)return false;
     const ret=exchangeTalent(i),next=getState();exchangeAttempts++;
     if(!ret||ret.error||key(next)===key(old)||
-      exchangeDestination(old,next,Number(a.from_id),colorSearch?ret:null,colorSearch?talents:null)!==Number(a.to_id))
+      exchangeDestination(old,next,Number(a.from_id))!==Number(a.to_id))
       return false;
    }else return false;
   }
@@ -549,9 +415,6 @@ async function run({desiredIds,talents,getState,setState,doWash,washMulti,exchan
   while((heap.length||stageHeap.length||(colorSearch&&[...timeHeaps.values()].some(q=>q.length)))&&expanded<maxNodes&&
         (colorSearch||ceiling>0)){
    if(timeExpired())break;
-   if(useTerminal&&terminalProbes<96&&terminalBatchWashes<24000&&expanded%4===0){
-    const terminal=takeTerminal();if(terminal)probeTerminal(terminal);
-   }
    // A cost queue is still the majority. The other two queues find
    // intermediate milestones and delayed native carrier opportunities.
    const take=q=>{
@@ -642,7 +505,7 @@ async function run({desiredIds,talents,getState,setState,doWash,washMulti,exchan
     let ret;
     try{ret=exchangeTalent(i)}catch(_){exchangeRejected++;continue}
     exchangeAttempts++;
-    const after=cp(getState()),to=exchangeDestination(before,after,from,colorSearch?ret:null,colorSearch?talents:null);
+    const after=cp(getState()),to=exchangeDestination(before,after,from);
     if(!ret||ret.error||!Number.isInteger(to)||
        key(before)===key(after)||cost(after)<node.c)continue;
     add(after,flush(node.actions,s).concat({
@@ -670,7 +533,7 @@ async function run({desiredIds,talents,getState,setState,doWash,washMulti,exchan
        let outcome;
        try{outcome=exchangeTalent(index)}catch(_){exchangeRejected++;continue}
        exchangeAttempts++;
-       const after=cp(getState()),to=exchangeDestination(before,after,from,outcome,talents);
+       const after=cp(getState()),to=exchangeDestination(before,after,from);
        if(!outcome||outcome.error||key(before)===key(after)||
           !Number.isInteger(to)||cost(after)>ceiling)continue;
        timedProbeHits++;
@@ -816,7 +679,7 @@ async function run({desiredIds,talents,getState,setState,doWash,washMulti,exchan
   timeFrontierExpanded:timeExpanded,visitedTimeBands:visitedTimeBands.size,maxExpandedWash,
   earlyCompletedCandidates:earlyCompleted,initialReleaseBranches,
   timedProbeScans,timedProbeHits,
-  ...(colorSearch?{longProbeScans,longProbeWashes,longProbeStages:Object.fromEntries(longProbeStageUses),goalSwapScans,goalSwapEvents,goalSwapRecoveryScans,directExchangeScans,directExchangeHits,directExchangeCalls,whitePrecursorSamples,goalFrontierExpanded,visitedGoalProfiles:visitedGoalProfiles.size,boundDiscardedNodes,reusedFirstWashes,zeroCostWashSkips,...(useTerminal?{terminalProbes,terminalBatchWashes,terminalRebuildWashes,terminalHits,terminalExchangeCalls,terminalRejected}:{})}:{}),
+  ...(colorSearch?{longProbeScans,longProbeWashes,longProbeStages:Object.fromEntries(longProbeStageUses),goalSwapScans,goalSwapEvents,goalSwapRecoveryScans,directExchangeScans,directExchangeHits,directExchangeCalls,whitePrecursorSamples,goalFrontierExpanded,visitedGoalProfiles:visitedGoalProfiles.size,boundDiscardedNodes,reusedFirstWashes,zeroCostWashSkips}:{}),
   sampledGoalEvents:sampledGoals,sampledCarrierEvents:sampledCarriers,
   latestSampledWash:maxSampleWash,
   coloredEventSampling:'time-banded-grade-balanced',
