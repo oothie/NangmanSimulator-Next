@@ -1,0 +1,25 @@
+name: Expanded integration sources
+on:
+  push:
+    branches: [experiment/native-runtime-recovery-20261213]
+permissions:
+  contents: read
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: expanded-integration-sources
+          retention-days: 3
+          path: |
+            index.html
+            vendor/yysim/native-auto-search-worker.js
+            engine/awash-adapter.js
+            engine/awash-merge.js
+            engine/awash-runner.js
+            engine/yysim-*.js
+            engine/pure-same-id-closure.js
+            tests/*awash*.cjs
+          if-no-files-found: error
