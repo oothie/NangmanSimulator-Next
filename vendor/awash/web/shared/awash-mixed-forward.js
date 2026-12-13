@@ -97,8 +97,11 @@ function forward(raw,targets,options){
  for(const delay of [8,32,96,192])for(const defer of groups){
   if(best?.route.pills===0||Date.now()>=deadline)break;
   const key=defer.join(',')+':'+delay;if(seen.has(key))continue;seen.add(key);
+  const prefix=defer.map(id=>checkpoints.get(id)).filter(p=>p&&p.washes<delay).sort((a,b)=>a.washes-b.washes)[0];
+  if(!prefix)continue; // No lock decision changes before the delay.
   const cap=best?Math.min(Number(options?.budget)||1000000,best.route.pills):options?.budget;
-  const result=forwardOne(raw,ids,{...options,budget:cap},null,null,null,{defer,delay,deadline});
+  if(cap!=null&&prefix.pills>cap)continue;
+  const result=forwardOne(raw,ids,{...options,budget:cap},null,prefix,null,{defer,delay,deadline});
   attempts++;delayedAttempts++;retain(result);
   if(result&&(!best||result.route.pills<best.route.pills||
    (result.route.pills===best.route.pills&&result.route.washes<best.route.washes)))best=result;
