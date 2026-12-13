@@ -2982,8 +2982,10 @@ function wikiFilterRows(src,ko){
  const sourceRefs=[src,ko,api,window.NANGMAN_STATUS_RELATIONS_KO,window.NANGMAN_V620_BUFF_KO,window.NangmanWikiMartial];
  const refs=[...sourceRefs,wikiSelectedCategory,q];
  if(equalWikiRefs(wikiFilterMemo?.refs,refs))return wikiFilterMemo.rows;
- if(!equalWikiRefs(wikiSearchIndexMemo?.refs,sourceRefs))wikiSearchIndexMemo={refs:sourceRefs,rows:new WeakMap()};
- const index=wikiSearchIndexMemo.rows;
+ if(!equalWikiRefs(wikiSearchIndexMemo?.refs,sourceRefs))wikiSearchIndexMemo={refs:sourceRefs,rows:new WeakMap(),queries:new Map()};
+ const index=wikiSearchIndexMemo.rows,queries=wikiSearchIndexMemo.queries;
+ const key=JSON.stringify([wikiSelectedCategory,q]);
+ if(queries.has(key)){const rows=queries.get(key);queries.delete(key);queries.set(key,rows);wikiFilterMemo={refs,rows};return rows;}
  const match=value=>api?.matches?api.matches(value,q):String(value||'').normalize('NFC').toLowerCase().includes(q);
  const categoryRows=wikiCatalogueIndex(src).categories.get(wikiSelectedCategory)||[];
  const rows=q?categoryRows.filter(x=>{
@@ -2997,6 +2999,7 @@ function wikiFilterRows(src,ko){
   if(entry.details===undefined)entry.details=wikiDescription(x,ko)+' '+(api?.details?.(x.id,wikiBuffMeta(x),x.obj)||[]).join(' ');
   return match(entry.details);
  }):categoryRows;
+ queries.set(key,rows);while(queries.size>12)queries.delete(queries.keys().next().value);
  wikiFilterMemo={refs,rows};return rows;
 }
 const wikiStatusReverseMemo=new WeakMap();
@@ -3394,7 +3397,8 @@ function bindWikiCalculators(){
   input.oninput=()=>{
    const key=input.dataset.wikiCalc,n=input.valueAsNumber;
    if(!Object.prototype.hasOwnProperty.call(wikiCalcStats,key)||!Number.isFinite(n)||n<0)return;
-   wikiCalcStats[key]=Math.min(Math.floor(n),Number.MAX_SAFE_INTEGER);updateWikiCalc(key);
+   const value=Math.min(Math.floor(n),Number.MAX_SAFE_INTEGER);if(wikiCalcStats[key]===value)return;
+   wikiCalcStats[key]=value;updateWikiCalc(key);
   };
   input.onchange=()=>{input.value=String(wikiCalcStats[input.dataset.wikiCalc]);};
  }
@@ -4425,7 +4429,15 @@ function yyRoleSlot(name,desc,tail,kind){
  return '<div class="wr-slot '+(kind||'')+'"><span class="wr-slot-name">'+escape(name)+'</span><span class="wr-slot-desc">'+escape(desc||'—')+'</span>'+
  (tail?'<span class="wr-slot-ops">'+escape(tail)+'</span>':'')+'</div>';
 }
+const activeLoadoutMemo=new WeakMap();
 function yyRoleActiveLoadout(role){
+ if(!role||typeof role!=='object')return buildYYRoleActiveLoadout(role);
+ const deps=[role.raw,window.NANGMAN_54506_MARTIAL_KO,koreanWiki];
+ const cached=activeLoadoutMemo.get(role);
+ if(cached&&equalWikiRefs(cached.deps,deps))return cached.html;
+ const html=buildYYRoleActiveLoadout(role);activeLoadoutMemo.set(role,{deps,html});return html;
+}
+function buildYYRoleActiveLoadout(role){
  const raw=role?.raw||{},groups=[['외공','Taolus'],['내공','Neis'],['경공','Qings']];
  const lines=groups.map(([kind,key])=>{
   const namesById=characterSkillNameIndex(kind);
@@ -6328,7 +6340,8 @@ const questPageSize=()=>100;
 let questPreviousPageSize=questPageSize();
 function questResizePage(page,oldSize,newSize){return Math.floor((Math.max(1,page)-1)*oldSize/newSize)+1;}
 questCompactMedia.addEventListener('change',()=>{
- const next=questPageSize();questPage=questResizePage(questPage,questPreviousPageSize,next);questPreviousPageSize=next;
+ const next=questPageSize();if(next===questPreviousPageSize)return;
+ questPage=questResizePage(questPage,questPreviousPageSize,next);questPreviousPageSize=next;
  if(v==='quest')render();
 });
 
@@ -7014,7 +7027,7 @@ window.addEventListener('message',event=>{
 const equipmentStatus=Object.create(null);
 const equipmentFrames=new Map(),equipmentFrameVersions=new WeakMap(),equipmentFrameThemes=new WeakMap(),equipmentFrameReady=new WeakSet();
 let nativeMaxSheet=null;
-let nativeEquipmentView=null,nativeEquipmentPending=null,nativeEquipmentHost=null,nativeEquipmentSave=null,nativeEquipmentDisabled=false,nativeEquipmentVisible=false,nativeEquipmentFailed=false;
+let nativeEquipmentView=null,nativeEquipmentPending=null,nativeEquipmentHost=null,nativeEquipmentSave=null,nativeEquipmentDisabled=false,nativeEquipmentVisible=false,nativeEquipmentFailed=false,nativeEquipmentAttempt=0;
 let equipSaveVersion=0,equipmentLastOriginalTab=null;
 function releaseNativeEquipment(){
  nativeEquipmentView?.dispose();nativeEquipmentView=null;nativeEquipmentSave=null;nativeEquipmentVisible=false;nativeEquipmentFailed=false;
@@ -7041,7 +7054,7 @@ function showNativeEquipmentError(error){
  const msg=String(error?.message||error);equipmentStatus['nangman-v350']='장비 계산 화면 오류: '+msg;
  nativeEquipmentHost.replaceChildren();
  const note=document.createElement('p');note.className='notice';note.textContent=equipmentStatus['nangman-v350'];
- const retry=document.createElement('button');retry.type='button';retry.className='btn';retry.textContent='다시 불러오기';retry.onclick=()=>{releaseNativeEquipment();updateEquipmentVisibility();};
+ const retry=document.createElement('button');retry.type='button';retry.className='btn';retry.textContent='다시 불러오기';retry.onclick=()=>{nativeEquipmentAttempt++;releaseNativeEquipment();updateEquipmentVisibility();};
  const legacy=document.createElement('button');legacy.type='button';legacy.className='btn';legacy.textContent='기존 장비 화면으로 열기';legacy.onclick=()=>{releaseNativeEquipment();nativeEquipmentDisabled=true;updateEquipmentVisibility();};
  nativeEquipmentHost.append(note,retry,legacy);
 }
@@ -7060,14 +7073,20 @@ function updateNativeEquipment(area){
  };
  if(nativeEquipmentFailed)return;
  if(nativeEquipmentView){apply();return;}
- if(nativeEquipmentPending)return;
  nativeEquipmentHost.textContent='장비 계산 화면 준비 중…';
- nativeEquipmentPending=Promise.all([loadFeatureScript(...featureScripts.wikiEquip[0]),import('./engine/equipment-native.js?rev=20261213-fixed-orange-source')]).then(async ([,module])=>{
-  if(nativeEquipmentDisabled||v!=='equip'||!nativeEquipmentVisible)return;
+ if(nativeEquipmentPending)return;
+ const owner=nativeEquipmentHost;
+ const current=()=>owner===nativeEquipmentHost&&!nativeEquipmentDisabled&&v==='equip'&&nativeEquipmentVisible;
+ const path='./engine/equipment-native.js?rev=20261213-focus-retry'+(nativeEquipmentAttempt?'&retry='+nativeEquipmentAttempt:'');
+ nativeEquipmentPending=Promise.all([loadFeatureScript(...featureScripts.wikiEquip[0]),import(path)]).then(async ([,module])=>{
+  if(!current())return;
   const instance=await module.createEquipmentView({onOpen:nativeEquipmentOpenDetail,onClose:nativeEquipmentCloseDetail,onTabChange:tab=>{if(equipDetail)equipDetail.mode=({xl:'refine',mj:'mangjing',cl:'strong',route:'route'})[tab]||'route';}});
-  if(nativeEquipmentDisabled||v!=='equip'||!nativeEquipmentVisible||!nativeEquipmentHost){instance.dispose();return;}
+  if(!current()){instance.dispose();return;}
   nativeEquipmentView=instance;apply();
- }).catch(showNativeEquipmentError).finally(()=>{nativeEquipmentPending=null;});
+ }).catch(error=>{if(owner===nativeEquipmentHost)showNativeEquipmentError(error);}).finally(()=>{
+  nativeEquipmentPending=null;
+  if(owner!==nativeEquipmentHost&&nativeEquipmentHost&&v==='equip'&&nativeEquipmentVisible&&!nativeEquipmentDisabled)updateNativeEquipment(area);
+ });
 }
 function hideNativeEquipment(){
  if(nativeEquipmentVisible)nativeEquipmentView?.pause();
@@ -7093,7 +7112,7 @@ function clearEquipmentSessions(){
  equipSaveVersion++;
 }
 function broadcastEquipmentSave(){
- if((nativeEquipmentView&&nativeEquipmentSave!==save)||nativeEquipmentFailed)releaseNativeEquipment();
+ if((nativeEquipmentView&&nativeEquipmentSave!==save)||nativeEquipmentFailed||nativeEquipmentPending)releaseNativeEquipment();
  // Old fallback frames contain save-derived results and their own calculation
  // contexts. Recreate only the requested frame; never clone a new save to hidden engines.
  releaseLegacyEquipmentFrames();

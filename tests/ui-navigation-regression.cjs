@@ -324,7 +324,7 @@ console.log('PASS repeated theme selection skips engine work and preserves acces
 new Function(
 `let questPage=3,v='quest',renders=0,change;const media={matches:false,addEventListener(k,fn){change=fn}},window={matchMedia(){return media}},render=()=>renders++;`+
 take('const questCompactMedia=','function others(){')+
-`if(questPageSize()!==100||questResizePage(3,100,100)!==3)throw Error('desktop page anchor');media.matches=true;change();if(questPage!==3||questPageSize()!==100||renders!==1)throw Error('mobile page anchor');media.matches=false;change();if(questPage!==3||questPageSize()!==100||renders!==2)throw Error('desktop return');v='home';media.matches=true;change();if(questPage!==3||renders!==2)throw Error('off-tab render');`)();
+`if(questPageSize()!==100||questResizePage(3,100,100)!==3)throw Error('desktop page anchor');media.matches=true;change();if(questPage!==3||questPageSize()!==100||renders!==0)throw Error('mobile page anchor');media.matches=false;change();if(questPage!==3||questPageSize()!==100||renders!==0)throw Error('desktop return');v='home';media.matches=true;change();if(questPage!==3||renders!==0)throw Error('off-tab render');`)();
 console.log('PASS compact quest pagination and viewport anchor retention');
 
 
@@ -451,7 +451,7 @@ take('function finishWikiComposition(){','function loadWikiClassic(')+
 console.log('PASS deferred Korean IME wiki redraw is replayed only once');
 
 new Function(
-`let save={},nativeEquipmentView={},nativeEquipmentSave={},nativeEquipmentFailed=false,nativeEquipmentDisabled=true,equipSaveVersion=2,equipmentLastOriginalTab='find',removed=0,released=0;const frame={parentElement:{remove(){removed++}}},equipmentFrames=new Map([['a',frame],['b',frame]]),equipmentStatus={a:'old'};const window={NangmanResponsive:{detachFrame(){}}};function releaseNativeEquipment(){released++;nativeEquipmentView=null;nativeEquipmentFailed=false;}`+
+`let save={},nativeEquipmentView={},nativeEquipmentSave={},nativeEquipmentPending=null,nativeEquipmentFailed=false,nativeEquipmentDisabled=true,equipSaveVersion=2,equipmentLastOriginalTab='find',removed=0,released=0;const frame={parentElement:{remove(){removed++}}},equipmentFrames=new Map([['a',frame],['b',frame]]),equipmentStatus={a:'old'};const window={NangmanResponsive:{detachFrame(){}}};function releaseNativeEquipment(){released++;nativeEquipmentView=null;nativeEquipmentFailed=false;}`+
 take('function releaseLegacyEquipmentFrames(){','function sendThemeToEquipment(')+
 `broadcastEquipmentSave();if(removed!==2||released!==1||equipmentFrames.size||Object.keys(equipmentStatus).length||equipSaveVersion!==3||equipmentLastOriginalTab!==null||!nativeEquipmentDisabled)throw Error('old save session retained');clearEquipmentSessions();if(nativeEquipmentDisabled||equipSaveVersion!==4)throw Error('clear reset');`)();
 console.log('PASS equipment session cleanup and save-version isolation');
@@ -1768,3 +1768,20 @@ return (async()=>{
  }
  console.log('PASS dungeon/purple import failure off-tab, redraw, retry cache bust and successful recovery');
 })().catch(error=>{console.error(error);process.exitCode=1});
+
+{
+ const assert=require('node:assert/strict');
+ const source=take('const wikiCatalogueIndexes=','const wikiStatusReverseMemo=');
+ const ui=new Function(`let wikiFilterMemo=null,wikiSearchIndexMemo=null,wikiSelectedCategory='misc',wikiQuery='',checks=0;const window={NANGMAN_STATUS_EFFECTS_KO:{matches:(v,q)=>{checks++;return v.includes(q)}}},equalWikiRefs=(a,b)=>!!a&&a.length===b.length&&a.every((v,i)=>v===b[i]),wikiName=x=>x.obj.n,wikiExactRelationSearchText=()=>'';\n`+source+`return {search(src,ko,q){wikiQuery=q;return wikiFilterRows(src,ko)},count:()=>checks,size:()=>wikiSearchIndexMemo.queries.size};`)();
+ const rows=Array.from({length:100},(_,i)=>({id:i,key:'items:'+i,cat:'misc',source:'items',obj:{n:'항목 '+i}})),ko=new Map();
+ const first=ui.search(rows,ko,'항목 1');ui.search(rows,ko,'항목 2');assert.equal(ui.search(rows,ko,'항목 1'),first);assert.equal(ui.count(),200);
+ for(let i=0;i<20;i++)ui.search(rows,ko,'검색 '+i);
+ assert.equal(ui.size(),12);const n=ui.count();ui.search(rows,new Map(),'검색 19');assert.equal(ui.count(),n+100);
+ console.log('PASS bounded wiki query reuse and reference invalidation');
+}
+{
+ const assert=require('node:assert/strict');
+ const ui=new Function(`let builds=0,koreanWiki=[],window={};const equalWikiRefs=(a,b)=>!!a&&a.length===b.length&&a.every((v,i)=>v===b[i]);function buildYYRoleActiveLoadout(r){builds++;return r.raw.name;}\n`+take('const activeLoadoutMemo=','function buildYYRoleActiveLoadout(')+`return {render:yyRoleActiveLoadout,builds:()=>builds,reload(){koreanWiki=[]}};`)();
+ const role={raw:{name:'A'}};for(let i=0;i<100;i++)assert.equal(ui.render(role),'A');assert.equal(ui.builds(),1);ui.reload();ui.render(role);assert.equal(ui.builds(),2);role.raw={name:'B'};assert.equal(ui.render(role),'B');assert.equal(ui.builds(),3);
+ console.log('PASS active loadout reuse and save/reference identity');
+}

@@ -6044,6 +6044,6 @@ window.rk218Open=open;window.mountEquipment=mount;window.cancelEquipment=()=>{jw
   const live=window.__nangman350ActiveDetail;
   if(!force&&live&&Number(item?.__nangman350DetailToken)===live.token&&live.tab===tab&&document.getElementById('dtop233')){const result={ok:true,source:'live-result'};lastFocus={item,tab,result};return result;}
   window.__nangman350SuppressDetailEvent=true;
-  try{currentDetailTab=null;const result=window.nangman350FocusEquipment(item,tab);lastFocus={item,tab:currentDetailTab??tab,result};return result;}finally{window.__nangman350SuppressDetailEvent=false;}
+  try{currentDetailTab=null;const result=window.nangman350FocusEquipment(item,tab);lastFocus=result?.ok?{item,tab:currentDetailTab??tab,result}:null;return result;}finally{window.__nangman350SuppressDetailEvent=false;}
  },restoreListPosition(){return !disposed&&!!window.restoreEquipmentListPosition?.();},pause(){window.cancelEquipment();},dispose(){if(disposed)return;disposed=true;window.cancelEquipment();jwAutoView?.dispose();__mo.disconnect();window.__EQUIP_SAVE_ROOT__=null;DROP_SAVE_ROOT=null;lastSave=null;lastFocus=null;host.remove();}};
 }

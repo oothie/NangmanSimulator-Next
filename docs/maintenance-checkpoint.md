@@ -560,3 +560,9 @@ Next resume: latest CI/live audit, remaining exact source description and icon a
 - Dungeon and purple lazy imports now retain explicit failure state across renders, and retry uses a fresh module URL rather than reusing a failed dynamic import cache entry. Pending dungeon placeholder survives redraw; no automatic retry loop. No drop RNG/engine rule changes. CI and live deployment pending.
 
 - Direct simulated module failures recovered in both lazy views; added persistent regressions covering off-tab failure, re-entry, redraw deduplication, explicit retry URL, success and no repeated import. Character picker browser suite on 47f425b passed. No new personal data or engine seeds committed.
+
+
+## 2026-12-13 six checked optimization items
+- Resume 145f937: test-only 4/4 and preceding runtime 12/12 passed; live 22/22. User selected all six previous checklist items (wiki, character, equipment, inactive views, save replacement, mobile). Wash and unreleased content excluded.
+- Wiki: bounded 12 recent query results per immutable catalogue/reference revision; identical calculator input no longer rebuilds detail. Character: cached active loadout markup per role/raw/reference identities; prior combat calculation memo confirmed. Quest fixed-size pagination no longer redraws at breakpoint without a size change.
+- Equipment: failed focus not retained as success cache; explicit retry uses fresh import URL. Pending creation is bound to host ownership; releasing/replacing the common save invalidates pending host, stale result is disposed, new visible host resumes after pending settles; no overlapping creation. Rules and deterministic calculations unchanged. Added direct regressions; current CI/live verification pending.
