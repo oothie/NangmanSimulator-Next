@@ -4446,7 +4446,7 @@ function sampleProp(p){for(const e of cfgs()){const z=e.exts?.[p];if(Array.isArr
 function activeFindSignature264(){return JSON.stringify(R.recipes.filter(r=>R.use.includes(r.id)))}
 function invalidateFindResults264(redraw=true){
  const hadResults=R.results.length>0;
- R.searchToken++;R.results=[];R.findPage=1;
+ R.searchToken++;R.results=[];R.searchIncomplete=0;R.findPage=1;
  if(R.detailReturn?.view==='find')R.detailReturn=null;
  if(redraw){paintResults();if(hadResults&&q('#rmsg'))q('#rmsg').textContent='검색 조건이 변경되었습니다. 다시 탐색하세요.';}
  return hadResults;
@@ -4712,17 +4712,18 @@ function searchCostParts269(x){
 function searchCostText269(x){return searchCostParts269(x).join(' · ')||'추가 소모 없음'}
 async function runSearch(){
  if(nativeSearchBusy)return;
- const msg=q('#rmsg'),pg=q('#rprog264');R.results=[];R.findPage=1;paintResults();if(!ensureRngLoaded()){msg.innerHTML='<span class="bad218">세이브 RNG를 먼저 불러오세요.</span>';return}
+ const msg=q('#rmsg'),pg=q('#rprog264');R.results=[];R.searchIncomplete=0;R.findPage=1;paintResults();if(!ensureRngLoaded()){msg.innerHTML='<span class="bad218">세이브 RNG를 먼저 불러오세요.</span>';return}
  refreshFindSpecial361();const recipes=R.recipes.filter(r=>R.use.includes(r.id));if(!recipes.length){msg.textContent='검색 조건 · 소모 예산에서 저장된 조건을 하나 이상 선택하세요.';return}
  if(!R.craftSpecialId||!EQUIP_DATA.special?.[String(R.craftSpecialId)]){msg.textContent='최초 특수재료를 선택해야 장비 찾기가 가능합니다.';if(pg)pg.hidden=true;return}
- const token=++R.searchToken;if(pg)pg.hidden=false;msg.textContent='예산 내 최대 옵션 검색 중…';const all=[],craftCache=new Map(),xlCache=new Map(),mjCache=new Map();let work=0,craftDone=0,xlDone=0,mjDone=0;
+ const token=++R.searchToken;if(pg)pg.hidden=false;msg.textContent='예산 내 최대 옵션 검색 중…';const all=[],craftCache=new Map(),xlCache=new Map(),mjCache=new Map();let work=0,craftDone=0,xlDone=0,mjDone=0,incomplete=0;
  const jobs=[];for(const r of recipes){for(const baseCfg of craftCfgsForRecipe256(r).filter(e=>routeFor(e.id).length)){for(const rt of routeFor(baseCfg.id)){if(routeMatchesReq256(rt,r)&&craftSpecialFor361(baseCfg)===Number(R.craftSpecialId))jobs.push({r,baseCfg,rt})}}}
  if(!jobs.length){msg.textContent='선택한 특수재료를 사용할 수 있는 장비가 없습니다. 부위와 재료를 확인하세요.';if(pg)pg.hidden=true;return}
  const unlock=nativeLockControls(q('#rmain'),q('#rCancelNative')),active=()=>token===R.searchToken;nativeSearchBusy=true;
  try{
  const total=jobs.length,craftTotal=jobs.length*R.bud.crafts;setSearchProgress264('제작 준비',0,total,0,craftTotal,0,0,0);
  for(const job of jobs){if(token!==R.searchToken)return;const {r,baseCfg,rt}=job,tier=recipeTier256(r),targetCfg=targetCfgForRecipe256(baseCfg,r),ckey=`${baseCfg.id}|${rt.npc.id}|${rt.p.selectId}|${R.bud.crafts}|MAT:${craftSpecialFor361(baseCfg)}`;let resp=craftCache.get(ckey);
-  if(!resp){const req={npc_id:Number(rt.npc.id),select_id:Number(rt.p.selectId),equip_id:Number(baseCfg.id),special_id:craftSpecialFor361(baseCfg),min_color:Number(rt.p.paper?.min_color||1),max_color:Number(rt.p.paper?.max_color||4)};try{resp=rkMakePreviewNative233(req,R.bud.crafts)}catch(_){work++;continue}equipmentSearchCachePut264(craftCache,ckey,resp,16)}
+  if(!resp){const req={npc_id:Number(rt.npc.id),select_id:Number(rt.p.selectId),equip_id:Number(baseCfg.id),special_id:craftSpecialFor361(baseCfg),min_color:Number(rt.p.paper?.min_color||1),max_color:Number(rt.p.paper?.max_color||4)};try{resp=rkMakePreviewNative233(req,R.bud.crafts)}catch(_){incomplete++;work++;continue}equipmentSearchCachePut264(craftCache,ckey,resp,16)}
+  if(resp.error)incomplete++;
   const items=resp.items||[];for(let zi=0;zi<items.length;zi++){if(token!==R.searchToken)return;const z=items[zi];craftDone++;if((craftDone%8)===0){setSearchProgress264(`제작 ${craftDone}/${craftTotal}`,work,total,craftDone,craftTotal,xlDone,mjDone,all.length);await yield264();if(!active())return;}
    if(r.colors.length&&!r.colors.includes(Number(z.color)))continue;const crafted=virtualFromMake(z,rt.p.selectId);
    if(tier===90){const L=layersOfEquip(crafted);if(meets(L,r))all.push({recipe:r,cfg:targetCfg,baseCfg,rt,make:z,equip:crafted,xl:null,mj:null});continue}
@@ -4734,7 +4735,7 @@ async function runSearch(){
   work++;setSearchProgress264(`제작 묶음 ${work}/${total}`,work,total,craftDone,craftTotal,xlDone,mjDone,all.length);await yield264()
  }
  if(token!==R.searchToken)return;
- R.results=all.sort((a,b)=>(a.make.index||0)-(b.make.index||0)||String(a.rt?.npc?.place||'').localeCompare(String(b.rt?.npc?.place||''),'ko'));const bar=pg?.querySelector('i');if(bar)bar.style.width='100%';const st=q('#rstage264');if(st)st.textContent='완료';msg.innerHTML=all.length?`<span class="good218">${all.length}개 결과 · 각 결과는 입력 예산 안에서 계산된 최대 옵션 경로입니다.</span>`:'조건을 만족하는 결과가 없습니다.';paintResults();setTimeout(()=>{if(pg&&active())pg.hidden=true},500)
+ R.searchIncomplete=incomplete;R.results=all.sort((a,b)=>(a.make.index||0)-(b.make.index||0)||String(a.rt?.npc?.place||'').localeCompare(String(b.rt?.npc?.place||''),'ko'));const bar=pg?.querySelector('i');if(bar)bar.style.width='100%';const st=q('#rstage264');if(st)st.textContent=incomplete?'부분 계산':'완료';msg.innerHTML=all.length?`<span class="good218">${all.length}개 결과 · 각 결과는 입력 예산 안에서 계산된 최대 옵션 경로입니다.</span>`:incomplete?'확인 가능한 범위에서 조건을 만족하는 결과가 없습니다.':'조건을 만족하는 결과가 없습니다.';paintResults();setTimeout(()=>{if(pg&&active())pg.hidden=true},500)
  }catch(error){if(active())msg.textContent='장비 탐색 실패: '+String(error?.message||error);}finally{nativeSearchBusy=false;unlock();}
 }
 function searchGroupKey258(x){
@@ -5734,7 +5735,8 @@ function nativeDetailCards(h){
 }
 function eqPageBounds(page,total,size){const pages=Math.max(1,Math.ceil(total/size));page=Math.max(1,Math.min(pages,Number(page)||1));return {page,pages,from:(page-1)*size,to:Math.min(page*size,total),total};}
 function eqPageNav(p,kind){return `<div class="eq-pager" aria-label="결과 페이지"><button type="button" class="rbtn" data-eq-page="${kind}:prev" ${p.page===1?'disabled':''}>이전</button><span>${p.page} / ${p.pages} 페이지<small>${p.total.toLocaleString('ko-KR')}개 중 ${p.total?p.from+1:0}–${p.to}</small></span><button type="button" class="rbtn" data-eq-page="${kind}:next" ${p.page===p.pages?'disabled':''}>다음</button></div>`;}
-function paintResults(){const h=q('#rresults');if(!h)return;if(!R.results.length){h.innerHTML='';return}const p=eqPageBounds(R.findPage,R.results.length,100);R.findPage=p.page;h.innerHTML=`<section class="box218 eq-results"><h3 class="eq-results-title">검색 결과 <span>${p.total.toLocaleString('ko-KR')}개</span></h3><div class="bbody results">${R.results.slice(p.from,p.to).map((x,i)=>resultHtml(x,p.from+i)).join('')}</div>${eqPageNav(p,'find')}</section>`;qa('[data-ri]',h).forEach(x=>{x.setAttribute('role','button');x.tabIndex=0;const open=()=>{const i=Number(x.dataset.ri);showDetailTop233(R.results[i],'find',undefined,detailListNav233(R.results,i,n=>{R.findPage=Math.floor(n/100)+1},n=>q('[data-ri="'+n+'"]')));};x.onclick=open;x.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}});qa('[data-eq-page]',h).forEach(x=>x.onclick=()=>{R.findPage+=x.dataset.eqPage.endsWith('next')?1:-1;paintResults();h.scrollIntoView({block:'start'})});}
+function incompleteCraftNotice233(count){return count>0?'<p class="bad218" role="status">제작 시드 또는 자료를 확인할 수 없는 조건 '+Number(count)+'건을 제외했습니다. 결과가 전체 예측을 보장하지 않습니다.</p>':'';}
+function paintResults(){const h=q('#rresults');if(!h)return;const notice=incompleteCraftNotice233(R.searchIncomplete);if(!R.results.length){h.innerHTML=notice;return}const p=eqPageBounds(R.findPage,R.results.length,100);R.findPage=p.page;h.innerHTML=notice+`<section class="box218 eq-results"><h3 class="eq-results-title">검색 결과 <span>${p.total.toLocaleString('ko-KR')}개</span></h3><div class="bbody results">${R.results.slice(p.from,p.to).map((x,i)=>resultHtml(x,p.from+i)).join('')}</div>${eqPageNav(p,'find')}</section>`;qa('[data-ri]',h).forEach(x=>{x.setAttribute('role','button');x.tabIndex=0;const open=()=>{const i=Number(x.dataset.ri);showDetailTop233(R.results[i],'find',undefined,detailListNav233(R.results,i,n=>{R.findPage=Math.floor(n/100)+1},n=>q('[data-ri="'+n+'"]')));};x.onclick=open;x.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}});qa('[data-eq-page]',h).forEach(x=>x.onclick=()=>{R.findPage+=x.dataset.eqPage.endsWith('next')?1:-1;paintResults();h.scrollIntoView({block:'start'})});}
 function paintLinghuFirstCraft360(h){
  const cfg=EQUIP_DATA.equipment['5021'],internal=EQUIP_DATA.papers['9243'];
  if(!cfg||!internal){h.innerHTML='<p class="note218">영호아대 제작 자료가 없습니다.</p>';return}
@@ -5774,7 +5776,7 @@ function paintOwnedDetailPage(m,e,nav){showDetailTop233(e,'owned',undefined,nav)
  const $=s=>document.querySelector(s), esc339=s=>String(s??'').replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));
  function configs339(){return Object.values(EQUIP_DATA.equipment||{}).filter(e=>[90,100].includes(Number(e.lv))&&craftRoutesForEquip218(Number(e.id)).length&&!isUniqueCraft(Number(e.id))).sort((a,b)=>Number(a.type)-Number(b.type)||String(ename(a)).localeCompare(String(ename(b)),'ko'))}
  function invalidateAutoResults339(){
-   generation++;A.results=[];A.top=[];A.filterRegionIds=[];A.page=1;autoSortMemo339=null;
+   generation++;A.results=[];A.incompleteRoutes=0;A.top=[];A.filterRegionIds=[];A.page=1;autoSortMemo339=null;
    $('#a345filter')?.replaceChildren();$('#a339res')?.replaceChildren();const p=$('#a339prog');if(p)p.textContent='조건 변경 · 자동 시뮬레이션을 다시 시작하세요.';
  }
  function autoColor339(){return A.color===3?3:4}
@@ -5908,7 +5910,7 @@ function paintOwnedDetailPage(m,e,nav){showDetailTop233(e,'owned',undefined,nav)
    const res=$('#a339res');if(!res)return;
    if(refreshFilter)renderResultFilter339();
    const sorted=autoSortedPage339(),p=eqPageBounds(A.page,sorted.length,100),top=sorted.slice(p.from,p.to);A.page=p.page;A.top=top;
-   res.innerHTML=top.length?'<h3 class="eq-results-title">자동 시뮬레이션 결과 <span>'+p.total.toLocaleString('ko-KR')+'개</span></h3>'+top.map(resultCard339).join('')+eqPageNav(p,'auto'):'<p class="note218">선택한 지역의 '+autoColorName339()+' 제작 결과가 없습니다.</p>';
+   res.innerHTML=incompleteCraftNotice233(A.incompleteRoutes)+(top.length?'<h3 class="eq-results-title">자동 시뮬레이션 결과 <span>'+p.total.toLocaleString('ko-KR')+'개</span></h3>'+top.map(resultCard339).join('')+eqPageNav(p,'auto'):'<p class="note218">선택한 지역의 '+autoColorName339()+' 제작 결과가 없습니다.</p>');
    res.querySelectorAll('[data-eq-page]').forEach(b=>b.onclick=()=>{A.page+=b.dataset.eqPage.endsWith('next')?1:-1;renderAutoResults339(false);res.scrollIntoView({block:'start'})});
    res.querySelectorAll('[data-a339]').forEach(el=>{el.tabIndex=0;el.setAttribute('role','button');const open=()=>{const o=top[Number(el.dataset.a339)];if(!o)return;try{A.parentScroll=(window.parent&&window.parent!==window)?window.parent.scrollY:window.scrollY}catch(_){A.parentScroll=0}showDetailTop233(o,'auto','xl',detailListNav233(sorted,p.from+Number(el.dataset.a339),n=>{A.page=Math.floor(n/100)+1},n=>$('#a339res [data-a339="'+(n%100)+'"]')))};el.onclick=open;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}};});
  }
@@ -5917,12 +5919,12 @@ function paintOwnedDetailPage(m,e,nav){showDetailTop233(e,'owned',undefined,nav)
    const job=++generation;
    if(!ensureRngLoaded()){const p=$('#a339prog');if(p)p.textContent='세이브 데이터를 먼저 불러와 주세요.';return}
    const cfg=selectedCfg339(),routes=routeList339();if(!cfg||!routes.length||!A.prop)return;
-   const prog=$('#a339prog'),res=$('#a339res');A.results=[];autoSortMemo339=null;A.top=[];A.filterRegionIds=[];A.page=1;res.innerHTML='';let done=0;const results=[],unlock=nativeLockControls($('#rmain'),$('#a339cancelNative'));
+   const prog=$('#a339prog'),res=$('#a339res');A.results=[];A.incompleteRoutes=0;autoSortMemo339=null;A.top=[];A.filterRegionIds=[];A.page=1;res.innerHTML='';let done=0,incomplete=0;const results=[],unlock=nativeLockControls($('#rmain'),$('#a339cancelNative'));
    if(prog)prog.textContent='자동 시뮬레이션 계산 중…';nativeAutoBusy=true;try{
    for(const rt of routes){
      if(job!==generation)return;
      const paper=rt.p?.paper||EQUIP_DATA.papers[String(rt.p?.selectId)]||{},req={equip_id:Number(cfg.id),select_id:Number(rt.p?.selectId||paper.id),npc_id:Number(rt.npc.id),min_color:Number(paper.min_color||1),max_color:Number(paper.max_color||4),special_id:Number(A.specialId||0)};
-     const pre=rkMakePreviewNative233(req,A.count);for(const z of (pre.items||[])){
+     const pre=rkMakePreviewNative233(req,A.count);if(pre.error)incomplete++;for(const z of (pre.items||[])){
        if(job!==generation)return;
        done++;if(Number(z.color)!==autoColor339()){if(done%20===0)await yield264();continue}
        if(prog&&done%10===0)prog.textContent=`${autoColorName339()} 제작·정련·망정 분석 중 ${done}/${routes.length*A.count}`;
@@ -5937,15 +5939,15 @@ function paintOwnedDetailPage(m,e,nav){showDetailTop233(e,'owned',undefined,nav)
      }
    }
    if(job!==generation)return;
-   A.results=results;
-   renderAutoResults339();if(prog)prog.textContent=`완료 · ${autoColorName339()} ${A.results.length}개 · 페이지당 100개 표시 · 선택 재료 망정 ${A.mj}회 자동 검색`;
+   A.results=results;A.incompleteRoutes=incomplete;
+   renderAutoResults339();if(prog)prog.textContent=`${incomplete?'부분 계산':'완료'} · ${autoColorName339()} ${A.results.length}개 · 페이지당 100개 표시 · 선택 재료 망정 ${A.mj}회 자동 검색`;
    }catch(error){if(job===generation&&prog)prog.textContent='자동 시뮬레이션 실패: '+String(error?.message||error);}finally{nativeAutoBusy=false;unlock();}
  }
  window.paintAutoEquip339=function(m){
    m.innerHTML=`<details class="box218 eq-auto-conditions" ${A.results.length?'':'open'}><summary>자동 시뮬레이션 조건</summary><div class="bbody"><div class="auto339-grid"><div class="auto339-box"><b>장비</b><div class="auto339-row"><span class="auto346-base90">90급 제작 기반</span><select class="rinput" id="a339equip"></select></div><div class="auto339-color-picks" id="a339color" role="group" aria-label="장비 등급">${[3,4].map(color=>`<button type="button" data-auto-color="${color}" aria-pressed="${autoColor339()===color}" class="${autoColor339()===color?'on':''}">${color===3?'청색':'자색'}</button>`).join('')}</div></div><div class="auto339-box"><b>지역</b><div class="auto345-region-picks" id="a339regions"></div><div class="auto346-region-summary" id="a339regionSummary"><b>현재 선택 지역:</b> 전체 지역</div></div><div class="auto339-box"><b>목표 옵션</b><select class="rinput" id="a339prop"></select></div><div class="auto339-box"><b>최초 특수재료</b><select class="rinput" id="a339mat"></select></div></div><div class="budget" style="margin-top:10px"><label><b>제작</b><input class="num218" id="a339count" type="number" min="1" max="1000" value="${A.count}"> 회</label><label><b>정련</b><input class="num218" id="a339mud" type="number" min="0" max="2500" value="${A.mud}"> 연금니</label><label><b>망정</b><input class="num218" id="a339mj" type="number" min="1" max="100" value="${A.mj}"> 회</label></div><button class="rbtn primary" id="a339go">자동 시뮬레이션 시작</button><button class="rbtn" type="button" id="a339cancelNative" hidden>계산 중단</button><div class="auto339-progress" id="a339prog">조건을 선택하고 시작하세요.</div></div></details><div id="a345filter"></div><div id="a339res" class="auto339-results"></div>`;
    refresh339();
    $('#a339color').querySelectorAll('[data-auto-color]').forEach(btn=>btn.onclick=()=>{const color=Number(btn.dataset.autoColor)===3?3:4;if(color===A.color)return;A.color=color;$('#a339color').querySelectorAll('[data-auto-color]').forEach(b=>{const active=Number(b.dataset.autoColor)===color;b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));});invalidateAutoResults339();});$('#a339equip').onchange=e=>{A.equipId=Number(e.target.value);A.regionIds=[];A.filterRegionIds=[];A.prop='';A.specialId=0;R.craftSpecialId=0;invalidateAutoResults339();refresh339()};$('#a339prop').onchange=e=>{A.prop=e.target.value;invalidateAutoResults339()};$('#a339mat').onchange=e=>{A.specialId=Number(e.target.value);R.craftSpecialId=A.specialId;invalidateAutoResults339()};$('#a339count').onchange=e=>{A.count=Math.max(1,Math.min(1000,Number(e.target.value)||100));invalidateAutoResults339()};$('#a339mud').onchange=e=>{A.mud=Math.max(0,Math.min(2500,Number(e.target.value)||0));invalidateAutoResults339()};$('#a339mj').onchange=e=>{A.mj=Math.max(1,Math.min(100,Number(e.target.value)||20));invalidateAutoResults339()};$('#a339go').onclick=run339;$('#a339cancelNative').onclick=()=>{generation++;const p=$('#a339prog');if(p)p.textContent='계산 중단 · 미완료 결과는 표시하지 않습니다.';};
-   if(A.results.length){renderAutoResults339();const p=$('#a339prog');if(p)p.textContent=`이전 자동 시뮬레이션 결과 · ${autoColorName339()} ${A.results.length}개 · 망정 ${A.mj}회`;void 0}
+   if(A.results.length||A.incompleteRoutes){renderAutoResults339();const p=$('#a339prog');if(p)p.textContent=`이전 자동 시뮬레이션 결과 · ${autoColorName339()} ${A.results.length}개 · 망정 ${A.mj}회`;void 0}
  };
 })();
 
