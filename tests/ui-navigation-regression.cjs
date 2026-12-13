@@ -1602,3 +1602,24 @@ console.log('PASS equipment 100-row pagination boundary coverage');
  assert.ok(conflict.some(x=>x.title==='동료 육체 연마'));
  console.log('PASS conflicting and malformed training records preserve unknown values and neutral faction history');
 }
+
+{
+ const assert=require('node:assert/strict');
+ let groups=0,regions=0,rewards=0;
+ const make=new Function('questUnifiedGroup','questUnifiedRegion','questUnifiedTitle','questUnifiedReward','escape','equalWikiRefs',
+  take('let questIndexMemo=null;','function questView()')+'return {index:questListIndex,filter:questFilteredRows,summary:questSummaryHtml};');
+ const api=make(x=>{groups++;return [x.type===1?'main':'sub','분류']},x=>{regions++;return ['a','지역']},x=>x.name,x=>{rewards++;return '<span>'+x.name+'</span>'},String,(a,b)=>!!a&&a.length===b.length&&a.every((v,i)=>v===b[i]));
+ const m={rows:Array.from({length:738},(_,i)=>({id:String(i+1),name:'임무 '+(i+1),detail:'합성',type:i%2?1:2,state:i%3?'before':'done',reward:[],evidence:'합성'})),rowMap:new Map()};
+ const idx=api.index(m);let reads=0;
+ for(let round=0;round<10;round++)for(const tab of ['before','done']){
+  const rows=api.filter(idx,m,tab,'all','all','임무');
+  assert.deepEqual(rows,m.rows.filter(x=>x.state===tab));
+  for(const x of rows.slice(0,100)){assert.ok(api.summary(idx,x,m).includes(x.name));reads++;}
+ }
+ assert.equal(groups,738);assert.equal(regions,738);assert.equal(reads,2000);assert.equal(rewards,200);
+ assert.equal(idx.filters.size,2);
+ for(let i=0;i<30;i++)api.filter(idx,m,'done','all','all','unique'+i);
+ assert.equal(idx.filters.size,16);
+ const fresh=api.index({...m});assert.notEqual(fresh,idx);assert.equal(fresh.filters.size,0);
+ console.log('PASS bounded quest filters and summary reuse; 1800 redundant summary constructions avoided');
+}
