@@ -2263,3 +2263,15 @@ console.log('PASS: known quest clue without depot is review-only; shared termina
   assert.equal(checks,525);
  }
  console.log('PASS: 525 independent completion checks across 105 import models; journal, source and prior model isolation');
+
+{
+ const source={1:{id:1,type:2,name:'합성 임무',finish_req:[[2,'synthetic_branch','>=',3]]},2:{id:2,type:2,name:'합성 완료',finish_req:[[2,'synthetic_branch','==',-1]]}};
+ for(const step of [3,4,-1,2,3.5,Infinity,Number.MAX_SAFE_INTEGER+1,null,false,'3']){
+  const m=api.gameCatalogueModel({MainRole:{},Task:{id:9999999},Branch:{synthetic_branch:{step,hint:true}},globalVariable:{},Items:[]},source);
+  const valid=typeof step==='number'&&Number.isSafeInteger(step);
+  assert.equal(m.rowMap.get('1').finished,valid&&step>=3);
+  assert.equal(m.rowMap.get('2').finished,valid&&step===-1);
+  if(!Number.isSafeInteger(Number(step)))assert.equal(m.rowMap.has('game:branch:synthetic_branch'),false);
+ }
+ console.log('PASS malformed branch steps cannot invent completion or an active journal record');
+}
