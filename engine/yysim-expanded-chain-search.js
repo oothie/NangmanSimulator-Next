@@ -8,7 +8,7 @@ const cp=x=>JSON.parse(JSON.stringify(x)),num=x=>Number(x||0);
 // Native exchanges can REMOVE a carrier slot and APPEND the resulting
 // talent. Its new index is not necessarily the removed slot's index.
 // Compare talent multisets, not positions, and retain same-ID RNG advances.
-function exchangeDestination(before,after,removedId){
+function exchangeDestination(before,after,removedId,result=null,catalog=null){
  const counts=new Map();
  for(const t of before?.talents||[]){
   const id=Number(t.id);counts.set(id,(counts.get(id)||0)+1);
@@ -19,8 +19,26 @@ function exchangeDestination(before,after,removedId){
   if(remaining>0)counts.set(id,remaining-1);
   else added.push(id);
  }
+ // Native exchange may also fill a previously empty slot. In that case
+ // the final appended talent is not necessarily the replacement. Use the
+ // source-reported replacement identity, restricted to actual output slots.
+ // The legacy purple-only caller does not supply this metadata.
+ if(result&&catalog&&result.exchanged_to!=null){
+  const reported=String(result.exchanged_to);
+  const matches=[...new Set((after?.talents||[]).map(t=>Number(t.id)))].filter(id=>
+   String(id)===reported||String(catalog[String(id)]?.name||'')===reported);
+  if(matches.length===1)return matches[0];
+  const newlyMatched=matches.filter(id=>added.includes(id));
+  if(newlyMatched.length===1)return newlyMatched[0];
+ }
  if(added.length===1)return added[0];
  if(added.length===0)return Number(removedId);
+ if(result&&catalog){
+  const purple=[...new Set(added.filter(id=>Number(catalog[String(id)]?.pinzhi)===4))];
+  if(purple.length===1)return purple[0];
+  // Do not label an unrelated refill as the exchange destination.
+  return NaN;
+ }
  const last=after?.talents?.at(-1);
  return last?Number(last.id):NaN;
 }
@@ -282,7 +300,7 @@ async function run({desiredIds,talents,getState,setState,doWash,washMulti,exchan
        if(timeExpired()||terminalExchangeCalls>=512)break;
        restore(current);terminalExchangeCalls++;exchangeAttempts++;
        const from=Number(current.talents[index].id),ret=exchangeTalent(index),after=cp(getState());
-       const to=exchangeDestination(current,after,from);
+       const to=exchangeDestination(current,after,from,ret,talents);
        if(!ret||ret.error||!Number.isInteger(to)||key(after)===key(current)||
           cost(after)<cost(current)||cost(after)>ceiling||elapsed(after)!==elapsed(current))continue;
        const next=path.concat({kind:'exchange',from_id:from,to_id:to,from_index:index,
@@ -329,7 +347,7 @@ async function run({desiredIds,talents,getState,setState,doWash,washMulti,exchan
     const from=Number(state.talents[index].id);
     let result;directExchangeCalls++;exchangeAttempts++;
     try{result=exchangeTalent(index)}catch(_){exchangeRejected++;continue}
-    const after=cp(getState()),to=exchangeDestination(state,after,from),hash=key(after);
+    const after=cp(getState()),to=exchangeDestination(state,after,from,result,talents),hash=key(after);
     if(!result||result.error||!Number.isInteger(to)||visited.has(hash)||
        cost(after)<cost(state)||cost(after)>ceiling||elapsed(after)!==elapsed(state))continue;
     visited.add(hash);directExchangeHits++;
@@ -461,7 +479,7 @@ async function run({desiredIds,talents,getState,setState,doWash,washMulti,exchan
     if(i<0)return false;
     const ret=exchangeTalent(i),next=getState();exchangeAttempts++;
     if(!ret||ret.error||key(next)===key(old)||
-      exchangeDestination(old,next,Number(a.from_id))!==Number(a.to_id))
+      exchangeDestination(old,next,Number(a.from_id),colorSearch?ret:null,colorSearch?talents:null)!==Number(a.to_id))
       return false;
    }else return false;
   }
@@ -624,7 +642,7 @@ async function run({desiredIds,talents,getState,setState,doWash,washMulti,exchan
     let ret;
     try{ret=exchangeTalent(i)}catch(_){exchangeRejected++;continue}
     exchangeAttempts++;
-    const after=cp(getState()),to=exchangeDestination(before,after,from);
+    const after=cp(getState()),to=exchangeDestination(before,after,from,colorSearch?ret:null,colorSearch?talents:null);
     if(!ret||ret.error||!Number.isInteger(to)||
        key(before)===key(after)||cost(after)<node.c)continue;
     add(after,flush(node.actions,s).concat({
@@ -652,7 +670,7 @@ async function run({desiredIds,talents,getState,setState,doWash,washMulti,exchan
        let outcome;
        try{outcome=exchangeTalent(index)}catch(_){exchangeRejected++;continue}
        exchangeAttempts++;
-       const after=cp(getState()),to=exchangeDestination(before,after,from);
+       const after=cp(getState()),to=exchangeDestination(before,after,from,outcome,talents);
        if(!outcome||outcome.error||key(before)===key(after)||
           !Number.isInteger(to)||cost(after)>ceiling)continue;
        timedProbeHits++;
