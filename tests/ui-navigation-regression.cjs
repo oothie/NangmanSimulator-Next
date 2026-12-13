@@ -803,6 +803,23 @@ for(const [id,fragment] of Object.entries(sourceGuides)){
 }
 console.log('PASS 125 exact-source missing status guides and 500 metadata/description guards');
 
+{
+ const r=guideRecords[324],meta=r?.[3];
+ if(!r||r[0]!=='진상 (반야장경)'||r[2]!==''||meta?.buff_type_1!=='hp'||meta.buff_fudu_1!==-0.025||!r[1].includes('무형 정진'))throw Error('unnamed original 324 recovery');
+ if(!wikiEffects.details(324,meta,{}).join(' ').includes('2.5% 감소'))throw Error('unnamed original status effect missing');
+ const martial={};new Function('window',fs.readFileSync(path.join(__dirname,'../data/wiki-martial-player-ko.js'),'utf8'))(martial);
+ const rows=Object.values(martial.NANGMAN_MARTIAL_PLAYER_KO),p=rows.find(x=>x.id===21170);
+ if(!p.moves.some(x=>x.id===21174&&x.fields.buff===324)||!p.upgrades.some(x=>x.id===211703&&x.buff===324))throw Error('unnamed status reference missing');
+ const refIds=new Set();
+ for(const parent of rows){
+  for(const m of [...parent.moves,...parent.variants])for(const id of [m.fields?.buff].flat())if(Number.isInteger(id)&&id>=100)refIds.add(id);
+  for(const u of parent.upgrades){const v=u.buff,ids=Number.isInteger(v)?[v]:Array.isArray(v)?v.length===3&&v.every(Number.isInteger)?[v[0]]:v.map(x=>Array.isArray(x)?x[0]:x):[];for(const id of ids)if(Number.isInteger(id)&&id>=100)refIds.add(id);}
+ }
+ for(const id of refIds){const record=guideRecords[id];if(!record||(!record[1]&&!wikiEffects.resolve(id,'',record[3],{})))throw Error('player linked status missing '+id);}
+ console.log('PASS all '+refIds.size+' distinct player move and upgrade status references have descriptions');
+}
+
+
 for(const id of [2888,2887,2918,2909,3363,2932,2921,2930,3224]){
  const meta=guideRecords[id]?.[3];
  if(!meta)throw Error('original point-scaled status missing '+id);

@@ -1,5 +1,8 @@
 // Additional verified Korean 60014 status rows. Only wiki display fields, no private data.
 Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
+ // 60014 kongfu_buff 324 has no buff name or icon; sx_tips="진상!".
+ // Explicit references: 21174 지계식, 211703 무형.
+ "324": ["진상 (반야장경)","반야장경의 지계식은 무상식 시전 시 내식에 영향을 받는 확률로 강한 내기를 폭발시켜 적에게 기혈 피해를 입힙니다. 무형 정진은 반야장경이 최대 중첩일 때 추가 진상을 부여합니다. 원본 기혈 감소 보정값은 2.5%입니다.","",{"buff_round":0,"buff_type_1":"hp","buff_fudu_1":-0.025}],
  "227": [
   "평안운Ⅰ",
   "",
