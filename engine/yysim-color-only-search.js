@@ -127,6 +127,8 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
  const queue=new Heap(),stageQueue=new Heap(),seen=new Set(),
   expandedNodeIds=new Set(),routes=[];
  let queueId=0,costFrontierExpanded=0,stageFrontierExpanded=0;
+ let boundDiscardedNodes=0,firstWashReused=0;
+ const discardedNodes=new Set();
  let generated=0,explored=0,pruned=0,failures=0,restored=0,nativeWashes=0,
  best=Number.isFinite(initialBest)?Math.max(0,Number(initialBest)):Infinity;
  // Supplemental mixed searches spend a small fixed budget jumping through
@@ -164,15 +166,16 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   // Exact-state dedup does not merge merely similar RNG streams.
   const key=guard.canonicalJson(state);
   if(seen.has(key)){pruned++;return}
-  seen.add(key);generated++;
+  generated++;
   // In colored expanded searches a finished candidate may otherwise wait
   // behind thousands of cheaper filler states. Replay it NOW and tighten
   // the incumbent only if every original WASM action reproduces exactly.
   // All-purple calls bypass this colored solver.
   if(present(state,desiredIds)){
-   acceptComplete(state,actions,cost,washes);
+   if(acceptComplete(state,actions,cost,washes))seen.add(key);
    return;
   }
+  seen.add(key);
   const held=desiredIds.filter(id=>(state.talents||[]).some(t=>Number(t.id)===id&&t.locked)).length;
   const node={state,actions,cost,washes,held,nodeId:++queueId};
   queue.push(node);
@@ -277,7 +280,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   let verified=false;
   try{verified=verifyRoute(route)}catch(_){}
   finally{restore(live)}
-  if(!verified){completedReplayRejected++;return}
+  if(!verified){completedReplayRejected++;return false}
   completedEarly++;
   route.native_verified=true;
   verifiedInstances.add(route);
@@ -290,6 +293,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
    }
    notifyCandidate();
   }
+  return true;
  }
  let lastBroadcast='';
  function notifyCandidate(){
@@ -430,6 +434,8 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
     while(frontier.length){
      const candidate=frontier.pop();
      if(!expandedNodeIds.has(candidate.nodeId)){
+      if(discardedNodes.has(candidate.nodeId))continue;
+      if(candidate.cost>best){discardedNodes.add(candidate.nodeId);boundDiscardedNodes++;continue;}
       node=candidate;fromStage=stage;break;
      }
     }
@@ -445,13 +451,9 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
     // At this cost, no further wash/lock action is needed.
     continue;
    }
-   // Equal-cost expanded states can still complete through zero-pill
-   // open-slot, lock, unlock, or native exchange operations. Quick mode
-   // retains its existing pruning rule.
-   if(node.cost>best){
-    pruned++;continue;
-   }
+   // Equal-cost states retain zero-pill slot, lock and exchange options.
    const state=node.state,at=washNo(state);
+   let firstWash=null;
    // Opening a slot is zero-pill and may change future wash costs/stream.
    if(Number(state.zizhi)<154){
     restore(state);
@@ -599,14 +601,20 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
       for(let step=0;step<lookaheadWashLimit&&
           node.washes+step<maxWashes;step++){
        if(timeExpired())break;
-       const beforeWash=washNo(getState());
+       const beforeWash=step===0?at:washNo(getState());
        nativeWashes++;
        const washed=doWash(),scanState=getState();
        if(!washed||washed.error||washNo(scanState)!==beforeWash+1){
         failures++;break;
        }
+       if(step===0)firstWash=clone(scanState);
        const spent=pills(scanState)-startPills;
-       if(expandedPolicies?spent>best:spent>=best)break;
+       if(spent>best)break;
+       // A complete state must be verified even at the incumbent cost.
+       if(present(scanState,desiredIds)){
+        add(clone(scanState),node.actions.concat({kind:'wash_to',wash_no:washNo(scanState)-startWash,pills_after:spent}));
+        break;
+       }
        const presentMissing=missing.filter(id=>(scanState.talents||[])
         .some(t=>Number(t.id)===id&&!t.locked));
        const extra=expandedPolicies?(scanState.talents||[])
@@ -648,19 +656,23 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
     lookaheadNodes++;
     restore(state);
     let hits=0;
+    const sightings=new Map();
     for(let step=0;step<lookaheadWashLimit&&
         node.washes+step<maxWashes;step++){
-     const beforeWash=washNo(getState());
+     if(timeExpired())break;
+     const beforeWash=step===0?at:washNo(getState());
      nativeWashes++;
      const washed=doWash(),scanState=getState();
      if(!washed||washed.error||washNo(scanState)!==beforeWash+1){
       failures++;break;
      }
+     if(step===0)firstWash=clone(scanState);
      const spent=pills(scanState)-startPills;
-     if(expandedPolicies?spent>best:spent>=best)break;
-     const found=(scanState.talents||[]).some(t=>
-      desiredIds.includes(Number(t.id))&&!t.locked);
-     if(found){
+     if(spent>best)break;
+     const found=[...new Set((scanState.talents||[]).filter(t=>
+      desiredIds.includes(Number(t.id))&&!t.locked).map(t=>Number(t.id)))];
+     const novel=found.filter(id=>(sightings.get(id)||0)<2);
+     if(novel.length||present(scanState,desiredIds)){
       // Jumped states must carry their actual wash position into route replay.
         // Without this marker a later lock replays before the target talent
         // is present, so the native verification rejects valid candidates.
@@ -669,17 +681,19 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
          pills_after:spent
         }));
       lookaheadHits++;
-      if(++hits>=3)break;
+      for(const id of novel)sightings.set(id,(sightings.get(id)||0)+1);
+      if(present(scanState,desiredIds)||++hits>=Math.min(8,desiredIds.length*2))break;
      }
     }
    }
    if(node.cost<best&&node.washes<maxWashes){
-    restore(state);
-    nativeWashes++;
-    const washed=doWash(),next=getState();
-    if(washed&&!washed.error&&washNo(next)===at+1)
-     add(clone(next),node.actions);
-    else failures++;
+    if(firstWash){firstWashReused++;add(firstWash,node.actions);}
+    else{
+     restore(state);nativeWashes++;
+     const washed=doWash(),next=getState();
+     if(washed&&!washed.error&&washNo(next)===at+1)add(clone(next),node.actions);
+     else failures++;
+    }
    }
    if(explored%250===0){
     progress({phase:'color-native-cost',stage:supplemental?'자맥·녹파맥 통합 비용순 후보 비교 중':'녹·파맥 실제 세수 비용순 탐색 중',
@@ -717,7 +731,7 @@ async function run({desiredIds,horizon=2500,topN=8,talents,getState,setState,
   lookaheadProfiles:lookaheadSeen.size,
   lookaheadStageUses:Object.fromEntries(lookaheadStageUses),
   lookaheadSkippedByStage,completedEarly,completedReplayRejected,
-  avoidedReplays,timeBudgetReached:timeExpired(),
+  avoidedReplays,boundDiscardedNodes,firstWashReused,timeBudgetReached:timeExpired(),
   lowestObservedPills:Number.isFinite(best)?best:null});
  return {routes,scanned:nativeWashes,diagnostics,
   error:routes.length?null:'원본 WASM 비용순 탐색 범위에서 목표 재능을 모두 보유하는 경로를 찾지 못했습니다. 최솟값은 확정되지 않았습니다.'};
