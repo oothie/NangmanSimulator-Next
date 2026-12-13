@@ -65,6 +65,25 @@ async function smoke(){
   await page.waitForFunction(()=>typeof window.NangmanMarket?.predict==='function'&&Boolean(document.querySelector('#marketSimNext')),null,{timeout:30000});
   assert.match(await page.locator('.market-limit-note').first().innerText(),
    /모두 실제로 확인했다고 가정했습니다/);
+  assert.match(await page.locator('.market-timing-note').innerText(),/08시·20시마다 게임에서 암시장을 열어야/);
+  assert.match(await page.locator('.market-timing-note').innerText(),/미확인 갱신은 누적되지 않/);
+  const purchase=page.locator('.market-purchase-note');
+  assert.equal(await purchase.evaluate(el=>el.open),false);
+  await purchase.locator('summary').click();
+  assert.match(await purchase.innerText(),/희귀 상품 13종/);
+  await purchase.locator('summary').click();
+  const viewport=page.viewportSize(),layouts=[];
+  for(const theme of ['paper','ink'])for(const width of [320,360,390]){
+   await page.setViewportSize({width,height:844});await page.locator('#'+theme).click();
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   const result=await page.evaluate(()=>{
+    const w=document.documentElement.clientWidth,controls=[...document.querySelectorAll('.market-sim-controls button,.market-sim-controls select,.market-nav button,#marketSlotsSelect')].filter(el=>el.getClientRects().length);
+    return {w,scroll:document.documentElement.scrollWidth,checked:controls.length,overflow:controls.filter(el=>{const r=el.getBoundingClientRect();return r.left< -2||r.right>w+2||el.scrollWidth>el.clientWidth+2&&el.tagName==='BUTTON';}).map(el=>el.textContent.trim())};
+   });
+   assert.ok(result.checked>=8&&result.scroll<=result.w+2&&!result.overflow.length,JSON.stringify({theme,width,...result}));layouts.push({theme,width,...result});
+  }
+  console.log('MARKET_COMPACT_LAYOUT '+JSON.stringify(layouts));
+  await page.locator('#paper').click();if(viewport)await page.setViewportSize(viewport);
   await page.locator('[data-market-tab="current"]').click();
   await assertButton(page,'#marketSimNext');
   await page.locator('#marketSimNext').click();
