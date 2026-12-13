@@ -126,14 +126,15 @@ self.addEventListener('message',async event=>{
    }
   }
   let conflictPortfolio=null,conflictPortfolioError=null;
-  const useConflictPortfolio=expanded&&colorGoals&&ids.length===4&&anchor?.purple?.length===3&&typeof wasmWashMulti==='function';
+  const useConflictPortfolio=expanded&&colorGoals&&ids.length>=1&&ids.length<=4&&typeof wasmWashMulti==='function'&&ids.every(id=>[2,3,4].includes(Number(TALENT_DATA[String(id)]?.pinzhi)));
+  const conflictBudget=ids.length===4&&anchor?.purple?.length===3?45000:20000;
   if(useConflictPortfolio){
    try{
-    importScripts('../../engine/mixed-conflict-portfolio.js?rev=20261213-portfolio-fair');
+    importScripts('../../engine/mixed-conflict-portfolio.js?rev=20261213-general-milestones');
     conflictPortfolio=await self.YYMixedConflictPortfolio.runVerified({
      desiredIds:ids,talents:TALENT_DATA,aptitudes:ZZ_DATA,getState:wasmGetState,setState:wasmSetState,
      washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,guard:canonical(),horizon:Math.max(horizon,2500),
-     initialBest:Math.min(quickBound,...verifiedCosts(colorPrepass?.routes)),timeBudgetMs:45000,
+     initialBest:Math.min(quickBound,...verifiedCosts(colorPrepass?.routes)),timeBudgetMs:conflictBudget,
      onVerifiedCandidate:routes=>publishPartial({routes},{method:'mixed-conflict-portfolio'},'확장 탐색 · 임시 잠금 및 동일 치환 경로 검증'),
      progress:data=>progress({...data,phase:'expanded-conflict-portfolio',completed:2,total:4})});
     publishPartial(conflictPortfolio,conflictPortfolio.diagnostics,'확장 탐색 · 혼합 연쇄 치환 후보 비교 완료');
@@ -160,7 +161,7 @@ self.addEventListener('message',async event=>{
       nativeBaseline?.routes?.length?
        Math.min(...nativeBaseline.routes.map(route=>Number(route.pills))):
        Infinity,
-     nodeLimit:colorGoals?3000:4200,timeBudgetMs:colorGoals?(useConflictPortfolio?60000:105000):0,
+     nodeLimit:colorGoals?3000:4200,timeBudgetMs:colorGoals?(useConflictPortfolio?105000-conflictBudget:105000):0,
      // The original aptitude table charges at least one pill per wash.
      // Apply this bound only to the colored branch with verified data.
      ...(colorGoals&&[150,151,152,153,154].every(zi=>Number(ZZ_DATA[String(zi)]?.eat_xisui)>=1)?{positiveWashCost:true}:{}),
