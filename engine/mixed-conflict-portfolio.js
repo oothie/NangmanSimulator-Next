@@ -5,13 +5,13 @@ async function run({goals,catalog,get,set,batch,exchange,canonical,anchors=null,
  const startedAt=Date.now(),deadline=startedAt+maxRuntimeMs,goalSet=new Set(goals),orig=get(),grade=id=>Number(catalog[id]?.pinzhi),family=id=>Number(catalog[id]?.type),held=s=>goals.filter(id=>s.talents.some(t=>t.id===id)),cost=s=>s.total_pills,w=s=>s.total_wash,alive=()=>Date.now()<Math.min(deadline,phaseDeadline);
  if(!goals.some(id=>[2,3].includes(grade(id))))return {routes:[],reason:'not-mixed'};
  const families=new Set(Object.values(catalog).filter(t=>t.pinzhi===4).map(t=>t.type));
- const stats={anchors:0,batches:0,washes:0,rebuilt:0,exchanges:0,sameIdAdvances:0,lowerGoalCaptures:0,temporaryProbes:0,terminalProbes:0,rejectedCandidates:0,duplicate:0,initialPrecursorProbes:0,firstCarrierDelayProbes:0,firstAnchors:0};let best=null;const seen=new Set();
+ const stats={anchors:0,batches:0,washes:0,rebuilt:0,exchanges:0,sameIdAdvances:0,lowerGoalCaptures:0,temporaryProbes:0,terminalProbes:0,rejectedCandidates:0,duplicate:0,initialPrecursorProbes:0,firstCarrierDelayProbes:0,firstAnchors:0};let best=null;const seen=new Set(),repairMilestones=new Map();
  const positions=s=>s.talents.map((t,i)=>grade(t.id)===4&&s.talents.some((u,j)=>j!==i&&family(u.id)===family(t.id)&&(grade(u.id)===4||j<i))?i:-1).filter(i=>i>=0);
  function unique(node,tag){const k=tag+':'+canonical(node.s);if(seen.has(k)){stats.duplicate++;return false;}seen.add(k);return true;}
  function config(node,keep,zi=node.s.zizhi){let s=node.s,a=node.actions.slice();if(zi>s.zizhi){a.push({kind:'open_slot',z:zi,wash:w(s)});s={...s,zizhi:zi,str_gift:s.str_gift+100*(zi-s.zizhi),con_gift:s.con_gift+100*(zi-s.zizhi)};}const want=new Set(keep);for(const t of s.talents)if(t.locked&&!want.has(t.id))a.push({kind:'unlock',id:t.id,wash:w(s)});for(const t of s.talents)if(!t.locked&&want.has(t.id))a.push({kind:'lock',id:t.id,wash:w(s)});return {s:{...s,talents:s.talents.map(t=>({...t,locked:want.has(t.id)}))},actions:a};}
  function scan(node,n,filter){if(!alive())return [];const s=node.s,k=s.talents.filter(t=>t.locked).length;if(k>=s.zizhi-150)return [];const unit=({150:1,151:1,152:2,153:3,154:5})[s.zizhi]+(k?2*k-1:0);n=Math.min(n,Math.floor((cap-cost(s))/unit),horizon-w(s));if(n<=0||!set(s))return [];const rows=batch(n);stats.batches++;stats.washes+=rows.length;const selected=[];for(let i=0;i<rows.length;i++){if(rows[i].total_pills>cap)break;if(filter(rows[i],i))selected.push(i);}if(!selected.length)return [];const out=[];set(s);let previous=0;for(const i of selected){if(!alive())break;const delta=i+1-previous;if(batch(delta).length!==delta)throw Error('batch reconstruct');stats.rebuilt+=delta;previous=i+1;const next=get();if(w(next)!==rows[i].wash_no||cost(next)!==rows[i].total_pills||canonical(next.talents)!==canonical(rows[i].talents))throw Error('batch mismatch');out.push({s:next,actions:node.actions.concat({kind:'wash_to',wash:w(next)})});}return out;}
  function exchanges(node){const out=[];for(const i of positions(node.s)){if(!alive())break;set(node.s);const from=node.s.talents[i].id;stats.exchanges++;const r=exchange(i),after=get();if(!r||r.error||canonical(after)===canonical(node.s)||cost(after)>cap)continue;const dest=after.talents.find(t=>catalog[t.id]?.name===r.exchanged_to)?.id;if(!dest)continue;const same=from===dest;if(same)stats.sameIdAdvances++;out.push({s:after,actions:node.actions.concat({kind:'exchange',id:from,index:i,wash:w(node.s)}),same});}return out;}
- function finish(node){if(!alive())return;const h=held(node.s);if(h.length===goals.length){const candidate={pills:cost(node.s),washes:w(node.s),actions:node.actions};if((!best||candidate.pills<best.pills||candidate.pills===best.pills&&candidate.washes<best.washes)&&validateCandidate(candidate)){best=candidate;cap=Math.min(cap,best.pills);progress({...stats,found:best.pills,finalWashes:best.washes});}else stats.rejectedCandidates++;return;}if(h.length!==goals.length-1)return;const c=config(node,h,Math.max(node.s.zizhi,150+goals.length));if(!unique(c,'terminal'))return;stats.terminalProbes++;for(const p of scan(c,horizon-w(c.s),e=>held(e).length===goals.length||positions(e).length)){if(held(p.s).length===goals.length)finish(p);else for(const x of exchanges(p))if(held(x.s).length===goals.length)finish(x);}}
+ function finish(node){if(!alive())return;const h=held(node.s);if(h.length===goals.length){const candidate={pills:cost(node.s),washes:w(node.s),actions:node.actions};if((!best||candidate.pills<best.pills||candidate.pills===best.pills&&candidate.washes<best.washes)&&validateCandidate(candidate)){best=candidate;cap=Math.min(cap,best.pills);progress({...stats,found:best.pills,finalWashes:best.washes});}else stats.rejectedCandidates++;return;}if(h.length!==goals.length-1)return;const c=config(node,h,Math.max(node.s.zizhi,150+goals.length));if(!unique(c,'terminal'))return;const profile=h.join(',')+':'+Math.floor((w(node.s)-w(orig))/80);const bucket=repairMilestones.get(profile)||[];bucket.push(node);bucket.sort((a,b)=>cost(a.s)-cost(b.s)||w(a.s)-w(b.s));repairMilestones.set(profile,bucket.slice(0,4));stats.terminalProbes++;for(const p of scan(c,horizon-w(c.s),e=>held(e).length===goals.length||positions(e).length)){if(held(p.s).length===goals.length)finish(p);else for(const x of exchanges(p))if(held(x.s).length===goals.length)finish(x);}}
  function captureColor(node){const h=held(node.s),missing=goals.filter(id=>!h.includes(id)&&[2,3].includes(grade(id)));if(!missing.length)return [];const cfg=config(node,h,Math.max(node.s.zizhi,150+goals.length));if(!unique(cfg,'color'))return [];const result=scan(cfg,120,e=>missing.some(id=>e.talents.some(t=>t.id===id)));stats.lowerGoalCaptures+=result.length;return result;}
  function progressViaFiller(node){const h=held(node.s);if(h.length>=goals.length-1){finish(node);return;}const cfg=config(node,h,Math.max(node.s.zizhi,150+goals.length));if(!unique(cfg,'filler'))return;const start=scan(cfg,110,e=>e.talents.some(t=>!goalSet.has(t.id)&&grade(t.id)===1)||held(e).length>h.length);for(const p of start){if(!alive())return;if(held(p.s).length>h.length){finish(p);}for(const t of p.s.talents){if(goalSet.has(t.id)||grade(t.id)!==1)continue;stats.temporaryProbes++;const c=config(p,h.concat(t.id));for(const hit of scan(c,6,e=>positions(e).length||held(e).length>h.length)){if(held(hit.s).length>h.length)finish(hit);for(const x of exchanges(hit))if(held(x.s).length>h.length)finish(x);}}}}
  // If the first held goal is the lower grade, captureColor has no missing
@@ -55,6 +55,9 @@ async function run({goals,catalog,get,set,batch,exchange,canonical,anchors=null,
  async function generalMilestones(){
   const queues=new Map(),seenNodes=new Set(),expanded=new Set(),generalTerminal=new Set();
   let serial=0,cursor=0,expansions=0;
+  const byCost=(a,b)=>cost(a.s)-cost(b.s)||w(a.s)-w(b.s)||a.serial-b.serial;
+  function push(q,v){let i=q.length;q.push(v);while(i){const p=(i-1)>>1;if(byCost(q[p],v)<=0)break;q[i]=q[p];i=p;}q[i]=v;}
+  function pop(q){const first=q[0],v=q.pop();if(q.length){let i=0;while(i*2+1<q.length){let j=i*2+1;if(j+1<q.length&&byCost(q[j+1],q[j])<0)j++;if(byCost(v,q[j])<=0)break;q[i]=q[j];i=j;}q[i]=v;}return first;}
   const maskOf=s=>held(s).reduce((m,id)=>m|(1<<goals.indexOf(id)),0);
   function enqueue(node){
    const s=node.s,h=held(s),c=cost(s);if(c>cap||w(s)>horizon)return;
@@ -62,36 +65,39 @@ async function run({goals,catalog,get,set,batch,exchange,canonical,anchors=null,
    const key=canonical(s);if(seenNodes.has(key))return;seenNodes.add(key);
    const profile=[h.length,maskOf(s),s.zizhi,Math.floor((w(s)-w(orig))/160)].join(':');
    if(!queues.has(profile))queues.set(profile,[]);
-   const q=queues.get(profile);q.push({...node,serial:serial++,heldCount:h.length,heldPurple:h.filter(id=>grade(id)===4).length});q.dirty=true;
+   const q=queues.get(profile);push(q,{...node,serial:serial++,heldCount:h.length,heldPurple:h.filter(id=>grade(id)===4).length});
    stats.generalGenerated=(stats.generalGenerated||0)+1;
   }
   function take(){
    const groups=[...queues.values()].filter(q=>q.length);
    if(!groups.length)return null;
-   for(const q of groups)if(q.dirty){q.sort((a,b)=>cost(a.s)-cost(b.s)||w(a.s)-w(b.s)||a.serial-b.serial);q.dirty=false;}
+   // Each profile is already ordered by an exact cost heap.
    groups.sort((a,b)=>b[0].heldCount-a[0].heldCount||cost(a[0].s)-cost(b[0].s));
    // Alternate cheap states with progress profiles, preventing one common
    // lower-grade goal from consuming every available expansion.
    if(!goals.some(id=>grade(id)===4)){
-    if(cursor++%3===0){groups.sort((a,b)=>cost(a[0].s)-cost(b[0].s)||w(a[0].s)-w(b[0].s));return groups[0].shift();}
-    if(cursor%3===0)return groups[Math.floor(cursor/3)%groups.length].shift();
-    return groups[0].shift();
+    if(cursor++%3===0){groups.sort((a,b)=>cost(a[0].s)-cost(b[0].s)||w(a[0].s)-w(b[0].s));return pop(groups[0]);}
+    if(cursor%3===0)return pop(groups[Math.floor(cursor/3)%groups.length]);
+    return pop(groups[0]);
    }
    const phase=cursor++%4;
-   if(phase===0){groups.sort((a,b)=>cost(a[0].s)-cost(b[0].s)||w(a[0].s)-w(b[0].s));return groups[0].shift();}
-   if(phase===2){groups.sort((a,b)=>b[0].heldPurple-a[0].heldPurple||b[0].heldCount-a[0].heldCount||cost(a[0].s)-cost(b[0].s));return groups[0].shift();}
-   if(phase===3)return groups[Math.floor(cursor/4)%groups.length].shift();
-   return groups[0].shift();
+   if(phase===0){groups.sort((a,b)=>cost(a[0].s)-cost(b[0].s)||w(a[0].s)-w(b[0].s));return pop(groups[0]);}
+   if(phase===2){groups.sort((a,b)=>b[0].heldPurple-a[0].heldPurple||b[0].heldCount-a[0].heldCount||cost(a[0].s)-cost(b[0].s));return pop(groups[0]);}
+   if(phase===3)return pop(groups[Math.floor(cursor/4)%groups.length]);
+   return pop(groups[0]);
   }
+  // Native terminal stream needs at most its first complete sighting.
+  // Do not reconstruct dozens of more expensive complete states.
   function terminal(n){
    const h=held(n.s),missing=goals.find(id=>!h.includes(id));
    const cfg=config(n,h,Math.max(n.s.zizhi,150+goals.length)),key=canonical(cfg.s);
    if(generalTerminal.has(key))return;generalTerminal.add(key);stats.terminalProbes++;
    // A lower-grade target cannot be generated by purple exchange. Scan
    // for the missing target only, not every unrelated conflict event.
-   const sample=new Map();
+   const sample=new Map();let completed=false;
    for(const p of scan(cfg,horizon-w(cfg.s),(row,i)=>{
-    if(held(row).length===goals.length)return true;
+    if(completed)return false;
+    if(held(row).length===goals.length){completed=true;return true;}
     if(grade(missing)!==4||!positions(row).length)return false;
     const sig=Math.floor(i/80)+':'+positions(row).map(j=>row.talents[j].id).join(',');
     if((sample.get(sig)||0)>=2)return false;sample.set(sig,(sample.get(sig)||0)+1);return true;
@@ -102,6 +108,31 @@ async function run({goals,catalog,get,set,batch,exchange,canonical,anchors=null,
   }
   const start={s:orig,actions:[]};enqueue(start);
   for(const anchor of anchors||[])enqueue(anchor);
+  // Direct acquisition portfolio: start with verified native prefixes and
+  // retain each goal independently, even when many unrelated carriers
+  // populate the ordinary frontier. Use a separate bounded time share.
+  const directSeen=new Set();let directNodes=0;
+  function direct(node,depth=0){
+   if(!alive()||directNodes>=100||cost(node.s)>cap)return;
+   const h=held(node.s);if(h.length===goals.length){finish(node);return;}
+   const cfg=config(node,h,Math.max(node.s.zizhi,150+goals.length)),sig=canonical(cfg.s);
+   if(directSeen.has(sig))return;directSeen.add(sig);directNodes++;
+   if(h.length===goals.length-1){terminal(node);return;}
+   const missing=goals.filter(id=>!h.includes(id)),samples=new Map();
+   const out=scan(cfg,horizon-w(cfg.s),(row,i)=>{
+    const found=missing.filter(id=>row.talents.some(t=>t.id===id));if(!found.length)return false;
+    const key=found.join(',')+':'+Math.floor(i/80),count=samples.get(key)||0;
+    if(count>=2)return false;samples.set(key,count+1);return true;
+   });
+   for(const p of out)enqueue(p);
+   // Explore the cheapest acquisitions first, alternating between newly
+   // captured goal sets rather than exhaustively finishing one long branch.
+   const groups=new Map();for(const p of out){const k=maskOf(p.s);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);}
+   for(let i=0;i<4&&alive();i++)for(const q of groups.values()){if(q[i])direct(q[i],depth+1);}
+  }
+  const savedDeadline=phaseDeadline;phaseDeadline=Math.min(savedDeadline,startedAt+Math.max(1,Math.floor(maxRuntimeMs*.28)));
+  try{for(const a of [...(anchors||[]),start].sort((a,b)=>held(b.s).length-held(a.s).length||cost(a.s)-cost(b.s))){if(!alive())break;direct(a);}}finally{phaseDeadline=savedDeadline;}
+  stats.directMilestones=directNodes;
   // Opening is free but changes RNG and cost. Compare every legal initial
   // aptitude, and keep the original until a goal actually needs more slots.
   for(let z=orig.zizhi;z<=154;z++)enqueue(config(start,[],z));
@@ -138,6 +169,38 @@ async function run({goals,catalog,get,set,batch,exchange,canonical,anchors=null,
   }
   stats.generalExpanded=expansions;stats.generalProfiles=queues.size;stats.generalPending=[...queues.values()].reduce((n,q)=>n+q.length,0);
  }
+ function refineTerminal(){
+  if(!best||!alive())return;
+  const visited=new Set(),exchangeSeen=new Set();let tries=0,extraExchange=0;
+  const candidates=[...repairMilestones.values()].flat().sort((a,b)=>cost(a.s)-cost(b.s)||w(a.s)-w(b.s));
+  function recover(node,depth=0){
+   if(!alive()||cost(node.s)>cap||depth>2)return;
+   const key=canonical(node.s);if(exchangeSeen.has(key))return;exchangeSeen.add(key);
+   if(held(node.s).length>=goals.length-1)finish(node);
+   if(depth===2||extraExchange>=256)return;
+   for(const x of exchanges(node)){extraExchange++;recover(x,depth+1);}
+  }
+  for(const node of candidates){
+   if(!alive()||tries>=120)break;
+   const h=held(node.s),missing=goals.find(id=>!h.includes(id));
+   // Compare releasing a goal alone versus keeping a non-goal carrier
+   // in its place, using only observed, independently replayable states.
+   const masks=[];for(const dropped of h){const keep=h.filter(id=>id!==dropped);masks.push(keep);for(const t of node.s.talents)if(!h.includes(t.id)&&grade(t.id)<4)masks.push(keep.concat(t.id));}
+   for(const keep of masks){
+    if(!alive()||tries>=120)break;
+    const cfg=config(node,keep,Math.max(node.s.zizhi,150+goals.length));
+    const key=canonical(cfg.s);if(visited.has(key))continue;visited.add(key);tries++;
+    const sample=new Map();const samples=scan(cfg,Math.min(180,horizon-w(cfg.s)),(row,i)=>{
+     const found=row.talents.some(t=>t.id===missing),conflict=grade(missing)===4&&positions(row).length>0;
+     if(!found&&!conflict)return false;
+     const k=found?'missing:'+Math.floor(i/30):'conflict:'+positions(row).map(j=>row.talents[j].id).join(',')+':'+Math.floor(i/60);
+     if((sample.get(k)||0)>=2)return false;sample.set(k,(sample.get(k)||0)+1);return true;
+    });
+    for(const p of samples){if(!alive())break;recover(p);}
+   }
+  }
+  stats.terminalRefinements=tries;stats.refinementExchanges=extraExchange;
+ }
  try{
   if(goals.length!==4||goals.filter(id=>grade(id)===4).length!==3){await generalMilestones();return {routes:best?[best]:[],stats};}
   // Reserve at least 60% of the budget for continuation. Some four-slot
@@ -157,7 +220,8 @@ async function run({goals,catalog,get,set,batch,exchange,canonical,anchors=null,
   work.sort((a,b)=>(limited?held(b.s).length-held(a.s).length:0)||Number(!!b.same)-Number(!!a.same)||cost(a.s)-cost(b.s));
   stats.continuationsStarted=0;
   progress({phase:'seed-advance',continuations:work.length,...stats});
-  for(const a of work){if(!alive())break;stats.continuationsStarted++;if(held(a.s).length===1){const acquired=held(a.s).some(id=>grade(id)===4)?captureColor(a):capturePurple(a);for(const p of acquired){if(!alive())break;progressViaFiller(p);}}else progressViaFiller(a);}
+  for(const a of work){if(!alive()||(best&&Date.now()>=startedAt+maxRuntimeMs*.85))break;stats.continuationsStarted++;if(held(a.s).length===1){const acquired=held(a.s).some(id=>grade(id)===4)?captureColor(a):capturePurple(a);for(const p of acquired){if(!alive())break;progressViaFiller(p);}}else progressViaFiller(a);}
+  refineTerminal();
  }
  finally{set(orig);}return {routes:best?[best]:[],stats};}
 // Candidate-only compact state. The full state is never modified in the

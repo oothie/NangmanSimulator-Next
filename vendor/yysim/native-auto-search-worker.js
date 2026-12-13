@@ -130,7 +130,7 @@ self.addEventListener('message',async event=>{
   const conflictBudget=ids.length===4&&anchor?.purple?.length===3?45000:20000;
   if(useConflictPortfolio){
    try{
-    importScripts('../../engine/mixed-conflict-portfolio.js?rev=20261213-verified-prefix');
+    importScripts('../../engine/mixed-conflict-portfolio.js?rev=20261213-direct-milestones');
     conflictPortfolio=await self.YYMixedConflictPortfolio.runVerified({
      desiredIds:ids,talents:TALENT_DATA,aptitudes:ZZ_DATA,getState:wasmGetState,setState:wasmSetState,
      washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,nativeSearch:wasmSearchWashRoutes,guard:canonical(),horizon:Math.max(horizon,2500),
