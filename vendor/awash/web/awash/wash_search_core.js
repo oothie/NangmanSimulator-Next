@@ -933,6 +933,7 @@
             budgetPrunedNodes: 0,
             incumbentPrunedNodes: 0,
             beamPrunedNodes: 0,
+            ...(coloredGoals?{coloredCostBeam:true}:{}),
             replayFailures: 0,
             frontierPeak: 1,
             bestTargetHeldCount: 0,
@@ -2754,12 +2755,12 @@
                 exchanges: 0,
             }];
             let guard = 0;
-            while (stack.length && guard++ < 500) {
+            while (stack.length && guard++ < (coloredGoals?64:500)) {
+                if(coloredGoals&&capReached())break;
                 const branch = stack.pop();
                 if (branch.exchanges >= 10) continue;
-                const branchMasks = usefulLockMasks(
-                    adapter, branch.state, targets, branch.locks, maxLockMasks
-                ).concat(masks);
+                const branchMasks = coloredGoals?subsets(uniqueNumbers(branch.state.talents)):
+                    usefulLockMasks(adapter, branch.state, targets, branch.locks, maxLockMasks).concat(masks);
                 const maskSeen = new Set();
                 for (const mask of branchMasks) {
                     const maskKey = sorted(mask).join(',');
@@ -2856,7 +2857,7 @@
                 // At most four slots: every legal subset is cheap to enumerate.
                 const field=uniqueNumbers(node.engineState.talents);
                 const slots=adapter.slotCount(node.engineState);
-                const masks=subsets(field).filter(mask=>mask.length<slots);
+                const masks=subsets(field).filter(mask=>mask.length<=slots);
                 masks.sort((a,b)=>a.length-b.length);
                 generateExchanges(node,masks,output);
                 generateUpgrade(node,output);
