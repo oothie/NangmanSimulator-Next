@@ -1465,3 +1465,13 @@ console.log('PASS equipment 100-row pagination boundary coverage');
  if(!await missing.clear().then(()=>false,()=>true)||stored!==null)throw Error('missing search cache skipped private deletion');
  console.log('PASS common cache deletion ordering, failed replacement cleanup, partial failures and queue recovery');
 })().catch(error=>{console.error(error);process.exitCode=1});
+
+(async()=>{
+ const make=new Function('return (async()=>{'+
+ `let save={MainRole:{ID:1}},filename='fixture',roles=[{}],homeNotice='',saveRequestEpoch=0,harRequestEpoch=0,harBusy=false,harDownloadBlob=null,saveCacheNeedsClear=false,fail=true;const escape=String,confirm=()=>true,sessionStorage={removeItem(){}},render=()=>{},replaceCommonSave=(root,name,next)=>{save=root;filename=name;roles=next},queueSaveCache=work=>work(),clearCommonSaveCaches=async()=>{if(fail)throw Error('synthetic failure')};`+
+ take('function homeView()','// All save entry points')+
+ take('async function clearHomeSave()','function downloadHomeJson()')+
+ `if(!homeView().includes('세이브 해제'))throw Error('loaded clear missing');await clearHomeSave();if(save||!saveCacheNeedsClear||!homeView().includes('로컬 기록 삭제 재시도'))throw Error('failed clear hid retry');fail=false;await clearHomeSave();if(saveCacheNeedsClear||homeView().includes('homeClearJson'))throw Error('successful retry retained stale action');})()`);
+ await make();
+ console.log('PASS local save clear failure keeps a usable retry action');
+})().catch(error=>{console.error(error);process.exitCode=1;});

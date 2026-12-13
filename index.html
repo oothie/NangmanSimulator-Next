@@ -1462,7 +1462,7 @@ html[data-theme="ink"] :is(
 (()=>{'use strict';const tabs=[['wash','세수'],['equip','장비'],['character','인물'],['account','계정'],['wiki','백과'],['daily','일일'],['drop','드랍'],['quest','임무']];let v=(['home','wash','character','account','wiki','daily','drop','quest','save','equip'].includes(location.hash.slice(1))?location.hash.slice(1):'home'),sub='sim',save=null,filename='',roles=[],selected=0,filter='',harDownloadBlob=null,homeNotice='',harBusy=false;
 const $=id=>document.getElementById(id),escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]));const card=(t,x)=>'<section class="card"><h3>'+t+'</h3>'+x+'</section>';
 
-let saveRequestEpoch=0,harRequestEpoch=0,saveCacheQueue=Promise.resolve();
+let saveRequestEpoch=0,harRequestEpoch=0,saveCacheQueue=Promise.resolve(),saveCacheNeedsClear=false;
 function normalizeSaveRoot(input){
  // Search only recognized save envelopes; never descend into inventory or
  // arbitrary account metadata. Preserve direct-envelope priority.
@@ -1502,7 +1502,7 @@ function homeView(){
  '<details class="version-update"><summary><span class="version-summary-text"><strong>v1.5.1 업데이트</strong><span>백과탭 설명 추가</span></span><span class="version-chevron" aria-hidden="true"></span></summary><div class="version-history"><div class="version-entry"><strong>v1.5.0 업데이트 내역</strong><ul><li>호골 드랍표·최소 먹이 경로 추가</li><li>형산 호랑이 드랍 전용 탭 분리</li><li>암시장 구매 상한 안내</li><li>세수 확장탐색 개선</li><li>90급 이상 관문 드랍 기능 추가</li><li>자색 장비 예측 기능 추가</li></ul></div></div></details>'+
  '<div class="home-grid"><div class="home-panel"><h2>세이브 불러오기</h2><p>JSON 파일을 불러오면 인물·장비·세수·드랍 등 모든 탭에 동일하게 적용됩니다.</p>'+
  '<button class="btn primary" id="homeLoadJson" type="button">JSON 세이브 불러오기</button>'+
- (save?'<button class="btn" id="homeClearJson" type="button">세이브 해제</button>':'')+
+ (save||saveCacheNeedsClear?'<button class="btn" id="homeClearJson" type="button">'+(save?'세이브 해제':'로컬 기록 삭제 재시도')+'</button>':'')+
  '<div class="home-status"><b>현재 세이브</b><div class="micro">'+(save?'연결됨 · '+roles.length+'명 · '+escape(filename):'연결되지 않음')+'</div></div></div>'+
  '<div class="home-panel"><h2>HAR → JSON 변환</h2><p>한국판 ProxyPin HAR를 브라우저 안에서만 복호화합니다. 앱 버전과 세이브 데이터 버전을 구분하며, 기존 복호화 방식으로 검증되는 세이브 버전을 자동 인식합니다. JSON 파일을 다운로드할 뿐, 시뮬레이터에는 자동으로 적용되지 않습니다.</p>'+
  '<div class="har-native-picker"><label for="harFile">HAR 또는 ZIP 파일 선택</label><input id="harFile" class="har-native-input" type="file" aria-label="HAR 또는 ZIP 파일 선택" '+(harBusy?'disabled':'')+'><p class="micro">아이폰에서 HAR를 선택할 수 없다면 파일 앱에서 HAR를 길게 누르고 <b>압축</b>을 선택한 뒤 생성된 ZIP 파일을 불러오세요. 파일 이름을 변경하거나 내용을 복사할 필요가 없습니다.</p></div>'+
@@ -1532,11 +1532,11 @@ function replaceCommonSave(root,name,nextRoles){
 async function clearHomeSave(){
  if(!confirm('이 브라우저의 세이브를 해제하고 삭제할까요?'))return;
  const request=++saveRequestEpoch;++harRequestEpoch;harBusy=false;
- harDownloadBlob=null;replaceCommonSave(null,'',[]);
+ harDownloadBlob=null;saveCacheNeedsClear=true;replaceCommonSave(null,'',[]);
  try{sessionStorage.removeItem('nangman_shared_save_v1')}catch(e){}
  homeNotice='세이브 연결 해제 · 로컬 기록 삭제 중';render();
  let storageCleared=true;try{await queueSaveCache(clearCommonSaveCaches)}catch{storageCleared=false;}
- if(request!==saveRequestEpoch)return;homeNotice=storageCleared?'세이브 연결 및 로컬 기록을 해제했습니다.':'세이브 연결은 해제했지만 브라우저 저장소 삭제를 확인하지 못했습니다. 사이트 데이터 삭제가 필요합니다.';render();
+ if(request!==saveRequestEpoch)return;saveCacheNeedsClear=!storageCleared;homeNotice=storageCleared?'세이브 연결 및 로컬 기록을 해제했습니다.':'세이브 연결은 해제했지만 브라우저 저장소 삭제를 확인하지 못했습니다. 사이트 데이터 삭제가 필요합니다.';render();
 }
 function downloadHomeJson(){
  if(!harDownloadBlob)return;
@@ -7287,7 +7287,7 @@ window.addEventListener('nangman-wash-updated',()=>{
  const nextRoles=getRoles(root);homeNotice='';replaceCommonSave(root,f.name,nextRoles);
  const write=queueSaveCache(()=>persistCommonSave(root,f.name));
  render();
- try{await write}catch(err){if(request===saveRequestEpoch){homeNotice=err?.oldCacheCleared?'현재 세이브는 연결되었으나 브라우저 캐시 저장에 실패했습니다. 이전 캐시는 삭제되었습니다. 새로고침 시 다시 불러오세요.':'현재 세이브는 연결되었으나 이전 캐시 삭제와 새 캐시 저장을 확인하지 못했습니다. 새로고침 전에 사이트 데이터를 삭제하거나 새 세이브를 다시 불러오세요.';console.warn('브라우저 로컬 세이브 저장 실패',err);if(v==='home')render();}}
+ try{await write;if(request===saveRequestEpoch)saveCacheNeedsClear=false;}catch(err){if(request===saveRequestEpoch){saveCacheNeedsClear=!err?.oldCacheCleared;homeNotice=err?.oldCacheCleared?'현재 세이브는 연결되었으나 브라우저 캐시 저장에 실패했습니다. 이전 캐시는 삭제되었습니다. 새로고침 시 다시 불러오세요.':'현재 세이브는 연결되었으나 이전 캐시 삭제와 새 캐시 저장을 확인하지 못했습니다. 새로고침 전에 사이트 데이터를 삭제하거나 새 세이브를 다시 불러오세요.';console.warn('브라우저 로컬 세이브 저장 실패',err);if(v==='home')render();}}
  }catch(err){if(request===saveRequestEpoch)alert('불러오기 실패: '+err.message)}};let appliedTheme=null;
 function theme(t){
  if(t!=='paper'&&t!=='ink')return;
@@ -7304,7 +7304,7 @@ function theme(t){
 }$('paper').onclick=()=>theme('paper');$('ink').onclick=()=>theme('ink');try{theme(localStorage.getItem('nangman-theme')==='ink'?'ink':'paper')}catch{theme('paper')}render();
 // Personal browser saves remain private per visitor; the v1.3.1 bundle
 // contains no preloaded example saves and must not delete visitor data.
-window.NangmanPrivateSave?.read().then(record=>{if(record?.data&&!save&&saveRequestEpoch===0){const root=normalizeSaveRoot(record.data),nextRoles=getRoles(root);replaceCommonSave(root,record.filename||'최근 세이브',nextRoles);render()}}).catch(err=>console.warn('로컬 세이브 복구 실패',err))
+window.NangmanPrivateSave?.read().then(record=>{if(record?.data&&!save&&saveRequestEpoch===0){const root=normalizeSaveRoot(record.data),nextRoles=getRoles(root);replaceCommonSave(root,record.filename||'최근 세이브',nextRoles);render()}}).catch(err=>{console.warn('로컬 세이브 복구 실패',err);if(save||saveRequestEpoch!==0)return;saveCacheNeedsClear=true;homeNotice='로컬 세이브 복구를 확인하지 못했습니다. 로컬 기록 삭제를 재시도하거나 JSON을 다시 불러오세요.';if(v==='home')render();})
 })();
 </script>
 <script type="module">
