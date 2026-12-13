@@ -296,11 +296,7 @@ const server=http.createServer((req,res)=>{
  await page.locator('[data-module-tab="character:training"]').click();
  assert.equal(await page.locator('.growth-record-tile,.growth-record-group').filter({hasText:hiddenGrowth}).count(),0);
  const contribution=page.locator('details.compact-reference').filter({hasText:'습득 무학별 수련 기여분'});
- assert.equal(await contribution.evaluate(el=>el.open),false);
- await contribution.locator('summary').click();
- assert.equal(await contribution.locator('table').isVisible(),true);
- await contribution.locator('summary').click();
- assert.equal(await contribution.locator('table').isVisible(),false);
+ assert.equal(await contribution.count(),0,'empty contribution table should not occupy mobile space');
  await page.locator('[data-module-tab="character:other"]').click();
  assert.equal(await page.locator('.yy-progress-row').filter({hasText:hiddenGrowth}).count(),0);
  metrics.replacementToCharacterMs=Math.round(time()-switchTime);

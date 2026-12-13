@@ -1834,3 +1834,13 @@ return (async()=>{
  assert.ok(index.includes('습득 무학별 수련 기여분 · '));
  console.log('PASS compact mobile copy retains predictive conditions and error notice');
 }
+
+{
+ const assert=require('node:assert/strict');
+ const view=new Function('yyRoleCultivationModel','yyRoleSection','escape','window','wikiHasChinese',take('function yyCultivationView(','function yyCultivationAudit(')+'return yyCultivationView;')(m=>m,(title,html)=>html,String,{},()=>false);
+ const m={records:[{name:'내공',extra:0,learned:0,current:0,overflow:0,fixed:0,transferable:0,history:[],skills:[]}],total:0,savedExtra:0,transferable:0};
+ const empty=view(m);assert.doesNotMatch(empty,/compact-reference|yy-cult-history/);
+ m.records[0].skills=[{id:42,chong:2,level:3,current:12}];m.records[0].history=[{name:'합성 수련',value:5}];
+ const nonempty=view(m);assert.match(nonempty,/<details class="account-track compact-reference"><summary>습득 무학별 수련 기여분 · 1건/);assert.match(nonempty,/무학 #42/);assert.match(nonempty,/합성 수련 5/);
+ console.log('PASS empty contribution hidden and nonempty detail records retained');
+}

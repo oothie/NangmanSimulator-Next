@@ -5196,14 +5196,14 @@ function yyProgressStat(model){
  return {filled,total,started,complete,unknown};
 }
 function yyCultivationView(role){
- const m=yyRoleCultivationModel(role);
+ const m=yyRoleCultivationModel(role),skillCount=m.records.reduce((n,x)=>n+x.skills.length,0);
  return yyRoleSection('6계열 수련치',
  '<div class="yy-account-scroll"><table class="module-table"><thead><tr><th>계열</th><th>저장 추가</th><th>무학 습득</th><th>현재 합산</th><th>초과</th><th>고정</th><th>이전 가능</th></tr></thead><tbody>'+
  m.records.map(x=>'<tr><td>'+escape(x.name)+'</td><td>'+ (x.extra===null?'—':x.extra)+'</td><td>'+(x.learned===null?'—':x.learned)+'</td><td>'+(x.current===null?'미확인':x.current)+'</td><td>'+(x.overflow??'—')+'</td><td>'+(x.fixed??'—')+'</td><td>'+(x.transferable===null?'—':x.transferable)+'</td></tr>').join('')+
  '</tbody></table></div>'+
- '<div class="yy-cult-history">'+m.records.map(x=>x.history.length?
-  '<p class="micro"><b>'+escape(x.name)+'</b> · 과거 수련 획득 이력: '+x.history.map(h=>escape(h.name)+' '+h.value).join(' / ')+'</p>':'').join('')+'</div>'+
- '<details class="account-track compact-reference"><summary>습득 무학별 수련 기여분 · '+m.records.reduce((n,x)=>n+x.skills.length,0)+'건</summary>'+
+ (m.records.some(x=>x.history.length)?'<div class="yy-cult-history">'+m.records.map(x=>x.history.length?
+  '<p class="micro"><b>'+escape(x.name)+'</b> · 수련 이력: '+x.history.map(h=>escape(h.name)+' '+h.value).join(' / ')+'</p>':'').join('')+'</div>':'')+
+ (skillCount?'<details class="account-track compact-reference"><summary>습득 무학별 수련 기여분 · '+skillCount+'건</summary>'+
  '<div class="yy-account-scroll"><table class="module-table"><thead><tr><th>계열</th><th>무학</th><th>복제 원본</th><th>정진</th><th>수련</th><th>기여</th></tr></thead><tbody>'+
  m.records.flatMap(x=>x.skills.map(k=>{
   const ko=(window.NANGMAN_54506_MARTIAL_KO||{})[String(k.id)];
@@ -5211,7 +5211,7 @@ function yyCultivationView(role){
   return '<tr><td>'+escape(x.name)+'</td><td>'+escape(label)+' <small>#'+escape(k.id)+'</small></td>'+
   '<td>'+(k.copyId?'#'+escape(k.copyId):'—')+'</td><td>'+escape(k.chong??'—')+'</td><td>'+escape(k.level??'—')+'</td><td>'+(k.current===null?'미확인':k.current)+'</td></tr>';
  })).join('')+
- '</tbody></table></div></details>'+
+ '</tbody></table></div></details>':'')+
  '<p class="micro">총 수련 '+(m.total??'미확인')+' / 9,000 · 저장 추가 수련 합계 '+(m.savedExtra??'미확인')+
  ' · 이전 가능 합계 '+(m.transferable??'미확인')+'</p>');
 }
