@@ -11,7 +11,9 @@ async function run(opts){
  const better=r=>r?.native_verified===true&&Number.isSafeInteger(r.pills)&&r.pills>=0&&r.pills<=initialBest&&Number.isSafeInteger(r.washes)&&r.washes>=0&&Array.isArray(r.actions)&&Array.isArray(r.final_slots)&&r.final_slots.length===4&&ids.every(id=>r.final_slots.some(t=>Number(t.id)===id))&&(!best||r.pills<best.pills||r.pills===best.pills&&r.washes<best.washes);
  const publish=rows=>{for(const r of rows||[])if(better(r)){best=r;onVerifiedCandidate([r]);}};
  const verifyRestore=()=>{if(!guard.statesEqual(getState(),original))throw Error('혼합 확장 단계 원본 상태 복원 실패');};
- const common={...opts,desiredIds:ids,progress,onVerifiedCandidate:publish};
+ const costPolicy=opts.mixedMinCostPolicy!==false&&grades.filter(g=>g===4).length===1;
+ const common={...opts,...(costPolicy?{mixedPrefixLimit:96,mixedRootBudgetFraction:.04,mixedMacroBudgetFraction:.15,mixedPairPurplePriority:1000}:{}),desiredIds:ids,progress,onVerifiedCandidate:publish};
+ if(costPolicy)diagnostics.costPolicy='one-purple-wide-prefix';
  try{
   let prefixes=[];
   if(prefix&&remaining()>1000){try{const p=prefix.generate({...common,timeBudgetMs:Math.min(10000,Math.floor(timeBudgetMs*.35)),maxCalls:8});prefixes=p.prefixes||[];diagnostics.prefix=p.diagnostics;}catch(e){if(/복원|restore/i.test(String(e?.message||e)))throw e;diagnostics.prefixError=String(e?.message||e);}verifyRestore();}
