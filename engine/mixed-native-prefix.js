@@ -2,7 +2,7 @@
  * all actions, costs, slot order and requested subgoals are replayed before use. */
 (function(root){'use strict';
 const clone=x=>JSON.parse(JSON.stringify(x));
-function generate({desiredIds,talents,getState,setState,washMulti,exchangeTalent,guard,nativeSearch,initialBest=Infinity,horizon=4500,timeBudgetMs=20000,maxCalls=8,segmentEvents=true,carrierEvents=true,permutationMode=false,dedupVerifiedReplay=true}){
+function generate({desiredIds,talents,getState,setState,washMulti,exchangeTalent,guard,nativeSearch,initialBest=Infinity,horizon=4500,timeBudgetMs=20000,maxCalls=8,segmentEvents=true,carrierEvents=true,permutationMode=false,dedupVerifiedReplay=true,mixedPrefixLimit=32}){
  const goals=desiredIds.map(Number),purple=goals.filter(id=>Number(talents[id]?.pinzhi)===4),original=clone(getState()),base={...clone(original),bag_pills:Math.max(100000,Number(original.bag_pills)||0),has_bag_pills:true},started=Date.now();
  const stats={calls:0,raw:0,verified:0,rejected:0,partialCount:0,segmentEvents:0,carrierEvents:0,replayed:0,duplicateReplaySkipped:0,sets:[]};const candidates=[],seen=new Set(),names=new Map(),verifiedRaw=new Set();
  for(const [id,t] of Object.entries(talents)){const a=names.get(t.name)||[];a.push(Number(id));names.set(t.name,a);}
@@ -43,7 +43,9 @@ function generate({desiredIds,talents,getState,setState,washMulti,exchangeTalent
  const sets=[];const permutations=ids=>ids.length<2?[ids]:ids.flatMap((id,i)=>permutations(ids.filter((_,j)=>i!==j)).map(rest=>[id,...rest]));if(purple.length>1)sets.push(...(permutationMode?permutations(purple):[purple]));for(let i=0;i<purple.length;i++)for(let j=i+1;j<purple.length;j++)if(purple.length!==2)sets.push([purple[i],purple[j]]);for(const id of purple)sets.push([id]);
  try{outer:for(const pad of [0,5,10])for(const targets of sets){if(stats.calls>=maxCalls||Date.now()-started>=timeBudgetMs)break outer;restore(base);stats.calls++;const attempt={size:targets.length,pad,order:targets.slice()};stats.sets.push(attempt);let result;try{result=guard.run({getState,setState,search:nativeSearch},{desired_ids:targets,max_pad:pad,horizon,top_n:8});}catch(e){if(/복원|restore/i.test(String(e.message)))throw e;continue;}
   attempt.rawBest=(result.routes||[]).reduce((v,r)=>Math.min(v,Number(r.pills)),Infinity);if(!Number.isFinite(attempt.rawBest))attempt.rawBest=null;for(const raw of result.routes||[]){stats.raw++;
-  // Reuse only identical successful replay from this run and original state.
+  // All calls share the same original state. Reuse only an identical
+  // successful route replay for the same requested goal set. Failed or
+  // incomplete replays are never entered in this cache.
   const replayKey=dedupVerifiedReplay?JSON.stringify([targets,raw.actions,raw.washes,raw.pills,raw.final_slots]):null;
   if(replayKey!==null&&verifiedRaw.has(replayKey)){stats.duplicateReplaySkipped++;stats.verified++;attempt.verifiedBest=Math.min(attempt.verifiedBest??Infinity,Number(raw.pills));continue;}
   let ms;stats.replayed++;try{ms=replay(raw,targets);}catch(e){if(/복원|restore/i.test(String(e.message)))throw e;ms=null;}if(!ms){stats.rejected++;continue;}if(replayKey!==null)verifiedRaw.add(replayKey);stats.verified++;attempt.verifiedBest=Math.min(attempt.verifiedBest??Infinity,Number(raw.pills));for(const r of ms){const key=JSON.stringify([r.actions,r.final_slots]);if(seen.has(key))continue;seen.add(key);candidates.push(r);}}
@@ -51,7 +53,7 @@ function generate({desiredIds,talents,getState,setState,washMulti,exchangeTalent
  const grade=id=>Number(talents[id]?.pinzhi),score=r=>r.pills-1400*goals.filter(id=>r.final_slots.some(t=>Number(t.id)===id)).length-400*purple.filter(id=>r.final_slots.some(t=>Number(t.id)===id)).length;
  // Keep different held-goal sets and costs, not merely the cheapest terminal anchor.
  const groups=new Map();for(const r of candidates){const k=goals.filter(id=>r.final_slots.some(t=>Number(t.id)===id)).join(',')+':'+Math.floor(r.washes/32);const a=groups.get(k)||[];a.push(r);a.sort((a,b)=>score(a)-score(b));groups.set(k,a.slice(0,3));}
- const buckets=[...groups.values()].sort((a,b)=>score(a[0])-score(b[0])),out=[],chosen=new Set();const add=r=>{if(r&&!chosen.has(r)&&out.length<32){out.push(r);chosen.add(r);}};if(segmentEvents){const color=buckets.filter(b=>b[0].final_slots.some(t=>goals.includes(Number(t.id))&&grade(t.id)<4));for(const b of color.slice(0,10))add(b[0]);}if(carrierEvents){const carrier=buckets.filter(b=>!b[0].final_slots.some(t=>goals.includes(Number(t.id))));carrier.sort((a,b)=>Number(conflict(b[0].final_slots))-Number(conflict(a[0].final_slots))||score(a[0])-score(b[0]));for(const b of carrier.slice(0,6))add(b[0]);}for(let i=0;i<3&&out.length<32;i++)for(const b of buckets){add(b[i]);if(out.length===32)break;}
+ const buckets=[...groups.values()].sort((a,b)=>score(a[0])-score(b[0])),out=[],chosen=new Set();const add=r=>{if(r&&!chosen.has(r)&&out.length<mixedPrefixLimit){out.push(r);chosen.add(r);}};if(segmentEvents){const color=buckets.filter(b=>b[0].final_slots.some(t=>goals.includes(Number(t.id))&&grade(t.id)<4));for(const b of color.slice(0,10))add(b[0]);}if(carrierEvents){const carrier=buckets.filter(b=>!b[0].final_slots.some(t=>goals.includes(Number(t.id))));carrier.sort((a,b)=>Number(conflict(b[0].final_slots))-Number(conflict(a[0].final_slots))||score(a[0])-score(b[0]));for(const b of carrier.slice(0,6))add(b[0]);}for(let i=0;i<3&&out.length<mixedPrefixLimit;i++)for(const b of buckets){add(b[i]);if(out.length===mixedPrefixLimit)break;}
  stats.partialCount=out.length;stats.elapsedMs=Date.now()-started;return {prefixes:out,diagnostics:stats};
  }finally{restore(original);}
 }
