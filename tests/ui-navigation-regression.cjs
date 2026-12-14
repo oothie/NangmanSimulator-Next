@@ -516,12 +516,14 @@ const root={Items:[],globalVariable:{}},role={id:1,raw:{ID:1,BornTalent:{S:3},Ta
 const mapped=yyWashStateFromSave(root,role,{});if(JSON.stringify(mapped.talents.map(t=>t.locked))!==JSON.stringify([true,false,true,true]))throw Error('saved lock normalization');
 `)();
 const manualSource=take('let manualWashView=null','function renderMainView(');
+const manualImport=/import\('\.\/engine\/manual-wash-native\.js\?rev=[^']+'\)/;
+assert.ok(manualImport.test(manualSource),'manual wash import must be present in production source');
 await new Function('return (async()=>{'+
 `let save={},roles=[{id:1},{id:2}],selected=0,v='wash',sub='sim',applied=[],disposed=0,paused=0;
 const node={},host={replaceChildren(x){x.parentNode=this;},innerHTML:''},document={documentElement:{dataset:{theme:'paper'}}};
 const $=id=>v==='wash'&&sub==='sim'?host:null;
 const view={node,apply:(s,r)=>applied.push([s,r]),pause:()=>paused++,dispose:()=>disposed++};
-`+manualSource.replace("import('./engine/manual-wash-native.js?rev=20261211-native-v1')","Promise.resolve({createManualWash:()=>view})")+
+`+manualSource.replace(manualImport,"Promise.resolve({createManualWash:()=>view})")+
 `updateManualWash();await manualWashPending;if(applied.length!==1||applied[0][1]!==1)throw Error('manual initial link');
 sub='auto';updateManualWash();if(paused!==1)throw Error('manual pause');
 selected=1;sub='sim';updateManualWash();if(applied.at(-1)[1]!==2)throw Error('manual character link');
