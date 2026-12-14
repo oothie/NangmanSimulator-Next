@@ -5,13 +5,29 @@ permissions:
 jobs:
   relay:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       - run: |
           node tests/pure-relay-graph-native.test.cjs
           node tests/pure-relay-graph-transfer.test.cjs
           node tests/pure-expanded-graph-routing.test.cjs
           node tests/pure-relay-graph-root-variants.test.cjs
+          node tests/pure-expanded-cost-bands.test.cjs
+          node scripts/build-public-v114.cjs
+          test -s dist-public/engine/pure-expanded-relay-stage.js
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright-core
+      - run: node tests/wash-search-stage-browser.cjs
+      - run: node tests/wash-route-inspection-browser.cjs
+      - run: node tests/awash-ui-browser.cjs

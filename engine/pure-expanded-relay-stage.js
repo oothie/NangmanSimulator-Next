@@ -4,7 +4,7 @@
 const finiteCost=v=>v!==null&&v!==undefined&&v!==''&&Number.isSafeInteger(Number(v))&&Number(v)>=0;
 function eligible(request,talents){const ids=request?.desired_ids;if(request?.search_mode!=='expanded'||!Array.isArray(ids)||ids.length!==4)return false;return new Set(ids.map(Number)).size===4&&ids.every(id=>Number(talents[id]?.pinzhi)===4);}
 function verified(route,ids){return route?.native_verified===true&&finiteCost(route.pills)&&finiteCost(route.washes)&&Array.isArray(route.final_slots)&&ids.every(id=>route.final_slots.some(t=>Number(t.id)===Number(id)));}
-async function run({request,talents,aptitudes,getState,setState,washMulti,exchangeTalent,guard,nativeSearch,luckPreview=null,getAvailableTalents=null,graphSearch=root.YYPureRelayGraph?.run,existingRoutes=[],timeBudgetMs=180000,progress=()=>{},onVerifiedCandidate=()=>{},search=root.YYPureRelaySearch?.run}){
+async function runSingle({request,talents,aptitudes,getState,setState,washMulti,exchangeTalent,guard,nativeSearch,luckPreview=null,getAvailableTalents=null,graphSearch=root.YYPureRelayGraph?.run,existingRoutes=[],timeBudgetMs=180000,progress=()=>{},onVerifiedCandidate=()=>{},search=root.YYPureRelaySearch?.run}){
  if(!eligible(request,talents))return {routes:[],diagnostics:{skipped:'not-expanded-four-purple'}};
  const ids=request.desired_ids.map(Number),bounds=existingRoutes.filter(r=>verified(r,ids)).map(r=>Number(r.pills));
  if(finiteCost(request.initial_best))bounds.push(Number(request.initial_best)); // parent passes only replay-verified incumbent
@@ -59,6 +59,51 @@ async function run({request,talents,aptitudes,getState,setState,washMulti,exchan
  if(guard.canonicalJson(getState())!==start)throw Error('확장 자맥 후속 그래프 원본 상태 복원 실패');
  return {...result,scanned:(result.scanned||0)+(graphResult?.scanned||0)+(graphTail?.scanned||0),diagnostics:{...result.diagnostics,graph:graphResult?.diagnostics||null,graphTail:graphTail?.diagnostics||null,graphError,graphPrefixCount:prefixes.length},routes:accepted.slice(0,Math.max(1,Number(request.top_n)||8)).map(a=>a.route)};
 }
-root.YYPureExpandedRelayStage={eligible,verified,run};
+// Cost-limited passes prioritize inexpensive initial wash streams, rather than
+// using a private route or a character-specific target cost. The first band
+// is half the unlocked wash budget at the current slot count (at least three
+// slots for four-purple searches), rounded down to a 3/2 dyadic ladder rung.
+// These bands are search heuristics, never lower bounds or proofs of optimality.
+function firstCostBand(state,horizon){
+ const slots=Math.min(4,Math.max(3,Number(state?.zizhi)-150||3));
+ const baseCost=slots===4?5:3;
+ const estimate=Math.max(1,Math.floor(Math.min(5000,Math.max(4500,Number(horizon)||2500))*baseCost/2));
+ const pow=2**Math.floor(Math.log2(estimate));
+ return Math.floor(estimate>=pow*1.5?pow*1.5:pow);
+}
+async function run(options){
+ const {request,talents,getState,guard,existingRoutes=[],timeBudgetMs=180000}=options;
+ if(!eligible(request,talents)||request.relay_cost_bands===false||request.relay_graph===false||typeof options.getAvailableTalents!=='function')return runSingle(options);
+ const total=Math.max(1,Math.min(210000,Math.floor(Number(timeBudgetMs)||180000)));
+ const ids=request.desired_ids.map(Number),known=existingRoutes.filter(r=>verified(r,ids)).map(r=>Number(r.pills));
+ if(finiteCost(request.initial_best))known.push(Number(request.initial_best));
+ const cap=Math.min(Infinity,...known),band=firstCostBand(getState(),request.horizon);
+ if(cap<=band||total<60000)return runSingle(options);
+ const initial=guard.canonicalJson(getState()),deadline=Date.now()+total,passes=[],collected=[];
+ const retain=routes=>{
+  for(const r of routes||[])if(verified(r,ids)&&Number(r.pills)<=cap){const key=JSON.stringify([r.actions,r.final_slots,r.pills]);if(!collected.some(x=>x.key===key))collected.push({key,route:r});}
+  collected.sort((a,b)=>Number(a.route.pills)-Number(b.route.pills)||Number(a.route.washes)-Number(b.route.washes));
+  if(collected.length)options.onVerifiedCandidate?.(collected.map(x=>x.route));
+ };
+ let scanned=0,last=null;
+ async function pass(limit,ms){
+  if(ms<=0)return;
+  const before=Date.now();
+  last=await runSingle({...options,request:{...request,initial_best:Number.isFinite(limit)?limit:undefined},timeBudgetMs:ms,onVerifiedCandidate:retain});
+  if(guard.canonicalJson(getState())!==initial)throw Error('비용 구간 탐색 원본 상태 복원 실패');
+  retain(last.routes);scanned+=last.scanned||0;
+  passes.push({limit:Number.isFinite(limit)?limit:null,elapsedMs:Date.now()-before,bestPills:last.routes?.[0]?.pills??null,diagnostics:last.diagnostics});
+ }
+ await pass(band,Math.floor(total*.75));
+ // If no route was found, widen to the original (possibly unbounded) search.
+ // Preserve any verified route before a second, tighter improvement pass.
+ const best=collected[0]?.route.pills;
+ if(best!==0&&deadline-Date.now()>1000){
+  const next=best==null?cap:Math.min(cap,Math.floor(best*.875));
+  if(next!==band)await pass(next,deadline-Date.now());
+ }
+ return {...last,scanned,routes:collected.slice(0,Math.max(1,Number(request.top_n)||8)).map(x=>x.route),diagnostics:{...last?.diagnostics,costBands:passes,firstCostBand:band,globalMinimumProven:false}};
+}
+root.YYPureExpandedRelayStage={eligible,verified,run,firstCostBand};
 if(typeof module!=='undefined')module.exports=root.YYPureExpandedRelayStage;
 })(typeof self!=='undefined'?self:globalThis);
