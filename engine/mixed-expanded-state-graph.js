@@ -133,7 +133,7 @@ function createTerminalOracle(model,goals,available){
  function priority(s){let best=0;for(const t of look(s)){const overlap=t.ids.filter(id=>s.ids.includes(id)).length;const potential=t.ids.filter(id=>s.ids.includes(id)||t.prefix.includes(id)).length;const nonGoal=t.ids.filter(id=>!goal.has(id)&&s.ids.includes(id)).length;best=Math.max(best,overlap*360+potential*340+nonGoal*180-Math.round(t.distance*38));}return best;}
  return {exact,look,priority,layouts,layoutCount:layouts.length};
 }
-async function run({desiredIds,talents,getState,setState,washMulti,exchangeTalent,getAvailableTalents,guard,initialBest=Infinity,horizon=4500,timeBudgetMs=30000,policy="continuation",prefixCandidates=[],projectPrefixes=true,mixedPairDiversity=true,retainInitial=true,mixedRootWithPrefixes=true,mixedImmediateTail=true,mixedCarrierMacro=true,mixedCarrierRefinement=false,mixedTerminalDedup=true,mixedExportPrefixes=false,exportPrefixes=false,onVerifiedCandidate=()=>{},progress=()=>{}}){
+async function run({desiredIds,talents,getState,setState,washMulti,exchangeTalent,getAvailableTalents,guard,initialBest=Infinity,horizon=4500,timeBudgetMs=30000,policy="continuation",prefixCandidates=[],projectPrefixes=true,mixedPairDiversity=true,retainInitial=true,mixedRootWithPrefixes=true,mixedImmediateTail=true,mixedCarrierMacro=true,mixedCarrierRefinement=false,mixedPairPurplePriority=0,mixedPrefixLimit=32,mixedRootBudgetFraction=null,mixedMacroBudgetFraction=.38,mixedTerminalDedup=true,mixedExportPrefixes=false,exportPrefixes=false,onVerifiedCandidate=()=>{},progress=()=>{}}){
  const mixedPolicy=policy==="mixed-continuation"&&desiredIds.length===4&&desiredIds.some(id=>Number(talents[id]?.pinzhi)!==4);if(policy==="mixed-continuation")policy="continuation";
  const macroPolicy=policy==="bridge-collision-macro",costHopPolicy=policy==="bridge-cost-hop"||macroPolicy,oneLockPolicy=policy==="bridge-one-lock"||costHopPolicy,exactTailPolicy=policy==="bridge-exact-tail"||oneLockPolicy,portfolioPolicy=policy==="bridge-layout-plan",carrierPolicy=policy==="bridge-carrier-layout"||portfolioPolicy,terminalPolicy=policy==="bridge-terminal-plan"||portfolioPolicy,preparedPolicy=policy==="bridge-prepared"||terminalPolicy||carrierPolicy||exactTailPolicy,oraclePolicy=policy==="bridge-oracle"||terminalPolicy,planned=policy==="bridge-plan"||policy==="bridge-suffix",suffix=policy==="bridge-suffix";if(planned||oraclePolicy||preparedPolicy)policy="bridge";
  const goals=desiredIds.map(Number),goal=new Set(goals),original=copy(getState()),base={...copy(original),bag_pills:Math.max(100000,Number(original.bag_pills)||0),has_bag_pills:true};const started=Date.now(),exportBudget=mixedExportPrefixes?Math.min(4000,Math.floor(timeBudgetMs*.12)):exportPrefixes?Math.min(1200,Math.floor(timeBudgetMs*.04)):0,deadline=started+timeBudgetMs-exportBudget;let cap=Number.isFinite(initialBest)?initialBest:Math.min(24000,horizon*10),best=null;
@@ -276,7 +276,7 @@ async function run({desiredIds,talents,getState,setState,washMulti,exchangeTalen
     if(macroJobs.size>=18000)continue;
     macroSeen.set(key,[...old.filter(x=>!(s.c<=x.c&&s.w<=x.w)),{c:s.c,w:s.w}]);
     const q=quality(s),group=keep.slice().sort((a,b)=>a-b).join(',')+':'+z;
-    macroJobs.push({s,m,z,group,rank:s.c-350*h+8*q.span});stats.mixedMacroJobs=(stats.mixedMacroJobs||0)+1;
+    macroJobs.push({s,m,z,group,rank:s.c-350*h+8*q.span-mixedPairPurplePriority*keep.filter(id=>grades[id]===4).length});stats.mixedMacroJobs=(stats.mixedMacroJobs||0)+1;
    }
   }
  }
@@ -323,7 +323,7 @@ async function run({desiredIds,talents,getState,setState,washMulti,exchangeTalen
   const h=held(s);const mk=mixedGoalKey(s),mc=stats.mixedGoalCosts||(stats.mixedGoalCosts={});mc[mk]=Math.min(mc[mk]??Infinity,s.c);for(let mask=1;mask<1<<s.ids.length;mask++){
    const ids=s.ids.filter((_,i)=>mask&(1<<i));if(!ids.every(id=>goal.has(id)))continue;
    if(ids.length===3&&h===3){const key=model.projectedWashKey(s,mask,4),old=mixedTailSeen.get(key)||[];if(old.some(v=>v.c<=s.c&&v.w<=s.w))continue;mixedTailSeen.set(key,[...old.filter(v=>!(s.c<=v.c&&s.w<=v.w)),{c:s.c,w:s.w}]);const missing=goals.find(id=>!ids.includes(id));const job={s,mask,z:4,rank:s.c-(grades[missing]<4?850:0)};stats.mixedTerminalJobs=(stats.mixedTerminalJobs||0)+1;if(mixedImmediateTail&&grades[missing]<4){stats.mixedImmediateTailScans=(stats.mixedImmediateTailScans||0)+1;mixedFinishProbe(job);}else mixedTail.push(job);}
-   if(ids.length===2&&(mixedPairDiversity||ids.every(id=>grades[id]===4)))for(const z of [...new Set([Math.max(3,s.z),4])]){const key=model.projectedWashKey(s,mask,z),old=mixedPairSeen.get(key)||[];if(old.some(v=>v.c<=s.c&&v.w<=s.w))continue;mixedPairSeen.set(key,[...old.filter(v=>!(s.c<=v.c&&s.w<=v.w)),{c:s.c,w:s.w}]);mixedPair.push({s,mask,z,group:ids.slice().sort((a,b)=>a-b).join(','),rank:s.c+(z===4?100:0)});stats.mixedPairJobs=(stats.mixedPairJobs||0)+1;}
+   if(ids.length===2&&(mixedPairDiversity||ids.every(id=>grades[id]===4)))for(const z of [...new Set([Math.max(3,s.z),4])]){const key=model.projectedWashKey(s,mask,z),old=mixedPairSeen.get(key)||[];if(old.some(v=>v.c<=s.c&&v.w<=s.w))continue;mixedPairSeen.set(key,[...old.filter(v=>!(s.c<=v.c&&s.w<=v.w)),{c:s.c,w:s.w}]);mixedPair.push({s,mask,z,group:ids.slice().sort((a,b)=>a-b).join(','),rank:s.c+(z===4?100:0)-mixedPairPurplePriority*ids.filter(id=>grades[id]===4).length});stats.mixedPairJobs=(stats.mixedPairJobs||0)+1;}
   }
  }
  function mixedFinishService(){const j=mixedTail.take();if(j)mixedFinishProbe(j);}
@@ -381,12 +381,12 @@ async function run({desiredIds,talents,getState,setState,washMulti,exchangeTalen
  if(!prefixCandidates.length||retainInitial)push(start);
  // Transfer only independently replayed in-run prefixes into the graph;
  // replay the entire chain again from the original state before acceptance.
- if(Array.isArray(prefixCandidates)){for(const prefix of prefixCandidates.slice(0,32)){
+ if(Array.isArray(prefixCandidates)){for(const prefix of prefixCandidates.slice(0,mixedPrefixLimit)){
   if(!alive())break;let n;if(mixedPolicy&&projectPrefixes){n=projectPrefix(model,start,prefix);if(n)stats.graphProjectedPrefixes=(stats.graphProjectedPrefixes||0)+1;}else{const s=applyPrefix({prefix,base,talents,getState,setState,washMulti,exchangeTalent});if(s)n={...model.normalize(s),prefix:copy(prefix)};}
   if(n&&valid(n)){stats.graphPrefixesAccepted++;push(n);}else stats.graphPrefixesRejected++;
  }restore(base);}
  if(!stats.graphPrefixesAccepted)push(start);
- const seedUntil=Date.now()+Math.floor(timeBudgetMs*(stats.graphPrefixesAccepted?(mixedPolicy&&mixedRootWithPrefixes?.22:0):.35));const originGroups=[];
+ const seedUntil=Date.now()+Math.floor(timeBudgetMs*(mixedRootBudgetFraction??(stats.graphPrefixesAccepted?(mixedPolicy&&mixedRootWithPrefixes?.22:0):.35)));const originGroups=[];
  if(start.luck==null&&(!stats.graphPrefixesAccepted||(mixedPolicy&&mixedRootWithPrefixes))){for(let z=Math.max(1,start.z);z<=4&&alive();z++){const rows=[];stream(start,0,z,Math.min(horizon,Math.floor(cap/COST[z])),(s,make)=>{if(s.ids.some(id=>grades[id]===4)||s.ids.some(lower))rows.push(make());});originGroups.push(rows);}
  // Process chronological rounds across aptitude branches. Early and late
  // roots both participate, with gold-adjacent rows first within each band.
@@ -413,7 +413,7 @@ async function run({desiredIds,talents,getState,setState,washMulti,exchangeTalen
  const seenStream=new Set();for(const {s} of seedHeap){if(seenStream.size>=(policy==="baseline"?256:768))break;const k=s.luck+':'+s.ids.filter(id=>grades[id]===4).join(',');if(seenStream.has(k))continue;seenStream.add(k);push(s);}
  if(mixedPolicy){const counts=bridgeRoots.seal();stats.mixedRootStreams=counts.streams;stats.mixedRootVariants=counts.variants;for(let i=0;i<640&&alive();i++){const e=bridgeRoots.take(valid,i%3===0);if(!e)break;push(e.s);stats.mixedRootAdmitted=(stats.mixedRootAdmitted||0)+1;}}
  stats.graphSeedRetained=seenStream.size;stats.graphSeedMs=Date.now()-started;
- if(mixedPolicy&&mixedCarrierMacro&&macroJobs.size){const until=Date.now()+Math.floor((deadline-Date.now())*.38),localAlive=()=>alive()&&Date.now()<until;while(macroJobs.size&&localAlive())macroService(localAlive);}
+ if(mixedPolicy&&mixedCarrierMacro&&macroJobs.size){const until=Date.now()+Math.floor((deadline-Date.now())*mixedMacroBudgetFraction),localAlive=()=>alive()&&Date.now()<until;while(macroJobs.size&&localAlive())macroService(localAlive);}
 
  // Exchange-epoch beam: every global edge consumes a genuine exchange.
  // Local setup edges prepare lower-family conflicts without assuming RNG.
