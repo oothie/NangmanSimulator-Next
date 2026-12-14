@@ -17,7 +17,7 @@ async function run(opts){
  try{
   let prefixes=[];
   if(prefix&&remaining()>1000){try{const p=prefix.generate({...common,timeBudgetMs:Math.min(10000,Math.floor(timeBudgetMs*.35)),maxCalls:8});prefixes=p.prefixes||[];diagnostics.prefix=p.diagnostics;}catch(e){if(/복원|restore/i.test(String(e?.message||e)))throw e;diagnostics.prefixError=String(e?.message||e);}verifyRestore();}
-  if(remaining()>0){try{const r=await graph.run({...common,prefixCandidates:prefixes,timeBudgetMs:remaining(),mixedCarrierRefinement:false});publish(r.routes);diagnostics.graph=r.diagnostics;}catch(e){if(/복원|restore/i.test(String(e?.message||e)))throw e;diagnostics.graphError=String(e?.message||e);}verifyRestore();}
+  if(remaining()>0){try{const r=await graph.run({...common,prefixCandidates:[...(Array.isArray(opts.incumbentPrefixes)?opts.incumbentPrefixes.slice(0,8):[]),...prefixes],timeBudgetMs:remaining(),mixedCarrierRefinement:false});publish(r.routes);diagnostics.graph=r.diagnostics;}catch(e){if(/복원|restore/i.test(String(e?.message||e)))throw e;diagnostics.graphError=String(e?.message||e);}verifyRestore();}
   return {routes:best?[best]:[],diagnostics:{...diagnostics,elapsedMs:Date.now()-start,globalMinimumProven:best?.pills===0}};
  }finally{if(!setState(original)||!guard.statesEqual(getState(),original))throw Error('혼합 확장 단계 원본 상태 복원 실패');}
 }
