@@ -413,21 +413,24 @@ self.addEventListener('message',async event=>{
      // Then allocate an independent window for general carrier/relay search.
      if(nativeFourPurple&&i===2&&!candidates.some(r=>Number(r.pills)===0)){
       try{
-       importScripts('../../engine/pure-relay-search.js?rev=20261214-expanded-v28',
-        '../../engine/pure-relay-graph.js?rev=20261214-expanded-v28',
-        '../../engine/pure-expanded-relay-stage.js?rev=20261214-expanded-v28');
+       importScripts('../../engine/pure-relay-search.js?rev=20261215-closure-v55',
+        '../../engine/pure-relay-graph.js?rev=20261215-closure-v55',
+        '../../engine/pure-expanded-relay-stage.js?rev=20261215-closure-v55',
+        '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
+        '../../engine/pure-relay-opening.js?rev=20261215-closure-v55',
+        '../../engine/pure-expanded-post-refinement.js?rev=20261215-closure-v55');
        let remaining=Math.max(1,Math.min(210000,480000-(Date.now()-searchStarted)));
        const relayStarted=Date.now();
        // Refine current-run padded routes before the independent relay search.
        if(candidates.length&&remaining>=2000){
         try{
-         importScripts('../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50','../../engine/pure-relay-opening.js?rev=20261215-opening-v52');
+         importScripts('../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50','../../engine/pure-relay-opening.js?rev=20261215-closure-v55');
          openingRefinement=self.YYPureRelaySplice.run({routes:candidates,desiredIds:ids,talents:TALENT_DATA,getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,getAvailableTalents:wasmGetAvailableTalents,guard:canonical(),maxRoutes:1,timeBudgetMs:Math.min(6500,Math.floor(remaining*.20)),onVerifiedCandidate:routes=>{
           for(const route of routes){const key=JSON.stringify([route.actions,route.final_slots,Number(route.pills)]);if(!signatures.has(key)){signatures.add(key);candidates.push(route);}}
           publishPartial({routes},{method:'expanded-opening-convergence'},'확장 탐색 · 슬롯 개방 시점 비용 개선');
          }});
         }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;openingRefinementError=String(error?.message||error);}
-        remaining=Math.max(1,remaining-(Date.now()-relayStarted));
+        remaining=Math.max(1,Math.min(210000,480000-(Date.now()-searchStarted)));
        }
        const verifiedBound=Math.min(quickBound,...verifiedCosts(candidates));
        const refinementStarted=Date.now();
@@ -436,10 +439,10 @@ self.addEventListener('message',async event=>{
          const refined=await self.YYPureRelayGraph.run({desiredIds:ids,talents:TALENT_DATA,getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,getAvailableTalents:wasmGetAvailableTalents,guard:canonical(),horizon:Math.max(horizon,4500),initialBest:verifiedBound-1,timeBudgetMs:Math.min(30000,Math.floor(remaining*.20)),policy:'bridge-collision-macro',prefixCandidates:incumbentReplay.prefixes,onVerifiedCandidate:routes=>publishPartial({routes},{method:'expanded-predecessor-refinement'},'확장 탐색 · 선행 경로 비용 개선'),progress});
          for(const route of refined.routes||[]){const key=JSON.stringify([route.actions,route.final_slots,Number(route.pills)]);if(!signatures.has(key)){signatures.add(key);candidates.push(route);}}
         }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;incumbentReplayError=String(error?.message||error);}
-        remaining=Math.max(1,remaining-(Date.now()-refinementStarted));
+        remaining=Math.max(1,Math.min(210000,480000-(Date.now()-searchStarted)));
        }
        const currentBound=Math.min(verifiedBound,...verifiedCosts(candidates));
-       const pureRequest={...request,initial_best:Number.isFinite(currentBound)?currentBound:undefined};
+       const pureRequest={...request,relay_continuation_portfolio:true,initial_best:Number.isFinite(currentBound)?currentBound:undefined};
        pureRelay=await self.YYPureExpandedRelayStage.run({request:pureRequest,talents:TALENT_DATA,aptitudes:ZZ_DATA,
         getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
         guard:canonical(),nativeSearch:wasmSearchWashRoutes,luckPreview:wasmPreviewLuckSeq,getAvailableTalents:typeof wasmGetAvailableTalents==='function'?wasmGetAvailableTalents:null,existingRoutes:candidates,timeBudgetMs:remaining,
