@@ -126,6 +126,29 @@ self.addEventListener('message',async event=>{
     colorPrepassError=String(error?.message||error);
    }
   }
+  // Mixed four-goal graph is expanded-only. Reallocate the existing
+  // conflict-portfolio budget; do not increase the aggregate stage budget.
+  let mixedRelay=null,mixedRelayError=null;
+  const useMixedRelay=expanded&&ids.length===4&&colorGoals&&
+   ids.some(id=>Number(TALENT_DATA[String(id)]?.pinzhi)===4)&&
+   ids.every(id=>[2,3,4].includes(Number(TALENT_DATA[String(id)]?.pinzhi)))&&
+   typeof wasmGetAvailableTalents==='function'&&typeof wasmWashMulti==='function';
+  const mixedRelayBudget=useMixedRelay?15000:0;
+  if(useMixedRelay){
+   try{
+    importScripts('../../engine/mixed-expanded-state-graph.js?rev=20261214-mixed-v34',
+     '../../engine/mixed-native-prefix.js?rev=20261214-mixed-v34',
+     '../../engine/mixed-expanded-relay-stage.js?rev=20261214-mixed-v34');
+    mixedRelay=await self.YYMixedExpandedRelayStage.run({desiredIds:ids,talents:TALENT_DATA,
+     getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,
+     exchangeTalent:wasmExchangeTalent,getAvailableTalents:wasmGetAvailableTalents,
+     nativeSearch:wasmSearchWashRoutes,guard:canonical(),horizon:Math.max(horizon,1140),
+     initialBest:Math.min(quickBound,...verifiedCosts(colorPrepass?.routes)),timeBudgetMs:mixedRelayBudget,
+     onVerifiedCandidate:routes=>publishPartial({routes},{method:'mixed-expanded-relay'},'확장 탐색 · 혼합 연쇄 치환 경로 검증'),
+     progress:data=>progress({...data,phase:'expanded-mixed-relay',completed:2,total:4})});
+    publishPartial(mixedRelay,mixedRelay.diagnostics,'확장 탐색 · 혼합 연쇄 치환 탐색 완료');
+   }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;mixedRelayError=String(error?.message||error);}
+  }
   let conflictPortfolio=null,conflictPortfolioError=null;
   const useConflictPortfolio=expanded&&colorGoals&&ids.length>=1&&ids.length<=4&&typeof wasmWashMulti==='function'&&ids.every(id=>[2,3,4].includes(Number(TALENT_DATA[String(id)]?.pinzhi)));
   const conflictBudget=ids.length===4&&anchor?.purple?.length===3?45000:20000;
@@ -135,7 +158,7 @@ self.addEventListener('message',async event=>{
     conflictPortfolio=await self.YYMixedConflictPortfolio.runVerified({
      desiredIds:ids,talents:TALENT_DATA,aptitudes:ZZ_DATA,getState:wasmGetState,setState:wasmSetState,
      washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,nativeSearch:wasmSearchWashRoutes,guard:canonical(),horizon:Math.max(horizon,2500),
-     initialBest:Math.min(quickBound,...verifiedCosts(colorPrepass?.routes)),timeBudgetMs:conflictBudget,
+     initialBest:Math.min(quickBound,...verifiedCosts(colorPrepass?.routes),...verifiedCosts(mixedRelay?.routes)),timeBudgetMs:Math.max(5000,conflictBudget-mixedRelayBudget),
      onVerifiedCandidate:routes=>publishPartial({routes},{method:'mixed-conflict-portfolio'},'확장 탐색 · 임시 잠금 및 동일 치환 경로 검증'),
      progress:data=>progress({...data,phase:'expanded-conflict-portfolio',completed:2,total:4})});
     publishPartial(conflictPortfolio,conflictPortfolio.diagnostics,'확장 탐색 · 혼합 연쇄 치환 후보 비교 완료');
@@ -158,7 +181,7 @@ self.addEventListener('message',async event=>{
      // Target-first verified routes give a legitimate upper bound. Keep
      // equal-cost nodes: their last zero-pill exchange may be different.
      initialBest:colorGoals?Math.min(quickBound,
-      ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(conflictPortfolio?.routes)):
+      ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(mixedRelay?.routes),...verifiedCosts(conflictPortfolio?.routes)):
       nativeBaseline?.routes?.length?
        Math.min(...nativeBaseline.routes.map(route=>Number(route.pills))):
        Infinity,
@@ -267,7 +290,7 @@ self.addEventListener('message',async event=>{
     deepSearch:expanded,timeBudgetMs:expanded&&colorGoals?55000:0,
     expandedPolicies:expanded&&colorGoals,
     initialBest:expanded&&colorGoals?Math.min(quickBound,
-     ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(conflictPortfolio?.routes),...verifiedCosts(chain?.routes)):Infinity,
+     ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(mixedRelay?.routes),...verifiedCosts(conflictPortfolio?.routes),...verifiedCosts(chain?.routes)):Infinity,
     getState:wasmGetState,setState:wasmSetState,doWash:wasmDoWash,
      exchangeTalent:wasmExchangeTalent,
     guard:canonical(),
@@ -288,7 +311,7 @@ self.addEventListener('message',async event=>{
     doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent,
     guard:canonical(),expanded,timeBudgetMs:expanded&&colorGoals?70000:0,
     initialBest:expanded&&colorGoals?Math.min(quickBound,
-     ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(conflictPortfolio?.routes),...verifiedCosts(chain?.routes)):Infinity,
+     ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(mixedRelay?.routes),...verifiedCosts(conflictPortfolio?.routes),...verifiedCosts(chain?.routes)):Infinity,
     onVerifiedCandidate:expanded?routes=>publishPartial({routes},
      {method:'purple-anchor-nearest-native-wash'},
      '확장 탐색 · 더 적은 세수단 혼합 경로 확인, 추가 분기 계산 중'):null,
@@ -319,7 +342,7 @@ self.addEventListener('message',async event=>{
      exchangeTalent:wasmExchangeTalent,
       guard:canonical(),allowMixed:true,initialBest:expanded&&colorGoals?
        Math.min(baselineCost,quickBound,
-        ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(conflictPortfolio?.routes),...verifiedCosts(chain?.routes)):baselineCost,
+        ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(mixedRelay?.routes),...verifiedCosts(conflictPortfolio?.routes),...verifiedCosts(chain?.routes)):baselineCost,
       deepSearch:expanded,timeBudgetMs:expanded&&colorGoals?30000:0,
       expandedPolicies:expanded&&colorGoals,
       nodeLimit:expanded?(colorGoals?5000:28000):Number.isFinite(baselineCost)?
@@ -441,11 +464,11 @@ self.addEventListener('message',async event=>{
     unsupportedNotProven:isMixed&&completeRoutes.length===0};
   }
   }catch(error){
-   if(!expanded||(!colorPrepass?.routes?.length&&!conflictPortfolio?.routes?.length&&!chain?.routes?.length&&!shenmai?.routes?.length&&!nativeBaseline?.routes?.length&&!(nativeFourPurple&&bestExtendedRoutes.length))||
+   if(!expanded||(!colorPrepass?.routes?.length&&!conflictPortfolio?.routes?.length&&!chain?.routes?.length&&!shenmai?.routes?.length&&!nativeBaseline?.routes?.length&&!bestExtendedRoutes.length)||
       /복원|restore/i.test(String(error?.message||error)))throw error;
    // Retain the chain's independently replayed, complete native path
    // even when another expanded-only search method rejects a branch.
-   result={routes:[...(nativeFourPurple?bestExtendedRoutes:[]),...(colorPrepass?.routes||[]),...(conflictPortfolio?.routes||[]),...(nativeBaseline?.routes||[]),...(chain?.routes||[]),...(shenmai?.routes||[])],
+   result={routes:[...bestExtendedRoutes,...(colorPrepass?.routes||[]),...(conflictPortfolio?.routes||[]),...(nativeBaseline?.routes||[]),...(chain?.routes||[]),...(shenmai?.routes||[])],
     scanned:chain?.scanned||0,error:null};
    diagnostics={method:'expanded-chain-fallback',
     fallbackCause:String(error?.message||error)};
@@ -484,6 +507,7 @@ self.addEventListener('message',async event=>{
     chainSearchError:chainFailure,
     colorPrepass:colorPrepass?.diagnostics||null,
     colorPrepassError,
+    ...(useMixedRelay?{mixedRelay:mixedRelay?.diagnostics||null,mixedRelayError}:{}),
     ...(useConflictPortfolio?{conflictPortfolio:conflictPortfolio?.diagnostics||null,conflictPortfolioError}:{}),
     allShenmaiSearch:shenmai?.diagnostics||null,
     allShenmaiVerified:shenmai?.verified||0,
