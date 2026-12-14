@@ -207,7 +207,7 @@ function makeNativeWashScanner({getState,setState,washMulti,key,alive,stats,maxB
  }
  observe.lastComplete=false;return observe;
 }
-async function run({desiredIds,talents,aptitudes,getState,setState,washMulti,exchangeTalent,guard,nativeSearch=null,prefixBudgetMs=undefined,maxPrefixCalls=12,prefixPadPortfolio=false,maxTailCalls=8,tailBudgetMs=undefined,scanCacheBytes=4*1024*1024,prioritizeGold=true,relayFrontier=true,tailMissingFirst=false,relayMilestoneBudgetMs=0,deepTerminalRelay=false,diverseCarrierBeam=false,alternatePrecursor=false,terminalPortfolioBudgetMs=0,naturalCarrierEvents=false,retainBatchEnd=false,checkpointStride=0,luckPreview=null,seedQualityBudgetMs=0,seedBurst=false,seedGuided=false,seedDiversity=false,seedScreen=false,firstLadderShare=.35,stagedCarrierLadder=false,lazyCarrierLadder=false,fairCarrierLadder=false,focusShare=.15,onMilestoneCandidate=null,graphPrefixes=[],horizon=4500,initialBest=Infinity,timeBudgetMs=30000,onVerifiedCandidate=null,progress=()=>{}}={}){
+async function run({desiredIds,talents,aptitudes,getState,setState,washMulti,exchangeTalent,guard,nativeSearch=null,prefixBudgetMs=undefined,maxPrefixCalls=12,prefixPadPortfolio=false,maxTailCalls=8,tailBudgetMs=undefined,scanCacheBytes=4*1024*1024,prioritizeGold=true,relayFrontier=true,tailMissingFirst=false,relayMilestoneBudgetMs=0,deepTerminalRelay=false,diverseCarrierBeam=false,alternatePrecursor=false,terminalPortfolioBudgetMs=0,naturalCarrierEvents=false,retainBatchEnd=false,checkpointStride=0,luckPreview=null,seedQualityBudgetMs=0,seedBurst=false,seedGuided=false,seedDiversity=false,seedScreen=false,firstLadderShare=.35,stagedCarrierLadder=false,lazyCarrierLadder=false,fairCarrierLadder=false,focusShare=.15,onMilestoneCandidate=null,graphPrefixes=[],importTailLimit=8,importTailFraction=.45,horizon=4500,initialBest=Infinity,timeBudgetMs=30000,onVerifiedCandidate=null,progress=()=>{}}={}){
  const ids=(desiredIds||[]).map(Number),grades=Object.create(null),types=Object.create(null);
  for(const [id,t] of Object.entries(talents||{})){grades[id]=Number(t?.pinzhi);types[id]=Number(t?.type);}
  const grade=id=>grades[id]??NaN,family=id=>types[id]??NaN;
@@ -428,7 +428,7 @@ async function run({desiredIds,talents,aptitudes,getState,setState,washMulti,exc
   if(!Array.isArray(actual)||!Array.isArray(reported)||actual.length!==reported.length)return false;
   return actual.every((t,i)=>{const r=reported[i];return r&&Number.isSafeInteger(Number(r.id))&&Number(t.id)===Number(r.id)&&typeof r.locked==='boolean'&&!!t.locked===r.locked;});
  }
- function normalizePrefix(route,targets,offset,origin=base,prefixActions=[],pillOffset=0){
+ function normalizePrefix(route,targets,offset,origin=base,prefixActions=[],pillOffset=0,capture=null){
   const reject=reason=>{stats.replayAttemptRejectReasons[reason]=(stats.replayAttemptRejectReasons[reason]||0)+1;return null;};
   const localW=wash(origin),localC=cost(origin);
   const rawCost=Number(route?.pills),rawWash=Number(route?.washes);
@@ -463,6 +463,10 @@ async function run({desiredIds,talents,aptitudes,getState,setState,washMulti,exc
     actions.push(action(after,'exchange',{from_id:from,to_id:to,from_index:i,from:name(from),to:name(to)}));
    }else if(!['wash_to','wash_until','skip'].includes(a.kind))return reject("unsupported-action");
    if(wash(getState())!==at||cost(getState())-localC!==expected)return reject("post-action-counter-mismatch");
+   if(capture&&['exchange','lock','unlock','keep'].includes(a.kind)){
+    const current=getState(),h=held(current).length,p=current.talents.filter(t=>grade(t.id)===4).length;
+    if(h<ids.length&&(h>0||positions(current).length)&&p>=1&&Number(current.exchange_count)>Number(base.exchange_count))capture.push({s:project(current),actions:actions.slice()});
+   }
   }
   let end=getState();const tail=localW+rawWash-wash(end);if(tail<0)return reject("tail-negative");
   if(tail){const rows=washMulti(tail);if(!Array.isArray(rows)||rows.length!==tail)return reject("tail-batch-incomplete");end=getState();actions.push(action(end,'wash_to'));}
@@ -481,12 +485,12 @@ async function run({desiredIds,talents,aptitudes,getState,setState,washMulti,exc
  // Original WASM reports total route cost/washes as *additional* values,
  // but action counters may be absolute from an intermediate starting state.
  // Validate one consistent offset for the entire trace, never one per action.
- function normalizeNativeRoute(route,targets,origin,prefixActions){
+ function normalizeNativeRoute(route,targets,origin,prefixActions,harvest=null){
   const w=wash(origin),c=cost(origin);
   for(const offset of [...new Set([0,w])])for(const pillOffset of [...new Set([c,0])]){
    if(!alive())return null;
-   const result=normalizePrefix(route,targets,offset,origin,prefixActions,pillOffset);
-   if(result){if(pillOffset!==0)stats.absoluteCostReplays++;return result;}
+   const captured=harvest?[]:null;const result=normalizePrefix(route,targets,offset,origin,prefixActions,pillOffset,captured);
+   if(result){if(pillOffset!==0)stats.absoluteCostReplays++;if(harvest)harvest.push(...captured);return result;}
   }
   return null;
  }
@@ -531,7 +535,7 @@ async function run({desiredIds,talents,aptitudes,getState,setState,washMulti,exc
  // Search full goal set (not only missing IDs), so native search cannot
  // silently lose an earlier goal. Verify local counters, then full route.
  const tailSeen=new Set();
- function nativeTail(node,allowLowHeld=false,singleVariant=false){
+ function nativeTail(node,allowLowHeld=false,singleVariant=false,forceFull=false){
   if(typeof nativeSearch!=='function'||typeof guard.run!=='function'||stats.tailCalls>=maxTailCalls||maxTailCalls<=0||!alive()||!allowLowHeld&&held(node.s).length<Math.max(1,ids.length-2)||complete(node.s))return;
   const budget=Math.max(0,Number(tailBudgetMs??Math.floor(timeBudgetMs*.15)));if(stats.tailMs>=budget)return;
   const sig=key(node.s);if(tailSeen.has(sig))return;tailSeen.add(sig);
@@ -544,7 +548,7 @@ async function run({desiredIds,talents,aptitudes,getState,setState,washMulti,exc
    // against the full target set from the original unmodified state.
    const variants=tailMissingFirst&&missing.length&&heldNow.length>0&&heldNow.length<4?
     [{n:configure(node,heldNow,Math.max(node.s.zizhi,150+ids.length)),targets:missing,missing:true},{n:node,targets:ids,missing:false}]:[{n:node,targets:ids,missing:false}];
-   const ordered=singleVariant?(heldNow.length<2?variants.slice(-1):variants.slice(0,1)):variants;
+   const ordered=forceFull?[{n:node,targets:ids,missing:false}]:singleVariant?(heldNow.length<2?variants.slice(-1):variants.slice(0,1)):variants;
    for(const v of ordered){
     if(!alive()||stats.tailCalls>=maxTailCalls||stats.tailMs+Date.now()-begin>=budget)break;
     const origin=replayState(v.n);if(!origin){stats.tailRejected++;continue;}
@@ -790,14 +794,42 @@ async function run({desiredIds,talents,aptitudes,getState,setState,washMulti,exc
    }
   }stats.firstCarrierProbes=probes;stats.secondCarrierProbes=second;
  }
- try{restore(compact);const start={s:compact,actions:[]};add(start);const imported=[];stats.graphImportsAccepted=0;stats.graphImportsRejected=0;stats.graphImportTailCalls=0;
+ try{restore(compact);const start={s:compact,actions:[]};add(start);const imported=[],harvested=[];stats.graphImportsAccepted=0;stats.graphImportsRejected=0;stats.graphImportTailCalls=0;
  // Input is a same-run graph prefix. Independently normalize all actions,
  // replay the complete prefix and use the actual native end state only.
- for(const r of (Array.isArray(graphPrefixes)?graphPrefixes:[]).slice(0,8)){if(!alive())break;if(r?.partial!==true||r.native_verified!==true||!Array.isArray(r.final_slots)||!Array.isArray(r.actions)||!Number.isSafeInteger(Number(r.exchanges))||Number(r.exchanges)!==r.actions.filter(a=>a?.kind==='exchange').length){stats.graphImportsRejected++;continue;}const n=normalizeNativeRoute(r,[],base,[]);if(!n||!replayState(n)){stats.graphImportsRejected++;continue;}const hint=Array.isArray(r.relay_plan_keep)?[...new Set(r.relay_plan_keep.map(Number))]:[];let tail=n;if(hint.length>=1&&hint.length<=3&&hint.every(id=>grade(id)===4&&n.s.talents.some(t=>Number(t.id)===id))){const configured=configure(n,hint,Math.max(154,n.s.zizhi));if(replayState(configured)){tail=configured;stats.graphImportPlanLocks=(stats.graphImportPlanLocks||0)+1;}}imported.push(tail);stats.graphImportsAccepted++;inspect(n);}
+ for(const r of (Array.isArray(graphPrefixes)?graphPrefixes:[]).slice(0,12)){if(!alive())break;if(r?.partial!==true||r.native_verified!==true||!Array.isArray(r.final_slots)||!Array.isArray(r.actions)||!Number.isSafeInteger(Number(r.exchanges))||Number(r.exchanges)!==r.actions.filter(a=>a?.kind==='exchange').length){stats.graphImportsRejected++;continue;}const captured=[];const n=normalizeNativeRoute(r,[],base,[],captured);if(!n||!replayState(n)){stats.graphImportsRejected++;continue;}const hint=Array.isArray(r.relay_plan_keep)?[...new Set(r.relay_plan_keep.map(Number))]:[];let tail=n;if(hint.length>=1&&hint.length<=3&&hint.every(id=>grade(id)===4&&n.s.talents.some(t=>Number(t.id)===id))){const configured=configure(n,hint,Math.max(154,n.s.zizhi));if(replayState(configured)){tail=configured;stats.graphImportPlanLocks=(stats.graphImportPlanLocks||0)+1;}}imported.push({original:n,planned:tail});harvested.push(...captured);stats.graphImportsAccepted++;inspect(n);}
  restore(compact);
  // Allocate a bounded native continuation phase before generating new
  // unrelated prefixes. Preserve the original search as a fallback.
- if(imported.length){const old=phaseDeadline;phaseDeadline=Date.now()+Math.max(1,Math.floor(timeBudgetMs*.20));try{const before=stats.tailCalls;for(const n of imported){if(!alive())break;nativeTail(n,true,true);if(stats.tailCalls-before>=3)break;}stats.graphImportTailCalls=stats.tailCalls-before;}finally{phaseDeadline=old;restore(compact);}}
+ if(imported.length){const old=phaseDeadline;phaseDeadline=Math.min(old,Date.now()+Math.max(1,Math.floor(timeBudgetMs*importTailFraction)));try{const before=stats.tailCalls;
+ const sorted=imported.slice().sort((a,b)=>cost(a.original.s)-cost(b.original.s));
+ const buckets=new Map(),unique=new Map(),freeSeen=new Set(),closureRows=[];
+ // Start from actually replayed action boundaries, including zero-goal
+ // collisions. Do not force a paid wash before a further legal exchange.
+ const closureUntil=Math.min(phaseDeadline,Date.now()+Math.max(1,Math.floor(timeBudgetMs*.08)));
+ for(const n of harvested.slice().sort((a,b)=>cost(a.s)-cost(b.s))){if(Date.now()>=closureUntil||!alive())break;
+  const queue=[{n,depth:0}];for(let i=0;i<queue.length&&i<32&&Date.now()<closureUntil&&alive();i++){
+   const {n:x,depth}=queue[i],sig=key(x.s);if(freeSeen.has(sig))continue;freeSeen.add(sig);
+   if(held(x.s).length>0){closureRows.push(x);if(complete(x.s)){finish(x);continue;}}
+   if(depth<10)for(const y of exchangeOnce(x))queue.push({n:y,depth:depth+1});
+  }
+ }
+ stats.graphHarvestClosureStates=freeSeen.size;stats.graphHarvestClosureGoals=closureRows.length;
+ for(const n of [...harvested,...closureRows]){const k=key(n.s),prior=unique.get(k);if(!prior||n.actions.length<prior.actions.length)unique.set(k,n);}
+ const ex=n=>Number(n.s.exchange_count)-Number(base.exchange_count),gold=n=>n.s.talents.filter(t=>grade(t.id)===4).length;
+ for(const n of unique.values()){const k=[held(n.s).slice().sort((a,b)=>a-b).join(','),gold(n),ex(n),n.s.talents.filter(t=>t.locked).map(t=>t.id).join(',')].join('|');const old=buckets.get(k);if(!old||cost(n.s)<cost(old.s))buckets.set(k,n);}
+ const ranked=[...buckets.values()].sort((a,b)=>cost(a.s)-cost(b.s)||ex(b)-ex(a));
+ const carrierDepth=new Map();for(const n of ranked){const k=held(n.s).length+':'+ex(n);if(!carrierDepth.has(k))carrierDepth.set(k,n);}
+ const diverse=[...carrierDepth.values()].sort((a,b)=>held(b.s).length-held(a.s).length||cost(a.s)-cost(b.s));
+ const chain=diverse.filter(n=>held(n.s).length===1&&gold(n)>=2).sort((a,b)=>ex(b)/(1+cost(b.s)-startC)-ex(a)/(1+cost(a.s)-startC));
+ const lowHeld=[...unique.values()].filter(n=>held(n.s).length>0).sort((a,b)=>cost(a.s)-cost(b.s)||ex(b)-ex(a));
+ const distinctGoals=new Map();for(const n of lowHeld){const k=[held(n.s).slice().sort((a,b)=>a-b).join(','),ex(n),gold(n)].join('|');if(!distinctGoals.has(k))distinctGoals.set(k,n);}
+ const selected=[],chosen=new Set();for(const n of [ranked[0],...[...distinctGoals.values()].slice(0,8),...chain.slice(0,4),...diverse,...ranked])if(n&&!chosen.has(n)){chosen.add(n);selected.push(n);if(selected.length>=16)break;}
+ stats.graphHarvested=harvested.length;stats.graphHarvestUnique=unique.size;stats.graphHarvestSelected=selected.length;
+ const queue=[];for(let i=0;i<Math.max(sorted.length,selected.length);i++){
+ if(selected[i]){const n=selected[i],h=held(n.s);queue.push({n,full:true});if(h.length>0&&h.length<4){const cfg=configure(n,h,Math.max(n.s.zizhi,154));if(key(cfg.s)!==key(n.s))queue.push({n:cfg,full:true});}}
+ if(sorted[i]){queue.push({n:sorted[i].original,full:true});if(sorted[i].planned!==sorted[i].original)queue.push({n:sorted[i].planned,full:true});}}
+ for(const {n,full} of queue){if(!alive()||stats.tailCalls-before>=importTailLimit)break;const prev=stats.tailCalls;nativeTail(n,true,true,full);if(stats.tailCalls>prev)(stats.graphImportTailOrder||=[]).push({pills:cost(n.s)-startC,goals:held(n.s).length,exchanges:n.actions.filter(a=>a.kind==='exchange').length});}stats.graphImportTailCalls=stats.tailCalls-before;}finally{phaseDeadline=old;restore(compact);}}
  const prefixes=nativePrefixes();for(const n of prefixes)inspect(n);
  // Spend a bounded share on diverse validated milestones before the old ladder.
  const focusUntil=Date.now()+Math.max(0,Math.floor(timeBudgetMs*focusShare));
