@@ -1,0 +1,22 @@
+name: Verify v28 public expanded assets
+on:
+  push:
+    branches: [experiment/verify-v28-deployment]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare live source against validated commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://nangman-sim.pages.dev
+          for file in engine/pure-expanded-relay-stage.js engine/pure-relay-graph.js engine/pure-relay-search.js vendor/yysim/native-auto-search-worker.js vendor/yysim/engine-worker.js engine/local-engine-bridge.js index.html; do
+            curl --retry 2 --max-time 12 -fsSL "$base/$file?release=$GITHUB_SHA" -o /tmp/live-v28-asset
+            cmp -s "$file" /tmp/live-v28-asset
+            echo "Verified live asset: $file"
+          done
