@@ -6,23 +6,26 @@ const ORDER=[401,418,408,264,192,245,400,267,193,207,407,244,189,190,406,243,188
 const COST=[1,1,2,3,5],PITY=[0,700,800,850,900],WEIGHT=[0,560,374,64,2];
 const LCG_ADD=Math.floor(0x330e*0x5deece66d/65536); // exact product below 2^53
 const random=(seed)=>((((Math.imul(seed|0,0xdeece66d)+LCG_ADD)>>>0)>>>1)%2047483645)+1;
-const pop=n=>{let c=0;while(n){n&=n-1;c++;}return c};
+const POP=[0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4];
+const pop=n=>POP[n]??0;
 const copy=s=>JSON.parse(JSON.stringify(s));
 function createModel(talents,initial,available){
  if(initial.mode!=='seed'||initial.rng_variant!=='73324'||ORDER.length!==Object.keys(talents).length||ORDER.some(id=>!talents[id]||!WEIGHT[talents[id].weight]))return null;
  const grades=[],families=[],pool=[],purple=[];for(const id of ORDER){const t=talents[id];grades[id]=Number(t.pinzhi);families[id]=Number(t.type);for(let i=0;i<WEIGHT[t.weight];i++)pool.push(id);if(t.pinzhi===4)purple.push(id,id);}
+ const allowByZ=[];for(const z of Object.keys(available)){const flags=new Uint8Array(Math.max(...ORDER)+1);for(const id of available[z])flags[id]=1;allowByZ[z]=flags;}
  const role=Number(initial.role_id)+Number(initial.salt),startW=Number(initial.total_wash),startC=Number(initial.total_pills);
  const normalize=s=>({z:Number(s.zizhi)-150,seed:Number(s.seed),rc:Number(s.born_rc),luck:s.luck_seed_inited?Number(s.luck_seed):null,lucky:Number(s.tal_lucky),ids:s.talents.map(t=>Number(t.id)),mask:s.talents.reduce((m,t,i)=>m|(t.locked?1<<i:0),0),c:Number(s.total_pills)-startC,w:Number(s.total_wash)-startW,ex:Number(s.exchange_count)-Number(initial.exchange_count),parent:null,op:null});
  const signature=s=>[s.z,s.seed,s.rc,s.luck??'-',s.lucky,s.mask,s.ids.join(',')].join('|');
  const same=(a,b)=>signature(a)===signature(b)&&a.c===b.c&&a.w===b.w&&a.ex===b.ex;
  function projectedWashKey(s,mask=s.mask,z=s.z){return [z,s.seed,s.rc,s.luck??"-",s.lucky,s.ids.filter((_,i)=>mask&(1<<i)).join(",")].join("|");}
- function wash(s,mask=s.mask,z=s.z){const n=pop(mask),need=z-n;if(need<=0||z<s.z||z>4||mask>>s.ids.length)return null;const ids=s.ids.filter((_,i)=>mask&(1<<i));let seed=s.seed,rc=s.rc,luck=s.luck,pity=s.lucky>=PITY[z],gold=false;const allow=available[z];if(!allow)return null;for(let draws=0;ids.length<z&&draws<10000;draws++){
+ function wash(s,mask=s.mask,z=s.z){const n=pop(mask),need=z-n;if(need<=0||z<s.z||z>4||mask>>s.ids.length)return null;const ids=[];for(let i=0;i<s.ids.length;i++)if(mask&(1<<i))ids.push(s.ids[i]);let seed=s.seed,rc=s.rc,luck=s.luck,pity=s.lucky>=PITY[z],gold=false;const allow=allowByZ[z];if(!allow)return null;for(let draws=0;ids.length<z&&draws<10000;draws++){
   let id;if(pity){luck=random((luck??seed)+purple.length+role);id=purple[luck%purple.length];}else{seed=random(seed+pool.length+role+rc);rc++;id=pool[seed%pool.length];}
-  if(!allow.has(id)||ids.includes(id)||gold&&grades[id]===4)continue;ids.push(id);if(grades[id]===4){gold=true;pity=false;}
+  if(!allow[id]||ids.includes(id)||gold&&grades[id]===4)continue;ids.push(id);if(grades[id]===4){gold=true;pity=false;}
  }if(ids.length!==z)return null;
  return {z,seed,rc,luck,lucky:gold?0:s.lucky+need,ids,mask:(1<<n)-1,c:s.c+COST[z]+(n?2*n-1:0),w:s.w+1,ex:s.ex};}
- function positions(s){const out=[],a=s.ids;for(let i=0;i<a.length;i++){if(grades[a[i]]!==4)continue;const f=families[a[i]];for(let j=0;j<a.length;j++){if(j!==i&&families[a[j]]===f&&(j<i||grades[a[j]]===4)){out.push(i);break;}}}return out;}
- function exchange(s,i){if(!positions(s).includes(i))return null;const ids=s.ids.filter((_,j)=>j!==i);let luck=s.luck??s.seed,mask=0;for(let j=0,k=0;j<s.ids.length;j++)if(j!==i){if(s.mask&(1<<j))mask|=1<<k;k++;}for(let n=0;n<10000;n++){luck=random(luck+purple.length+role);const id=purple[luck%purple.length];if(!available[s.z]?.has(id)||ids.includes(id))continue;return {...s,ids:ids.concat(id),mask,luck,lucky:0,ex:s.ex+1};}return null;}
+ function canExchange(a,i){if(grades[a[i]]!==4)return false;const f=families[a[i]];for(let j=0;j<a.length;j++)if(j!==i&&families[a[j]]===f&&(j<i||grades[a[j]]===4))return true;return false;}
+ function positions(s){const out=[],a=s.ids;for(let i=0;i<a.length;i++)if(canExchange(a,i))out.push(i);return out;}
+ function exchange(s,i){if(!canExchange(s.ids,i))return null;const ids=s.ids.filter((_,j)=>j!==i);let luck=s.luck??s.seed,mask=0;for(let j=0,k=0;j<s.ids.length;j++)if(j!==i){if(s.mask&(1<<j))mask|=1<<k;k++;}for(let n=0;n<10000;n++){luck=random(luck+purple.length+role);const id=purple[luck%purple.length];if(!allowByZ[s.z]?.[id]||ids.includes(id))continue;return {...s,ids:ids.concat(id),mask,luck,lucky:0,ex:s.ex+1};}return null;}
  // A retained layout can support a same-family purple collision only if
  // the lower carrier precedes it, or a distinct purple shares its family.
  // This is a ranking hint for a future wash, never an eligibility cutoff.
@@ -34,8 +37,8 @@ function createModel(talents,initial,available){
   const possible=ids.length<z&&[...lowerFamilies].some(f=>purple.some(id=>families[id]===f&&available[z]?.has(id)&&!ids.includes(id)));
   return {ready:ready.size,possible,futureCarrier,futurePurple,lowerCount:lowerFamilies.size};
  }
- function preview(s,n=32){let luck=s.luck??s.seed;const ids=[];for(let i=0;i<10000&&ids.length<n;i++){luck=random(luck+purple.length+role);const id=purple[luck%purple.length];if(available[s.z]?.has(id))ids.push(id);}return ids;}
- function drawSteps(s,n=12){let luck=s.luck??s.seed;const out=[];for(let i=0;i<10000&&out.length<n;i++){luck=random(luck+purple.length+role);const id=purple[luck%purple.length];if(available[s.z]?.has(id))out.push({id,luck});}return out;}
+ function preview(s,n=32){let luck=s.luck??s.seed;const ids=[];for(let i=0;i<10000&&ids.length<n;i++){luck=random(luck+purple.length+role);const id=purple[luck%purple.length];if(allowByZ[s.z]?.[id])ids.push(id);}return ids;}
+ function drawSteps(s,n=12){let luck=s.luck??s.seed;const out=[];for(let i=0;i<10000&&out.length<n;i++){luck=random(luck+purple.length+role);const id=purple[luck%purple.length];if(allowByZ[s.z]?.[id])out.push({id,luck});}return out;}
  return {normalize,signature,same,wash,exchange,positions,preview,drawSteps,projectedWashKey,maskReadiness,grades,families};
 }
 // Replay an internally generated action prefix on native WASM. This is not a

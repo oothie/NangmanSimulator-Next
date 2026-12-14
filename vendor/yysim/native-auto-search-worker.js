@@ -382,9 +382,9 @@ self.addEventListener('message',async event=>{
      // Then allocate an independent window for general carrier/relay search.
      if(nativeFourPurple&&i===2&&!candidates.some(r=>Number(r.pills)===0)){
       try{
-       importScripts('../../engine/pure-relay-search.js?rev=20261214-expanded-v27',
-        '../../engine/pure-relay-graph.js?rev=20261214-expanded-v27',
-        '../../engine/pure-expanded-relay-stage.js?rev=20261214-expanded-v27');
+       importScripts('../../engine/pure-relay-search.js?rev=20261214-expanded-v28',
+        '../../engine/pure-relay-graph.js?rev=20261214-expanded-v28',
+        '../../engine/pure-expanded-relay-stage.js?rev=20261214-expanded-v28');
        const remaining=Math.max(1,Math.min(210000,480000-(Date.now()-searchStarted)));
        pureRelay=await self.YYPureExpandedRelayStage.run({request,talents:TALENT_DATA,aptitudes:ZZ_DATA,
         getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,

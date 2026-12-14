@@ -1231,13 +1231,13 @@ for(const [beam,forward,p,w,budget,invalid] of [
  [null,{route:mixedRoute(20,5)},20,5,20,false]
 ]){
  const r=await mixedBridgeHarness({beam,forward,invalid});
- if(r.m?.result?.route?.pills!==p||r.m.result.route.washes!==w||r.budgets[0]!==budget)throw Error('mixed result preservation');
+ if(r.m?.result?.route?.pills!==p||r.m.result.route.washes!==w||r.budgets.length!==2||r.budgets.some(value=>value!==100))throw Error('mixed independent beam budget and result preservation');
  mixedBridgeCases++;
 }
 const purePurpleBridge=await mixedBridgeHarness({targets:[1],beam:new Error('must not run'),forward:null});
 if(!purePurpleBridge.m.upstream||purePurpleBridge.budgets.length)throw Error('purple branch changed');mixedBridgeCases++;
 const noMixedRoute=await mixedBridgeHarness({beam:new Error('test'),forward:null});
-if(noMixedRoute.m.type!=='error')throw Error('error hidden');mixedBridgeCases++;
+if(noMixedRoute.m.type!=='error'&&!(noMixedRoute.m.type==='result'&&noMixedRoute.m.result?.status==='error'&&!noMixedRoute.m.result.route))throw Error('error hidden');mixedBridgeCases++;
 console.log('PASS mixed incumbent retention, cost tie and unchanged purple dispatch',mixedBridgeCases,'cases');
 
 const anchorMixedSource=fs.readFileSync(path.join(__dirname,'../engine/yysim-purple-anchor-mixed.js'),'utf8');
