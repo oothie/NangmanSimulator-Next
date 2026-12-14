@@ -590,7 +590,9 @@ const server=http.createServer((req,res)=>{
  await page.locator('#purpleDetailPrev').click();assert.equal(await purplePos(),'30번째 획득');
  await page.locator('#purpleDetailNext').click();assert.equal(await purplePos(),'31번째 획득');
  await page.locator('#dback233').click();await purple.locator('[data-ordinal="31"]').waitFor();
- const totalOrdinals=Number((await purple.locator('#targetMeta').innerText()).match(/동일 장비 ID (\d+)개/)[1]);
+ const targetMeta=await purple.locator('#targetMeta').innerText(),ordinalMatch=targetMeta.match(/동일 장비(?: ID)? (\d+)개/);
+ assert.ok(ordinalMatch,'same-item ordinal count missing: '+targetMeta);
+ const totalOrdinals=Number(ordinalMatch[1]);
  assert.equal(await purple.locator('#pageInfo').innerText(),'1 / '+Math.ceil((totalOrdinals-18)/100)+' 페이지');
  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  const returnedAnchor=await purple.locator('[data-ordinal="31"]').evaluate(el=>{const box=el.getBoundingClientRect();return box.top>=0&&box.bottom<=window.innerHeight});
