@@ -406,7 +406,7 @@ self.addEventListener('message',async event=>{
       Number(route.pills)])));
     if(candidates.length){
      result={routes:candidates.slice().sort((a,b)=>Number(a.pills)-Number(b.pills))
-      .slice(0,topN),scanned:nativeBaseline.scanned||0,error:null};
+      .slice(0,topN),scanned:nativeBaseline?.scanned||0,error:null};
     }
     for(let i=0;i<pads.length;i++){
      // Preserve pad 0/5 (including legacy four-purple regression paths).
