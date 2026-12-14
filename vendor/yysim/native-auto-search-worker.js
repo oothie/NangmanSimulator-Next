@@ -136,9 +136,9 @@ self.addEventListener('message',async event=>{
   const mixedRelayBudget=useMixedRelay?15000:0;
   if(useMixedRelay){
    try{
-    importScripts('../../engine/mixed-expanded-state-graph.js?rev=20261214-mixed-v34',
-     '../../engine/mixed-native-prefix.js?rev=20261214-mixed-prefix-v40',
-     '../../engine/mixed-expanded-relay-stage.js?rev=20261214-mixed-v34');
+    importScripts('../../engine/mixed-expanded-state-graph.js?rev=20261214-mixed-v46',
+     '../../engine/mixed-native-prefix.js?rev=20261214-mixed-v46',
+     '../../engine/mixed-expanded-relay-stage.js?rev=20261214-mixed-v46');
     mixedRelay=await self.YYMixedExpandedRelayStage.run({desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,
      exchangeTalent:wasmExchangeTalent,getAvailableTalents:wasmGetAvailableTalents,
