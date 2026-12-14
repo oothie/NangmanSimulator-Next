@@ -13,6 +13,7 @@ async function runSingle({request,talents,aptitudes,getState,setState,washMulti,
  if(typeof search!=='function')throw Error('확장 자맥 탐색 모듈 누락');
  const start=guard.canonicalJson(getState());
  let budget=Math.max(1,Math.min(210000,Math.floor(Number(timeBudgetMs)||180000)));
+ const continuationPortfolio=request.relay_continuation_portfolio===true;
  const naturalCarrierEvents=request.relay_natural_carriers===true;
  const seedQuality=request.relay_seed_quality===true;
  const prefixPortfolio=request.relay_prefix_portfolio===true; // experimental alternative, not the default
@@ -25,7 +26,7 @@ async function runSingle({request,talents,aptitudes,getState,setState,washMulti,
   try{
    graphEnabled=true;
    graphResult=await graphSearch({desiredIds:ids,talents,getState,setState,washMulti,exchangeTalent,getAvailableTalents,guard,initialBest:cap,
-    horizon:Math.min(5000,Math.max(4500,Number(request.horizon)||2500)),timeBudgetMs:Math.max(1,Math.floor(budget*.32)),policy:graphPolicy,prefixCandidates:resumePrefixes,exportPrefixes:['bridge-one-lock','bridge-cost-hop','bridge-collision-macro'].includes(graphPolicy),
+    horizon:Math.min(5000,Math.max(4500,Number(request.horizon)||2500)),timeBudgetMs:Math.max(1,continuationPortfolio?Math.min(60000,Math.floor(budget*.40)):Math.floor(budget*.32)),policy:graphPolicy,prefixCandidates:resumePrefixes,exportPrefixes:['bridge-one-lock','bridge-cost-hop','bridge-collision-macro'].includes(graphPolicy),
     progress:data=>progress({...data,phase:'expanded-purple-graph',stage:'확장 탐색 · 상태 전이 그래프'}),
     onVerifiedCandidate:routes=>{add(routes);if(accepted.length)onVerifiedCandidate(accepted.map(a=>a.route));}});
    add(graphResult.routes);
@@ -44,7 +45,7 @@ async function runSingle({request,talents,aptitudes,getState,setState,washMulti,
  const result=await search({desiredIds:ids,talents,aptitudes,getState,setState,washMulti,exchangeTalent,guard,nativeSearch,luckPreview,seedQualityBudgetMs:seedQuality?Math.floor(budget*.18):0,seedBurst:request.relay_seed_burst===true,seedGuided:request.relay_seed_guided===true,seedDiversity:request.relay_seed_diversity===true,seedScreen:request.relay_seed_screen===true,
   horizon:Math.min(5000,Math.max(4500,Number(request.horizon)||2500)),initialBest:Math.min(cap,...accepted.map(a=>Number(a.route.pills))),timeBudgetMs:budget,
   stagedCarrierLadder:request.relay_staged_carrier===true,lazyCarrierLadder:request.relay_lazy_carrier===true,fairCarrierLadder:request.relay_fair_carrier===true,naturalCarrierEvents,retainBatchEnd:true,checkpointStride:request.relay_sparse_checkpoints===true?64:0,tailMissingFirst:true,deepTerminalRelay:true,diverseCarrierBeam:true,alternatePrecursor:true,
-  prefixBudgetMs:Math.floor(budget*(prefixPortfolio ? .22 : seedQuality ? .12 : .15)),prefixPadPortfolio:prefixPortfolio,maxPrefixCalls:prefixPortfolio?18:12,tailBudgetMs:Math.floor(budget*.08),
+  prefixBudgetMs:Math.floor(budget*(prefixPortfolio ? .22 : seedQuality ? .12 : .15)),prefixPadPortfolio:prefixPortfolio,maxPrefixCalls:prefixPortfolio?18:12,tailBudgetMs:Math.floor(budget*(continuationPortfolio?.85:.08)),...(continuationPortfolio?{maxTailCalls:24,importTailLimit:24,importTailFraction:.92}:{}),
   firstLadderShare:prefixPortfolio ? .18 : seedQuality ? .16 : .20,focusShare:seedQuality?.08:.10,relayMilestoneBudgetMs:Math.floor(budget*(prefixPortfolio ? .18 : seedQuality ? .14 : .20)),terminalPortfolioBudgetMs:Math.floor(budget*(seedQuality?.14:.20)),
   onMilestoneCandidate:graphEnabled?keepPrefix:null,graphPrefixes:['bridge-one-lock','bridge-cost-hop','bridge-collision-macro'].includes(graphPolicy)?graphResult?.prefixes||[]:[],
   progress:data=>progress({...data,phase:'expanded-purple-relay',stage:'확장 탐색 · 자맥 잠금·연쇄 치환 경로 비교'}),
@@ -72,7 +73,7 @@ function firstCostBand(state,horizon){
  const pow=2**Math.floor(Math.log2(estimate));
  return Math.floor(estimate>=pow*1.5?pow*1.5:pow);
 }
-async function run(options){
+async function runCore(options){
  const {request,talents,getState,guard,existingRoutes=[],timeBudgetMs=180000}=options;
  if(!eligible(request,talents)||request.relay_cost_bands===false||request.relay_graph===false||typeof options.getAvailableTalents!=='function')return runSingle(options);
  const total=Math.max(1,Math.min(210000,Math.floor(Number(timeBudgetMs)||180000)));
@@ -122,6 +123,16 @@ async function run(options){
   if(next!==band)await pass(next,deadline-Date.now(),best!=null);
  }
  return {...last,scanned,routes:collected.slice(0,Math.max(1,Number(request.top_n)||8)).map(x=>x.route),diagnostics:{...last?.diagnostics,costBands:passes,firstCostBand:band,refinementFailed:passes.some(p=>p.refinementFailed===true),globalMinimumProven:false}};
+}
+async function run(options){
+ const {request,talents,getState,guard}=options;
+ if(!eligible(request,talents)||request.relay_continuation_portfolio!==true||typeof root.YYPureExpandedPostRefinement?.run!=='function')return runCore(options);
+ const total=Math.max(1,Math.min(210000,Math.floor(Number(options.timeBudgetMs)||180000))),reserve=total>=20000?Math.min(6500,Math.floor(total*.05)):0;
+ const initial=guard.canonicalJson(getState()),result=await runCore({...options,timeBudgetMs:total-reserve});
+ if(guard.canonicalJson(getState())!==initial)throw Error('확장 단계 원본 상태 복원 실패');
+ if(!reserve||!result.routes?.length)return result;
+ const refined=root.YYPureExpandedPostRefinement.run({...options,routes:result.routes,desiredIds:request.desired_ids,talents,getState,guard,timeBudgetMs:reserve});
+ return {...result,routes:refined.routes.slice(0,Math.max(1,Number(request.top_n)||8)),diagnostics:{...result.diagnostics,postOpening:refined.diagnostics}};
 }
 root.YYPureExpandedRelayStage={eligible,verified,run,firstCostBand};
 if(typeof module!=='undefined')module.exports=root.YYPureExpandedRelayStage;
