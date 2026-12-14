@@ -44,7 +44,61 @@ function optimize({model,start,route,goals,deadline=Date.now()+15000,maxSpan=80,
    }
   }
  }
- return {best,anchors,transitions,matches,candidates,convergenceChecks,lateConvergences,openingTransitions};
+ // Generalize opening convergence to each later aptitude upgrade, not just
+ // an opening before the first wash. Earlier and delayed openings are both
+ // legal only with the exact retained slot order and independently replayed suffix.
+ let laterOpeningTransitions=0,laterOpeningAnchors=0;
+ if(openingProbe){
+  for(let j=0;j<ops.length&&Date.now()<deadline;j++){
+   if(ops[j].kind!=='open'||j===0||states[j].w===start.w||states[j].z>=ops[j].z)continue;
+   const targetZ=ops[j].z;
+   for(let back=1;back<=12&&j-back>=0&&ops[j-back].kind==='wash'&&Date.now()<deadline;back++){
+    const i=j-back,base=states[i],keep=base.ids.filter((_,k)=>base.mask&(1<<k));
+    if(base.z>=targetZ||keep.length>=targetZ)continue;laterOpeningAnchors++;
+    let q=base,alt=[];const o={kind:'wash',z:targetZ,keep};
+    for(let k=0;k<Math.min(80,maxSpan)&&Date.now()<deadline;k++){
+     q=apply(q,o);if(!q||q.c>=best)break;alt.push(o);laterOpeningTransitions++;check(q,i,alt);
+    }
+   }
+   // Delay the upgrade only as long as the old aptitude permits a wash.
+   const base=states[j],keep=base.ids.filter((_,k)=>base.mask&(1<<k));
+   if(keep.length>=base.z)continue;let q=base,alt=[];
+   const before={kind:'wash',z:base.z,keep},after={kind:'wash',z:targetZ,keep};
+   for(let delay=1;delay<=12&&Date.now()<deadline;delay++){
+    q=apply(q,before);if(!q||q.c>=best)break;alt.push(before);laterOpeningTransitions++;check(q,j,alt);
+    let n=q,tail=[];for(let k=0;k<Math.min(80,maxSpan)&&Date.now()<deadline;k++){
+     n=apply(n,after);if(!n||n.c>=best)break;tail.push(after);laterOpeningTransitions++;check(n,j,[...alt,...tail]);
+    }
+   }
+  }
+ }
+ // Opening and the first new lock can be coupled: an initially dearer
+ // state may consume fewer washes after locking. Search two mask streams
+ // together before spending time on the broad independent graph.
+ let openingPairTransitions=0;
+ if(openingProbe){
+  for(let j=0;j<ops.length&&Date.now()<deadline;j++){
+   if(ops[j].kind!=='open'||states[j].w===start.w||states[j].z>=ops[j].z)continue;
+   const z=ops[j].z;
+   for(let back=1;back<=12&&j-back>=0&&ops[j-back].kind==='wash'&&Date.now()<deadline;back++){
+    const i=j-back,a=states[i];
+    for(let m=0;m<1<<a.ids.length&&Date.now()<deadline;m++){
+     if(pop(m)>=z)continue;const o={kind:'wash',z,keep:a.ids.filter((_,k)=>m&(1<<k))};let q=a,alt=[];
+     for(let n=0;n<6&&Date.now()<deadline;n++){
+      q=apply(q,o);if(!q||q.c>=best)break;alt.push(o);openingPairTransitions++;check(q,i,alt);
+      for(let mm=0;mm<1<<q.ids.length&&Date.now()<deadline;mm++){
+       if(pop(mm)>=z)continue;const oo={kind:'wash',z,keep:q.ids.filter((_,k)=>mm&(1<<k))};
+       if(oo.keep.join(',')===o.keep.join(','))continue;let v=q,tail=[];
+       for(let l=0;l<24&&Date.now()<deadline;l++){
+        v=apply(v,oo);if(!v||v.c>=best)break;tail.push(oo);openingPairTransitions++;check(v,i,[...alt,...tail]);
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+ return {best,anchors,transitions,matches,candidates,convergenceChecks,lateConvergences,openingTransitions,laterOpeningTransitions,laterOpeningAnchors,openingPairTransitions};
 }
 // Expanded worker integration: only current-run native routes are passed in.
 // Revalidate and canonicalize before graph search, and revalidate every result.
