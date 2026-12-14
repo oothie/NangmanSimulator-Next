@@ -1,0 +1,31 @@
+name: Expanded relay live asset verification
+on:
+  push:
+    branches: [experiment/expanded-relay-v26]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm public deployment of exact validated assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://nangman-sim.pages.dev
+          paths=(engine/pure-expanded-relay-stage.js engine/pure-relay-graph.js engine/pure-relay-search.js vendor/yysim/native-auto-search-worker.js vendor/yysim/engine-worker.js engine/local-engine-bridge.js)
+          for attempt in $(seq 1 18); do
+            ok=1
+            for file in "${paths[@]}"; do
+              if ! curl --max-time 12 -fsSL "$base/$file?release=$GITHUB_SHA" -o /tmp/live-relay-asset || ! cmp -s "$file" /tmp/live-relay-asset; then
+                ok=0
+                break
+              fi
+              echo "Verified live asset: $file"
+            done
+            if [ "$ok" = 1 ]; then exit 0; fi
+            sleep 6
+          done
+          exit 1
