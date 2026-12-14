@@ -94,7 +94,7 @@ try{
    const startState=wasmGetState();
    if(!startState||typeof startState!=='object')
     throw Error('원본 자동탐색 시작 상태를 읽지 못했습니다');
-   const worker=new Worker('./native-auto-search-worker.js?rev=20261214-mixed-v46');
+   const worker=new Worker('./native-auto-search-worker.js?rev=20261215-incumbents-v50');
    const response=await new Promise((resolve,reject)=>{
     const expanded=searchMode==='expanded';
     const colorExpanded=expanded&&ids.some(id=>[2,3].includes(Number(TALENT_DATA[String(id)]?.pinzhi)));
@@ -153,7 +153,8 @@ try{
     try{worker.postMessage({kind:'nangman-native-auto-search',requestId,
       state:startState,request:{desired_ids:ids,max_pad:maxPad,horizon,top_n:topN,
        search_mode:searchMode,
-       ...(searchMode==='expanded'&&initialBest!=null?{initial_best:initialBest}:{})}})}
+       ...(searchMode==='expanded'&&initialBest!=null?{initial_best:initialBest}:{}),
+       ...(searchMode==='expanded'&&Array.isArray(payload?.incumbent_routes)?{incumbent_routes:payload.incumbent_routes.slice(0,6)}:{})}})}
     catch(error){if(close())reject(error)}
    });
    send(requestId,true,response);
