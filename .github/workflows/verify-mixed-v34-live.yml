@@ -1,0 +1,29 @@
+name: Verify v34 public mixed assets
+on:
+  push:
+    branches: [experiment/verify-v34-deployment]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare live source against validated commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://nangman-sim.pages.dev
+          for file in engine/mixed-expanded-state-graph.js engine/mixed-native-prefix.js engine/mixed-expanded-relay-stage.js vendor/yysim/native-auto-search-worker.js vendor/yysim/engine-worker.js engine/local-engine-bridge.js index.html; do
+            matched=false
+            for attempt in 1 2 3 4 5; do
+              if curl --max-time 10 -fsSL "$base/$file?release=$GITHUB_SHA-$attempt" -o /tmp/live-v34-asset && cmp -s "$file" /tmp/live-v34-asset; then
+                echo "Verified live asset: $file"
+                matched=true
+                break
+              fi
+              sleep 5
+            done
+            test "$matched" = true
+          done
