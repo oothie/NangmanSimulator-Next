@@ -137,7 +137,7 @@ self.addEventListener('message',async event=>{
   if(useMixedRelay){
    try{
     importScripts('../../engine/mixed-expanded-state-graph.js?rev=20261214-mixed-v34',
-     '../../engine/mixed-native-prefix.js?rev=20261214-mixed-v34',
+     '../../engine/mixed-native-prefix.js?rev=20261214-mixed-prefix-v40',
      '../../engine/mixed-expanded-relay-stage.js?rev=20261214-mixed-v34');
     mixedRelay=await self.YYMixedExpandedRelayStage.run({desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,
