@@ -4,7 +4,7 @@
 const finiteCost=v=>v!==null&&v!==undefined&&v!==''&&Number.isSafeInteger(Number(v))&&Number(v)>=0;
 function eligible(request,talents){const ids=request?.desired_ids;if(request?.search_mode!=='expanded'||!Array.isArray(ids)||ids.length!==4)return false;return new Set(ids.map(Number)).size===4&&ids.every(id=>Number(talents[id]?.pinzhi)===4);}
 function verified(route,ids){return route?.native_verified===true&&finiteCost(route.pills)&&finiteCost(route.washes)&&Array.isArray(route.final_slots)&&ids.every(id=>route.final_slots.some(t=>Number(t.id)===Number(id)));}
-async function runSingle({request,talents,aptitudes,getState,setState,washMulti,exchangeTalent,guard,nativeSearch,luckPreview=null,getAvailableTalents=null,graphSearch=root.YYPureRelayGraph?.run,existingRoutes=[],timeBudgetMs=180000,progress=()=>{},onVerifiedCandidate=()=>{},search=root.YYPureRelaySearch?.run}){
+async function runSingle({request,talents,aptitudes,getState,setState,washMulti,exchangeTalent,guard,nativeSearch,luckPreview=null,getAvailableTalents=null,graphSearch=root.YYPureRelayGraph?.run,existingRoutes=[],timeBudgetMs=180000,progress=()=>{},onVerifiedCandidate=()=>{},resumePrefixes=[],onPartialPrefix=()=>{},search=root.YYPureRelaySearch?.run}){
  if(!eligible(request,talents))return {routes:[],diagnostics:{skipped:'not-expanded-four-purple'}};
  const ids=request.desired_ids.map(Number),bounds=existingRoutes.filter(r=>verified(r,ids)).map(r=>Number(r.pills));
  if(finiteCost(request.initial_best))bounds.push(Number(request.initial_best)); // parent passes only replay-verified incumbent
@@ -25,7 +25,7 @@ async function runSingle({request,talents,aptitudes,getState,setState,washMulti,
   try{
    graphEnabled=true;
    graphResult=await graphSearch({desiredIds:ids,talents,getState,setState,washMulti,exchangeTalent,getAvailableTalents,guard,initialBest:cap,
-    horizon:Math.min(5000,Math.max(4500,Number(request.horizon)||2500)),timeBudgetMs:Math.max(1,Math.floor(budget*.32)),policy:graphPolicy,exportPrefixes:['bridge-one-lock','bridge-cost-hop','bridge-collision-macro'].includes(graphPolicy),
+    horizon:Math.min(5000,Math.max(4500,Number(request.horizon)||2500)),timeBudgetMs:Math.max(1,Math.floor(budget*.32)),policy:graphPolicy,prefixCandidates:resumePrefixes,exportPrefixes:['bridge-one-lock','bridge-cost-hop','bridge-collision-macro'].includes(graphPolicy),
     progress:data=>progress({...data,phase:'expanded-purple-graph',stage:'확장 탐색 · 상태 전이 그래프'}),
     onVerifiedCandidate:routes=>{add(routes);if(accepted.length)onVerifiedCandidate(accepted.map(a=>a.route));}});
    add(graphResult.routes);
@@ -37,7 +37,8 @@ async function runSingle({request,talents,aptitudes,getState,setState,washMulti,
  }
  const keepPrefix=p=>{if(!p?.native_verified||!finiteCost(p.pills)||!finiteCost(p.washes)||Number(p.pills)>Math.min(cap,...accepted.map(a=>Number(a.route.pills)))||!Array.isArray(p.actions)||!Array.isArray(p.final_slots))return;
   const key=JSON.stringify([p.actions,p.final_slots]);if(prefixes.some(a=>a.key===key))return;const h=ids.filter(id=>p.final_slots.some(t=>Number(t.id)===id)).length;
-  prefixes.push({key,p,h});prefixes.sort((a,b)=>b.h-a.h||Number(a.p.pills)-Number(b.p.pills));if(prefixes.length>32)prefixes.pop();};
+  prefixes.push({key,p,h});prefixes.sort((a,b)=>b.h-a.h||Number(a.p.pills)-Number(b.p.pills));if(prefixes.length>32)prefixes.pop();if(prefixes.some(x=>x.key===key))onPartialPrefix(p);};
+ if(graphEnabled)for(const p of resumePrefixes)keepPrefix(p);
  if(['bridge-one-lock','bridge-cost-hop','bridge-collision-macro'].includes(graphPolicy))for(const p of graphResult?.prefixes||[])keepPrefix(p);
  if(graphEnabled)budget=Math.max(1,Math.floor(budget*.63));
  const result=await search({desiredIds:ids,talents,aptitudes,getState,setState,washMulti,exchangeTalent,guard,nativeSearch,luckPreview,seedQualityBudgetMs:seedQuality?Math.floor(budget*.18):0,seedBurst:request.relay_seed_burst===true,seedGuided:request.relay_seed_guided===true,seedDiversity:request.relay_seed_diversity===true,seedScreen:request.relay_seed_screen===true,
@@ -85,14 +86,32 @@ async function run(options){
   collected.sort((a,b)=>Number(a.route.pills)-Number(b.route.pills)||Number(a.route.washes)-Number(b.route.washes));
   if(collected.length)options.onVerifiedCandidate?.(collected.map(x=>x.route));
  };
- let scanned=0,last=null;
- async function pass(limit,ms){
+ let scanned=0,last=null;const inRunPrefixes=new Map();
+ // Internal candidates only. They must be independently replayed by the next
+ // graph before they can be expanded, and are never published as full routes.
+ function rememberPrefix(p){
+  if(p?.native_verified!==true||!finiteCost(p.pills)||!finiteCost(p.washes)||!Array.isArray(p.actions)||!Array.isArray(p.final_slots)||ids.every(id=>p.final_slots.some(t=>Number(t.id)===id)))return;
+  const key=JSON.stringify([p.actions,p.final_slots]);if(inRunPrefixes.has(key))return;
+  const h=ids.filter(id=>p.final_slots.some(t=>Number(t.id)===id)).length;
+  inRunPrefixes.set(key,{p,h});if(inRunPrefixes.size>32){const worst=[...inRunPrefixes.entries()].sort((a,b)=>a[1].h-b[1].h||Number(b[1].p.pills)-Number(a[1].p.pills))[0];inRunPrefixes.delete(worst[0]);}
+ }
+ async function pass(limit,ms,resume=false){
   if(ms<=0)return;
   const before=Date.now();
-  last=await runSingle({...options,request:{...request,initial_best:Number.isFinite(limit)?limit:undefined},timeBudgetMs:ms,onVerifiedCandidate:retain});
+  const resumePrefixes=resume&&request.relay_reuse_band_prefixes!==false?[...inRunPrefixes.values()].filter(x=>Number(x.p.pills)<=limit).sort((a,b)=>b.h-a.h||Number(a.p.pills)-Number(b.p.pills)).map(x=>x.p):[];
+  try{
+   last=await runSingle({...options,request:{...request,initial_best:Number.isFinite(limit)?limit:undefined},timeBudgetMs:ms,onVerifiedCandidate:retain,resumePrefixes,onPartialPrefix:rememberPrefix});
+  }catch(error){
+   // An optional refinement must never discard a fully replayed incumbent.
+   // A restoration error is fatal even if an earlier pass produced a route.
+   if(guard.canonicalJson(getState())!==initial||/복원|restore/i.test(String(error?.message||error)))throw Error('비용 구간 탐색 원본 상태 복원 실패');
+   if(!collected.length)throw error;
+   passes.push({limit:Number.isFinite(limit)?limit:null,elapsedMs:Date.now()-before,bestPills:null,reusedPrefixes:resumePrefixes.length,refinementFailed:true});
+   return;
+  }
   if(guard.canonicalJson(getState())!==initial)throw Error('비용 구간 탐색 원본 상태 복원 실패');
   retain(last.routes);scanned+=last.scanned||0;
-  passes.push({limit:Number.isFinite(limit)?limit:null,elapsedMs:Date.now()-before,bestPills:last.routes?.[0]?.pills??null,diagnostics:last.diagnostics});
+  passes.push({limit:Number.isFinite(limit)?limit:null,elapsedMs:Date.now()-before,bestPills:last.routes?.[0]?.pills??null,reusedPrefixes:resumePrefixes.length,diagnostics:last.diagnostics});
  }
  await pass(band,Math.floor(total*.75));
  // If no route was found, widen to the original (possibly unbounded) search.
@@ -100,9 +119,9 @@ async function run(options){
  const best=collected[0]?.route.pills;
  if(best!==0&&deadline-Date.now()>1000){
   const next=best==null?cap:Math.min(cap,Math.floor(best*.875));
-  if(next!==band)await pass(next,deadline-Date.now());
+  if(next!==band)await pass(next,deadline-Date.now(),best!=null);
  }
- return {...last,scanned,routes:collected.slice(0,Math.max(1,Number(request.top_n)||8)).map(x=>x.route),diagnostics:{...last?.diagnostics,costBands:passes,firstCostBand:band,globalMinimumProven:false}};
+ return {...last,scanned,routes:collected.slice(0,Math.max(1,Number(request.top_n)||8)).map(x=>x.route),diagnostics:{...last?.diagnostics,costBands:passes,firstCostBand:band,refinementFailed:passes.some(p=>p.refinementFailed===true),globalMinimumProven:false}};
 }
 root.YYPureExpandedRelayStage={eligible,verified,run,firstCostBand};
 if(typeof module!=='undefined')module.exports=root.YYPureExpandedRelayStage;

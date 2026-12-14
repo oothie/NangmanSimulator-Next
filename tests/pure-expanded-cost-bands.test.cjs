@@ -11,5 +11,11 @@ const make=(fn,request={})=>({request:{search_mode:'expanded',desired_ids:ids,re
  caps=[];await run(make(o=>{caps.push(o.initialBest);return {routes:[route(25)]};},{initial_best:30}));assert.deepEqual(caps,[30]);
  caps=[];const retain=await run(make(o=>{caps.push(o.initialBest);return {routes:o.initialBest===6144?[route(6100)]:[route(9500)]};}));assert.equal(retain.routes[0].pills,6100);assert.equal(retain.routes.length,1);
  caps=[];await run(make(o=>{caps.push(o.initialBest);return {routes:[route(9000)]};},{relay_cost_bands:false}));assert.deepEqual(caps,[Infinity]);
+ const broken=await run(make(o=>{if(o.initialBest===6144)return {routes:[route(6100)]};throw Error('optional stage failed');}));assert.equal(broken.routes[0].pills,6100);assert.equal(broken.diagnostics.refinementFailed,true);assert.equal(broken.diagnostics.costBands[1].refinementFailed,true);
+ await assert.rejects(()=>run(make(()=>{throw Error('initial stage failed');})),/initial stage failed/);
+ let changed=false;await assert.rejects(()=>run({...make(o=>{if(o.initialBest===6144)return {routes:[route(6100)]};changed=true;throw Error('optional stage failed');}),getState:()=>({zizhi:153,...(changed?{altered:true}:{})})}),/복원/);
+ await assert.rejects(()=>run(make(o=>{if(o.initialBest===6144)return {routes:[route(6100)]};throw Error('restore failure');})),/복원/);
+ const streamed=await run(make(o=>{if(o.initialBest===6144){o.onVerifiedCandidate([route(6100)]);throw Error('optional relay failed after publication');}return {routes:[]};}));assert.equal(streamed.routes[0].pills,6100);assert.equal(streamed.diagnostics.refinementFailed,true);
+ console.log('PASS verified route retained after optional failure; initial failure and failed state restoration remain fatal');
  console.log('PASS default cost ladder, stricter incumbent, unbounded fallback, verified incumbent retention, explicit low bound and opt-out');
 })().catch(e=>{console.error(e.stack);process.exitCode=1});

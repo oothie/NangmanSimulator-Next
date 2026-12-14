@@ -17,6 +17,8 @@ jobs:
           node tests/pure-expanded-graph-routing.test.cjs
           node tests/pure-relay-graph-root-variants.test.cjs
           node tests/pure-expanded-cost-bands.test.cjs
+          node tests/pure-expanded-band-prefixes.test.cjs
+          node tests/ui-navigation-regression.cjs
           node scripts/build-public-v114.cjs
           test -s dist-public/engine/pure-expanded-relay-stage.js
   browser:
