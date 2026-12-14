@@ -85,6 +85,14 @@ self.addEventListener('message',async event=>{
     partialResult:{result:{...result,routes:visibleRoutes},desiredIds:ids,maxPad,horizon,topN,nameIds,
      nativeFunction:'wasmSearchWashRoutes',nativeDiagnostics:diagnostics}});
   };
+  let incumbentReplay=null,incumbentReplayError=null;
+  if(expanded&&Array.isArray(request?.incumbent_routes)&&request.incumbent_routes.length){
+   try{
+    importScripts('../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50');
+    incumbentReplay=self.YYExpandedIncumbentPrefix.collect({routes:request.incumbent_routes,desiredIds:ids,talents:TALENT_DATA,getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,guard:canonical(),horizon:5000});
+    publishPartial({routes:incumbentReplay.routes},{method:'expanded-verified-predecessors'},'확장 탐색 · 선행 검증 경로 확보');
+   }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;incumbentReplayError=String(error?.message||error);}
+  }
   let shenmai=null,shenmaiFailure=null;
   let nativeBaseline=null,nativeBaselineFailure=null;
   // Rollback phase 2: restore pre-2026-11-30 execution order.
@@ -96,7 +104,7 @@ self.addEventListener('message',async event=>{
   // every purple-anchor permutation BEFORE any independent cost-first pass.
   // Run a short replay-verified cost-first pass first. An existing quick
   // route supplies only an upper cost bound, never a synthetic search result.
-  const quickBound=expanded&&colorGoals&&request?.initial_best!=null&&
+  const quickBound=expanded&&Array.isArray(request?.incumbent_routes)?(incumbentReplay?.best??Infinity):expanded&&request?.initial_best!=null&&
    String(request.initial_best).trim()!==''&&Number.isSafeInteger(Number(request.initial_best))&&
    Number(request.initial_best)>=0?Number(request.initial_best):Infinity;
   let colorPrepass=null,colorPrepassError=null;
@@ -138,12 +146,12 @@ self.addEventListener('message',async event=>{
    try{
     importScripts('../../engine/mixed-expanded-state-graph.js?rev=20261214-mixed-v46',
      '../../engine/mixed-native-prefix.js?rev=20261214-mixed-v46',
-     '../../engine/mixed-expanded-relay-stage.js?rev=20261214-mixed-v46');
+     '../../engine/mixed-expanded-relay-stage.js?rev=20261215-incumbents-v50');
     mixedRelay=await self.YYMixedExpandedRelayStage.run({desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,
      exchangeTalent:wasmExchangeTalent,getAvailableTalents:wasmGetAvailableTalents,
      nativeSearch:wasmSearchWashRoutes,guard:canonical(),horizon:Math.max(horizon,1140),
-     initialBest:Math.min(quickBound,...verifiedCosts(colorPrepass?.routes)),timeBudgetMs:mixedRelayBudget,
+     initialBest:Math.min(quickBound,...verifiedCosts(colorPrepass?.routes)),incumbentPrefixes:incumbentReplay?.prefixes||[],timeBudgetMs:mixedRelayBudget,
      onVerifiedCandidate:routes=>publishPartial({routes},{method:'mixed-expanded-relay'},'확장 탐색 · 혼합 연쇄 치환 경로 검증'),
      progress:data=>progress({...data,phase:'expanded-mixed-relay',completed:2,total:4})});
     publishPartial(mixedRelay,mixedRelay.diagnostics,'확장 탐색 · 혼합 연쇄 치환 탐색 완료');
@@ -393,7 +401,7 @@ self.addEventListener('message',async event=>{
     // Keep the cheapest complete routes; a single pad is not monotonic.
     const pads=[0,5,10,20,40,80,120]
      .filter(pad=>pad!==nativeBaseline?.pad);
-    const candidates=[...(nativeBaseline?.routes||[])],signatures=new Set(
+    const candidates=[...(incumbentReplay?.routes||[]),...(nativeBaseline?.routes||[])],signatures=new Set(
      candidates.map(route=>JSON.stringify([route.actions,route.final_slots,
       Number(route.pills)])));
     if(candidates.length){
@@ -408,8 +416,17 @@ self.addEventListener('message',async event=>{
        importScripts('../../engine/pure-relay-search.js?rev=20261214-expanded-v28',
         '../../engine/pure-relay-graph.js?rev=20261214-expanded-v28',
         '../../engine/pure-expanded-relay-stage.js?rev=20261214-expanded-v28');
-       const remaining=Math.max(1,Math.min(210000,480000-(Date.now()-searchStarted)));
-       pureRelay=await self.YYPureExpandedRelayStage.run({request,talents:TALENT_DATA,aptitudes:ZZ_DATA,
+       let remaining=Math.max(1,Math.min(210000,480000-(Date.now()-searchStarted)));
+       const relayStarted=Date.now();
+       if(incumbentReplay?.prefixes?.length&&Number.isFinite(quickBound)&&quickBound>0&&remaining>=2000){
+        try{
+         const refined=await self.YYPureRelayGraph.run({desiredIds:ids,talents:TALENT_DATA,getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,getAvailableTalents:wasmGetAvailableTalents,guard:canonical(),horizon:Math.max(horizon,4500),initialBest:quickBound-1,timeBudgetMs:Math.min(30000,Math.floor(remaining*.20)),policy:'bridge-collision-macro',prefixCandidates:incumbentReplay.prefixes,onVerifiedCandidate:routes=>publishPartial({routes},{method:'expanded-predecessor-refinement'},'확장 탐색 · 선행 경로 비용 개선'),progress});
+         for(const route of refined.routes||[]){const key=JSON.stringify([route.actions,route.final_slots,Number(route.pills)]);if(!signatures.has(key)){signatures.add(key);candidates.push(route);}}
+        }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;incumbentReplayError=String(error?.message||error);}
+        remaining=Math.max(1,remaining-(Date.now()-relayStarted));
+       }
+       const pureRequest={...request,initial_best:Number.isFinite(quickBound)?quickBound:undefined};
+       pureRelay=await self.YYPureExpandedRelayStage.run({request:pureRequest,talents:TALENT_DATA,aptitudes:ZZ_DATA,
         getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
         guard:canonical(),nativeSearch:wasmSearchWashRoutes,luckPreview:wasmPreviewLuckSeq,getAvailableTalents:typeof wasmGetAvailableTalents==='function'?wasmGetAvailableTalents:null,existingRoutes:candidates,timeBudgetMs:remaining,
         progress,onVerifiedCandidate:routes=>publishPartial({routes},{method:'expanded-purple-relay'},'확장 탐색 · 원본 검증 연쇄 치환 경로')});
@@ -514,6 +531,7 @@ self.addEventListener('message',async event=>{
     allShenmaiError:shenmaiFailure,
     fourPurpleMode:nativeFourPurple?'native-pad-plus-general-relay':'other',
     pureRelay:pureRelay?.diagnostics||null,pureRelayError,
+    ...(Array.isArray(request?.incumbent_routes)?{incumbentReplay:{verified:incumbentReplay?.routes?.length||0,prefixes:incumbentReplay?.prefixes?.length||0,best:Number.isFinite(quickBound)?quickBound:null,error:incumbentReplayError}}:{}),
      originalTargetBaseline:{found:nativeBaseline?.routes?.length||0,
      failure:nativeBaselineFailure},
     returned:result.routes.length,complete:result.routes.length};
