@@ -517,7 +517,7 @@ const mapped=yyWashStateFromSave(root,role,{});if(JSON.stringify(mapped.talents.
 `)();
 const manualSource=take('let manualWashView=null','function renderMainView(');
 const manualImport=/import\('\.\/engine\/manual-wash-native\.js\?rev=[^']+'\)/;
-assert.ok(manualImport.test(manualSource),'manual wash import must be present in production source');
+if(!manualImport.test(manualSource))throw Error('manual wash import must be present in production source');
 await new Function('return (async()=>{'+
 `let save={},roles=[{id:1},{id:2}],selected=0,v='wash',sub='sim',applied=[],disposed=0,paused=0;
 const node={},host={replaceChildren(x){x.parentNode=this;},innerHTML:''},document={documentElement:{dataset:{theme:'paper'}}};
