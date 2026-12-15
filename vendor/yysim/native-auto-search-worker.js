@@ -438,12 +438,15 @@ self.addEventListener('message',async event=>{
        // the native incumbent module. Publish every accepted improvement.
        if(480000-(Date.now()-searchStarted)>=300000&&candidates.some(verifiedColorRoute)&&!candidates.some(r=>verifiedColorRoute(r)&&Number(r.pills)===0)){
         try{
-         importScripts('../../engine/expanded-layout-relay.js?rev=20261215-layout-v59','../../engine/expanded-layout-post.js?rev=20261215-layout-v59');
+         importScripts('../../engine/expanded-layout-relay.js?rev=20261215-layout-v59','../../engine/expanded-layout-post.js?rev=20261215-layout-rounds-v63');
+         // Preserve 210s independent exploration, 30s prefix comparison and
+         // a 5s safety margin before allocating optional extra rounds.
+         const layoutBudget=Math.max(0,Math.min(110000,480000-(Date.now()-searchStarted)-245000));
          const retainLayout=routes=>{
           for(const route of routes||[]){if(!verifiedColorRoute(route))continue;const key=JSON.stringify([route.actions,route.final_slots,Number(route.pills)]);if(!signatures.has(key)){signatures.add(key);candidates.push(route);}}
           publishPartial({routes:(routes||[]).filter(verifiedColorRoute)},{method:'expanded-layout-continuation'},'확장 탐색 · 잠금 상태 추가 최적화');
          };
-         layoutRefinement=self.YYExpandedLayoutPost.run({routes:candidates,desiredIds:ids,talents:TALENT_DATA,getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,getAvailableTalents:wasmGetAvailableTalents,guard:canonical(),pityConvergence:true,timeBudgetMs:55000,onVerifiedCandidate:retainLayout});
+         layoutRefinement=self.YYExpandedLayoutPost.run({routes:candidates,desiredIds:ids,talents:TALENT_DATA,getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,getAvailableTalents:wasmGetAvailableTalents,guard:canonical(),pityConvergence:true,timeBudgetMs:layoutBudget,maxRounds:2,onVerifiedCandidate:retainLayout});
          retainLayout(layoutRefinement.routes);
         }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;layoutRefinementError=String(error?.message||error);}
         remaining=Math.max(1,Math.min(210000,480000-(Date.now()-searchStarted)));
