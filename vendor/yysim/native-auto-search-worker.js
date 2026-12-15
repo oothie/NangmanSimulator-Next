@@ -438,10 +438,10 @@ self.addEventListener('message',async event=>{
        // the native incumbent module. Publish every accepted improvement.
        if(480000-(Date.now()-searchStarted)>=300000&&candidates.some(verifiedColorRoute)&&!candidates.some(r=>verifiedColorRoute(r)&&Number(r.pills)===0)){
         try{
-         importScripts('../../engine/expanded-layout-relay.js?rev=20261215-layout-v59','../../engine/expanded-layout-post.js?rev=20261215-layout-rounds-v63');
+         importScripts('../../engine/expanded-layout-relay.js?rev=20261215-layout-v59','../../engine/expanded-layout-post.js?rev=20261215-final-convergence-v65');
          // Preserve 210s independent exploration, 30s prefix comparison and
          // a 5s safety margin before allocating optional extra rounds.
-         const layoutBudget=Math.max(0,Math.min(110000,480000-(Date.now()-searchStarted)-245000));
+         const layoutBudget=Math.max(0,Math.min(125000,480000-(Date.now()-searchStarted)-245000));
          const retainLayout=routes=>{
           for(const route of routes||[]){if(!verifiedColorRoute(route))continue;const key=JSON.stringify([route.actions,route.final_slots,Number(route.pills)]);if(!signatures.has(key)){signatures.add(key);candidates.push(route);}}
           publishPartial({routes:(routes||[]).filter(verifiedColorRoute)},{method:'expanded-layout-continuation'},'확장 탐색 · 잠금 상태 추가 최적화');
