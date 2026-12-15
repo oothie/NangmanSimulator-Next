@@ -85,7 +85,7 @@ self.addEventListener('message',async event=>{
     partialResult:{result:{...result,routes:visibleRoutes},desiredIds:ids,maxPad,horizon,topN,nameIds,
      nativeFunction:'wasmSearchWashRoutes',nativeDiagnostics:diagnostics}});
   };
-  let incumbentReplay=null,incumbentReplayError=null,openingRefinement=null,openingRefinementError=null;
+  let incumbentReplay=null,incumbentReplayError=null,openingRefinement=null,openingRefinementError=null,layoutRefinement=null,layoutRefinementError=null;
   if(expanded&&Array.isArray(request?.incumbent_routes)&&request.incumbent_routes.length){
    try{
     importScripts('../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50');
@@ -432,6 +432,22 @@ self.addEventListener('message',async event=>{
         }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;openingRefinementError=String(error?.message||error);}
         remaining=Math.max(1,Math.min(210000,480000-(Date.now()-searchStarted)));
        }
+       // Optional expanded-only continuation. Never borrow from the original
+       // 210s independent stage or its 30s predecessor-prefix comparison.
+       // Use only full routes found during this invocation and revalidated by
+       // the native incumbent module. Publish every accepted improvement.
+       if(480000-(Date.now()-searchStarted)>=300000&&candidates.some(verifiedColorRoute)&&!candidates.some(r=>verifiedColorRoute(r)&&Number(r.pills)===0)){
+        try{
+         importScripts('../../engine/expanded-layout-relay.js?rev=20261215-layout-v59','../../engine/expanded-layout-post.js?rev=20261215-layout-v59');
+         const retainLayout=routes=>{
+          for(const route of routes||[]){if(!verifiedColorRoute(route))continue;const key=JSON.stringify([route.actions,route.final_slots,Number(route.pills)]);if(!signatures.has(key)){signatures.add(key);candidates.push(route);}}
+          publishPartial({routes:(routes||[]).filter(verifiedColorRoute)},{method:'expanded-layout-continuation'},'확장 탐색 · 잠금 상태 추가 최적화');
+         };
+         layoutRefinement=self.YYExpandedLayoutPost.run({routes:candidates,desiredIds:ids,talents:TALENT_DATA,getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,getAvailableTalents:wasmGetAvailableTalents,guard:canonical(),pityConvergence:true,timeBudgetMs:55000,onVerifiedCandidate:retainLayout});
+         retainLayout(layoutRefinement.routes);
+        }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;layoutRefinementError=String(error?.message||error);}
+        remaining=Math.max(1,Math.min(210000,480000-(Date.now()-searchStarted)));
+       }
        const verifiedBound=Math.min(quickBound,...verifiedCosts(candidates));
        const refinementStarted=Date.now();
        if(incumbentReplay?.prefixes?.length&&Number.isFinite(verifiedBound)&&verifiedBound>0&&remaining>=2000){
@@ -549,6 +565,7 @@ self.addEventListener('message',async event=>{
     fourPurpleMode:nativeFourPurple?'native-pad-plus-general-relay':'other',
     pureRelay:pureRelay?.diagnostics||null,pureRelayError,
     openingRefinement:openingRefinement?.diagnostics||null,openingRefinementError,
+    layoutRefinement:layoutRefinement?.diagnostics||null,layoutRefinementError,
     ...(Array.isArray(request?.incumbent_routes)?{incumbentReplay:{verified:incumbentReplay?.routes?.length||0,prefixes:incumbentReplay?.prefixes?.length||0,best:Number.isFinite(quickBound)?quickBound:null,error:incumbentReplayError}}:{}),
      originalTargetBaseline:{found:nativeBaseline?.routes?.length||0,
      failure:nativeBaselineFailure},
