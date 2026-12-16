@@ -84,7 +84,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "272": [
   "호체강기",
-  "",
+  "보호막 3% 및 인내 25% 보정이 적용됩니다.",
   "icon_buff_88",
   {
    "buff_round": 5,
@@ -96,7 +96,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "277": [
   "극락혈해",
-  "",
+  "현재 기혈에 10% 증가 보정이 적용됩니다.",
   "",
   {
    "buff_round": 0,
@@ -348,7 +348,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "452": [
   "한상",
-  "",
+  "속도 15%, 명중 5%, 집기 1점 감소.",
   "icon_buff_223",
   {
    "buff_round": 3,
@@ -520,7 +520,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "711": [
   "천명부용",
-  "",
+  "현재 진원에 45% 감소 보정이 적용됩니다.",
   "",
   {
    "buff_round": 0,
@@ -542,7 +542,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "727": [
   "한영",
-  "",
+  "명중과 회피가 각각 20%, 집기가 2점 감소합니다.",
   "icon_buff_18",
   {
    "buff_round": 3,
@@ -694,7 +694,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "807": [
   "시열",
-  "",
+  "기혈에 5% 감소 보정이 적용됩니다.",
   "icon_buff_02",
   {
    "buff_round": 3,
@@ -790,7 +790,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "872": [
   "진상",
-  "",
+  "기혈에 4% 감소 보정이 적용됩니다.",
   "icon_buff_409",
   {
    "buff_round": 0,
@@ -861,7 +861,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "958": [
   "원양호체",
-  "",
+  "보호막 3% 및 인내 25% 보정이 적용됩니다.",
   "icon_buff_88",
   {
    "buff_round": 5,
@@ -939,7 +939,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "1022": [
   "부상",
-  "",
+  "현재 기혈에 9% 감소 보정이 적용됩니다.",
   "",
   {
    "buff_round": 0,
@@ -1132,7 +1132,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "1917": [
   "시독",
-  "",
+  "현재 기혈과 집기 9% 감소, 받는 치료 효과 30% 감소.",
   "icon_buff_09",
   {
    "buff_round": 2,
@@ -1209,7 +1209,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "2011": [
   "관통",
-  "",
+  "방어력 15%, 현재 기혈 10% 감소.",
   "icon_buff_19",
   {
    "buff_round": 2,
@@ -1245,7 +1245,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "2149": [
   "갈혈",
-  "",
+  "방어력과 공격력 10% 증가, 기혈 5% 증가 보정.",
   "icon_buff_264",
   {
    "buff_round": 5,
@@ -1464,7 +1464,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "2828": [
   "연혼",
-  "",
+  "집기 2점 증가, 기혈 3% 감소 보정.",
   "icon_buff_2828",
   {
    "buff_round": -1,
@@ -1656,7 +1656,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "7448": [
   "명하수",
-  "",
+  "기혈에 15% 감소 보정이 적용됩니다.",
   "icon_buff_7403",
   {
    "buff_round": 3,
