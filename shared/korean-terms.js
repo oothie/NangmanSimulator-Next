@@ -4,6 +4,8 @@
 (function(){
 'use strict';
 const rules=[
+ [/외공/g,'무공'],
+ [/완력/g,'팔힘'],
  // Character descriptions from original yy-sim must use Korean in-game labels.
  [/江湖中人/g,'강호인'],
  [/劫镖劫匪/g,'표차 습격 도적'],
@@ -17,7 +19,7 @@ const rules=[
  [/창\s*곤법/g,'창곤'],
  [/창·곤법/g,'창곤']
 ];
-function convert(v){let x=String(v||'');if(!/(?:江|劫|초식|회피|범위|기|창)/.test(x))return x;for(const [a,b] of rules)x=x.replace(a,b);return x}
+function convert(v){let x=String(v||'');if(!/(?:江|劫|초식|회피|범위|기|창|외공|완력)/.test(x))return x;for(const [a,b] of rules)x=x.replace(a,b);return x}
 const SKIP=new Set(['SCRIPT','STYLE','NOSCRIPT','TEXTAREA','CODE','PRE']);
 function convertText(node){
  if(node.nodeType!==Node.TEXT_NODE||SKIP.has(node.parentElement?.tagName))return;
@@ -25,7 +27,7 @@ function convertText(node){
 }
 function convertAttrs(el){
  if(!(el instanceof Element))return;
- for(const key of ['placeholder','title','aria-label']){
+ for(const key of ['placeholder','title','aria-label','data-mobile-label']){
   if(!el.hasAttribute(key))continue;const old=el.getAttribute(key),after=convert(old);
   if(after!==old)el.setAttribute(key,after);
  }
@@ -53,7 +55,7 @@ function init(){
   for(const n of changed)if(n.isConnected&&!added.has(n)&&!covered(n))convertText(n);
   for(const el of attrs)if(el.isConnected&&!added.has(el)&&!covered(el))convertAttrs(el);
  });
- observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']});
+ observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label','data-mobile-label']});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
