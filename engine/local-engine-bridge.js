@@ -99,7 +99,7 @@ export class LocalEngine {
  }
 }
 // Independent WASM states, with no hidden document.
-const washWorkerSource='./vendor/yysim/engine-worker.js?rev=20261217-milestone-v93';
+const washWorkerSource='./vendor/yysim/engine-worker.js?rev=20261217-milestone-v95';
 export const washEngine=new NativeWorkerEngine(washWorkerSource,'yysim-wash');
 export const washSearchEngine=new NativeWorkerEngine(washWorkerSource,'yysim-wash');
 export const washRouteInspectEngine=new NativeWorkerEngine(washWorkerSource,'yysim-wash');

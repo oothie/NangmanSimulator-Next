@@ -7,8 +7,10 @@ const PITY=[0,700,800,850,900],COST=[1,1,2,3,5],POP=[0,1,1,2,1,2,2,3,1,2,2,3,2,3
 const copy=x=>JSON.parse(JSON.stringify(x));
 const pop=x=>POP[x]||0;
 const random=x=>((((Math.imul(x|0,0xdeece66d)+Math.floor(0x330e*0x5deece66d/65536))>>>0)>>>1)%2047483645)+1;
-const all=(a,b)=>b.every(id=>a.includes(id));
-const hold=(a,m)=>a.filter((_,i)=>m>>i&1);
+function all(a,b){for(let i=0;i<b.length;i++)if(!a.includes(b[i]))return false;return true;}
+function hold(a,m){
+ const out=[];for(let i=0;i<a.length;i++)if(m>>i&1)out.push(a[i]);return out;
+}
 const keyIds=ids=>{let a=0;for(const id of ids)a=a*512+id;return a;};
 const stateKey=(s,quant=1)=>s.z+'|'+keyIds(s.ids)+'|'+s.luck+'|'+Math.floor(s.lucky/quant);
 const finite=x=>Number.isSafeInteger(x)&&x>=0;
@@ -299,6 +301,17 @@ function pityPrograms(a,goals,plan,cap){
  }
  return out.sort((x,y)=>x.score-y.score).slice(0,32);
 }
+// Within one position and one reward cursor, encode the ordered retained
+// slots, aptitude and pity counter exactly (four IDs of nine bits each).
+function subsetKey(s,z,mask,quant){
+   const lucky=quant===1?s.lucky:Math.floor(s.lucky/quant);
+   let key=z;
+   for(let i=0;i<s.ids.length;i++)if(mask>>i&1){
+    const id=s.ids[i];if(!(id>0&&id<512))return z+'|'+hold(s.ids,mask).join(',')+'|'+lucky;
+    key=key*512+id;
+   }
+   return lucky>=0&&lucky<1024?key*1024+lucky:z+'|'+hold(s.ids,mask).join(',')+'|'+lucky;
+  }
 function triggerPrefix(a,program,deadline,cap,stats,width=1500){
  const {z,trigger:p1}=program,step=program.steps[0],req=step.families,set=new Set(req),buckets=Array.from({length:p1+1},()=>[]);buckets[0].push(a.start);
  let best=[],lastGold=0;for(let p=1;p<p1;p++)if(a.grades[a.raw[a.at[p]]]===4)lastGold=p;
@@ -306,13 +319,19 @@ function triggerPrefix(a,program,deadline,cap,stats,width=1500){
   const b=buckets[p];if(!b.length)continue;b.sort(byEffort);const seen=new Set(),proj=new Set();let n=0;
   for(const s of b){if(n>=width||Date.now()>=deadline)break;if(s.c>p+180||s.luck>=0)continue;
    if(p>lastGold+15&&s.lucky+p1-p<PITY[z])continue;
-   const key=stateKey(s);if(seen.has(key))continue;seen.add(key);n++;stats.anchorStates++;
+   // Only uninitialized reward cursors can reach this loop.
+   const key=subsetKey(s,s.z,15,1);if(seen.has(key))continue;seen.add(key);n++;stats.anchorStates++;
+   let purple=0,unrelated=0;
+   for(let i=0;i<s.ids.length;i++){
+    const id=s.ids[i];if(a.grades[id]===4)purple|=1<<i;
+    if(!set.has(a.families[id]))unrelated|=1<<i;
+   }
    for(let mask=0;mask<1<<s.ids.length;mask++){
-    const h=hold(s.ids,mask),f=new Set(h.map(id=>a.families[id])),other=h.filter(id=>!set.has(a.families[id])).length;
-    if(h.some(id=>a.grades[id]===4)||other>1||p<p1-80&&h.length>1||h.length>=z)continue;
-    for(let zz=Math.max(1,s.z,h.length+1,Math.min(3,z));zz<=z;zz++){
-     const k=stateKey({...s,z:zz,ids:h});if(proj.has(k))continue;proj.add(k);
-     if(p===p1){if(zz!==z||s.lucky<PITY[z]||!req.every(id=>f.has(id)))continue;let t=a.wash(s,mask,z);stats.paid++;
+    const count=pop(mask);
+    if((mask&purple)||pop(mask&unrelated)>1||p<p1-80&&count>1||count>=z)continue;
+    for(let zz=Math.max(1,s.z,count+1,Math.min(3,z));zz<=z;zz++){
+     const k=subsetKey(s,zz,mask,1);if(proj.has(k))continue;proj.add(k);
+     if(p===p1){if(zz!==z||s.lucky<PITY[z]||!req.every(f=>s.ids.some((id,i)=>(mask>>i&1)&&a.families[id]===f)))continue;let t=a.wash(s,mask,z);stats.paid++;
       if(!t||!t.ids.includes(step.ids[0]))continue;t=attach(t,s,{mask,z});
       for(let i=1;i<step.ids.length;i++){const idx=t.ids.indexOf(step.ids[i-1]),y=a.exchange(t,idx);if(!y||!y.ids.includes(step.ids[i])){t=null;break;}t=attach(y,t,{ex:idx});stats.free++;}
       if(t&&t.luck===step.luck){best.push(t);best.sort(byEffort);if(best.length>12)best.pop();}continue;
@@ -328,6 +347,15 @@ function triggerPrefix(a,program,deadline,cap,stats,width=1500){
 function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
  if(!sources.length)return [];
  const p0=Math.min(...sources.map(a.pos)),end=step.p+(step.kind==='pity'?110:step.trigger!=null?95:45),H=step.held,need=step.families,req=new Set(need),buckets=Array.from({length:end-p0+1},()=>[]),out=[];
+ // Retained goals depend only on the exchange index, not on the current
+ // roll. Compute both the retained and active sets once per stage.
+ const fixed=step.ids.map((id,k)=>{
+  if(!k)return H;
+  const removed=step.exchangeIds?step.exchangeIds.slice(0,k):step.swapHeld!=null?[step.swapHeld]:[];
+  return H.filter(t=>!removed.includes(t));
+ });
+ const active=step.ids.map((id,k)=>[...fixed[k],id]);
+ const needFamily=step.ids.map(id=>!H.some(t=>a.families[t]===a.families[id]));
  const scoreOut=s=>s.c-(step.outputWeight||0)*a.pos(s);const initialLuck=sources[0].luck;for(const s of sources){if(a.pos(s)>end)continue;buckets[a.pos(s)-p0].push({s,k:-1});}
  // Use a separate interning table for each position and each cursor.
  // Four 9-bit talent IDs, slot count and 10-bit pity counter fit safely
@@ -352,30 +380,20 @@ function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
    let byStep=cache.get(s.luck);if(!byStep){byStep=[];cache.set(s.luck,byStep);}
    return byStep[k+1]||(byStep[k+1]=new Map());
   }
-  function compactKey(s,z,mask){
-   const lucky=Math.floor(s.lucky/quant);
-   let key=z;
-   for(let i=0;i<s.ids.length;i++)if(mask>>i&1){
-    const id=s.ids[i];if(!(id>0&&id<512))return z+'|'+hold(s.ids,mask).join(',')+'|'+lucky;
-    key=key*512+id;
-   }
-   return lucky>=0&&lucky<1024?key*1024+lucky:z+'|'+hold(s.ids,mask).join(',')+'|'+lucky;
-  }
   function expand(s,k){
-   const removed=step.exchangeIds&&k>=1?step.exchangeIds.slice(0,k):k>=1&&step.swapHeld!=null?[step.swapHeld]:[];const retained=H.filter(id=>!removed.includes(id));
-   if(s.c>maxCost||!all(s.ids,retained)||Date.now()>=deadline)return;
+   if(s.c>maxCost||!all(s.ids,k<0?H:fixed[k]))return;
    if(k<0&&s.ids.includes(step.ids[0])&&(step.kind==='pity'?s.luck===step.forcedLuck:p>=step.p&&s.luck===initialLuck))k=0;
    if(k>=0&&k===step.ids.length-1){if(s.luck===step.luck&&(!step.finalHeld||all(s.ids,step.finalHeld))){remember(s);}return;}
    if(k<0&&p>step.p+(step.kind==='pity'?95:5)||p>=end)return;
    if(k<0&&s.c+Math.max(0,step.p-p)*[.94,1.8,3.7,9.5][H.length]>maxCost+40)return;
-   const cache=table(seen,s,k),key=compactKey(s,s.z,15);if((cache.get(key)??Infinity)<=s.c)return;cache.set(key,s.c);stats.freshStates++;
-   let keep=H;if(k>=0){const id=step.ids[k],i=s.ids.indexOf(step.exchangeIds?.[k]??(k===0&&step.swapHeld!=null?step.swapHeld:id));if(i<0)return;keep=[...retained,id];const y=step.trigger!=null&&k===0&&p!==step.trigger?null:a.exchange(s,i);if(y&&y.ids.at(-1)===step.ids[k+1]){stats.free++;expand(attach(y,s,{ex:i}),k+1);}}
+   const cache=table(seen,s,k),key=subsetKey(s,s.z,15,quant);if((cache.get(key)??Infinity)<=s.c)return;cache.set(key,s.c);stats.freshStates++;
+   let keep=H;if(k>=0){const id=step.ids[k],i=s.ids.indexOf(step.exchangeIds?.[k]??(k===0&&step.swapHeld!=null?step.swapHeld:id));if(i<0)return;keep=active[k];const y=step.trigger!=null&&k===0&&p!==step.trigger?null:a.exchange(s,i);if(y&&y.ids.at(-1)===step.ids[k+1]){stats.free++;expand(attach(y,s,{ex:i}),k+1);}}
    // Precompute all mask constraints once for this state, keeping the
    // original ascending order of retained subsets for deterministic ties.
    let must=0,blocked=0,optional=0,unrelated=0,carrier=0;
    for(const id of keep){const i=s.ids.indexOf(id);if(i<0)return;must|=1<<i;}
    const family=k>=0?a.families[step.ids[k]]:null;
-   const needsCarrier=k>=0&&!H.some(id=>a.families[id]===family);
+   const needsCarrier=k>=0&&needFamily[k];
    const index=needsCarrier?s.ids.indexOf(step.ids[k]):-1;
    for(let i=0;i<s.ids.length;i++){
     const bit=1<<i,id=s.ids[i],f=a.families[id];
@@ -389,14 +407,14 @@ function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
    for(let mask=must;mask<1<<s.ids.length;mask++){
     if((mask&must)!==must||(mask&blocked)||pop(mask)>=4||pop(mask&unrelated)>1||
      (p<step.p-70&&pop(mask&optional)>1)||(needsCarrier&&!(mask&carrier)))continue;
-    for(let z=Math.max(1,s.z,pop(mask)+1);z<=4;z++){
-     const ky=compactKey(s,z,mask);if((locks.get(ky)??Infinity)<=s.c)continue;locks.set(ky,s.c);
+    for(let z=s.z>pop(mask)?s.z:pop(mask)+1;z<=4;z++){
+     const ky=subsetKey(s,z,mask,quant);if((locks.get(ky)??Infinity)<=s.c)continue;locks.set(ky,s.c);
      const t=a.wash(s,mask,z);stats.paid++;if(!t||t.c>maxCost||t.luck!==s.luck&&!(k<0&&step.kind==='pity'&&t.luck===step.forcedLuck)||a.pos(t)>end||a.pos(t)<p)continue;
      const pp=a.pos(t);if(pp===p)continue;buckets[pp-p0].push({s:attach(t,s,{mask,z}),k});
     }
    }
   }
-  for(const t of b){if(n>=width||Date.now()>=deadline)break;if((table(seen,t.s,t.k).get(compactKey(t.s,t.s.z,15))??Infinity)<=t.s.c)continue;n++;expand(t.s,t.k);}buckets[p-p0]=null;
+  let inspected=0;for(const t of b){if(n>=width||(!(inspected++&31)&&Date.now()>=deadline))break;if((table(seen,t.s,t.k).get(subsetKey(t.s,t.s.z,15,quant))??Infinity)<=t.s.c)continue;n++;expand(t.s,t.k);}buckets[p-p0]=null;
  }
  const group=new Map();for(const s of out){const k=a.pos(s)+'|'+s.z+'|'+s.ids.filter(id=>H.includes(id)||step.ids.at(-1)===id||step.finalHeld?.includes(id)).join();if(!group.has(k))group.set(k,s);}
  return [...group.values()].sort(compare).slice(0,step.outputWidth||12);
