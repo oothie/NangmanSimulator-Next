@@ -12,3 +12,11 @@
 .nangman-detail-actions button{font:inherit;font-size:16px;min-height:46px;padding:10px 19px;background:var(--n-yy-selected,var(--paper));color:var(--n-yy-selected-text,var(--text));border:1px solid var(--n-yy-gold,var(--gold));border-radius:8px}
 .nangman-detail-note{font-size:14px;color:var(--n-yy-sub,var(--sub));margin-top:16px}
 @media(max-width:600px){.nangman-equipment-dialog{padding:14px}.nangman-detail-status{grid-template-columns:64px 1fr;gap:8px}}
+@media(max-width:600px){
+ .nangman-equipment-backdrop{padding:8px;box-sizing:border-box}
+ .nangman-equipment-dialog{width:100%;max-width:100%;min-width:0;box-sizing:border-box;max-height:calc(100dvh - 16px);overflow-wrap:anywhere}
+ .nangman-equipment-dialog header>*{min-width:0}
+ .nangman-detail-close{flex:0 0 43px}
+ .nangman-detail-status{grid-template-columns:64px minmax(0,1fr)}
+ .nangman-detail-actions button{flex:1 1 120px;min-width:0;max-width:100%;box-sizing:border-box;white-space:normal}
+}
