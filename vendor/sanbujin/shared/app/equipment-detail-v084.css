@@ -20,3 +20,12 @@
  .nangman-detail-status{grid-template-columns:64px minmax(0,1fr)}
  .nangman-detail-actions button{flex:1 1 120px;min-width:0;max-width:100%;box-sizing:border-box;white-space:normal}
 }
+
+@media(max-width:600px){
+ .nangman-equipment-backdrop{grid-template-columns:minmax(0,1fr)}
+ .nangman-equipment-dialog header{gap:8px}
+ .nangman-detail-content,.nangman-detail-content>*{min-width:0;max-width:100%;box-sizing:border-box}
+ .nangman-detail-content table{width:100%;table-layout:fixed}
+ .nangman-detail-content :is(th,td){min-width:0;white-space:normal;overflow-wrap:anywhere}
+ .nangman-detail-content :is(img,svg,canvas){max-width:100%}
+}
