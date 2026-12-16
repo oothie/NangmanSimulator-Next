@@ -69,7 +69,8 @@ node scripts/build-public-v114.cjs
 
 ## 원본 프로젝트 및 보존 자료
 
-- 산부진: `vendor/sanbujin/`에 추출·통합된 계산 코드, 데이터 및 항산파 WASM이 포함되어 있습니다. 원본 APK는 현재 main에 포함되어 있지 않습니다.
+- 산부진: `vendor/sanbujin/`에 추출·통합된 계산 코드, 데이터 및 항산파 WASM이 포함되어 있습니다. 원본 APK 보관 압축 파일: [算不尽免费观星.zip](./算不尽免费观星.zip) (저장소 루트).
+- 관성 4.2 원본 참고 압축 파일: [烟雨江湖观星4.2.7z](./烟雨江湖观星4.2.7z) (저장소 루트).
 - yy-sim: [원본 사이트](https://yy-sim.pages.dev/), 보존 자료는 `vendor/yysim/` 및 관련 `engine/yysim-*` 파일을 참고하세요.
 - iOS 관성: [cunsesjh/yanyu_ios_guanxing](https://github.com/cunsesjh/yanyu_ios_guanxing). AWASH 보존 경로는 `vendor/awash/web/`입니다. 기존 README에 명시된 기준 커밋과 재배포 조건을 참고하세요.
 - 관성 관련 참고 프로젝트: [yanyu-amateur/yanyu-guanxing](https://github.com/yanyu-amateur/yanyu-guanxing). 참고 링크이며 이 저장소 전체가 통합되어 있다는 의미는 아닙니다.
