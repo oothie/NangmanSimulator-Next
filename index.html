@@ -2598,7 +2598,7 @@ function wikiRows(){
  const buffRows=sourceBuffs&&restored324&&!sourceBuffs.some(x=>String(x.id)==='324')?
   [...sourceBuffs,{id:324,n:restored324[0],desc:restored324[1],icon:restored324[2]}]:sourceBuffs;
  const sources=[
-  ['items',source.items],['equips',source.equips],['martial',Object.values(window.NANGMAN_MARTIAL_PLAYER_KO||{})],['inner',Object.values(window.NANGMAN_INNER_ENERGY_KO||{})],
+  ['items',source.items],['equips',source.equips],['martial',Object.values(window.NANGMAN_MARTIAL_PLAYER_KO||{})],['inner',Object.values(window.NANGMAN_INNER_ENERGY_KO||{}).filter(entry=>Object.prototype.hasOwnProperty.call(window.NANGMAN_MARTIAL_PLAYER_KO||{},String(entry.parent)))],
   ['crafts',(Array.isArray(source.crafts)&&source.crafts.length)?source.crafts:localRows(localCrafts,'craft')],
   ['arts',(Array.isArray(source.arts)&&source.arts.length)?source.arts:localRows(localArts,'arts')],
   ['buff',buffRows||Object.entries(localBuffs).filter(([id,entry])=>/^\d+$/.test(id)&&wikiValidBuffName(entry?.[0])).map(([id,entry])=>({
