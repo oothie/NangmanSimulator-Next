@@ -67,6 +67,15 @@ node scripts/build-public-v114.cjs
 - 일부 엔진은 한국판 실측 검증이 완료되지 않았을 수 있으므로 계산 결과를 보증하지 않습니다.
 - 외부 아이콘 경로에 대한 의존성이 일부 남아 있을 수 있어 별도 배포 시 이미지 표시를 확인해야 합니다.
 
+## 원본 프로젝트 및 보존 자료
+
+- 산부진: `vendor/sanbujin/`에 추출·통합된 계산 코드, 데이터 및 항산파 WASM이 포함되어 있습니다. 원본 APK는 현재 main에 포함되어 있지 않습니다.
+- yy-sim: [원본 사이트](https://yy-sim.pages.dev/), 보존 자료는 `vendor/yysim/` 및 관련 `engine/yysim-*` 파일을 참고하세요.
+- iOS 관성: [cunsesjh/yanyu_ios_guanxing](https://github.com/cunsesjh/yanyu_ios_guanxing). AWASH 보존 경로는 `vendor/awash/web/`입니다. 기존 README에 명시된 기준 커밋과 재배포 조건을 참고하세요.
+- 관성 관련 참고 프로젝트: [yanyu-amateur/yanyu-guanxing](https://github.com/yanyu-amateur/yanyu-guanxing). 참고 링크이며 이 저장소 전체가 통합되어 있다는 의미는 아닙니다.
+
+별도 사이트 개발 시 현재 저장소의 통합 엔진을 우선 사용하세요. 원본 프로젝트의 최신 버전으로 교체하기 전 호환성 및 라이선스를 검증해야 합니다.
+
 ## 라이선스 및 출처
 
 타 프로젝트에서 제공된 자료 및 게임 자산의 권리는 해당 권리자에게 있습니다. `vendor/sanbujin/shared/licenses/`의 고지와 각 자료의 재배포 조건을 유지하고 확인하세요. 본 프로젝트는 게임 운영사의 공식 서비스가 아닙니다.
