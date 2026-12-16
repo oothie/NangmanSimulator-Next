@@ -222,7 +222,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "350": [
   "십룡십상",
-  "",
+  "기혈 회복 400점, 공격력 8% 증가.",
   "icon_buff_158",
   {
    "buff_round": 3,
@@ -556,7 +556,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "728": [
   "난항",
-  "",
+  "이동 속도가 50% 감소합니다.",
   "icon_buff_190",
   {
    "buff_round": 1800,
@@ -800,7 +800,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "927": [
   "천엽식",
-  "",
+  "명중률이 35%, 회피가 40% 감소합니다.",
   "",
   {
    "buff_round": 3,
@@ -812,7 +812,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "941": [
   "촉조구유",
-  "",
+  "명중이 15%, 창곤 위력이 10% 증가합니다.",
   "icon_buff_148",
   {
    "buff_round": -1,
@@ -885,7 +885,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "1000": [
   "정군",
-  "",
+  "기혈 회복 50점, 방어력 2% 증가.",
   "icon_buff_143",
   {
    "buff_round": 1,
@@ -1088,7 +1088,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "1652": [
   "의식불명",
-  "",
+  "기혈 회복 1000점.",
   "icon_buff_442",
   {
    "buff_round": -1,
@@ -1301,7 +1301,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "2312": [
   "족쇄",
-  "",
+  "이동 속도가 6% 감소합니다.",
   "icon_buff_90",
   {
    "buff_round": -1,
@@ -1340,7 +1340,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "2368": [
   "태허신오",
-  "",
+  "기절 상태가 됩니다.",
   "icon_buff_125",
   {
    "buff_round": 3,
@@ -1359,7 +1359,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "2544": [
   "검기",
-  "",
+  "공격력 2%, 연타 확률 3%, 방어 관통 0.5% 증가.",
   "icon_buff_2477",
   {
    "buff_round": -1,
@@ -1566,7 +1566,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "6057": [
   "검주편봉",
-  "",
+  "흡혈이 1% 증가합니다.",
   "icon_buff_6026",
   {
    "buff_round": -1,
@@ -1698,7 +1698,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "28854": [
   "고산유수Ⅳ",
-  "",
+  "초기 진원이 20점 증가합니다.",
   "icon_buff_423",
   {
    "buff_round": 3,
@@ -1708,7 +1708,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "28855": [
   "고산유수Ⅴ",
-  "",
+  "초기 진원이 25점 증가합니다.",
   "icon_buff_423",
   {
    "buff_round": 3,
