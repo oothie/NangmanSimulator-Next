@@ -110,18 +110,19 @@ self.addEventListener('message',async event=>{
   // Independent, bounded milestone search: derive the natural stream and
   // guaranteed purple sequence from the CURRENT save, then WASM-replay each
   // accepted route. Never embed saved routes or identity-specific parameters.
-  // Only four-purple expanded mode enters this lane.
+  // Only four-purple or three-purple plus one lower-grade expanded mode enters this lane.
+  const mixedMilestones=expanded&&ids.length===4&&ids.filter(id=>Number(TALENT_DATA[String(id)]?.pinzhi)===4).length===3&&ids.filter(id=>[2,3].includes(Number(TALENT_DATA[String(id)]?.pinzhi))).length===1;
   let milestoneDP=null,milestoneDPError=null;
-  if(nativeFourPurple&&quickBound!==0&&typeof wasmWashMulti==='function'&&typeof wasmGetAvailableTalents==='function'){
+  if((nativeFourPurple||mixedMilestones)&&quickBound!==0&&typeof wasmWashMulti==='function'&&typeof wasmGetAvailableTalents==='function'){
    try{
     importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
      '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
-     '../../engine/expanded-milestone-dp.js?rev=20261216-milestone-v84');
+     '../../engine/expanded-milestone-dp.js?rev=20261216-milestone-v85');
     progress({phase:'expanded-milestone-dp',completed:2,total:4,stage:'확장 탐색 · 자맥 출현 및 확정 보상 시점 비교'});
     milestoneDP=self.YYExpandedMilestoneDP.run({desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
      getAvailableTalents:wasmGetAvailableTalents,guard:canonical(),
-     initialBest:quickBound,freshOnly:true,timeBudgetMs:180000,freshWidth:1000,
+     initialBest:quickBound,freshOnly:true,naturalOnly:mixedMilestones,timeBudgetMs:mixedMilestones?70000:180000,freshWidth:1000,
      onVerifiedCandidate:routes=>publishPartial({routes},{method:'expanded-milestone-dp'},'확장 탐색 · 확정 보상 및 연쇄 치환 경로 검증'),
      progress:data=>progress({...data,phase:'expanded-milestone-dp',completed:2,total:4})});
     publishPartial(milestoneDP,milestoneDP.diagnostics,'확장 탐색 · 자맥 출현 시점 비교 완료');
@@ -171,7 +172,7 @@ self.addEventListener('message',async event=>{
      getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,
      exchangeTalent:wasmExchangeTalent,getAvailableTalents:wasmGetAvailableTalents,
      nativeSearch:wasmSearchWashRoutes,guard:canonical(),horizon:Math.max(horizon,1140),
-     initialBest:Math.min(quickBound,...verifiedCosts(colorPrepass?.routes)),incumbentPrefixes:incumbentReplay?.prefixes||[],timeBudgetMs:mixedRelayBudget,
+     initialBest:Math.min(quickBound,...verifiedCosts(milestoneDP?.routes),...verifiedCosts(colorPrepass?.routes)),incumbentPrefixes:incumbentReplay?.prefixes||[],timeBudgetMs:mixedRelayBudget,
      onVerifiedCandidate:routes=>publishPartial({routes},{method:'mixed-expanded-relay'},'확장 탐색 · 혼합 연쇄 치환 경로 검증'),
      progress:data=>progress({...data,phase:'expanded-mixed-relay',completed:2,total:4})});
     publishPartial(mixedRelay,mixedRelay.diagnostics,'확장 탐색 · 혼합 연쇄 치환 탐색 완료');
@@ -186,7 +187,7 @@ self.addEventListener('message',async event=>{
     conflictPortfolio=await self.YYMixedConflictPortfolio.runVerified({
      desiredIds:ids,talents:TALENT_DATA,aptitudes:ZZ_DATA,getState:wasmGetState,setState:wasmSetState,
      washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,nativeSearch:wasmSearchWashRoutes,guard:canonical(),horizon:Math.max(horizon,2500),
-     initialBest:Math.min(quickBound,...verifiedCosts(colorPrepass?.routes),...verifiedCosts(mixedRelay?.routes)),timeBudgetMs:Math.max(5000,conflictBudget-mixedRelayBudget),
+     initialBest:Math.min(quickBound,...verifiedCosts(milestoneDP?.routes),...verifiedCosts(colorPrepass?.routes),...verifiedCosts(mixedRelay?.routes)),timeBudgetMs:Math.max(5000,conflictBudget-mixedRelayBudget),
      onVerifiedCandidate:routes=>publishPartial({routes},{method:'mixed-conflict-portfolio'},'확장 탐색 · 임시 잠금 및 동일 치환 경로 검증'),
      progress:data=>progress({...data,phase:'expanded-conflict-portfolio',completed:2,total:4})});
     publishPartial(conflictPortfolio,conflictPortfolio.diagnostics,'확장 탐색 · 혼합 연쇄 치환 후보 비교 완료');
@@ -209,7 +210,7 @@ self.addEventListener('message',async event=>{
      // Target-first verified routes give a legitimate upper bound. Keep
      // equal-cost nodes: their last zero-pill exchange may be different.
      initialBest:colorGoals?Math.min(quickBound,
-      ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(mixedRelay?.routes),...verifiedCosts(conflictPortfolio?.routes)):
+      ...verifiedCosts(milestoneDP?.routes),...verifiedCosts(colorPrepass?.routes),...verifiedCosts(mixedRelay?.routes),...verifiedCosts(conflictPortfolio?.routes)):
       nativeBaseline?.routes?.length?
        Math.min(...nativeBaseline.routes.map(route=>Number(route.pills))):
        Infinity,
@@ -318,7 +319,7 @@ self.addEventListener('message',async event=>{
     deepSearch:expanded,timeBudgetMs:expanded&&colorGoals?55000:0,
     expandedPolicies:expanded&&colorGoals,
     initialBest:expanded&&colorGoals?Math.min(quickBound,
-     ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(mixedRelay?.routes),...verifiedCosts(conflictPortfolio?.routes),...verifiedCosts(chain?.routes)):Infinity,
+     ...verifiedCosts(milestoneDP?.routes),...verifiedCosts(colorPrepass?.routes),...verifiedCosts(mixedRelay?.routes),...verifiedCosts(conflictPortfolio?.routes),...verifiedCosts(chain?.routes)):Infinity,
     getState:wasmGetState,setState:wasmSetState,doWash:wasmDoWash,
      exchangeTalent:wasmExchangeTalent,
     guard:canonical(),
@@ -339,7 +340,7 @@ self.addEventListener('message',async event=>{
     doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent,
     guard:canonical(),expanded,timeBudgetMs:expanded&&colorGoals?70000:0,
     initialBest:expanded&&colorGoals?Math.min(quickBound,
-     ...verifiedCosts(colorPrepass?.routes),...verifiedCosts(mixedRelay?.routes),...verifiedCosts(conflictPortfolio?.routes),...verifiedCosts(chain?.routes)):Infinity,
+     ...verifiedCosts(milestoneDP?.routes),...verifiedCosts(colorPrepass?.routes),...verifiedCosts(mixedRelay?.routes),...verifiedCosts(conflictPortfolio?.routes),...verifiedCosts(chain?.routes)):Infinity,
     onVerifiedCandidate:expanded?routes=>publishPartial({routes},
      {method:'purple-anchor-nearest-native-wash'},
      '확장 탐색 · 더 적은 세수단 혼합 경로 확인, 추가 분기 계산 중'):null,
@@ -587,7 +588,7 @@ self.addEventListener('message',async event=>{
     allShenmaiError:shenmaiFailure,
     fourPurpleMode:nativeFourPurple?'native-pad-plus-general-relay':'other',
     pureRelay:pureRelay?.diagnostics||null,pureRelayError,
-    ...(nativeFourPurple?{milestoneDP:milestoneDP?.diagnostics||null,milestoneDPError}:{}),
+    ...((nativeFourPurple||mixedMilestones)?{milestoneDP:milestoneDP?.diagnostics||null,milestoneDPError}:{}),
     openingRefinement:openingRefinement?.diagnostics||null,openingRefinementError,
     layoutRefinement:layoutRefinement?.diagnostics||null,layoutRefinementError,
     ...(Array.isArray(request?.incumbent_routes)?{incumbentReplay:{verified:incumbentReplay?.routes?.length||0,prefixes:incumbentReplay?.prefixes?.length||0,best:Number.isFinite(quickBound)?quickBound:null,error:incumbentReplayError}}:{}),

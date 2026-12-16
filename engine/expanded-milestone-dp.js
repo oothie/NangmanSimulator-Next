@@ -344,6 +344,61 @@ function skippedPityPrograms(a,goals,plan){
  return out.sort((a,b)=>a.score-b.score).slice(0,12);
 }
 
+// Natural-event programs with a first collision initialized from a current
+// natural draw, and optional low-grade milestone. No previous route required.
+function naturalPrograms(a,goals,plan){
+ if(plan.events.some(e=>e.kind==='pity'))return [];
+ const G=new Set(goals),out=[],seen=new Set(),carriers=new Set();
+ for(let id=1;id<512;id++)if(a.allow[4][id]&&a.grades[id]!==4)carriers.add(a.families[id]);
+ const firstEvent=plan.events[0];if(firstEvent.kind!=='natural')return [];
+ const firsts=[];
+ for(let p=Math.max(1,firstEvent.p-150);p<=firstEvent.p;p++){
+  const id=a.raw[a.at[p]];
+  if(a.grades[id]===4)firsts.push({p,id,kind:'natural'});
+ }
+ function opportunity(p,f){
+  for(let d=0;d<=60;d++)for(const q of [p-d,p+d]){
+   const id=a.raw[a.at[q]];
+   if(q>0&&q<a.ord[a.limit]&&a.grades[id]!==4&&a.families[id]===f)return d+(q>p?4:0);
+  }return 60;
+ }
+ function variants(e,H,luck,trigger,accept){
+  let t=e.id,u=luck,seq=[t],families=[];
+  if(H.includes(t))return;
+  for(let k=0;k<10;k++){
+   const unique=[...new Set(families)],score=k*3+unique.reduce((n,f)=>n+opportunity(e.p,f),0);
+   if(G.has(t)&&!H.includes(t)&&unique.length<=3-H.length)
+    accept({p:e.p,kind:e.kind,ids:seq.slice(),families:unique,held:H.slice(),luck:u,trigger},score);
+   if(e.kind!=='natural')break;
+   const f=a.families[t],collision=H.some(id=>a.families[id]===f);
+   if(!collision&&(!carriers.has(f)||H.length+1>=4))break;
+   if(!collision)families.push(f);
+   let q=a.next(u,4);
+   for(let j=0;q&&H.includes(q[0])&&j<20;j++)q=a.next(q[1],4);
+   if(!q)break;t=q[0];u=q[1];seq.push(t);
+  }
+ }
+ for(const first of firsts){
+  function walk(i,H,luck,steps,score){
+   if(i===plan.events.length){
+    if(all(H,goals)){const key=steps.map(s=>s.p+':'+s.ids.join('.')+':'+s.trigger).join('/');if(!seen.has(key)){seen.add(key);out.push({score,steps});}}
+    return;
+   }
+   variants(plan.events[i],H,luck,undefined,(step,c)=>walk(i+1,[...H,step.ids.at(-1)],step.luck,[...steps,step],score+c));
+  }
+  for(let trigger=first.p;trigger<=first.p+45;trigger++){
+   variants(first,[],a.seeds[a.at[trigger]],trigger,(step,c)=>{
+    if(step.ids.length<2)return;
+    let score=c+(trigger-first.p)*.35+(firstEvent.p-first.p)*.07+plan.est*.002;
+    walk(1,[step.ids.at(-1)],step.luck,[step],score);
+   });
+  }
+ }
+ return out.sort((a,b)=>a.score-b.score).slice(0,20);
+}
+
+
+
 function run(opts){
  const {desiredIds,talents,getState,setState,washMulti,exchangeTalent,getAvailableTalents,guard,timeBudgetMs=10000,existingRoutes=[],onVerifiedCandidate=()=>{},progress=()=>{}}=opts;
  const goals=desiredIds.map(Number);if(goals.length!==4||new Set(goals).size!==4)return {routes:[],diagnostics:{skipped:'shape'}};
@@ -372,7 +427,16 @@ function run(opts){
    intervals.sort((x,y)=>Number(y.pity)-Number(x.pity)||y.length-x.length);
    for(const b of intervals){if(Date.now()>=anchorDeadline)break;searchAnchor({a,rows,L:b.L,R:b.R,deadline:Math.min(anchorDeadline,Date.now()+Math.max(1000,Math.floor(timeBudgetMs*.28))),cap,width:opts.anchorWidth||350,extra:2,goals,accept,stats});}
   }
-  if(!opts.anchorOnly&&Date.now()<deadline){
+  if(opts.naturalOnly&&Date.now()<deadline){
+   const ps=plans(a,goals,cap);stats.plans=ps.length;
+   const np=ps.flatMap(p=>naturalPrograms(a,goals,p)).sort((x,y)=>x.score-y.score);
+   stats.naturalPrograms=np.length;
+   const nd=Math.min(deadline,Date.now()+Math.floor((deadline-Date.now())*.85));
+   for(const program of np.slice(0,7)){if(Date.now()>=nd)break;
+    let states=[a.start];for(const step of program.steps){states=advanceProgram(a,states,step,Math.min(nd,Date.now()+Math.max(3000,Math.floor((nd-Date.now())*.65))),cap,stats,opts.freshWidth||1000);if(!states.length)break;}
+    for(const state of states)if(all(state.ids,goals)&&state.c<=cap)accept(state);
+   }
+  }else if(!opts.anchorOnly&&Date.now()<deadline){
    const ps=plans(a,goals,cap);stats.plans=ps.length;
    const sp=ps.filter(p=>p.skip).flatMap(p=>skippedPityPrograms(a,goals,p)).sort((x,y)=>x.score-y.score);
    stats.skippedPityPrograms=sp.length;
@@ -398,6 +462,6 @@ function run(opts){
   return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
  }finally{restore(original);}
 }
-root.YYExpandedMilestoneDP={run,accelerator,plans,materialize,routeOps,searchAnchor,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms};
+root.YYExpandedMilestoneDP={run,accelerator,plans,materialize,routeOps,searchAnchor,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms};
 if(typeof module!=='undefined')module.exports=root.YYExpandedMilestoneDP;
 })(typeof self!=='undefined'?self:globalThis);
