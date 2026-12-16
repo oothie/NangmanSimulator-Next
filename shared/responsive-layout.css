@@ -38,3 +38,18 @@
  .market-strategy-controls label{flex:1 1 100%!important}
  #marketVipSelect{min-width:0!important;max-width:100%!important;width:100%!important}
 }
+
+/* Narrow encyclopedia layouts: keep content readable without nested scrolling. */
+@media(max-width:850px){
+ :is(.wiki-module,.wiki-browser,.wiki-list-column,.wiki-browser-detail,.wiki-list-scroll,.wiki-move-card,.wiki-detail-fields,.wiki-stat-bar,.wiki-skill-calc){min-width:0;max-width:100%;box-sizing:border-box}
+ :is(.wiki-list-scroll,.wiki-browser-detail){max-height:none!important;overflow:visible!important}
+ :is(.wiki-description,.wiki-move-desc,.wiki-field,.wiki-linked-desc,.wiki-linked-values){overflow-wrap:anywhere;min-width:0}
+ .wiki-detail-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr))!important}
+ .wiki-pager button{min-height:40px;min-width:36px}
+ .wiki-search-label input,.wiki-stat-grid input,.wiki-inner-input input,.wiki-page-size-label select{font-size:16px;min-height:40px}
+}
+@media(max-width:430px){
+ .wiki-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .wiki-list-toolbar{flex-wrap:wrap;gap:6px}
+ .wiki-detail-fields{grid-template-columns:minmax(0,1fr)!important}
+}
