@@ -212,7 +212,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "349": [
   "둔화",
-  "",
+  "집기가 5점 감소합니다.",
   "icon_buff_83",
   {
    "buff_round": 3,
@@ -446,7 +446,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "532": [
   "현신갑",
-  "",
+  "피해면역이 3% 증가합니다.",
   "",
   {
    "buff_round": 3,
@@ -456,7 +456,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "533": [
   "도장",
-  "",
+  "피해면역이 10%, 공격력이 5% 증가합니다.",
   "icon_buff_198",
   {
    "buff_round": 3,
@@ -626,7 +626,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "753": [
   "쇄골",
-  "",
+  "집기와 기혈에 각각 10% 감소 보정이 적용됩니다.",
   "icon_buff_02",
   {
    "buff_round": 3,
@@ -726,7 +726,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "830": [
   "천일둔기",
-  "",
+  "보호막 20% 적용, 인내 200점 증가.",
   "icon_buff_62",
   {
    "buff_round": 3,
@@ -1319,7 +1319,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "2354": [
   "과다 출혈",
-  "",
+  "기절 및 기혈 10% 감소 효과가 적용됩니다.",
   "icon_buff_06",
   {
    "buff_round": 2,
@@ -1546,7 +1546,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "6026": [
   "검주편봉",
-  "",
+  "공격력에 조건별 보정이 적용됩니다.",
   "icon_buff_6026",
   {
    "buff_round": -1,
@@ -1556,7 +1556,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "6028": [
   "태극 순환",
-  "",
+  "피해면역에 별도 1% 보정이 적용됩니다.",
   "icon_buff_6028",
   {
    "buff_round": -1,
@@ -1628,7 +1628,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "7445": [
   "도거",
-  "",
+  "기혈 회복과 받는 치료 효과가 각각 1% 감소합니다.",
   "icon_buff_02",
   {
    "buff_round": 3,
@@ -1768,7 +1768,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "41009": [
   "응집",
-  "",
+  "보호막 30% 보정이 적용됩니다.",
   "icon_buff_41009",
   {
    "buff_round": 2,
