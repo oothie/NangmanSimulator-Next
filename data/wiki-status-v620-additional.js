@@ -322,7 +322,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "436": [
   "봉맥",
-  "",
+  "초식을 사용할 수 없으며 집기가 99% 감소합니다.",
   "icon_buff_83",
   {
    "buff_round": -1,
@@ -660,7 +660,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "767": [
   "냇물",
-  "",
+  "방어력 30%, 기혈 15% 증가 보정, 피해면역 15% 증가.",
   "icon_buff_38",
   {
    "buff_round": 2,
@@ -738,7 +738,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "858": [
   "혼미",
-  "",
+  "피아를 구분하지 못하고 공격하며 방어력이 50%, 집기가 1점 감소합니다.",
   "icon_buff_82",
   {
    "buff_round": 3,
@@ -836,7 +836,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "956": [
   "산내",
-  "",
+  "진원 감소 및 집기 1점 감소 효과가 적용되며 초식을 사용할 수 없습니다.",
   "icon_buff_57",
   {
    "buff_round": 2,
@@ -939,7 +939,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "1022": [
   "부상",
-  "현재 기혈에 9% 감소 보정이 적용됩니다.",
+  "심음류도술의 뇌음 정진으로 도처락 명중 시 일정 확률로 추가 피해를 부여합니다. 원본 현재 기혈 감소 보정은 9%입니다.",
   "",
   {
    "buff_round": 0,
@@ -1062,7 +1062,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "1590": [
   "비갈환",
-  "",
+  "상태이상 저항(별도 유형) 30% 증가, 방어력 30% 감소.",
   "icon_buff_336",
   {
    "buff_round": 3,
@@ -1181,7 +1181,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "1977": [
   "문향비약",
-  "",
+  "방어력 20%, 내기 피해 감소 50%, 공격력 30% 증가 보정.",
   "icon_buff_3152",
   {
    "buff_round": -1,
@@ -1234,7 +1234,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "2048": [
   "장봉",
-  "",
+  "강제 행동 제어 및 피해 반사 25% 증가.",
   "icon_buff_3172",
   {
    "buff_round": -1,
@@ -1381,7 +1381,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "2592": [
   "분정결",
-  "",
+  "초식 피해 무시, 피해면역 별도 40% 보정, 기혈 3000점 증가 보정.",
   "icon_buff_110",
   {
    "buff_round": -1,
@@ -1402,7 +1402,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "2668": [
   "천마갑 초기",
-  "",
+  "피해 상한 3000점 보정.",
   "",
   {
    "buff_round": -1,
@@ -1618,7 +1618,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "7440": [
   "갑련",
-  "",
+  "연결된 대상과 피해를 나누어 받으며 기절 상태가 됩니다.",
   "icon_buff_7440",
   {
    "buff_round": -1,
