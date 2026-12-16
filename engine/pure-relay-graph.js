@@ -39,7 +39,9 @@ function createModel(talents,initial,available){
  }
  function preview(s,n=32){let luck=s.luck??s.seed;const ids=[];for(let i=0;i<10000&&ids.length<n;i++){luck=random(luck+purple.length+role);const id=purple[luck%purple.length];if(allowByZ[s.z]?.[id])ids.push(id);}return ids;}
  function drawSteps(s,n=12){let luck=s.luck??s.seed;const out=[];for(let i=0;i<10000&&out.length<n;i++){luck=random(luck+purple.length+role);const id=purple[luck%purple.length];if(allowByZ[s.z]?.[id])out.push({id,luck});}return out;}
- return {normalize,signature,same,wash,exchange,positions,preview,drawSteps,projectedWashKey,maskReadiness,grades,families};
+ // Bounded natural draw preview for expanded-only phase scheduling.
+ function naturalStream(n){n=Math.max(0,Math.min(60000,Math.floor(Number(n)||0)));const ids=new Uint16Array(n+1),seeds=new Int32Array(n+1);seeds[0]=Number(initial.seed);for(let r=1;r<=n;r++){seeds[r]=random(seeds[r-1]+pool.length+role+Number(initial.born_rc)+r-1);ids[r]=pool[seeds[r]%pool.length];}return {ids,seeds,purple:purple.slice()};}
+ return {normalize,signature,same,wash,exchange,positions,preview,drawSteps,projectedWashKey,maskReadiness,grades,families,naturalStream};
 }
 // Replay an internally generated action prefix on native WASM. This is not a
 // historical route lookup: callers may only supply candidates from the same run.
@@ -548,3 +550,4 @@ async function run({desiredIds,talents,getState,setState,washMulti,exchangeTalen
 }
 root.YYPureRelayGraph={createModel,createRootPool,createEpochQueue,createTerminalOracle,random,run};if(typeof module!=='undefined')module.exports=root.YYPureRelayGraph;
 })(typeof self!=='undefined'?self:globalThis);
+

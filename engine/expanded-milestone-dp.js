@@ -1,0 +1,403 @@
+/* Expanded-only cost refinement and independent event-window search.
+ * All input is the current native state/current-run candidates. No saved seeds,
+ * sample paths or character-specific targets. Heuristic search, not a proof.
+ */
+(function(root){'use strict';
+const PITY=[0,700,800,850,900],COST=[1,1,2,3,5],POP=[0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4];
+const copy=x=>JSON.parse(JSON.stringify(x));
+const pop=x=>POP[x]||0;
+const random=x=>((((Math.imul(x|0,0xdeece66d)+Math.floor(0x330e*0x5deece66d/65536))>>>0)>>>1)%2047483645)+1;
+const all=(a,b)=>b.every(id=>a.includes(id));
+const hold=(a,m)=>a.filter((_,i)=>m>>i&1);
+const keyIds=ids=>{let a=0;for(const id of ids)a=a*512+id;return a;};
+const stateKey=(s,quant=1)=>s.z+'|'+keyIds(s.ids)+'|'+s.luck+'|'+Math.floor(s.lucky/quant);
+const finite=x=>Number.isSafeInteger(x)&&x>=0;
+function accelerator(model,base,pools,limit=24000){
+ const stream=model.naturalStream(limit),start=model.normalize(base),{grades,families}=model,raw=stream.ids,seeds=stream.seeds;
+ const ord=new Int32Array(limit+1),at=new Int32Array(limit+1),allow=Array.from({length:5},(_,z)=>{const b=new Uint8Array(512);for(const id of pools[z]||[])b[id]=1;return b;});
+ for(let r=1;r<=limit;r++){ord[r]=ord[r-1]+allow[4][raw[r]];if(allow[4][raw[r]])at[ord[r]]=r;}
+ const role=Number(base.role_id)+Number(base.salt),purples=stream.purple;
+ const lookup=new Map();
+ function next(luck,z){
+  let t;for(let i=0;i<1000;i++){luck=random(luck+purples.length+role);t=purples[luck%purples.length];if(allow[z][t])return [t,luck];}
+  return null;
+ }
+ function pos(s){return ord[s.r];}
+ function natural(s,mask,z){const ids=hold(s.ids,mask),n=ids.length,need=z-n;if(z<s.z||z>4||need<=0)return null;
+  let r=s.r,luck=s.luck,lucky=s.lucky,pity=lucky>=PITY[z],gold=false;
+  for(let d=0;ids.length<z&&d<1000;d++){
+   let t;if(pity){const q=next(luck<0?seeds[r]:luck,z);if(!q)return null;t=q[0];luck=q[1];}
+   else{if(++r>limit)return null;t=raw[r];}
+   if(!allow[z][t]||ids.includes(t)||gold&&grades[t]===4)continue;
+   ids.push(t);if(grades[t]===4){gold=true;pity=false;}
+  }
+  if(ids.length!==z)return null;
+  return {r,z,luck,lucky:gold?0:lucky+need,ids,mask:(1<<n)-1,c:s.c+COST[z]+(n?2*n-1:0),w:s.w+1,ex:s.ex};
+ }
+ function exchange(s,i){
+  const t=s.ids[i];if(!s.ids.some((u,j)=>j!==i&&families[u]===families[t]&&(j<i||grades[u]===4))||grades[t]!==4)return null;
+  const ids=s.ids.filter((_,j)=>i!==j);let luck=s.luck<0?seeds[s.r]:s.luck,mask=0;
+  for(let j=0,k=0;j<s.ids.length;j++)if(j!==i){if(s.mask>>j&1)mask|=1<<k;k++;}
+  for(let j=0;j<1000;j++){const q=next(luck,s.z);if(!q)return null;luck=q[1];if(ids.includes(q[0]))continue;ids.push(q[0]);return {...s,ids,luck,mask,lucky:0,ex:s.ex+1};}
+  return null;
+ }
+ function preview(s,n=8){let luck=s.luck<0?seeds[s.r]:s.luck;const k=luck+':'+s.z+':'+n;if(lookup.has(k))return lookup.get(k);const out=[];
+  for(let i=0;i<n;i++){const q=next(luck,4);if(!q)break;out.push(q[0]);luck=q[1];}if(lookup.size>150000)lookup.clear();lookup.set(k,out);return out;
+ }
+ return {start:{...start,r:0,luck:start.luck??-1,parent:null},grades,families,allow,ord,at,raw,seeds,limit,pos,wash:natural,exchange,preview,next,
+  same:(a,b)=>a.z===b.z&&a.r===b.rc-start.rc&&seeds[a.r]===b.seed&&(a.luck<0?null:a.luck)===b.luck&&a.lucky===b.lucky&&a.c===b.c&&a.w===b.w&&a.ex===b.ex&&a.mask===b.mask&&a.ids.join()===b.ids.join()};
+}
+function routeOps(route,a,talents){
+ // Expand only routes created in this invocation. Remap named and numeric ids.
+ const resolve=(action,fields)=>{for(const k of fields){const t=action[k];if(t==null)continue;if(talents[Number(t)])return Number(t);const p=Object.keys(talents).filter(i=>talents[i]?.name===t);if(p.length===1)return Number(p[0]);}return null;};
+ let s=a.start,z=s.z,mask=s.mask;const rows=[];
+ const put=(op,t)=>{if(!t)throw Error('invalid route');rows.push({s,op});s=t;z=s.z;mask=s.mask;};
+ for(const x of route.actions||[]){
+  while(s.w<x.wash_no)put({z,mask},a.wash(s,mask,z));
+  if(s.w!==x.wash_no||s.c!==x.pills_after)return null;
+  if(x.kind==='open_slot'){z=Number(String(x.note).match(/15[1-4]/)?.[0])-150;if(!finite(z)||z<s.z||z>4)return null;}
+  else if(['lock','unlock','keep'].includes(x.kind)){const i=s.ids.indexOf(resolve(x,['talent_id','talent']));if(i<0)return null;mask=x.kind==='unlock'?mask&~(1<<i):mask|1<<i;}
+  else if(x.kind==='exchange'){const id=resolve(x,['from_id','from']),i=x.from_index??s.ids.indexOf(id);if(s.ids[i]!==id)return null;const t=a.exchange({...s,z,mask},i);if(!t||t.ids.at(-1)!==resolve(x,['to_id','to','talent']))return null;put({ex:i},t);}
+  else if(!['wash_to','wash_until','skip'].includes(x.kind))return null;
+ }
+ if(s.c!==route.pills||s.w!==route.washes||s.ex!==route.exchanges||s.ids.join()!==route.final_slots.map(t=>Number(t.id)).join())return null;
+ rows.push({s,op:null});return rows;
+}
+function materialize(node,goals){
+ const path=[];for(let s=node;s?.parent;s=s.parent)path.push(s);path.reverse();let prev=path[0]?.parent||node,actions=[];
+ const rec=(s,kind,more={})=>{if(kind==='wash_to'&&actions.at(-1)?.kind==='wash_to')actions.pop();actions.push({kind,wash_no:s.w,pills_after:s.c,...more});};
+ for(const child of path){const o=child.op;
+  if(o.ex!=null){rec(child,'exchange',{from_id:prev.ids[o.ex],to_id:child.ids.at(-1),from_index:o.ex});}
+  else{if(o.z>prev.z)rec(prev,'open_slot',{note:'자질 '+(150+o.z)});
+   for(const want of [0,1])for(let i=0;i<prev.ids.length;i++)if(((prev.mask^o.mask)>>i&1)&&((o.mask>>i&1)===want))rec(prev,want?'lock':'unlock',{talent_id:prev.ids[i]});
+   rec(child,'wash_to');
+  }prev=child;
+ }
+ return {desiredIds:goals,pills:node.c,washes:node.w,exchanges:node.ex,actions,final_slots:node.ids.map((id,i)=>({id,locked:!!(node.mask>>i&1)})),native_verified:true};
+}
+function attach(s,parent,op){s.parent=parent;s.op=op;return s;}
+function linkReference(rows,a){let s=a.start;for(let i=0;i<rows.length-1;i++){const o=rows[i].op,n=o.ex!=null?a.exchange(s,o.ex):a.wash(s,o.mask,o.z);if(!n)return null;rows[i].s=s;s=attach(n,s,o);}rows.at(-1).s=s;return rows;}
+function searchAnchor({a,rows,L,R,deadline,cap,width,extra,goals,accept,stats}){
+ const first=rows[L].s,last=rows[R].s,end=rows.at(-1).s,p0=a.pos(first),p1=a.pos(last),maxZ=last.z;
+ if(p1<=p0||rows.slice(L,R).some(x=>x.op.ex!=null))return;
+ // Every goal actually retained throughout the interval is mandatory.
+ const mandatory=first.ids.filter(id=>goals.includes(id)&&rows.slice(L,R).every(row=>row.s.ids.includes(id)&&row.op.mask>>row.s.ids.indexOf(id)&1));
+ const cut=cap-(end.c-last.c),m=mandatory.length;
+ const rem=new Int32Array(p1+1);
+ for(let p=p1-1;p>=p0;p--){let best=1e8;
+  for(let z=Math.max(1,first.z,m+1);z<=maxZ;z++){let u=p,seen=[];
+   while(u<p1&&seen.length<z-m){const id=a.raw[a.at[++u]];if(!a.allow[z][id]||mandatory.includes(id)||seen.includes(id))continue;seen.push(id);}
+   if(u>p)best=Math.min(best,rem[u]+COST[z]+(m?2*m-1:0));}
+  rem[p]=best;
+ }
+ const buckets=Array.from({length:p1-p0+1},()=>[]),splices=new Map();
+ buckets[0].push(first);
+ for(let k=L+1;k<=R;k++)if(a.pos(rows[k].s)>p1-80)splices.set(a.pos(rows[k].s),k);
+ function suffix(x,k){if(x.r!==rows[k].s.r||x.luck!==rows[k].s.luck||x.c+end.c-rows[k].s.c>cap+40)return;
+  let s=x;
+  for(let i=k;i<rows.length-1;i++){
+   const row=rows[i],o=row.op;let t,op;
+   if(o.ex!=null){const idx=s.ids.indexOf(row.s.ids[o.ex]);if(idx<0)return;op={ex:idx};t=a.exchange(s,idx);}
+   else{const h=hold(row.s.ids,o.mask);let mask=0,j=0;for(let l=0;l<s.ids.length&&j<h.length;l++)if(s.ids[l]===h[j]){mask|=1<<l;j++;}if(j!==h.length)return;
+    op={mask,z:Math.max(s.z,o.z)};t=a.wash(s,mask,op.z);}
+   if(!t||t.c>cap)return;s=attach(t,s,op);
+  }
+  if(all(s.ids,goals)&&s.c<=cap){stats.splices++;const ok=accept(s);if(ok)cap=s.c-1;}
+ }
+ for(let p=p0;p<=p1&&Date.now()<deadline;p++){
+  const b=buckets[p-p0];if(!b.length)continue;b.sort((x,y)=>x.c-y.c);
+  const seen=new Set(),projected=new Set();let n=0;
+  for(const s of b){if(n>=width||Date.now()>=deadline)break;if(s.c+rem[p]>cut+64)continue;const k=stateKey(s);if(seen.has(k))continue;seen.add(k);n++;stats.anchorStates++;
+   if(splices.has(p))suffix(s,splices.get(p));if(p===p1||s.c>=cut+32)continue;
+   for(let mask=0;mask<1<<s.ids.length;mask++){const h=hold(s.ids,mask);if(h.length>m+extra||!all(h,mandatory))continue;
+    for(let z=Math.max(1,s.z,h.length+1);z<=maxZ;z++){const sig=stateKey({...s,z,ids:h});if(projected.has(sig))continue;projected.add(sig);
+     const t=a.wash(s,mask,z);stats.paid++;if(!t||t.r<=s.r)continue;const pp=a.pos(t);if(pp>p1||t.c+rem[pp]>cut+64)continue;buckets[pp-p0].push(attach(t,s,{mask,z}));
+    }
+   }
+  }buckets[p-p0]=null;
+ }
+}
+// Cost estimates are only ranking heuristics. Generate candidate windows from
+// the current natural stream and normal pity thresholds, including the option
+// to keep a naturally upcoming target so that the duplicate is skipped.
+function plans(a,goals,cap){
+ const gold=[],usable=[],low=goals.filter(id=>a.grades[id]!==4);
+ const carriers=new Set();for(let id=1;id<512;id++)if(a.allow[4][id]&&a.grades[id]!==4)carriers.add(a.families[id]);
+ const similar=new Set();for(let id=1;id<512;id++)if(a.allow[4][id]&&a.grades[id]===4)for(let j=id+1;j<512;j++)if(a.allow[4][j]&&a.grades[j]===4&&a.families[j]===a.families[id])similar.add(a.families[id]);
+ const end=Math.min(a.ord[a.limit],Math.ceil(cap*1.2)+300,6500),lowEvents=[];
+ for(let p=1;p<=end;p++){const id=a.raw[a.at[p]];if(a.grades[id]===4){const e={p,id,kind:'natural'};gold.push(e);if(goals.includes(id)||carriers.has(a.families[id])||similar.has(a.families[id]))usable.push(e);}
+  if(low.includes(id))lowEvents.push({p,id,kind:'lower'});
+ }
+ const out=[],seen=new Set();
+ function add(es,skip=null){es=es.slice().sort((x,y)=>x.p-y.p);if(es.length!==goals.length||es.some((e,i)=>i&&e.p===es[i-1].p))return;
+  let est=es[0].p*.98;for(let i=1;i<es.length;i++)est+=(es[i].p-es[i-1].p)*[0,1.95,3.9,9.9][i];
+  const sig=es.map(e=>e.kind+e.p).join('/')+(skip?.id||'');if(seen.has(sig)||est>cap+550)return;seen.add(sig);out.push({events:es,skip,est,end:es.at(-1).p+4});
+ }
+ // All contiguous candidates and one skipped natural event between milestones.
+ if(!low.length){
+  for(let i=0;i<usable.length-3;i++){add(usable.slice(i,i+4));for(let j=i+1;j<=i+3&&i+4<usable.length;j++)add(usable.slice(i,i+5).filter((_,k)=>k!==j-i));}
+  for(let i=-1;i<gold.length-1;i++){
+   const from=i<0?0:gold[i].p,after=gold[i+1].p,est=from+890-(i<0?a.start.lucky:0);
+   if(after>est+20){const tail=usable.filter(e=>e.p>est);if(tail.length>=3)add([{p:est,kind:'pity'},...tail.slice(0,3)]);}
+   if(i>=0&&i+2<gold.length&&goals.includes(gold[i+1].id)&&gold[i+1].p<est&&gold[i+2].p>est+30){
+    const tail=usable.filter(e=>e.p>est);
+    if(tail.length>=2)add([gold[i],{p:est,kind:'pity'},...tail.slice(0,2)],gold[i+1]);
+   }
+  }
+ }else if(low.length===1){
+  for(let i=0;i<usable.length-2;i++){const gs=usable.slice(i,i+3);let candidates=lowEvents.filter(e=>e.p<gs[2].p);if(candidates.length)add([...gs,candidates.at(-1)]);}
+ }
+ return out.sort((x,y)=>x.est-y.est).slice(0,10);
+}
+function searchPlan({a,goals,plan,deadline,cap,width,accept,stats,initial=a.start}){
+ const gset=new Set(goals),end=plan.end,events=plan.events;
+ const count=s=>s.ids.reduce((g,id)=>g+Number(gset.has(id)),0),purples=s=>s.ids.reduce((g,id)=>g+Number(a.grades[id]===4),0);
+ const mustAt=p=>events.reduce((n,e)=>n+Number(p>=e.p+(e.kind==='pity'?90:45)),0);
+ const p0=a.pos(initial);if(p0>end)return;
+ const buckets=Array.from({length:end-p0+1},()=>[]),remaining=new Int32Array(end+1);
+ // A loose optimistic budget for candidate ranking. Costs may vary because
+ // duplicate draws and slot opening alter the number of natural positions.
+ for(let p=end-1;p>=p0;p--){let m=events.filter(e=>e.p<=p-(e.kind==='pity'?55:20)).length;m=Math.min(3,m);let best=1e8;
+  for(let z=Math.max(1,initial.z,m+1);z<=4;z++){let u=p,seen=[];while(u<end&&seen.length<z-m){const id=a.raw[a.at[++u]];if(!a.allow[z][id]||seen.includes(id)||m&&gset.has(id))continue;seen.push(id);}if(u>p)best=Math.min(best,COST[z]+(m?2*m-1:0)+remaining[u]);}remaining[p]=best;
+ }
+ const near=new Uint8Array(end+1);
+ for(const e of events){const left=e.kind==='pity'?180:90,right=e.kind==='pity'?110:90;near.fill(1,Math.max(0,e.p-left),Math.min(end+1,e.p+right));}
+ // All observed purple positions are potential collision opportunities.
+ for(let p=p0;p<=end;p++)if(a.grades[a.raw[a.at[p]]]===4)near.fill(1,Math.max(0,p-32),Math.min(end+1,p+75));
+ function rate(s,p){const n=count(s),need=mustAt(p),sk=plan.skip;let rank=s.c+Math.max(0,need-n)*150;
+  if(near[p]){rank-=Math.min(n,need+1)*18;rank-=Math.min(1,purples(s)-n)*7;const seq=a.preview(s,7),seen=new Set(s.ids);for(let i=0;i<seq.length;i++)if(gset.has(seq[i])&&!seen.has(seq[i])){rank-=13-i;seen.add(seq[i]);}}
+  if(sk&&p>events[0].p-70&&p<=sk.p+40){if(s.ids.includes(sk.id))rank-=90;else if(p>=sk.p-20)rank+=90;}
+  return rank;
+ }
+ const offer=(t,s,op)=>{if(!t||t.c>cap||a.pos(t)>end||t.w>5000)return;const p=a.pos(t),need=mustAt(p);if(count(t)+Math.max(0,purples(t)-count(t))<need||t.c+remaining[p]>cap+160)return;t.rank=rate(t,p);buckets[p-p0].push(attach(t,s,op));};
+ initial.rank=rate(initial,p0);buckets[0].push(initial);
+ for(let p=p0;p<=end&&Date.now()<deadline;p++){
+  const b=buckets[p-p0];if(!b.length)continue;b.sort((x,y)=>x.rank-y.rank||x.c-y.c);
+  const seen=new Map(),locked=new Map(),groups=new Map();let n=0;
+  function expand(s,depth=0){
+   if(s.c>cap||depth>14||Date.now()>=deadline)return;if(count(s)===goals.length){if(accept(s))cap=s.c-1;return;}
+   const quant=events.some(e=>e.kind==='pity'&&Math.abs(e.p-p)<220)?1:8,k=stateKey(s,quant);if((seen.get(k)??Infinity)<=s.c)return;seen.set(k,s.c);stats.freshStates++;
+   if(near[p]||purples(s))for(let i=0;i<s.ids.length;i++){const t=a.exchange(s,i);if(t){stats.free++;expand(attach(t,s,{ex:i}),depth+1);}}
+   if(p===end)return;
+   const need=mustAt(p);
+   for(let mask=0;mask<1<<s.ids.length;mask++){
+    const h=hold(s.ids,mask),g=h.filter(id=>gset.has(id)).length,pg=h.filter(id=>a.grades[id]===4).length;
+    if(h.length>3||Math.max(g,pg)<need)continue;
+    if(plan.skip&&p>=plan.skip.p-35&&p<=plan.skip.p&&!h.includes(plan.skip.id))continue;
+    // Long empty stretches need phase variation but rarely benefit from
+    // costly retention of multiple unrelated low-grade talents.
+    if(!near[p]&&h.length-g-(pg-g)>1)continue;
+    for(let z=Math.max(1,s.z,h.length+1);z<=4;z++){
+     const k=stateKey({...s,z,ids:h},quant);if((locked.get(k)??Infinity)<=s.c)continue;locked.set(k,s.c);
+     const t=a.wash(s,mask,z);stats.paid++;if(t&&t.r===s.r)expand(attach(t,s,{mask,z}),depth+1);else offer(t,s,{mask,z});
+    }
+   }
+  }
+  for(const s of b){if(n>=width||Date.now()>=deadline)break;const key=s.luck+'|'+s.ids.filter(i=>gset.has(i)).sort().join(',')+'|'+s.z;
+   const g=groups.get(key)||0;if(g>=Math.max(40,Math.floor(width/3)))continue;groups.set(key,g+1);
+   const k=stateKey(s,events.some(e=>e.kind==='pity'&&Math.abs(e.p-p)<220)?1:8);if((seen.get(k)??Infinity)<=s.c)continue;n++;expand(s);
+  }buckets[p-p0]=null;
+ }
+}
+/* Derive a short relay program from the current luck stream and subsequent
+ * natural purple encounters, then actually discover the paid lock/carrier
+ * operations. The symbolic program is only a heuristic proposal. */
+function pityPrograms(a,goals,plan,cap){
+ if(plan.events[0].kind!=='pity'||plan.events.some((e,i)=>i&&e.kind!=='natural'))return [];
+ const carriers=new Set();for(let id=1;id<512;id++)if(a.allow[4][id]&&a.grades[id]!==4)carriers.add(a.families[id]);
+ const G=new Set(goals),events=plan.events,out=[];
+ function opportunity(p,f){let near=65;for(let d=0;d<=55;d++){for(const q of [p-d,p+d])if(q>=1&&q<a.ord[a.limit]&&a.families[a.raw[a.at[q]]]===f&&a.grades[a.raw[a.at[q]]]!==4)near=Math.min(near,d+(q>p?4:0));if(near<d)break;}return near;}
+ function walk(i,H,luck,steps,score,z,trigger){
+  if(i===events.length){if(all(H,goals))out.push({steps,z,trigger,score});return;}
+  const e=events[i],p=i?e.p:trigger;
+  let t=e.id,u=luck;if(!i){const q=a.next(luck,z);if(!q)return;t=q[0];u=q[1];}
+  if(H.includes(t))return;
+  let fam=[],seq=[t],cost=0;
+  for(let k=0;k<9;k++){
+   if(G.has(t)&&!H.includes(t)){
+    let unique=[...new Set(fam)];if(unique.length<=3-H.length&&(!i?unique.length<z:true)){
+     const next={p,ids:seq.slice(),families:unique,held:H.slice(),luck:u,kind:e.kind};
+     const penalty=unique.reduce((n,f)=>n+opportunity(p,f)*(i===0?1.4:1),0);
+     walk(i+1,[...H,t],u,[...steps,next],score+cost+penalty,z,trigger);
+    }
+   }
+   // A new purple can be exchanged if a held purple is in the same family,
+   // or if at least one slot remains for a lower carrier.
+   const f=a.families[t],collision=H.some(id=>a.families[id]===f);
+   if(!collision&&(!carriers.has(f)||H.length+1>=4))break;
+   if(!collision)fam.push(f);
+   let q=a.next(u,i?4:z);for(let j=0;q&&H.includes(q[0])&&j<20;j++)q=a.next(q[1],i?4:z);if(!q)break;t=q[0];u=q[1];seq.push(t);cost+=2;
+  }
+ }
+ const e=events[0];for(let z=Math.max(3,a.start.z);z<=4;z++)for(let p=Math.max(1,e.p-75);p<=e.p+65;p++){
+  if(p>=a.ord[a.limit])break;const r=a.at[p];walk(0,[],a.seeds[r],[],Math.abs(e.p-p)*.12+(z-3)*5,z,p);
+ }
+ return out.sort((x,y)=>x.score-y.score).slice(0,32);
+}
+function triggerPrefix(a,program,deadline,cap,stats,width=1500){
+ const {z,trigger:p1}=program,step=program.steps[0],req=step.families,set=new Set(req),buckets=Array.from({length:p1+1},()=>[]);buckets[0].push(a.start);
+ let best=[],lastGold=0;for(let p=1;p<p1;p++)if(a.grades[a.raw[a.at[p]]]===4)lastGold=p;
+ for(let p=0;p<=p1&&Date.now()<deadline;p++){
+  const b=buckets[p];if(!b.length)continue;b.sort((x,y)=>x.c-y.c);const seen=new Set(),proj=new Set();let n=0;
+  for(const s of b){if(n>=width||Date.now()>=deadline)break;if(s.c>p+180||s.luck>=0)continue;
+   if(p>lastGold+15&&s.lucky+p1-p<PITY[z])continue;
+   const key=stateKey(s);if(seen.has(key))continue;seen.add(key);n++;stats.anchorStates++;
+   for(let mask=0;mask<1<<s.ids.length;mask++){
+    const h=hold(s.ids,mask),f=new Set(h.map(id=>a.families[id])),other=h.filter(id=>!set.has(a.families[id])).length;
+    if(h.some(id=>a.grades[id]===4)||other>1||p<p1-80&&h.length>1||h.length>=z)continue;
+    for(let zz=Math.max(1,s.z,h.length+1,Math.min(3,z));zz<=z;zz++){
+     const k=stateKey({...s,z:zz,ids:h});if(proj.has(k))continue;proj.add(k);
+     if(p===p1){if(zz!==z||s.lucky<PITY[z]||!req.every(id=>f.has(id)))continue;let t=a.wash(s,mask,z);stats.paid++;
+      if(!t||!t.ids.includes(step.ids[0]))continue;t=attach(t,s,{mask,z});
+      for(let i=1;i<step.ids.length;i++){const idx=t.ids.indexOf(step.ids[i-1]),y=a.exchange(t,idx);if(!y||!y.ids.includes(step.ids[i])){t=null;break;}t=attach(y,t,{ex:idx});stats.free++;}
+      if(t&&t.luck===step.luck){best.push(t);best.sort((x,y)=>x.c-y.c);if(best.length>12)best.pop();}continue;
+     }
+     if(s.lucky>=PITY[zz])continue;const t=a.wash(s,mask,zz);stats.paid++;if(!t||t.luck>=0||a.pos(t)>p1||t.c+Math.max(0,p1-a.pos(t))>p1+180)continue;
+     buckets[a.pos(t)].push(attach(t,s,{mask,z:zz}));
+    }
+   }
+  }buckets[p]=null;
+ }
+ return best;
+}
+function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
+ if(!sources.length)return [];
+ const p0=Math.min(...sources.map(a.pos)),end=step.p+(step.kind==='pity'?110:step.trigger!=null?95:45),H=step.held,need=step.families,req=new Set(need),buckets=Array.from({length:end-p0+1},()=>[]),out=[];
+ const initialLuck=sources[0].luck;for(const s of sources){if(a.pos(s)>end)continue;buckets[a.pos(s)-p0].push({s,k:-1});}
+ const maxCost=Math.min(cap,Math.min(...sources.map(s=>s.c+(step.p-a.pos(s))*[1,2,4,10][H.length]+(step.trigger!=null?450:step.kind==='pity'?550:180))));
+ for(let p=p0;p<=end&&Date.now()<deadline;p++){
+  const b=buckets[p-p0];if(!b.length)continue;b.sort((x,y)=>x.s.c-y.s.c||y.k-x.k);const seen=new Map(),projected=new Map();let n=0;
+  function expand(s,k){
+   if(s.c>maxCost||!all(s.ids,H)||Date.now()>=deadline)return;
+   if(k<0&&s.ids.includes(step.ids[0])&&(step.kind==='pity'?s.luck===step.forcedLuck:p>=step.p&&s.luck===initialLuck))k=0;
+   if(k>=0&&k===step.ids.length-1){if(s.luck===step.luck){out.push(s);out.sort((x,y)=>x.c-y.c);if(out.length>100)out.pop();}return;}
+   if(k<0&&p>step.p+(step.kind==='pity'?95:5)||p>=end)return;
+   if(k<0&&s.c+Math.max(0,step.p-p)*[.94,1.8,3.7,9.5][H.length]>maxCost+40)return;
+   const key=stateKey(s,p<step.p-80?8:1)+'|'+k;if((seen.get(key)??Infinity)<=s.c)return;seen.set(key,s.c);stats.freshStates++;
+   let keep=H;if(k>=0){const id=step.ids[k],i=s.ids.indexOf(id);if(i<0)return;keep=[...H,id];const y=step.trigger!=null&&k===0&&p!==step.trigger?null:a.exchange(s,i);if(y&&y.ids.at(-1)===step.ids[k+1]){stats.free++;expand(attach(y,s,{ex:i}),k+1);}}
+   for(let mask=0;mask<1<<s.ids.length;mask++){
+    const h=hold(s.ids,mask);if(h.length>=4||!all(h,keep))continue;
+    const extras=h.filter(id=>!keep.includes(id));if(extras.some(id=>a.grades[id]===4)||extras.filter(id=>!req.has(a.families[id])).length>1||p<step.p-70&&extras.length>1)continue;
+    // A lower carrier must be present before a purple is appended. After a
+    // collision, retain its existing earlier partner when the swap is delayed.
+    if(k>=0&&!H.some(id=>a.families[id]===a.families[step.ids[k]])&&!h.some((id,j)=>a.families[id]===a.families[step.ids[k]]&&j<h.indexOf(step.ids[k])))continue;
+    for(let z=Math.max(1,s.z,h.length+1);z<=4;z++){const ky=stateKey({...s,z,ids:h},p<step.p-80?8:1)+'|'+k;if((projected.get(ky)??Infinity)<=s.c)continue;projected.set(ky,s.c);
+     const t=a.wash(s,mask,z);stats.paid++;if(!t||t.c>maxCost||t.luck!==s.luck&&!(k<0&&step.kind==='pity'&&t.luck===step.forcedLuck)||a.pos(t)>end||a.pos(t)<p)continue;
+     const pp=a.pos(t);if(pp===p)continue;buckets[pp-p0].push({s:attach(t,s,{mask,z}),k});
+    }
+   }
+  }
+  for(const t of b){if(n>=width||Date.now()>=deadline)break;const k=stateKey(t.s,p<step.p-80?8:1)+'|'+t.k;if((seen.get(k)??Infinity)<=t.s.c)continue;n++;expand(t.s,t.k);}buckets[p-p0]=null;
+ }
+ const group=new Map();for(const s of out){const k=a.pos(s)+'|'+s.z+'|'+s.ids.filter(id=>H.includes(id)||step.ids.at(-1)===id).join();if(!group.has(k))group.set(k,s);}
+ return [...group.values()].sort((x,y)=>x.c-y.c).slice(0,12);
+}
+
+// A naturally upcoming target may be intentionally retained to suppress its
+// duplicate draw. Derive initialization, intervening exchange and pity programs
+// from natural positions without using a previously observed route.
+function skippedPityPrograms(a,goals,plan){
+ if(!plan.skip||plan.events[1]?.kind!=='pity')return [];
+ const G=new Set(goals),carriers=new Set(),out=[];
+ for(let id=1;id<512;id++)if(a.allow[4][id]&&a.grades[id]!==4)carriers.add(a.families[id]);
+ const [reset,pity,...tail]=plan.events,require=plan.skip.id;
+ const firsts=[];for(let p=Math.max(1,reset.p-500);p<=reset.p;p++)if(a.grades[a.raw[a.at[p]]]===4)firsts.push({p,id:a.raw[a.at[p]],kind:'natural'});
+ function opportunity(p,f){for(let d=0;d<=70;d++)for(const q of [p-d,p+d])if(q>=1&&q<a.ord[a.limit]&&a.grades[a.raw[a.at[q]]]!==4&&a.families[a.raw[a.at[q]]]===f)return d+(q>p?3:0);return 70;}
+ function next(luck,H){for(let i=0;i<20;i++){const q=a.next(luck,4);if(!q)return null;luck=q[1];if(!H.includes(q[0]))return q;}return null;}
+ function variants(event,H,luck,accept,trigger){
+  let t=event.id,u=luck,forcedLuck=null;
+  if(event.kind==='pity'){const q=next(u,H);if(!q)return;t=q[0];u=q[1];forcedLuck=u;}
+  if(H.includes(t))return;
+  let ids=[t],families=[],score=0;
+  for(let k=0;k<10;k++){
+   const unique=[...new Set(families)],row={p:event.p,kind:event.kind,ids:ids.slice(),families:unique,held:H.slice(),luck:u,forcedLuck,trigger};
+   accept(row,score+unique.reduce((sum,f)=>sum+opportunity(event.p,f),0));
+   const f=a.families[t],collision=H.some(id=>a.families[id]===f);
+   if(!collision&&(!carriers.has(f)||H.length+1>=4))break;
+   if(!collision)families.push(f);
+   const q=next(u,H);if(!q)break;t=q[0];u=q[1];ids.push(t);score+=3;
+  }
+ }
+ for(const first of firsts){
+  // Need a seed initialized by an actual collision on this natural purple.
+  if(first.p===reset.p)continue;
+  for(let trigger=first.p;trigger<=first.p+45;trigger++){
+   variants(first,[],a.seeds[a.at[trigger]],(f,c1)=>{
+    if(f.ids.length<2||f.ids.at(-1)!==require)return;
+    variants(reset,[require],f.luck,(r,c2)=>{
+     r={...r,drop:true};
+     variants(pity,[require],r.luck,(p,c3)=>{
+      const second=p.ids.at(-1);if(!G.has(second)||second===require)return;
+      variants(tail[0],[require,second],p.luck,(t,c4)=>{
+       const third=t.ids.at(-1);if(!G.has(third)||[require,second].includes(third))return;
+       variants(tail[1],[require,second,third],t.luck,(last,c5)=>{
+        const fourth=last.ids.at(-1);if(!G.has(fourth)||[require,second,third].includes(fourth))return;
+        const score=c1+c2+c3+c4+c5+(trigger-first.p)*.9+(reset.p-first.p)*.06;
+        out.push({score,steps:[f,r,p,t,last]});
+       });
+      });
+     });
+    });
+   },trigger);
+  }
+ }
+ return out.sort((a,b)=>a.score-b.score).slice(0,12);
+}
+
+function run(opts){
+ const {desiredIds,talents,getState,setState,washMulti,exchangeTalent,getAvailableTalents,guard,timeBudgetMs=10000,existingRoutes=[],onVerifiedCandidate=()=>{},progress=()=>{}}=opts;
+ const goals=desiredIds.map(Number);if(goals.length!==4||new Set(goals).size!==4)return {routes:[],diagnostics:{skipped:'shape'}};
+ const original=copy(getState()),base={...copy(original),has_bag_pills:true,bag_pills:1000000},deadline=Date.now()+Math.max(1,timeBudgetMs);
+ const restore=s=>{if(!setState(copy(s))||!guard.statesEqual(getState(),s))throw Error('확장 구간 탐색 원본 상태 복원 실패');};
+ let best=null,cap=Number.isFinite(opts.initialBest)?opts.initialBest:9000;
+ const stats={paid:0,free:0,anchorStates:0,freshStates:0,splices:0,verified:0,rejected:0,plans:0,parity:0};
+ try{
+  const pools={};for(let z=Math.max(151,base.zizhi);z<=154;z++){const d=z-base.zizhi;restore({...base,zizhi:z,str_gift:Number(base.str_gift||0)+100*d,con_gift:Number(base.con_gift||0)+100*d});pools[z-150]=new Set(getAvailableTalents().map(Number));}
+  restore(base);const m=root.YYPureRelayGraph.createModel(talents,base,pools);if(!m?.naturalStream)return {routes:[],diagnostics:{skipped:'model'}};
+  const a=accelerator(m,base,pools);
+  for(let z=Math.max(1,a.start.z);z<=4;z++){let s=a.start,t=m.normalize(base);for(let k=0;k<8;k++){const mask=k%3===1&&s.ids.length&&z>1?1:0;s=a.wash(s,mask,z);t=m.wash(t,mask,z);if(!s||!t||!a.same(s,t))return {routes:[],diagnostics:{skipped:'parity'}};stats.parity++;}}
+  const accept=x=>{if(x.c>cap||!all(x.ids,goals))return false;
+   const route=materialize(x,goals);if(route.actions.length>800)return false;
+   const r=root.YYExpandedIncumbentPrefix.collect({routes:[route],desiredIds:goals,talents,getState,setState,washMulti,exchangeTalent,guard,maxRoutes:1,maxPrefixes:0,horizon:5000}).routes[0];
+   if(!r){stats.rejected++;return false;}best=r;cap=r.pills-1;stats.verified++;onVerifiedCandidate([r]);progress({...stats,bestPills:r.pills});return true;
+  };
+  // Use only same-run, fully verified routes for local refinement.
+  const candidates=existingRoutes.filter(r=>r?.native_verified===true&&finite(r.pills)&&r.pills<=cap+1).sort((x,y)=>x.pills-y.pills).slice(0,2);
+  const anchorDeadline=opts.freshOnly?Date.now():Math.min(deadline,Date.now()+Math.floor(timeBudgetMs*(opts.anchorOnly?1:.40)));
+  for(const route of candidates){if(Date.now()>=anchorDeadline)break;const checked=root.YYExpandedIncumbentPrefix.collect({routes:[route],desiredIds:goals,talents,getState,setState,washMulti,exchangeTalent,guard,maxRoutes:1,maxPrefixes:0}).routes[0];if(!checked)continue;
+   cap=Math.min(cap,checked.pills-1);
+   let rows=routeOps(checked,a,talents);if(!rows||!(rows=linkReference(rows,a)))continue;const intervals=[];let L=0;
+   for(let R=0;R<rows.length;R++)if(R===rows.length-1||rows[R].op?.ex!=null){
+    if(R>L+2){const pity=rows.slice(L+1,R+1).some((x,i)=>x.s.luck!==rows[L+i].s.luck&&rows[L+i].s.lucky>=PITY[x.s.z]);intervals.push({L,R,pity,length:rows[R].s.r-rows[L].s.r});}L=R+1;}
+   intervals.sort((x,y)=>Number(y.pity)-Number(x.pity)||y.length-x.length);
+   for(const b of intervals){if(Date.now()>=anchorDeadline)break;searchAnchor({a,rows,L:b.L,R:b.R,deadline:Math.min(anchorDeadline,Date.now()+Math.max(1000,Math.floor(timeBudgetMs*.28))),cap,width:opts.anchorWidth||350,extra:2,goals,accept,stats});}
+  }
+  if(!opts.anchorOnly&&Date.now()<deadline){
+   const ps=plans(a,goals,cap);stats.plans=ps.length;
+   const sp=ps.filter(p=>p.skip).flatMap(p=>skippedPityPrograms(a,goals,p)).sort((x,y)=>x.score-y.score);
+   stats.skippedPityPrograms=sp.length;
+   const sd=Math.min(deadline,Date.now()+Math.floor((deadline-Date.now())*.65));
+   for(const program of sp.slice(0,4)){if(Date.now()>=sd)break;
+    let states=[a.start];for(const step of program.steps){if(Date.now()>=sd){states=[];break;}states=advanceProgram(a,states,step,Math.min(sd,Date.now()+Math.max(5000,Math.floor((sd-Date.now())*.70))),cap,stats,opts.freshWidth||900);if(!states.length)break;}
+    for(const state of states)if(all(state.ids,goals)&&state.c<=cap)accept(state);
+   }
+   const pp=ps.filter(p=>p.events[0].kind==='pity').flatMap(p=>pityPrograms(a,goals,p,cap)).sort((x,y)=>x.score-y.score);
+   stats.pityPrograms=pp.length;
+   const pd=Math.min(deadline,Date.now()+Math.floor((deadline-Date.now())*.60));
+   for(const program of pp.slice(0,8)){if(Date.now()>=pd)break;const sub=Math.min(pd,Date.now()+Math.max(2000,Math.floor((pd-Date.now())/2)));
+    const roots=triggerPrefix(a,program,sub,cap,stats,opts.freshWidth||1000);if(!roots.length)continue;
+    stats.pityRoots=(stats.pityRoots||0)+roots.length;let states=roots;
+    for(const step of program.steps.slice(1)){states=advanceProgram(a,states,step,Math.min(pd,Date.now()+Math.max(3000,Math.floor((pd-Date.now())*.65))),cap,stats,opts.freshWidth||1000);if(!states.length)break;}
+    for(const state of states)if(all(state.ids,goals)&&state.c<=cap)accept(state);
+   }
+   for(let i=0;i<ps.length&&Date.now()<deadline;i++){
+    const remain=deadline-Date.now(),slice=Math.min(remain,Math.max(3000,Math.floor(remain/(Math.min(4,ps.length-i)))));
+    searchPlan({a,goals,plan:ps[i],deadline:Math.min(deadline,Date.now()+slice),cap,width:opts.freshWidth||1000,accept,stats});
+   }
+  }
+  return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
+ }finally{restore(original);}
+}
+root.YYExpandedMilestoneDP={run,accelerator,plans,materialize,routeOps,searchAnchor,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms};
+if(typeof module!=='undefined')module.exports=root.YYExpandedMilestoneDP;
+})(typeof self!=='undefined'?self:globalThis);

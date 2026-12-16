@@ -107,6 +107,26 @@ self.addEventListener('message',async event=>{
   const quickBound=expanded&&Array.isArray(request?.incumbent_routes)?(incumbentReplay?.best??Infinity):expanded&&request?.initial_best!=null&&
    String(request.initial_best).trim()!==''&&Number.isSafeInteger(Number(request.initial_best))&&
    Number(request.initial_best)>=0?Number(request.initial_best):Infinity;
+  // Independent, bounded milestone search: derive the natural stream and
+  // guaranteed purple sequence from the CURRENT save, then WASM-replay each
+  // accepted route. Never embed saved routes or identity-specific parameters.
+  // Only four-purple expanded mode enters this lane.
+  let milestoneDP=null,milestoneDPError=null;
+  if(nativeFourPurple&&quickBound!==0&&typeof wasmWashMulti==='function'&&typeof wasmGetAvailableTalents==='function'){
+   try{
+    importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
+     '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
+     '../../engine/expanded-milestone-dp.js?rev=20261216-milestone-v84');
+    progress({phase:'expanded-milestone-dp',completed:2,total:4,stage:'확장 탐색 · 자맥 출현 및 확정 보상 시점 비교'});
+    milestoneDP=self.YYExpandedMilestoneDP.run({desiredIds:ids,talents:TALENT_DATA,
+     getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
+     getAvailableTalents:wasmGetAvailableTalents,guard:canonical(),
+     initialBest:quickBound,freshOnly:true,timeBudgetMs:180000,freshWidth:1000,
+     onVerifiedCandidate:routes=>publishPartial({routes},{method:'expanded-milestone-dp'},'확장 탐색 · 확정 보상 및 연쇄 치환 경로 검증'),
+     progress:data=>progress({...data,phase:'expanded-milestone-dp',completed:2,total:4})});
+    publishPartial(milestoneDP,milestoneDP.diagnostics,'확장 탐색 · 자맥 출현 시점 비교 완료');
+   }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;milestoneDPError=String(error?.message||error);}
+  }
   let colorPrepass=null,colorPrepassError=null;
   if(expanded&&colorGoals&&
       (self.YYWashColorOnly?.shape(ids,TALENT_DATA)||
@@ -401,7 +421,7 @@ self.addEventListener('message',async event=>{
     // Keep the cheapest complete routes; a single pad is not monotonic.
     const pads=[0,5,10,20,40,80,120]
      .filter(pad=>pad!==nativeBaseline?.pad);
-    const candidates=[...(incumbentReplay?.routes||[]),...(nativeBaseline?.routes||[])],signatures=new Set(
+    const candidates=[...(incumbentReplay?.routes||[]),...(milestoneDP?.routes||[]),...(nativeBaseline?.routes||[])],signatures=new Set(
      candidates.map(route=>JSON.stringify([route.actions,route.final_slots,
       Number(route.pills)])));
     if(candidates.length){
@@ -414,7 +434,7 @@ self.addEventListener('message',async event=>{
      if(nativeFourPurple&&i===2&&!candidates.some(r=>Number(r.pills)===0)){
       try{
        importScripts('../../engine/pure-relay-search.js?rev=20261215-closure-v55',
-        '../../engine/pure-relay-graph.js?rev=20261215-closure-v55',
+        '../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
         '../../engine/pure-expanded-relay-stage.js?rev=20261215-closure-v55',
         '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
         '../../engine/pure-relay-opening.js?rev=20261215-closure-v55',
@@ -567,6 +587,7 @@ self.addEventListener('message',async event=>{
     allShenmaiError:shenmaiFailure,
     fourPurpleMode:nativeFourPurple?'native-pad-plus-general-relay':'other',
     pureRelay:pureRelay?.diagnostics||null,pureRelayError,
+    ...(nativeFourPurple?{milestoneDP:milestoneDP?.diagnostics||null,milestoneDPError}:{}),
     openingRefinement:openingRefinement?.diagnostics||null,openingRefinementError,
     layoutRefinement:layoutRefinement?.diagnostics||null,layoutRefinementError,
     ...(Array.isArray(request?.incumbent_routes)?{incumbentReplay:{verified:incumbentReplay?.routes?.length||0,prefixes:incumbentReplay?.prefixes?.length||0,best:Number.isFinite(quickBound)?quickBound:null,error:incumbentReplayError}}:{}),
@@ -595,3 +616,4 @@ self.addEventListener('message',async event=>{
    {ok:false,error:String(error?.message||error)});
  }
 });
+
