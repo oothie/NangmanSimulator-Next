@@ -53,3 +53,12 @@
  .wiki-list-toolbar{flex-wrap:wrap;gap:6px}
  .wiki-detail-fields{grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* Narrow cards and wash controls must not impose desktop minimum widths. */
+@media(max-width:600px){
+ :is(.equip-directory-list,.equip-detail-rows,.account-track-grid,.account-resource-list,.account-quick-pills,.wash-auto-group .wash-auto-items,.wash-ops){grid-template-columns:minmax(0,1fr)!important}
+ :is(.equip-directory-list,.equip-detail-rows,.account-track-grid,.account-resource-list,.account-quick-pills,.wash-auto-items,.wash-ops)>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ .yy-role-workspace .yy-progress-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px}
+ .wash-guide-step-slots{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .account-pill-line{grid-template-columns:minmax(0,1fr) auto;overflow-wrap:anywhere}
+}
