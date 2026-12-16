@@ -273,7 +273,7 @@ window.NANGMAN_STATUS_EFFECTS_KO=(function buildWikiStatusEffects(){
   if(!title)return '별도 전투 처리 효과가 적용됩니다(세부 수치 미확인)';
   if(value==null)return title+' 효과가 적용됩니다(세부 수치 미확인)';
   const f=valueInfo(key,value);
-  if(!f||f.dynamic)return title+'에 조건별 보정이 적용됩니다';
+  if(!f||f.dynamic)return title+'에 조건별 보정이 적용됩니다(정확한 적용량 미확인)';
   if(f.num===0)return title+' 변동 없음';
   const magnitude=fmt(Math.abs(f.num))+f.unit;
   if(/^(dun|hpdun)$/.test(key))return title+' '+magnitude+' 적용';
