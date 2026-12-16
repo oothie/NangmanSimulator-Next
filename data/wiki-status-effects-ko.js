@@ -320,7 +320,12 @@ window.NANGMAN_STATUS_EFFECTS_KO=(function buildWikiStatusEffects(){
    if(meta['buff_fudu_'+wrong]==null&&meta['buff_type_'+wrong]==null)s=s.replace('명중이 {buff_fudu_'+wrong+'} 증가','명중률이 {buff_fudu_2} 증가');
   }
   const pairs=effectPairs(meta,row);
-  if(!s)return sourceBlankGuide(id,meta);
+  if(!s){
+   const guide=sourceBlankGuide(id,meta);
+   if(guide)return guide;
+   const lines=details(id,meta,row).filter(line=>!line.includes('미확인'));
+   return lines.length?lines.join('. ')+'.':'';
+  }
   let result=s.replace(/\{buff_fudu_(\d+)\}(%?)(점수|점|칸|턴)?/g,(all,i,percent,unit,offset)=>{
    // A missing numbered source slot must not borrow another slot's value.
    const k=meta?meta['buff_type_'+i]:pairs[Number(i)-1]?.[0];
