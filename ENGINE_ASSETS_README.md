@@ -1,6 +1,6 @@
 # 엔진 및 자산 구성 안내
 
-**대상 프로젝트:** 낭만강호 통합 시뮬레이터 **v1.4.0**
+**대상 프로젝트:** 낭만강호 통합 시뮬레이터 **v1.6.0**
 
 이 문서는 현재 공개 저장소에 이미 포함된 엔진과 정적 자산의 구조를 설명합니다. 초기 설치용 ZIP을 다시 업로드하는 절차는 필요하지 않습니다.
 
@@ -10,7 +10,7 @@
 | --- | --- |
 | `index.html` | 사이트 메인 화면·탭·상태 연결 |
 | `engine/` | 세수·드랍·암시장·장비 연동 로직 및 HAR 변환 엔진 |
-| `engine/korean-har-browser.js` | 한국판 60066 ProxyPin HAR를 브라우저에서 JSON으로 복호화 |
+| `engine/korean-har-browser.js` | 한국판 ProxyPin HAR를 브라우저에서 JSON으로 복호화 |
 | `shared/private-save-cache.js` | 방문자별 JSON 세이브의 브라우저 IndexedDB 보관·삭제 |
 | `vendor/yysim/` | yy-sim에서 가져온 엔진·데이터·웹 자산 |
 | `vendor/sanbujin/` | 산부진에서 가져온 데이터·계산 코드·관련 자산 |
@@ -19,6 +19,37 @@
 | `tests/` | 공개된 합성 데이터 기반 검사 |
 | `scripts/` | 개인정보 휴리스틱 검사 및 공개용 정적 배포 |
 
+## 기능별 엔진 연결 지도
+
+아래 경로는 공개 main에 존재하는 파일 기준입니다. 실제 호출 순서와 함수 인자는 index.html 및 각 워커의 현재 구현을 확인하세요.
+
+| 기능 | 주요 진입점 및 의존성 |
+| --- | --- |
+| 인물·계정 | `index.html`, `shared/sanbujin_role_status_data.js`, `shared/sanbujin_cultivation_data.js` |
+| 장비 | `engine/equipment-native.js`, `engine/equipment-max-native.js`, `engine/equipment-detail-bridge.js`, `vendor/nangman-v350/` |
+| 일반 세수 | `engine/manual-wash-native.js`, `engine/wash-path-model.js`, `vendor/yysim/` |
+| 빠른·확장탐색 | `engine/yysim-auto-search.js`, `engine/awash-runner.js`, `engine/yysim-expanded-chain-search.js`, `engine/yysim-route-replay.js`, `vendor/awash/web/`, `vendor/yysim/` |
+| 필드·관문·자색 드랍 | `engine/drop-native.js`, `engine/dungeon.js`, `engine/purple-forecast-native.js`, `vendor/sanbujin/drops/` |
+| 호골·보물지도 | `engine/tiger-native.js`, `engine/tiger-native-worker.js`, `engine/treasure-native-worker.js`, `vendor/sanbujin/drops/treasure-core.js` |
+| 암시장 | `engine/daily-market.js`, `engine/market-strategy-worker.js` |
+| 임무·백과 | `engine/quest-branch.js`, `engine/wiki-martial.js`, `data/`, `i18n/` |
+| 세이브·HAR | `engine/korean-har-browser.js`, `shared/private-save-cache.js` |
+
+확장탐색은 관성 개선 → 확장 탐색 순서이며, 빠른 탐색은 별도로 유지합니다. 원본 WASM 및 워커의 상대 경로를 보존하고 실제 엔진을 사용하세요. 위 표는 고정 API 명세가 아닙니다.
+
+## 항산파 (한국 서버 미출시)
+
+제자 엔진과 관련 자산은 저장소에 보존되어 있습니다.
+
+- `vendor/sanbujin/hengshan/core.js`: 제자 세이브 파싱 및 WASM 연결
+- `vendor/sanbujin/hengshan/app.js`: 제자 수동·자동 육성, 재능 탐색 및 일괄 탐색 UI 로직
+- `vendor/sanbujin/hengshan/hengshan.css`: 전용 스타일
+- `vendor/sanbujin/wasm/hengshan_engine.wasm`: 계산 엔진
+- `vendor/sanbujin/shared/hengshan_shop_data.js`, `hengshan_talent_data.js`: 상점 및 재능 데이터 (동일 shared 디렉터리)
+- `shared/sanbujin_role_status_data.js`: 직무·영구 육성 계산
+
+현재 메인 사이트의 항산파 행상은 준비 중 표시이며 별도 행상 예측 엔진은 확인되지 않았습니다. 제자 엔진 파일의 존재는 확인했으나 한국판 실측 및 독립 실행 검증은 완료되지 않았습니다. 한국 서버 출시 전에는 활성화하지 말고 출시 후 실제 세이브 형식과 규칙을 검증한 뒤 연결하세요.
+
 ## 배포·검사
 
 ```bash
@@ -26,7 +57,7 @@ node scripts/check-public-privacy.cjs
 node scripts/build-public-v114.cjs
 ```
 
-생성된 `dist-public/`만 정적 호스팅에 배포합니다. `build-public-v114.cjs`는 빌드 도구의 기존 파일명이며 현재 사이트 버전은 v1.4.0입니다. 개인 HAR·세이브·실측 테스트 자료는 저장소나 배포본에 포함하지 마세요.
+생성된 `dist-public/`만 정적 호스팅에 배포합니다. `build-public-v114.cjs`는 빌드 도구의 기존 파일명이며 현재 사이트 버전은 v1.6.0입니다. 개인 HAR·세이브·실측 테스트 자료는 저장소나 배포본에 포함하지 마세요.
 
 ## 구현 주의사항
 
