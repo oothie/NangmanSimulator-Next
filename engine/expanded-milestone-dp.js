@@ -321,34 +321,73 @@ function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
  if(!sources.length)return [];
  const p0=Math.min(...sources.map(a.pos)),end=step.p+(step.kind==='pity'?110:step.trigger!=null?95:45),H=step.held,need=step.families,req=new Set(need),buckets=Array.from({length:end-p0+1},()=>[]),out=[];
  const scoreOut=s=>s.c-(step.outputWeight||0)*a.pos(s);const initialLuck=sources[0].luck;for(const s of sources){if(a.pos(s)>end)continue;buckets[a.pos(s)-p0].push({s,k:-1});}
+ // Use a separate interning table for each position and each cursor.
+ // Four 9-bit talent IDs, slot count and 10-bit pity counter fit safely
+ // in an integer. Fall back to the full tuple outside the compact range.
+ const compare=(x,y)=>scoreOut(x)-scoreOut(y)||x.c-y.c||x.w-y.w;
+ const limit=step.outputWidth?step.outputWidth*5:100;
+ function remember(s){
+  if(out.length===limit&&compare(s,out[limit-1])>=0)return;
+  let l=0,r=out.length;
+  while(l<r){const i=(l+r)>>>1;if(compare(s,out[i])<0)r=i;else l=i+1;}
+  out.splice(l,0,s);if(out.length>limit)out.pop();
+ }
  const maxCost=Math.min(cap,Math.min(...sources.map(s=>s.c+(step.p-a.pos(s))*[1,2,4,10][H.length]+(step.trigger!=null?450:step.kind==='pity'?550:180))));
  for(let p=p0;p<=end&&Date.now()<deadline;p++){
   const b=buckets[p-p0];if(!b.length)continue;b.sort((x,y)=>x.s.c-y.s.c||x.s.w-y.s.w||y.k-x.k);const seen=new Map(),projected=new Map();let n=0;
+  const quant=p<step.p-80?8:1;
+  function table(cache,s,k){
+   let byStep=cache.get(s.luck);if(!byStep){byStep=[];cache.set(s.luck,byStep);}
+   return byStep[k+1]||(byStep[k+1]=new Map());
+  }
+  function compactKey(s,z,mask){
+   const lucky=Math.floor(s.lucky/quant);
+   let key=z;
+   for(let i=0;i<s.ids.length;i++)if(mask>>i&1){
+    const id=s.ids[i];if(!(id>0&&id<512))return z+'|'+hold(s.ids,mask).join(',')+'|'+lucky;
+    key=key*512+id;
+   }
+   return lucky>=0&&lucky<1024?key*1024+lucky:z+'|'+hold(s.ids,mask).join(',')+'|'+lucky;
+  }
   function expand(s,k){
    const removed=step.exchangeIds&&k>=1?step.exchangeIds.slice(0,k):k>=1&&step.swapHeld!=null?[step.swapHeld]:[];const retained=H.filter(id=>!removed.includes(id));
    if(s.c>maxCost||!all(s.ids,retained)||Date.now()>=deadline)return;
    if(k<0&&s.ids.includes(step.ids[0])&&(step.kind==='pity'?s.luck===step.forcedLuck:p>=step.p&&s.luck===initialLuck))k=0;
-   if(k>=0&&k===step.ids.length-1){if(s.luck===step.luck&&(!step.finalHeld||all(s.ids,step.finalHeld))){out.push(s);out.sort((x,y)=>scoreOut(x)-scoreOut(y)||x.c-y.c||x.w-y.w);if(out.length>(step.outputWidth?step.outputWidth*5:100))out.pop();}return;}
+   if(k>=0&&k===step.ids.length-1){if(s.luck===step.luck&&(!step.finalHeld||all(s.ids,step.finalHeld))){remember(s);}return;}
    if(k<0&&p>step.p+(step.kind==='pity'?95:5)||p>=end)return;
    if(k<0&&s.c+Math.max(0,step.p-p)*[.94,1.8,3.7,9.5][H.length]>maxCost+40)return;
-   const key=stateKey(s,p<step.p-80?8:1)+'|'+k;if((seen.get(key)??Infinity)<=s.c)return;seen.set(key,s.c);stats.freshStates++;
+   const cache=table(seen,s,k),key=compactKey(s,s.z,15);if((cache.get(key)??Infinity)<=s.c)return;cache.set(key,s.c);stats.freshStates++;
    let keep=H;if(k>=0){const id=step.ids[k],i=s.ids.indexOf(step.exchangeIds?.[k]??(k===0&&step.swapHeld!=null?step.swapHeld:id));if(i<0)return;keep=[...retained,id];const y=step.trigger!=null&&k===0&&p!==step.trigger?null:a.exchange(s,i);if(y&&y.ids.at(-1)===step.ids[k+1]){stats.free++;expand(attach(y,s,{ex:i}),k+1);}}
-   for(let mask=0;mask<1<<s.ids.length;mask++){
-    const h=hold(s.ids,mask);if(h.length>=4||!all(h,keep))continue;
-    const extras=h.filter(id=>!keep.includes(id));if(extras.some(id=>a.grades[id]===4)||extras.filter(id=>!req.has(a.families[id])).length>1||p<step.p-70&&extras.length>1)continue;
-    // A lower carrier must be present before a purple is appended. After a
-    // collision, retain its existing earlier partner when the swap is delayed.
-    if(k>=0&&!H.some(id=>a.families[id]===a.families[step.ids[k]])&&!h.some((id,j)=>a.families[id]===a.families[step.ids[k]]&&j<h.indexOf(step.ids[k])))continue;
-    for(let z=Math.max(1,s.z,h.length+1);z<=4;z++){const ky=stateKey({...s,z,ids:h},p<step.p-80?8:1)+'|'+k;if((projected.get(ky)??Infinity)<=s.c)continue;projected.set(ky,s.c);
+   // Precompute all mask constraints once for this state, keeping the
+   // original ascending order of retained subsets for deterministic ties.
+   let must=0,blocked=0,optional=0,unrelated=0,carrier=0;
+   for(const id of keep){const i=s.ids.indexOf(id);if(i<0)return;must|=1<<i;}
+   const family=k>=0?a.families[step.ids[k]]:null;
+   const needsCarrier=k>=0&&!H.some(id=>a.families[id]===family);
+   const index=needsCarrier?s.ids.indexOf(step.ids[k]):-1;
+   for(let i=0;i<s.ids.length;i++){
+    const bit=1<<i,id=s.ids[i],f=a.families[id];
+    if(i<index&&f===family)carrier|=bit;
+    if(must&bit)continue;
+    if(a.grades[id]===4)blocked|=bit;
+    else{optional|=bit;if(!req.has(f))unrelated|=bit;}
+   }
+   if(needsCarrier&&!carrier)return;
+   const locks=table(projected,s,k);
+   for(let mask=must;mask<1<<s.ids.length;mask++){
+    if((mask&must)!==must||(mask&blocked)||pop(mask)>=4||pop(mask&unrelated)>1||
+     (p<step.p-70&&pop(mask&optional)>1)||(needsCarrier&&!(mask&carrier)))continue;
+    for(let z=Math.max(1,s.z,pop(mask)+1);z<=4;z++){
+     const ky=compactKey(s,z,mask);if((locks.get(ky)??Infinity)<=s.c)continue;locks.set(ky,s.c);
      const t=a.wash(s,mask,z);stats.paid++;if(!t||t.c>maxCost||t.luck!==s.luck&&!(k<0&&step.kind==='pity'&&t.luck===step.forcedLuck)||a.pos(t)>end||a.pos(t)<p)continue;
      const pp=a.pos(t);if(pp===p)continue;buckets[pp-p0].push({s:attach(t,s,{mask,z}),k});
     }
    }
   }
-  for(const t of b){if(n>=width||Date.now()>=deadline)break;const k=stateKey(t.s,p<step.p-80?8:1)+'|'+t.k;if((seen.get(k)??Infinity)<=t.s.c)continue;n++;expand(t.s,t.k);}buckets[p-p0]=null;
+  for(const t of b){if(n>=width||Date.now()>=deadline)break;if((table(seen,t.s,t.k).get(compactKey(t.s,t.s.z,15))??Infinity)<=t.s.c)continue;n++;expand(t.s,t.k);}buckets[p-p0]=null;
  }
  const group=new Map();for(const s of out){const k=a.pos(s)+'|'+s.z+'|'+s.ids.filter(id=>H.includes(id)||step.ids.at(-1)===id||step.finalHeld?.includes(id)).join();if(!group.has(k))group.set(k,s);}
- return [...group.values()].sort((x,y)=>scoreOut(x)-scoreOut(y)||x.c-y.c||x.w-y.w).slice(0,step.outputWidth||12);
+ return [...group.values()].sort(compare).slice(0,step.outputWidth||12);
 }
 
 // A naturally upcoming target may be intentionally retained to suppress its
