@@ -63,7 +63,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "253": [
   "기절",
-  "",
+  "기절 상태가 됩니다.",
   "icon_buff_06",
   {
    "buff_round": 1,
@@ -118,7 +118,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "287": [
   "열양강기",
-  "",
+  "피해 반사가 15%, 상태이상 저항이 10% 증가합니다.",
   "icon_buff_88",
   {
    "buff_round": -1,
@@ -142,7 +142,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "291": [
   "탄상",
-  "",
+  "공격력이 3%, 방어력이 5% 증가합니다.",
   "icon_buff_101",
   {
    "buff_round": -1,
@@ -154,7 +154,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "292": [
   "광망화천룡",
-  "",
+  "공격력이 30%, 방어력이 50% 증가합니다.",
   "icon_buff_102",
   {
    "buff_round": 2,
@@ -166,7 +166,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "293": [
   "붕산경",
-  "",
+  "방어력이 15% 감소합니다.",
   "icon_buff_103",
   {
    "buff_round": 2,
@@ -200,7 +200,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "348": [
   "술과 노래",
-  "",
+  "공격력과 상태이상 저항이 각각 10% 증가합니다.",
   "icon_buff_206",
   {
    "buff_round": -1,
@@ -276,7 +276,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "417": [
   "현명경",
-  "",
+  "공격력이 20%, 회피파기가 10% 증가합니다.",
   "icon_buff_136",
   {
    "buff_round": -1,
@@ -298,7 +298,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "434": [
   "잔근",
-  "",
+  "속도와 회피가 각각 25% 감소합니다.",
   "icon_buff_221",
   {
    "buff_round": -1,
@@ -310,7 +310,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "435": [
   "단골",
-  "",
+  "공격력이 20%, 명중이 15% 감소합니다.",
   "icon_buff_222",
   {
    "buff_round": -1,
@@ -334,7 +334,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "451": [
   "억제",
-  "",
+  "공격력이 10%, 방어력이 15%, 막기가 20% 감소합니다.",
   "icon_buff_226",
   {
    "buff_round": 2,
@@ -426,7 +426,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "515": [
   "천병부Ⅱ",
-  "",
+  "공격력이 2% 증가합니다.",
   "icon_buff_166",
   {
    "buff_round": 1,
@@ -436,7 +436,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "516": [
   "천병부Ⅲ",
-  "",
+  "공격력이 3% 증가합니다.",
   "icon_buff_166",
   {
    "buff_round": 1,
@@ -480,7 +480,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "615": [
   "기혈 대성",
-  "",
+  "공격력이 3%, 최대 기혈이 2% 증가합니다.",
   "icon_buff_22",
   {
    "buff_round": 3,
@@ -530,7 +530,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "726": [
   "응상",
-  "",
+  "회피가 25%, 속도가 50% 감소합니다.",
   "icon_buff_90",
   {
    "buff_round": 10,
@@ -566,7 +566,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "729": [
   "수월",
-  "",
+  "방어력이 6%, 막기가 8% 증가합니다.",
   "icon_buff_41",
   {
    "buff_round": -1,
@@ -578,7 +578,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "730": [
   "단월",
-  "",
+  "공격력이 4%, 명중이 7% 증가합니다.",
   "icon_buff_191",
   {
    "buff_round": -1,
@@ -590,7 +590,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "731": [
   "무상검기",
-  "",
+  "막기파기가 4% 증가합니다.",
   "icon_buff_192",
   {
    "buff_round": 2,
@@ -614,7 +614,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "733": [
   "파방",
-  "",
+  "막기파기와 회피파기가 각각 1% 증가합니다.",
   "icon_buff_192",
   {
    "buff_round": 1,
