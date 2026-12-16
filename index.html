@@ -3019,7 +3019,9 @@ function wikiFilterRows(src,ko){
  const index=wikiSearchIndexMemo.rows,queries=wikiSearchIndexMemo.queries;
  const key=JSON.stringify([wikiSelectedCategory,q]);
  if(queries.has(key)){const rows=queries.get(key);queries.delete(key);queries.set(key,rows);wikiFilterMemo={refs,rows};return rows;}
- const match=value=>api?.matches?api.matches(value,q):String(value||'').normalize('NFC').toLowerCase().includes(q);
+ const normalizeTerms=value=>String(value??'').normalize('NFC').toLowerCase().replace(/외공/g,'무공').replace(/완력/g,'팔힘').replace(/초식\s*방어\s*(?:무시|파기)/g,'막기파기').replace(/초식\s*방어/g,'막기').replace(/회피\s*무시/g,'회피파기').replace(/범위\s*피해/g,'천상');
+ const normalizedQuery=normalizeTerms(q);
+ const match=value=>{const normalized=normalizeTerms(value);return normalized.includes(normalizedQuery)||(api?.matches?api.matches(value,q)||api.matches(normalized,normalizedQuery):false);};
  const categoryRows=wikiCatalogueIndex(src).categories.get(wikiSelectedCategory)||[];
  const rows=q?categoryRows.filter(x=>{
   let entry=index.get(x);
