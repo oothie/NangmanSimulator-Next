@@ -638,7 +638,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "765": [
   "응축",
-  "",
+  "방어력 5% 증가, 막기 5% 증가.",
   "icon_buff_41",
   {
    "buff_round": -1,
@@ -674,7 +674,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "768": [
   "진열",
-  "",
+  "방어력 3% 감소, 막기 3% 감소.",
   "icon_buff_02",
   {
    "buff_round": -1,
@@ -704,7 +704,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "808": [
   "광폭화",
-  "",
+  "공격력 25% 증가, 방어력 25% 증가.",
   "icon_buff_44",
   {
    "buff_round": -1,
@@ -824,7 +824,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "955": [
   "화종",
-  "",
+  "속도 25% 감소, 방어력 25% 감소.",
   "icon_buff_46",
   {
    "buff_round": 2,
@@ -873,7 +873,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "960": [
   "신공호체",
-  "",
+  "방어력 50% 증가, 피해 반사 20% 증가.",
   "icon_buff_12",
   {
    "buff_round": 5,
@@ -897,7 +897,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "1001": [
   "틈새 노출Ⅰ",
-  "",
+  "방어력 25% 감소.",
   "icon_buff_138",
   {
    "buff_round": 2,
@@ -907,7 +907,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "1002": [
   "틈새 노출Ⅱ",
-  "",
+  "방어력 35% 감소.",
   "icon_buff_138",
   {
    "buff_round": 2,
@@ -962,7 +962,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "1127": [
   "출검",
-  "",
+  "명중 100% 증가.",
   "icon_buff_132",
   {
    "buff_round": 1,
@@ -980,7 +980,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "1129": [
   "검기종횡",
-  "",
+  "공격력 20% 증가, 속도 50% 증가.",
   "icon_buff_26",
   {
    "buff_round": -1,
@@ -1005,7 +1005,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "1131": [
   "출검",
-  "",
+  "명중 100% 증가.",
   "icon_buff_132",
   {
    "buff_round": 1,
@@ -1038,7 +1038,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "1524": [
   "철당 검유",
-  "",
+  "회피파기 3% 증가, 막기파기 3% 증가.",
   "icon_buff_416",
   {
    "buff_round": 3,
@@ -1050,7 +1050,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "1536": [
   "승영",
-  "",
+  "공격력 5% 증가, 막기파기 8% 증가.",
   "icon_buff_326",
   {
    "buff_round": -1,
@@ -1169,7 +1169,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "1929": [
   "숨을 불어넣다",
-  "",
+  "공격력 33% 증가, 방어력 33% 증가.",
   "icon_buff_2333",
   {
    "buff_round": 3,
@@ -1195,7 +1195,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "2006": [
   "무상도의",
-  "",
+  "공격력 10% 증가, 방어력 25% 증가, 회피 25% 증가.",
   "icon_buff_04",
   {
    "buff_round": 10,
@@ -1259,7 +1259,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "2156": [
   "만무장법",
-  "",
+  "명중 99% 감소, 공격력 50% 감소.",
   "icon_buff_269",
   {
    "buff_round": 1,
@@ -1271,7 +1271,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "2183": [
   "정신병",
-  "",
+  "방어력 5% 감소, 공격력 6% 증가.",
   "icon_buff_340",
   {
    "buff_round": -1,
@@ -1291,7 +1291,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "2193": [
   "어린",
-  "",
+  "공격력 20% 증가.",
   "icon_buff_357",
   {
    "buff_round": -1,
@@ -1330,7 +1330,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "2355": [
   "높은 기세",
-  "",
+  "공격력 30% 증가.",
   "icon_buff_271",
   {
    "buff_round": -1,
@@ -1349,7 +1349,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "2510": [
   "협박",
-  "",
+  "공격력 5% 감소.",
   "icon_buff_172",
   {
    "buff_round": -1,
@@ -1454,7 +1454,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "2804": [
   "이경역도",
-  "",
+  "명중 15% 증가.",
   "",
   {
    "buff_round": -1,
@@ -1536,7 +1536,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "6025": [
   "살인검",
-  "",
+  "방어 관통 1% 증가.",
   "icon_buff_6025",
   {
    "buff_round": -1,
@@ -1576,7 +1576,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "6058": [
   "화인영삭",
-  "",
+  "명중 100% 증가.",
   "icon_buff_6029",
   {
    "buff_round": -1,
@@ -1606,7 +1606,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "7439": [
   "갑련",
-  "",
+  "피해 반사 20% 증가, 방어력 20% 증가.",
   "icon_buff_7439",
   {
    "buff_round": -1,
@@ -1678,7 +1678,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "28842": [
   "취어창만Ⅱ",
-  "",
+  "명중 6% 증가.",
   "icon_buff_205",
   {
    "buff_round": 3,
@@ -1688,7 +1688,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "28843": [
   "취어창만Ⅲ",
-  "",
+  "명중 9% 증가.",
   "icon_buff_205",
   {
    "buff_round": 3,
