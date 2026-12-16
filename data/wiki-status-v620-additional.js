@@ -5,7 +5,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  "324": ["진상 (반야장경)","반야장경의 지계식은 무상식 시전 시 내식에 영향을 받는 확률로 강한 내기를 폭발시켜 적에게 기혈 피해를 입힙니다. 무형 정진은 반야장경이 최대 중첩일 때 추가 진상을 부여합니다. 원본 기혈 감소 보정값은 2.5%입니다.","",{"buff_round":0,"buff_type_1":"hp","buff_fudu_1":-0.025}],
  "227": [
   "평안운Ⅰ",
-  "",
+  "공격력과 방어력이 각각 4% 증가합니다.",
   "icon_buff_22",
   {
    "buff_round": 5,
@@ -17,7 +17,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "228": [
   "평안운Ⅱ",
-  "",
+  "공격력과 방어력이 각각 6% 증가합니다.",
   "icon_buff_22",
   {
    "buff_round": 5,
@@ -29,7 +29,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "229": [
   "평안운Ⅲ",
-  "",
+  "공격력과 방어력이 각각 8% 증가합니다.",
   "icon_buff_22",
   {
    "buff_round": 5,
@@ -1718,7 +1718,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "28866": [
   "매화삼롱Ⅵ",
-  "",
+  "회피가 11% 증가합니다.",
   "icon_buff_215",
   {
    "buff_round": 3,
@@ -1728,7 +1728,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "28868": [
   "매화삼롱Ⅶ",
-  "",
+  "회피가 12% 증가합니다.",
   "icon_buff_215",
   {
    "buff_round": 3,
@@ -1738,7 +1738,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "31027": [
   "기체",
-  "",
+  "집기가 10% 감소합니다.",
   "icon_buff_233",
   {
    "buff_round": 2,
@@ -1748,7 +1748,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "31028": [
   "정신이 산만하고 마음이 어지러움",
-  "",
+  "집기가 100% 감소합니다.",
   "icon_buff_332",
   {
    "buff_round": 2,
@@ -1758,7 +1758,7 @@ Object.assign(window.NANGMAN_V620_BUFF_KO||{}, {
  ],
  "40016": [
   "금조한광",
-  "",
+  "피해 반사 무시가 5% 증가합니다.",
   "icon_buff_40016",
   {
    "buff_round": 2,
