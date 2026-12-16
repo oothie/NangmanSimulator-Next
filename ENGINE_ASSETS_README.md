@@ -74,6 +74,8 @@ node scripts/build-public-v114.cjs
 - iOS 관성: [cunsesjh/yanyu_ios_guanxing](https://github.com/cunsesjh/yanyu_ios_guanxing). AWASH 보존 경로는 `vendor/awash/web/`입니다. 기존 README에 명시된 기준 커밋과 재배포 조건을 참고하세요.
 - 관성 관련 참고 프로젝트: [yanyu-amateur/yanyu-guanxing](https://github.com/yanyu-amateur/yanyu-guanxing). 참고 링크이며 이 저장소 전체가 통합되어 있다는 의미는 아닙니다.
 
+- 연우조수(烟雨助手, 유료): [공식 사이트·다운로드](https://download.yanyuhelper.com/), [사용 설명서](https://yygx-guide.github.io/intro.html). 참고 링크만 제공하며 엔진은 통합하지 않았습니다.
+
 별도 사이트 개발 시 현재 저장소의 통합 엔진을 우선 사용하세요. 원본 프로젝트의 최신 버전으로 교체하기 전 호환성 및 라이선스를 검증해야 합니다.
 
 ## 라이선스 및 출처
