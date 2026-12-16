@@ -112,12 +112,12 @@ self.addEventListener('message',async event=>{
   // accepted route. Never embed saved routes or identity-specific parameters.
   // Only four-purple or three-purple plus one lower-grade expanded mode enters this lane.
   const mixedMilestones=expanded&&ids.length===4&&ids.filter(id=>Number(TALENT_DATA[String(id)]?.pinzhi)===4).length===3&&ids.filter(id=>[2,3].includes(Number(TALENT_DATA[String(id)]?.pinzhi))).length===1;
-  let milestoneDP=null,milestoneDPError=null;
+  let milestoneDP=null,milestoneDPError=null,milestoneConvergence=null,milestoneConvergenceError=null;
   if((nativeFourPurple||mixedMilestones)&&quickBound!==0&&typeof wasmWashMulti==='function'&&typeof wasmGetAvailableTalents==='function'){
    try{
     importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
      '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
-     '../../engine/expanded-milestone-dp.js?rev=20261216-milestone-v86');
+     '../../engine/expanded-milestone-dp.js?rev=20261216-milestone-v89');
     progress({phase:'expanded-milestone-dp',completed:2,total:4,stage:'확장 탐색 · 자맥 출현 및 확정 보상 시점 비교'});
     milestoneDP=self.YYExpandedMilestoneDP.run({desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
@@ -518,6 +518,40 @@ self.addEventListener('message',async event=>{
       error:null};
      publishPartial(result,{method:'expanded-purple-pad',examinedPads:i+1},
       '확장 탐색 · 자맥 선행 범위 '+pad+'까지 비교');
+     // After the original small-pad passes, replay their current-run
+     // routes and converge the free opening / no-exchange windows. Results
+     // must pass WASM replay again; never import a historical route.
+     if(nativeFourPurple&&i===1&&candidates.length&&!candidates.some(r=>Number(r.pills)===0)){
+      const convergenceBudget=Math.min(45000,Math.max(0,480000-(Date.now()-searchStarted)-190000));
+      if(convergenceBudget>=2000)try{
+       importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
+        '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
+        '../../engine/expanded-milestone-dp.js?rev=20261216-milestone-v89');
+       const input=candidates.slice().sort((a,b)=>Number(a.pills)-Number(b.pills)).slice(0,4)
+        // Provisional eligibility only; collect replays every candidate
+        // before it can enter the convergence lane.
+        .map(r=>({...r,native_verified:true}));
+       const checked=self.YYExpandedIncumbentPrefix.collect({routes:input,desiredIds:ids,talents:TALENT_DATA,
+        getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
+        guard:canonical(),horizon:5000,maxRoutes:4,maxPrefixes:0});
+       if(checked.routes.length&&checked.best>0){
+        progress({phase:'expanded-opening-convergence-v87',completed:2,total:4,stage:'확장 탐색 · 최초 슬롯 및 잠금 비용 재탐색'});
+        const retain=routes=>{
+         for(const route of routes||[]){if(!verifiedColorRoute(route))continue;
+          const key=JSON.stringify([route.actions,route.final_slots,Number(route.pills)]);
+          if(signatures.has(key))continue;signatures.add(key);candidates.push(route);}
+         publishPartial({routes:(routes||[]).filter(verifiedColorRoute)},{method:'expanded-opening-convergence-v87'},'확장 탐색 · 최초 슬롯 비용 절감 경로 검증');
+        };
+        milestoneConvergence=self.YYExpandedMilestoneDP.run({desiredIds:ids,talents:TALENT_DATA,
+         getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
+         getAvailableTalents:wasmGetAvailableTalents,guard:canonical(),existingRoutes:checked.routes,
+         initialBest:checked.best-1,anchorOnly:true,timeBudgetMs:convergenceBudget,anchorWidth:900,onVerifiedCandidate:retain});
+        retain(milestoneConvergence.routes);
+        candidates.sort((a,b)=>Number(a.pills)-Number(b.pills)||Number(a.washes)-Number(b.washes));
+        result={...result,routes:candidates.slice(0,topN)};
+       }
+      }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;milestoneConvergenceError=String(error?.message||error);}
+     }
      // Zero additional pills is a mathematically proven lower bound.
      // An extended search cannot improve it by testing more native pads.
      if(result.routes.some(route=>Number(route.pills)===0))break;
@@ -588,7 +622,7 @@ self.addEventListener('message',async event=>{
     allShenmaiError:shenmaiFailure,
     fourPurpleMode:nativeFourPurple?'native-pad-plus-general-relay':'other',
     pureRelay:pureRelay?.diagnostics||null,pureRelayError,
-    ...((nativeFourPurple||mixedMilestones)?{milestoneDP:milestoneDP?.diagnostics||null,milestoneDPError}:{}),
+    ...((nativeFourPurple||mixedMilestones)?{milestoneDP:milestoneDP?.diagnostics||null,milestoneDPError,milestoneConvergence:milestoneConvergence?.diagnostics||null,milestoneConvergenceError}:{}),
     openingRefinement:openingRefinement?.diagnostics||null,openingRefinementError,
     layoutRefinement:layoutRefinement?.diagnostics||null,layoutRefinementError,
     ...(Array.isArray(request?.incumbent_routes)?{incumbentReplay:{verified:incumbentReplay?.routes?.length||0,prefixes:incumbentReplay?.prefixes?.length||0,best:Number.isFinite(quickBound)?quickBound:null,error:incumbentReplayError}}:{}),
