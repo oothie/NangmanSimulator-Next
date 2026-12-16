@@ -2691,7 +2691,7 @@ function wikiName(x,ko){
  if(original&&!wikiHasChinese(original)&&(x.source!=='buff'||wikiValidBuffName(x.obj.n)))return original;
  return '한국판 명칭 미확인';
 }
-function wikiCleanDescription(value){return wikiNormalizeKo(String(value||'').replace(/#[0-9a-fA-F]{6}#/g,'').replace(/\\n/g,'\n')).replace(/초식\s*방어/g,'막기').replace(/회피\s*파기/g,'회피파기').replace(/막기\s*파기/g,'막기파기').replace(/범위\s*피해/g,'천상').replace(/창\s*[·ㆍ]\s*곤/g,'창곤')}
+function wikiCleanDescription(value){return wikiNormalizeKo(String(value||'').replace(/#[0-9a-fA-F]{6}#/g,'').replace(/\\n/g,'\n')).replace(/외공/g,'무공').replace(/완력/g,'팔힘').replace(/초식\s*방어\s*(?:무시|파기)/g,'막기파기').replace(/초식\s*방어/g,'막기').replace(/회피\s*무시/g,'회피파기').replace(/회피\s*파기/g,'회피파기').replace(/막기\s*파기/g,'막기파기').replace(/범위\s*피해/g,'천상').replace(/창\s*[·ㆍ]\s*곤/g,'창곤')}
 function wikiBuffMeta(x){
  const record=(window.NANGMAN_V620_BUFF_KO||{})[String(x.id)];
  return record&&record[3]&&typeof record[3]==='object'?record[3]:null;
