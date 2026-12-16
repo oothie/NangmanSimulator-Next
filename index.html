@@ -2084,7 +2084,7 @@ if(sub==='auto'){
    (state.loading?'계산 중':result?'완료':state.error?'오류':'대기')+'</span></div>'+
    (resultStatus||'<p class="micro">자동탐색을 실행하면 빠른 탐색 결과가 먼저 표시됩니다.</p>')+
    budgetStatus+card+'</section>'+
-   '<section class="wash-dual-panel"><div class="wash-dual-heading"><div><strong>확장 탐색</strong><small>기존 확장 → 관성 개선</small></div><span class="wash-dual-state">'+
+   '<section class="wash-dual-panel"><div class="wash-dual-heading"><div><strong>확장 탐색</strong><small>관성 개선 → 확장 탐색</small></div><span class="wash-dual-state">'+
    (state.autoExpandedStatus==='running'?'탐색 중':state.autoExpandedStatus==='done'?'완료':
     state.autoExpandedStatus==='stopped'?'중단':
     state.autoExpandedStatus==='error'?'오류':'대기')+'</span></div>'+
