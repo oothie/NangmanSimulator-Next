@@ -75,7 +75,15 @@ function materialize(node,goals){
  }
  return {desiredIds:goals,pills:node.c,washes:node.w,exchanges:node.ex,actions,final_slots:node.ids.map((id,i)=>({id,locked:!!(node.mask>>i&1)})),native_verified:true};
 }
-function attach(s,parent,op){s.parent=parent;s.op=op;return s;}
+// Ties in cost and wash count prefer fewer explicit player actions.
+// Count adjacent washes as one command, exactly as materialize does.
+function attach(s,parent,op){
+ const changes=op.ex!=null?1:pop(parent.mask^op.mask)+Number(op.z>parent.z);
+ const newBatch=op.ex==null&&(changes>0||!parent.op||parent.op.ex!=null);
+ s.commands=(parent.commands||0)+changes+Number(newBatch);
+ s.parent=parent;s.op=op;return s;
+}
+const byEffort=(x,y)=>x.c-y.c||x.w-y.w||(x.commands||0)-(y.commands||0);
 function linkReference(rows,a){let s=a.start;for(let i=0;i<rows.length-1;i++){const o=rows[i].op,n=o.ex!=null?a.exchange(s,o.ex):a.wash(s,o.mask,o.z);if(!n)return null;rows[i].s=s;s=attach(n,s,o);}rows.at(-1).s=s;return rows;}
 function searchAnchor({a,rows,L,R,deadline,cap,width,extra,goals,accept,stats}){
  const first=rows[L].s,last=rows[R].s,end=rows.at(-1).s,p0=a.pos(first),p1=a.pos(last),maxZ=last.z;
@@ -295,7 +303,7 @@ function triggerPrefix(a,program,deadline,cap,stats,width=1500){
  const {z,trigger:p1}=program,step=program.steps[0],req=step.families,set=new Set(req),buckets=Array.from({length:p1+1},()=>[]);buckets[0].push(a.start);
  let best=[],lastGold=0;for(let p=1;p<p1;p++)if(a.grades[a.raw[a.at[p]]]===4)lastGold=p;
  for(let p=0;p<=p1&&Date.now()<deadline;p++){
-  const b=buckets[p];if(!b.length)continue;b.sort((x,y)=>x.c-y.c);const seen=new Set(),proj=new Set();let n=0;
+  const b=buckets[p];if(!b.length)continue;b.sort(byEffort);const seen=new Set(),proj=new Set();let n=0;
   for(const s of b){if(n>=width||Date.now()>=deadline)break;if(s.c>p+180||s.luck>=0)continue;
    if(p>lastGold+15&&s.lucky+p1-p<PITY[z])continue;
    const key=stateKey(s);if(seen.has(key))continue;seen.add(key);n++;stats.anchorStates++;
@@ -307,7 +315,7 @@ function triggerPrefix(a,program,deadline,cap,stats,width=1500){
      if(p===p1){if(zz!==z||s.lucky<PITY[z]||!req.every(id=>f.has(id)))continue;let t=a.wash(s,mask,z);stats.paid++;
       if(!t||!t.ids.includes(step.ids[0]))continue;t=attach(t,s,{mask,z});
       for(let i=1;i<step.ids.length;i++){const idx=t.ids.indexOf(step.ids[i-1]),y=a.exchange(t,idx);if(!y||!y.ids.includes(step.ids[i])){t=null;break;}t=attach(y,t,{ex:idx});stats.free++;}
-      if(t&&t.luck===step.luck){best.push(t);best.sort((x,y)=>x.c-y.c);if(best.length>12)best.pop();}continue;
+      if(t&&t.luck===step.luck){best.push(t);best.sort(byEffort);if(best.length>12)best.pop();}continue;
      }
      if(s.lucky>=PITY[zz])continue;const t=a.wash(s,mask,zz);stats.paid++;if(!t||t.luck>=0||a.pos(t)>p1||t.c+Math.max(0,p1-a.pos(t))>p1+180)continue;
      buckets[a.pos(t)].push(attach(t,s,{mask,z:zz}));
@@ -324,7 +332,7 @@ function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
  // Use a separate interning table for each position and each cursor.
  // Four 9-bit talent IDs, slot count and 10-bit pity counter fit safely
  // in an integer. Fall back to the full tuple outside the compact range.
- const compare=(x,y)=>scoreOut(x)-scoreOut(y)||x.c-y.c||x.w-y.w;
+ const compare=(x,y)=>scoreOut(x)-scoreOut(y)||byEffort(x,y);
  const limit=step.outputWidth?step.outputWidth*5:100;
  function remember(s){
   if(out.length===limit&&compare(s,out[limit-1])>=0)return;
@@ -334,8 +342,12 @@ function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
  }
  const maxCost=Math.min(cap,Math.min(...sources.map(s=>s.c+(step.p-a.pos(s))*[1,2,4,10][H.length]+(step.trigger!=null?450:step.kind==='pity'?550:180))));
  for(let p=p0;p<=end&&Date.now()<deadline;p++){
-  const b=buckets[p-p0];if(!b.length)continue;b.sort((x,y)=>x.s.c-y.s.c||x.s.w-y.s.w||y.k-x.k);const seen=new Map(),projected=new Map();let n=0;
-  const quant=p<step.p-80?8:1;
+  const b=buckets[p-p0];if(!b.length)continue;b.sort((x,y)=>byEffort(x.s,y.s)||y.k-x.k);const seen=new Map(),projected=new Map();let n=0;
+  // When this guaranteed reward must be kept, even a one-draw change
+  // before the last reset can move the opening of the next slot. Preserve
+  // the exact pity counter for a full reward cycle and a duplicate margin.
+  const precise=step.precisePity&&p>=step.p-PITY[4]-100;
+  const quant=precise||p>=step.p-80?1:8;
   function table(cache,s,k){
    let byStep=cache.get(s.luck);if(!byStep){byStep=[];cache.set(s.luck,byStep);}
    return byStep[k+1]||(byStep[k+1]=new Map());
@@ -740,7 +752,19 @@ function run(opts){
      for(let si=0;si<program.steps.length;si++){
       const next=program.steps[si+1],step={...program.steps[si],
        outputWeight:next?[1,2,4,10][next.held.length]:0,outputWidth:36};
-      states=advanceProgram(a,states,step,Math.min(cd,Date.now()+Math.max(3500,Math.floor((cd-Date.now())*.6))),cap,stats,Math.max(1600,opts.freshWidth||1000));
+      const until=Math.min(cd,Date.now()+Math.max(3500,Math.floor((cd-Date.now())*.6)));
+      const beam=Math.max(1600,opts.freshWidth||1000);
+      if(step.kind==='pity'&&next?.held.length){
+       // Retain the coarse search for slower devices and merge the extra
+       // alignments. Later steps still replay and price each complete path.
+       const coarse=advanceProgram(a,states,step,until,cap,stats,beam);
+       const remaining=until-Date.now();
+       if(remaining>1200){
+        const fine=advanceProgram(a,states,{...step,precisePity:true},until,cap,stats,480);
+        stats.precisePityStates=(stats.precisePityStates||0)+fine.length;
+        states=coarse.concat(fine);
+       }else states=coarse;
+      }else states=advanceProgram(a,states,step,until,cap,stats,beam);
       if(!states.length)break;
      }
      for(const state of states)if(all(state.ids,goals)&&state.c<=cap)accept(state);
