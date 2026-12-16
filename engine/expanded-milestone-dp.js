@@ -323,12 +323,12 @@ function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
  const scoreOut=s=>s.c-(step.outputWeight||0)*a.pos(s);const initialLuck=sources[0].luck;for(const s of sources){if(a.pos(s)>end)continue;buckets[a.pos(s)-p0].push({s,k:-1});}
  const maxCost=Math.min(cap,Math.min(...sources.map(s=>s.c+(step.p-a.pos(s))*[1,2,4,10][H.length]+(step.trigger!=null?450:step.kind==='pity'?550:180))));
  for(let p=p0;p<=end&&Date.now()<deadline;p++){
-  const b=buckets[p-p0];if(!b.length)continue;b.sort((x,y)=>x.s.c-y.s.c||y.k-x.k);const seen=new Map(),projected=new Map();let n=0;
+  const b=buckets[p-p0];if(!b.length)continue;b.sort((x,y)=>x.s.c-y.s.c||x.s.w-y.s.w||y.k-x.k);const seen=new Map(),projected=new Map();let n=0;
   function expand(s,k){
    const removed=step.exchangeIds&&k>=1?step.exchangeIds.slice(0,k):k>=1&&step.swapHeld!=null?[step.swapHeld]:[];const retained=H.filter(id=>!removed.includes(id));
    if(s.c>maxCost||!all(s.ids,retained)||Date.now()>=deadline)return;
    if(k<0&&s.ids.includes(step.ids[0])&&(step.kind==='pity'?s.luck===step.forcedLuck:p>=step.p&&s.luck===initialLuck))k=0;
-   if(k>=0&&k===step.ids.length-1){if(s.luck===step.luck&&(!step.finalHeld||all(s.ids,step.finalHeld))){out.push(s);out.sort((x,y)=>scoreOut(x)-scoreOut(y)||(step.outputWidth?x.c-y.c||x.w-y.w:0));if(out.length>(step.outputWidth?step.outputWidth*5:100))out.pop();}return;}
+   if(k>=0&&k===step.ids.length-1){if(s.luck===step.luck&&(!step.finalHeld||all(s.ids,step.finalHeld))){out.push(s);out.sort((x,y)=>scoreOut(x)-scoreOut(y)||x.c-y.c||x.w-y.w);if(out.length>(step.outputWidth?step.outputWidth*5:100))out.pop();}return;}
    if(k<0&&p>step.p+(step.kind==='pity'?95:5)||p>=end)return;
    if(k<0&&s.c+Math.max(0,step.p-p)*[.94,1.8,3.7,9.5][H.length]>maxCost+40)return;
    const key=stateKey(s,p<step.p-80?8:1)+'|'+k;if((seen.get(key)??Infinity)<=s.c)return;seen.set(key,s.c);stats.freshStates++;
@@ -348,7 +348,7 @@ function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
   for(const t of b){if(n>=width||Date.now()>=deadline)break;const k=stateKey(t.s,p<step.p-80?8:1)+'|'+t.k;if((seen.get(k)??Infinity)<=t.s.c)continue;n++;expand(t.s,t.k);}buckets[p-p0]=null;
  }
  const group=new Map();for(const s of out){const k=a.pos(s)+'|'+s.z+'|'+s.ids.filter(id=>H.includes(id)||step.ids.at(-1)===id||step.finalHeld?.includes(id)).join();if(!group.has(k))group.set(k,s);}
- return [...group.values()].sort((x,y)=>scoreOut(x)-scoreOut(y)||(step.outputWidth?x.c-y.c||x.w-y.w:0)).slice(0,step.outputWidth||12);
+ return [...group.values()].sort((x,y)=>scoreOut(x)-scoreOut(y)||x.c-y.c||x.w-y.w).slice(0,step.outputWidth||12);
 }
 
 // A naturally upcoming target may be intentionally retained to suppress its
