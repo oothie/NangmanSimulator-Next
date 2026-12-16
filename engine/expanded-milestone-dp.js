@@ -268,13 +268,14 @@ function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
  for(let p=p0;p<=end&&Date.now()<deadline;p++){
   const b=buckets[p-p0];if(!b.length)continue;b.sort((x,y)=>x.s.c-y.s.c||y.k-x.k);const seen=new Map(),projected=new Map();let n=0;
   function expand(s,k){
-   if(s.c>maxCost||!all(s.ids,H)||Date.now()>=deadline)return;
+   const retained=k>=1&&step.swapHeld!=null?H.filter(id=>id!==step.swapHeld):H;
+   if(s.c>maxCost||!all(s.ids,retained)||Date.now()>=deadline)return;
    if(k<0&&s.ids.includes(step.ids[0])&&(step.kind==='pity'?s.luck===step.forcedLuck:p>=step.p&&s.luck===initialLuck))k=0;
    if(k>=0&&k===step.ids.length-1){if(s.luck===step.luck){out.push(s);out.sort((x,y)=>x.c-y.c);if(out.length>100)out.pop();}return;}
    if(k<0&&p>step.p+(step.kind==='pity'?95:5)||p>=end)return;
    if(k<0&&s.c+Math.max(0,step.p-p)*[.94,1.8,3.7,9.5][H.length]>maxCost+40)return;
    const key=stateKey(s,p<step.p-80?8:1)+'|'+k;if((seen.get(key)??Infinity)<=s.c)return;seen.set(key,s.c);stats.freshStates++;
-   let keep=H;if(k>=0){const id=step.ids[k],i=s.ids.indexOf(id);if(i<0)return;keep=[...H,id];const y=step.trigger!=null&&k===0&&p!==step.trigger?null:a.exchange(s,i);if(y&&y.ids.at(-1)===step.ids[k+1]){stats.free++;expand(attach(y,s,{ex:i}),k+1);}}
+   let keep=H;if(k>=0){const id=step.ids[k],i=s.ids.indexOf(k===0&&step.swapHeld!=null?step.swapHeld:id);if(i<0)return;keep=[...retained,id];const y=step.trigger!=null&&k===0&&p!==step.trigger?null:a.exchange(s,i);if(y&&y.ids.at(-1)===step.ids[k+1]){stats.free++;expand(attach(y,s,{ex:i}),k+1);}}
    for(let mask=0;mask<1<<s.ids.length;mask++){
     const h=hold(s.ids,mask);if(h.length>=4||!all(h,keep))continue;
     const extras=h.filter(id=>!keep.includes(id));if(extras.some(id=>a.grades[id]===4)||extras.filter(id=>!req.has(a.families[id])).length>1||p<step.p-70&&extras.length>1)continue;
@@ -399,6 +400,77 @@ function naturalPrograms(a,goals,plan){
 
 
 
+// Build a luck cursor through discardable early natural collisions. Retain a
+// temporary purple only when a missing goal is in the same conflict family.
+// This proposes a relay program; no program counts as a candidate until every
+// paid and unpaid action has been found and replayed in the original engine.
+function relayPrograms(a,goals,plan,deadline=Infinity){
+ if(plan.events.some(e=>e.kind!=='natural'))return [];
+ const G=new Set(goals),out=[],carriers=new Set(),gold=[];
+ for(let id=1;id<512;id++)if(a.allow[4][id]&&a.grades[id]!==4)carriers.add(a.families[id]);
+ const first=plan.events[0];
+ for(let p=1;p<first.p;p++){const id=a.raw[a.at[p]];if(a.grades[id]===4)gold.push({p,id,kind:'natural'});}
+ function opp(p,f){for(let d=0;d<=55;d++)for(const q of [p-d,p+d]){const id=a.raw[a.at[q]];if(q>0&&q<a.ord[a.limit]&&a.grades[id]!==4&&a.families[id]===f)return d+(q>p?4:0);}return 80;}
+ function variants(e,H,luck,trigger,max){
+  let t=e.id,u=luck,seq=[t],families=[],v=[];
+  if(H.includes(t))return v;
+  for(let k=0;k<=max;k++){
+   const unique=[...new Set(families)];
+   if(unique.length<=3-H.length)v.push({step:{p:e.p,kind:e.kind,ids:seq.slice(),families:unique,held:H.slice(),luck:u,trigger},score:k*4+unique.reduce((n,f)=>n+opp(e.p,f),0)});
+   const f=a.families[t],collision=H.some(id=>a.families[id]===f);
+   if(!collision&&(!carriers.has(f)||H.length+1>=4))break;
+   if(!collision)families.push(f);
+   let q=a.next(u,4);for(let j=0;q&&H.includes(q[0])&&j<20;j++)q=a.next(q[1],4);
+   if(!q)break;t=q[0];u=q[1];seq.push(t);
+  }
+  return v;
+ }
+ function walk(i,H,luck,steps,score){
+  if(Date.now()>=deadline)return;
+  if(i===plan.events.length){if(all(H,goals))out.push({score,steps});return;}
+  const e=plan.events[i];
+  // A new purple in an old purple's family enables replacement of the
+  // earlier held purple; the naturally drawn goal stays in its slot.
+  if(i===plan.events.length-1&&G.has(e.id)&&!H.includes(e.id)){
+   for(const old of H.filter(id=>!G.has(id)&&a.families[id]===a.families[e.id])){
+    const kept=H.filter(id=>id!==old),q0=a.next(luck,4);let q=q0;
+    for(let j=0;q&&[...kept,e.id].includes(q[0])&&j<20;j++)q=a.next(q[1],4);
+    if(q&&all([...kept,e.id,q[0]],goals))out.push({score:score+2,steps:[...steps,{p:e.p,kind:e.kind,ids:[e.id,q[0]],families:[],held:H.slice(),luck:q[1],swapHeld:old}]});
+   }
+  }
+  for(const {step,score:c} of variants(e,H,luck,undefined,8)){
+   const t=step.ids.at(-1);
+   if(G.has(t)||i<plan.events.length-1&&goals.some(id=>!H.includes(id)&&a.families[id]===a.families[t]))
+    walk(i+1,[...H,t],step.luck,[...steps,step],score+c+(G.has(t)?0:10));
+  }
+ }
+ const candidates=[];
+ // Keep at most two discardable collisions before the first planned goal.
+ for(let i=0;i<gold.length&&Date.now()<deadline;i++){
+  const e=gold[i];
+  for(let p=e.p;p<=e.p+36&&Date.now()<deadline;p++){
+   if(!a.at[p])continue;
+   for(const f of variants(e,[],a.seeds[a.at[p]],p,3)){
+    if(f.step.ids.length===1)continue;
+    const c=f.score+(p-e.p)*.35+15;
+    candidates.push({luck:f.step.luck,steps:[f.step],score:c});
+    for(let j=i+1;j<gold.length;j++)for(const v of variants(gold[j],[],f.step.luck,undefined,3)){
+     if(v.step.ids.length===1)continue;candidates.push({luck:v.step.luck,steps:[f.step,v.step],score:c+v.score+12});
+    }
+   }
+  }
+ }
+ const seen=new Map();for(const c of candidates){const k=c.luck+'|'+c.steps.map(s=>s.p+':'+s.ids.length).join('/');if(!seen.has(k)||seen.get(k).score>c.score)seen.set(k,c);}
+ for(const c of [...seen.values()].sort((x,y)=>x.score-y.score).slice(0,12000)){if(Date.now()>=deadline)break;walk(0,[],c.luck,c.steps,c.score+plan.est*.025);}
+ return out.sort((x,y)=>x.score-y.score).slice(0,180);
+}
+
+function rankRelayProgram(program){
+ const steps=program.steps,early=steps.slice(0,-4);
+ return program.score-(steps.at(-1)?.swapHeld!=null?60:0)+early.reduce((sum,s)=>sum+18*Math.max(0,s.ids.length-2)+1.1*Math.max(0,(s.trigger??s.p)-s.p),0);
+}
+
+
 function run(opts){
  const {desiredIds,talents,getState,setState,washMulti,exchangeTalent,getAvailableTalents,guard,timeBudgetMs=10000,existingRoutes=[],onVerifiedCandidate=()=>{},progress=()=>{}}=opts;
  const goals=desiredIds.map(Number);if(goals.length!==4||new Set(goals).size!==4)return {routes:[],diagnostics:{skipped:'shape'}};
@@ -454,6 +526,19 @@ function run(opts){
     for(const step of program.steps.slice(1)){states=advanceProgram(a,states,step,Math.min(pd,Date.now()+Math.max(3000,Math.floor((pd-Date.now())*.65))),cap,stats,opts.freshWidth||1000);if(!states.length)break;}
     for(const state of states)if(all(state.ids,goals)&&state.c<=cap)accept(state);
    }
+   // If no guaranteed-reward program yielded a route, let earlier natural
+   // collisions initialize and advance the cursor without holding a goal.
+   // Prefer late swaps that need no lower-grade slot, not a saved sequence.
+   if(!best&&!sp.length&&!pp.length&&Date.now()<deadline){
+    const generateUntil=Math.min(deadline,Date.now()+12000);
+    const rp=ps.flatMap(p=>relayPrograms(a,goals,p,generateUntil)).sort((x,y)=>rankRelayProgram(x)-rankRelayProgram(y));
+    stats.relayPrograms=rp.length;
+    const rd=Math.min(deadline,Date.now()+Math.floor((deadline-Date.now())*.75));
+    for(const program of rp.slice(0,10)){if(Date.now()>=rd)break;
+     let states=[a.start];for(const step of program.steps){states=advanceProgram(a,states,step,Math.min(rd,Date.now()+Math.max(3000,Math.floor((rd-Date.now())*.6))),cap,stats,opts.freshWidth||1000);if(!states.length)break;}
+     for(const state of states)if(all(state.ids,goals)&&state.c<=cap)accept(state);
+    }
+   }
    for(let i=0;i<ps.length&&Date.now()<deadline;i++){
     const remain=deadline-Date.now(),slice=Math.min(remain,Math.max(3000,Math.floor(remain/(Math.min(4,ps.length-i)))));
     searchPlan({a,goals,plan:ps[i],deadline:Math.min(deadline,Date.now()+slice),cap,width:opts.freshWidth||1000,accept,stats});
@@ -462,6 +547,6 @@ function run(opts){
   return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
  }finally{restore(original);}
 }
-root.YYExpandedMilestoneDP={run,accelerator,plans,materialize,routeOps,searchAnchor,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms};
+root.YYExpandedMilestoneDP={run,accelerator,plans,materialize,routeOps,searchAnchor,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms};
 if(typeof module!=='undefined')module.exports=root.YYExpandedMilestoneDP;
 })(typeof self!=='undefined'?self:globalThis);
