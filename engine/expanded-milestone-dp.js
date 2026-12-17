@@ -269,20 +269,21 @@ function searchPlan({a,goals,plan,deadline,cap,width,accept,stats,initial=a.star
 /* Derive a short relay program from the current luck stream and subsequent
  * natural purple encounters, then actually discover the paid lock/carrier
  * operations. The symbolic program is only a heuristic proposal. */
-function pityPrograms(a,goals,plan,cap){
+function pityPrograms(a,goals,plan,cap,wide=false,deadline=Infinity){
  if(plan.events[0].kind!=='pity'||plan.events.some((e,i)=>i&&e.kind!=='natural'))return [];
  const carriers=new Set();for(let id=1;id<512;id++)if(a.allow[4][id]&&a.grades[id]!==4)carriers.add(a.families[id]);
  const G=new Set(goals),events=plan.events,out=[];
  function opportunity(p,f){let near=65;for(let d=0;d<=55;d++){for(const q of [p-d,p+d])if(q>=1&&q<a.ord[a.limit]&&a.families[a.raw[a.at[q]]]===f&&a.grades[a.raw[a.at[q]]]!==4)near=Math.min(near,d+(q>p?4:0));if(near<d)break;}return near;}
  function walk(i,H,luck,steps,score,z,trigger){
+  if(wide&&Date.now()>=deadline)return;
   if(i===events.length){if(all(H,goals))out.push({steps,z,trigger,score});return;}
   const e=events[i],p=i?e.p:trigger;
   let t=e.id,u=luck;if(!i){const q=a.next(luck,z);if(!q)return;t=q[0];u=q[1];}
   if(H.includes(t))return;
   let fam=[],seq=[t],cost=0;
-  for(let k=0;k<9;k++){
+  for(let k=0;k<(wide?12:9);k++){
    if(G.has(t)&&!H.includes(t)){
-    let unique=[...new Set(fam)];if(unique.length<=3-H.length&&(!i?unique.length<z:true)){
+    let unique=[...new Set(fam)];if(unique.length<=(wide?5:3)-H.length&&(!i?unique.length<z:true)){
      const next={p,ids:seq.slice(),families:unique,held:H.slice(),luck:u,kind:e.kind};
      const penalty=unique.reduce((n,f)=>n+opportunity(p,f)*(i===0?1.4:1),0);
      walk(i+1,[...H,t],u,[...steps,next],score+cost+penalty,z,trigger);
@@ -296,10 +297,32 @@ function pityPrograms(a,goals,plan,cap){
    let q=a.next(u,i?4:z);for(let j=0;q&&H.includes(q[0])&&j<20;j++)q=a.next(q[1],i?4:z);if(!q)break;t=q[0];u=q[1];seq.push(t);cost+=2;
   }
  }
- const e=events[0];for(let z=Math.max(3,a.start.z);z<=4;z++)for(let p=Math.max(1,e.p-75);p<=e.p+65;p++){
-  if(p>=a.ord[a.limit])break;const r=a.at[p];walk(0,[],a.seeds[r],[],Math.abs(e.p-p)*.12+(z-3)*5,z,p);
+ const e=events[0];for(let z=Math.max(wide?2:3,a.start.z);z<=4;z++)for(let p=Math.max(1,e.p-(wide?220:75));p<=e.p+(wide?115:65);p++){
+  if(p>=a.ord[a.limit]||(wide&&Date.now()>=deadline))break;const r=a.at[p];walk(0,[],a.seeds[r],[],Math.abs(e.p-p)*.12+(z-3)*5,z,p);
  }
- return out.sort((x,y)=>x.score-y.score).slice(0,32);
+ return out.sort((x,y)=>x.score-y.score).slice(0,wide?1000:32);
+}
+// Broaden the first guarantee window beyond the ordinary near-pity proposals.
+// A candidate below the minimum number of natural draws since the last
+// unavoidable reset cannot initialize a fresh reward cursor.
+function widerPityPrograms(a,goals,cap,deadline){
+ const ps=plans(a,goals,cap+300),out=[],seen=new Set();
+ for(const plan of ps){
+  if(Date.now()>=deadline)break;
+  for(const pr of pityPrograms(a,goals,plan,cap,true,deadline)){
+   const z=pr.z,p=pr.trigger,key=[z,p,...pr.steps.map(s=>s.ids.join('.'))].join('/');
+   if(seen.has(key))continue;seen.add(key);
+   let last=0;for(let q=p-1;q>0;q--){const id=a.raw[a.at[q]];if(a.grades[id]===4&&a.allow[z][id]&&(z<=3||a.allow[3][id])){last=q;break;}}
+   const gap=p-last-PITY[z]+(last===0?a.start.lucky:0);
+   // If the pools are unusual, retain the candidate and let prefix replay
+   // decide rather than assuming a reset.
+   const monotone=a.allow.slice(1).every(pool=>pool.every((v,id)=>!v||a.allow[4][id]));
+   if(monotone&&gap<0)continue;
+   const estimate=pr.steps.reduce((c,s,i,l)=>c+(s.p-(i?l[i-1].p:0))*[1,2,4,10][s.held.length]+4*s.ids.length,0);
+   out.push({...pr,rank:estimate+Math.max(0,gap)*2+20*pr.steps[0].families.length});
+  }
+ }
+ return out.sort((a,b)=>a.rank-b.rank||a.score-b.score);
 }
 // Within one position and one reward cursor, encode the ordered retained
 // slots, aptitude and pity counter exactly (four IDs of nine bits each).
@@ -316,12 +339,33 @@ function subsetKey(s,z,mask,quant){
 function triggerPrefix(a,program,deadline,cap,stats,width=1500){
  const {z,trigger:p1}=program,step=program.steps[0],req=step.families,set=new Set(req),buckets=Array.from({length:p1+1},()=>[]);buckets[0].push(a.start);
  let best=[],lastGold=0;for(let p=1;p<p1;p++)if(a.grades[a.raw[a.at[p]]]===4)lastGold=p;
+ // No purple is retained in this prefix. A natural purple available
+ // for every remaining aptitude must reset the counter before it can
+ // reach the next forced reward. Counters safely below that bound
+ // are equivalent. Keep exact counters near the requested trigger.
+ const monotone=a.allow.slice(1).every(pool=>pool.every((v,id)=>!v||a.allow[4][id]));
+ const distance=new Int32Array(p1+1);
+ if(monotone){
+  let next=p1+1;
+  for(let p=p1-1;p>=0;p--){
+   const id=a.raw[a.at[p+1]];
+   if(p+1<p1&&a.grades[id]===4&&a.allow[z][id]&&(z===3||a.allow[3][id]))next=p+1;
+   distance[p]=next<=lastGold?next-p:0;
+  }
+ }
+ function prefixKey(s,zz,mask,p){
+  if(distance[p]&&p<=lastGold&&s.lucky+distance[p]<PITY[Math.max(Math.min(3,z),zz)]){
+   const k=subsetKey(s,zz,mask,1024);
+   return typeof k==='number'?-k:'safe:'+k;
+  }
+  return subsetKey(s,zz,mask,1);
+ }
  for(let p=0;p<=p1&&Date.now()<deadline;p++){
   const b=buckets[p];if(!b.length)continue;b.sort(byEffort);const seen=new Set(),proj=new Set();let n=0;
   for(const s of b){if(n>=width||Date.now()>=deadline)break;if(s.c>p+180||s.luck>=0)continue;
    if(p>lastGold+15&&s.lucky+p1-p<PITY[z])continue;
    // Only uninitialized reward cursors can reach this loop.
-   const key=subsetKey(s,s.z,15,1);if(seen.has(key))continue;seen.add(key);n++;stats.anchorStates++;
+   const key=prefixKey(s,s.z,15,p);if(seen.has(key))continue;seen.add(key);n++;stats.anchorStates++;
    let purple=0,unrelated=0;
    for(let i=0;i<s.ids.length;i++){
     const id=s.ids[i];if(a.grades[id]===4)purple|=1<<i;
@@ -331,7 +375,7 @@ function triggerPrefix(a,program,deadline,cap,stats,width=1500){
     const count=pop(mask);
     if((mask&purple)||pop(mask&unrelated)>1||p<p1-80&&count>1||count>=z)continue;
     for(let zz=Math.max(1,s.z,count+1,Math.min(3,z));zz<=z;zz++){
-     const k=subsetKey(s,zz,mask,1);if(proj.has(k))continue;proj.add(k);
+     const k=prefixKey(s,zz,mask,p);if(proj.has(k))continue;proj.add(k);
      if(p===p1){if(zz!==z||s.lucky<PITY[z]||!req.every(f=>s.ids.some((id,i)=>(mask>>i&1)&&a.families[id]===f)))continue;let t=a.wash(s,mask,z);stats.paid++;
       if(!t||!t.ids.includes(step.ids[0]))continue;t=attach(t,s,{mask,z});
       for(let i=1;i<step.ids.length;i++){const idx=t.ids.indexOf(step.ids[i-1]),y=a.exchange(t,idx);if(!y||!y.ids.includes(step.ids[i])){t=null;break;}t=attach(y,t,{ex:idx});stats.free++;}
@@ -1026,6 +1070,23 @@ function run(opts){
      if(best)break;
     }
    }
+   if(ps.some(p=>p.events[0].kind==='pity')&&Date.now()<deadline){
+    const until=Math.min(deadline,Date.now()+Math.min(18000,Math.max(1000,Math.floor((deadline-Date.now())*.25))));
+    const bound=Math.min(cap,early?early.pills-1:Infinity,Math.min(...ps.filter(p=>p.events[0].kind==='pity').map(p=>p.est))+650);
+    const wider=widerPityPrograms(a,goals,bound,until);stats.widerPityPrograms=wider.length;
+    for(const program of wider.slice(0,18)){
+     if(Date.now()>=until)break;
+     stats.widerPityAttempts=(stats.widerPityAttempts||0)+1;
+     const sub=Math.min(until,Date.now()+5000);
+     let states=triggerPrefix(a,program,sub,bound,stats,350);
+     for(let i=1;i<program.steps.length&&states.length&&Date.now()<sub;i++){
+      const next=program.steps[i+1],step={...program.steps[i],outputWeight:next?[1.25,2.4,4.5,10][next.held.length]:0,outputWidth:96,precisePity:true};
+      states=advanceProgram(a,states,step,sub,bound,stats,350);
+     }
+     for(const state of states)if(all(state.ids,goals)&&state.c<=cap&&state.c<=bound)accept(state);
+     if(best&&best.pills<=bound)break;
+    }
+   }
    const pp=ps.filter(p=>p.events[0].kind==='pity').flatMap(p=>pityPrograms(a,goals,p,cap)).sort((x,y)=>x.score-y.score);
    stats.pityPrograms=pp.length;
    preview(pp,'pity',112);
@@ -1059,6 +1120,6 @@ function run(opts){
   return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
  }finally{restore(original);}
 }
-root.YYExpandedMilestoneDP={run,accelerator,plans,materialize,routeOps,searchAnchor,searchOpeningConvergence,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms,compoundPrograms};
+root.YYExpandedMilestoneDP={run,accelerator,widerPityPrograms,plans,materialize,routeOps,searchAnchor,searchOpeningConvergence,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms,compoundPrograms};
 if(typeof module!=='undefined')module.exports=root.YYExpandedMilestoneDP;
 })(typeof self!=='undefined'?self:globalThis);
