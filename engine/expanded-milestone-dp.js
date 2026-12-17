@@ -80,9 +80,9 @@ function materialize(node,goals){
 // Ties in cost and wash count prefer fewer explicit player actions.
 // Count adjacent washes as one command, exactly as materialize does.
 function attach(s,parent,op){
- const changes=op.ex!=null?1:pop(parent.mask^op.mask)+Number(op.z>parent.z);
+ const changes=op.ex!=null?1:pop(parent.mask^op.mask)+(op.z>parent.z?1:0);
  const newBatch=op.ex==null&&(changes>0||!parent.op||parent.op.ex!=null);
- s.commands=(parent.commands||0)+changes+Number(newBatch);
+ s.commands=(parent.commands||0)+changes+(newBatch?1:0);
  s.parent=parent;s.op=op;return s;
 }
 const byEffort=(x,y)=>x.c-y.c||x.w-y.w||(x.commands||0)-(y.commands||0);
@@ -304,7 +304,8 @@ function pityPrograms(a,goals,plan,cap){
 // Within one position and one reward cursor, encode the ordered retained
 // slots, aptitude and pity counter exactly (four IDs of nine bits each).
 function subsetKey(s,z,mask,quant){
-   const lucky=quant===1?s.lucky:Math.floor(s.lucky/quant);
+   const lucky=quant===1?s.lucky:s.lucky>=0&&s.lucky<=2147483647?
+    (s.lucky>>(quant===8?3:10)):Math.floor(s.lucky/quant);
    let key=z;
    for(let i=0;i<s.ids.length;i++)if(mask>>i&1){
     const id=s.ids[i];if(!(id>0&&id<512))return z+'|'+hold(s.ids,mask).join(',')+'|'+lucky;
@@ -409,17 +410,26 @@ function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
    let byStep=cache.get(s.luck);if(!byStep){byStep=[];cache.set(s.luck,byStep);}
    return byStep[k+1]||(byStep[k+1]=new Map());
   }
-  function expand(s,k){
+  const tooFar=(step.p>p?step.p-p:0)*[.94,1.8,3.7,9.5][H.length];
+  function expand(s,k,prior,priorKey){
+   const entered=k;
    if(s.c>maxCost||!all(s.ids,k<0?H:fixed[k]))return;
    if(k<0&&s.ids.includes(step.ids[0])&&(step.kind==='pity'?s.luck===step.forcedLuck:p>=step.p&&s.luck===initialLuck))k=0;
    if(k>=0&&k===step.ids.length-1){if(s.luck===step.luck&&(!step.finalHeld||all(s.ids,step.finalHeld))){remember(s);}return;}
    if(k<0&&p>step.p+(step.kind==='pity'?95:5)||p>=end)return;
-   if(k<0&&s.c+Math.max(0,step.p-p)*[.94,1.8,3.7,9.5][H.length]>maxCost+40)return;
-   const cache=table(seen,s,k),key=stateKey(s,s.z,15,k);if((cache.get(key)??Infinity)<=s.c)return;cache.set(key,s.c);stats.freshStates++;
+   if(k<0&&s.c+tooFar>maxCost+40)return;
+   // Reuse the bucket lookup unless a new encounter advanced the cursor.
+   if(prior&&entered===k)prior.set(priorKey,s.c);
+   else{
+    const cache=table(seen,s,k),key=stateKey(s,s.z,15,k);
+    if((cache.get(key)??Infinity)<=s.c)return;
+    cache.set(key,s.c);
+   }
+   stats.freshStates++;
    let keep=H;if(k>=0){const id=step.ids[k],i=s.ids.indexOf(step.exchangeIds?.[k]??(k===0&&step.swapHeld!=null?step.swapHeld:id));if(i<0)return;keep=active[k];const y=step.trigger!=null&&k===0&&p!==step.trigger?null:a.exchange(s,i);if(y&&y.ids.at(-1)===step.ids[k+1]){stats.free++;expand(attach(y,s,{ex:i}),k+1);}}
    // Precompute all mask constraints once for this state, keeping the
    // original ascending order of retained subsets for deterministic ties.
-   let must=0,blocked=0,optional=0,unrelated=0,carrier=0;
+   let must=0,optional=0,unrelated=0,carrier=0;
    for(const id of keep){const i=s.ids.indexOf(id);if(i<0)return;must|=1<<i;}
    const family=k>=0?a.families[step.ids[k]]:null;
    const needsCarrier=k>=0&&needFamily[k];
@@ -428,13 +438,14 @@ function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
     const bit=1<<i,id=s.ids[i],f=a.families[id];
     if(i<index&&f===family)carrier|=bit;
     if(must&bit)continue;
-    if(a.grades[id]===4)blocked|=bit;
-    else{optional|=bit;if(!req.has(f))unrelated|=bit;}
+    if(a.grades[id]!==4){optional|=bit;if(!req.has(f))unrelated|=bit;}
    }
    if(needsCarrier&&!carrier)return;
    const locks=table(projected,s,k);
-   for(let mask=must;mask<1<<s.ids.length;mask++){
-    if((mask&must)!==must||(mask&blocked)||pop(mask)>=4||pop(mask&unrelated)>1||
+   // Ascending submasks of optional slots preserve tie order.
+   for(let sub=0;sub>=0;sub=sub===optional?-1:(sub-optional)&optional){
+    const mask=must|sub;
+    if(pop(mask)>=4||pop(mask&unrelated)>1||
      (p<step.p-70&&pop(mask&optional)>1)||(needsCarrier&&!(mask&carrier)))continue;
     for(let z=s.z>pop(mask)?s.z:pop(mask)+1;z<=4;z++){
      const ky=stateKey(s,z,mask,k);if((locks.get(ky)??Infinity)<=s.c)continue;locks.set(ky,s.c);
@@ -443,7 +454,9 @@ function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
     }
    }
   }
-  let inspected=0;for(const t of b){if(n>=width||(!(inspected++&31)&&Date.now()>=deadline))break;if((table(seen,t.s,t.k).get(stateKey(t.s,t.s.z,15,t.k))??Infinity)<=t.s.c)continue;n++;expand(t.s,t.k);}buckets[p-p0]=null;
+  let inspected=0;for(const t of b){if(n>=width||(!(inspected++&31)&&Date.now()>=deadline))break;const prior=table(seen,t.s,t.k),key=stateKey(t.s,t.s.z,15,t.k);
+   if((prior.get(key)??Infinity)<=t.s.c)continue;
+   n++;expand(t.s,t.k,prior,key);}buckets[p-p0]=null;
  }
  const group=new Map();for(const s of out){const k=a.pos(s)+'|'+s.z+'|'+s.ids.filter(id=>H.includes(id)||step.ids.at(-1)===id||step.finalHeld?.includes(id)).join();if(!group.has(k))group.set(k,s);}
  return [...group.values()].sort(compare).slice(0,step.outputWidth||12);
