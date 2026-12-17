@@ -1466,7 +1466,7 @@ html[data-theme="ink"] :is(
 <script src="./vendor/yysim/battle_talent_data.js"></script>
 <script src="./data/battle-talent-names-ko.js?rev=v082"></script>
 <script src="./vendor/yysim/life_hedao_data.js"></script>
-<script src="./data/item-icon-manifest.js?rev=1.3.0"></script>
+<script src="./data/item-icon-manifest.js?rev=20261218-255657a6"></script>
 <script src="./shared/responsive-layout.js?rev=20261212-page-scroll"></script>
 <script src="./engine/wash-path-model.js"></script>
 <script src="./engine/wash-preview-model.js"></script>
@@ -2736,8 +2736,16 @@ function wikiDescription(x,ko){
  if(original&&!wikiHasChinese(original))return original;
  return '한국판 설명 미확보';
 }
+function itemSpriteId(value){
+ const id=Number(value);
+ return id===2991||id===2992||id===2753?1028:id;
+}
+function catalogSpritePath(folder,id){
+ return './icons/'+folder+'/'+id+'.png?rev=20261218-e31a6b73';
+}
 function wikiSourceIcon(x){
  const o=x?.obj||{},id=String(x?.id||''),source=x?.source;
+ if(source==='items'&&itemSpriteId(id)===1028)return '1028';
  if(source==='inner')return o.icon||'';
  if(source==='martial')return (o.icons||[]).find(id=>window.NANGMAN_HOSTED_MARTIAL_ICONS?.has(Number(id)))||'';
  // Priority: verified Korean V6.20 buff sprite > matching 54506 sprite > original source row.
@@ -2827,12 +2835,12 @@ function wikiImgTag(x,large=false){
   const folder=x.source==='equips'?'equip':x.source==='martial'?'martial':'item';
   // The source icon field sometimes names a distinct sprite ID.
   // Check that exact sprite first, then the actual item ID as a fallback.
-  const candidates=(raw?[raw]:x.source==='martial'?[]:[String(x.id)]).filter(value=>/^\d+$/.test(value));
+  const candidates=(folder==='martial'?[raw]:[raw,String(x.id)]).filter(value=>/^\d+$/.test(value));
   const installed=folder==='item'?window.NANGMAN_HOSTED_ITEM_ICONS:
    folder==='equip'?window.NANGMAN_HOSTED_EQUIP_ICONS:
    window.NANGMAN_HOSTED_MARTIAL_ICONS;
   for(const id of candidates)if(installed?.has(Number(id)))
-   add('./icons/'+folder+'/'+id+'.png');
+   add(folder==='martial'?'./icons/'+folder+'/'+id+'.png':catalogSpritePath(folder,Number(id)));
  }
  add(url);
  if(!srcs.length)return '<span class="wiki-art-placeholder'+(large?' large':'')+'" aria-hidden="true"></span>';
@@ -3506,13 +3514,12 @@ function marketCatalogName(row,ko){
  // A missing Korean name must never result in just a numeric item ID.
  return marketKo||row.name||'상품 #'+String(row.id);
 }
-const MARKET_ORIGINAL_ICON_IDS=new Set([2000,2001,2002,2003,2004,2005,2006,2020,2021,2022,2023,2024,2025,2026,2601,2602,2603,2604,2605,2606,2607,2608,2609,2610,2617,2618,2619,2620,2625,2626,2627,2628,2641,2651,2654,3022,3023,3024,3025,3026,3027,3028,3029,3030,3032,3033,3034,3035,3036,3733,3736,8270,8271,8272]);
 function marketImage(item){
- const id=Number(item?.item);
+ const id=itemSpriteId(item?.item);
  if(!Number.isInteger(id)||id<=0)return '';
- if(!MARKET_ORIGINAL_ICON_IDS.has(id))
+ if(!window.NANGMAN_HOSTED_ITEM_ICONS?.has(id))
   return '<span class="market-icon market-icon-unavailable" role="img" aria-label="아이콘 자료 없음">◇</span>';
- const paths=['./market-icons/icons/item/'+id+'.png'];
+ const paths=[catalogSpritePath('item',id)];
  return '<img class="market-icon" loading="lazy" decoding="async" alt="상품 아이콘" src="'+
   escape(paths.shift())+'" data-market-icon-fallbacks="'+escape(JSON.stringify(paths))+
   '" onerror="window.nangmanMarketIconFallback&&window.nangmanMarketIconFallback(this)" />';

@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'..'),PNG=Buffer.from('89504e470d0a1a0a','hex'
 const manifest=fs.readFileSync(path.join(root,'data/item-icon-manifest.js'),'utf8');
 const ctx={window:{}};vm.runInNewContext(manifest,ctx);
 for(const [group,name,minimum] of [
- ['item','ITEM',1422],['equip','EQUIP',823],['martial','MARTIAL',1028]
+ ['item','ITEM',1436],['equip','EQUIP',845],['martial','MARTIAL',1028]
 ]){
  const base=path.join(root,'icons',group);
  const files=fs.readdirSync(base).filter(x=>/^\d+\.png$/.test(x));
@@ -20,8 +20,20 @@ for(const [group,name,minimum] of [
  }
 }
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-assert.match(html,/<title>낭만강호 통합 시뮬레이터 v1\.5\.1<\/title>/);
-assert(html.includes('data/item-icon-manifest.js?rev=1.3.0'),
+assert.match(html,/<title>낭만강호 통합 시뮬레이터 v1\.6\.0<\/title>/);
+assert(html.includes('data/item-icon-manifest.js?rev=20261218-255657a6'),
  'browser must receive the new item icon manifest, not its cached empty predecessor');
 assert(html.includes("'./icons/'+folder+'/'+id+'.png'"));
-console.log('PASS: 3,273 Korean item/equipment/martial sprites present and locally wired');
+assert(!html.includes('market-icons/'));
+const sprites=html.slice(html.indexOf('function itemSpriteId('),html.indexOf('function wikiSourceIcon('));
+const market=html.slice(html.indexOf('function marketImage('),html.indexOf('window.nangmanMarketIconFallback=function'));
+vm.runInNewContext(fs.readFileSync(path.join(root,'vendor/yysim/daily_data.js'),'utf8'),ctx);
+ctx.escape=String;
+vm.runInNewContext(sprites+market,ctx);
+const goods=ctx.window.DAILY_DATA.shops.guishi;
+assert(goods.length>0);
+for(const t of goods){
+ const id=[222,223,224].includes(t.id)?1028:t.item;
+ assert(ctx.marketImage(t).includes('src="./icons/item/'+id+'.png?rev='),'market icon '+t.id);
+}
+console.log('PASS: local Korean item, equipment, martial and market sprites');
