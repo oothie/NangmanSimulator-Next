@@ -420,16 +420,36 @@ function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
  return [...group.values()].sort(compare).slice(0,step.outputWidth||12);
 }
 
+// At one natural position every exchange variant queries the same
+// lower-grade families. Scan each neighborhood once, in the original
+// nearest-first order, breaking equal distances toward earlier draws.
+// The cache belongs to one plan and is never shared between saves.
+function familyDistance(a,radius,latePenalty,missing){
+ const byPosition=new Map();
+ return (p,f)=>{
+  let row=byPosition.get(p);
+  if(!row){
+   row=new Map();byPosition.set(p,row);
+   for(let d=0;d<=radius;d++)for(const q of [p-d,p+d]){
+    if(q<=0||q>=a.ord[a.limit])continue;
+    const id=a.raw[a.at[q]],family=a.families[id];
+    if(a.grades[id]!==4&&!row.has(family))row.set(family,d+(q>p?latePenalty:0));
+   }
+  }
+  return row.get(f)??missing;
+ };
+}
+
 // A naturally upcoming target may be intentionally retained to suppress its
 // duplicate draw. Derive initialization, intervening exchange and pity programs
 // from natural positions without using a previously observed route.
-function skippedPityPrograms(a,goals,plan){
+function skippedPityPrograms(a,goals,plan,release=false){
  if(!plan.skip||plan.events[1]?.kind!=='pity')return [];
  const G=new Set(goals),carriers=new Set(),out=[];
  for(let id=1;id<512;id++)if(a.allow[4][id]&&a.grades[id]!==4)carriers.add(a.families[id]);
  const [reset,pity,...tail]=plan.events,require=plan.skip.id;
  const firsts=[];for(let p=Math.max(1,reset.p-500);p<=reset.p;p++)if(a.grades[a.raw[a.at[p]]]===4)firsts.push({p,id:a.raw[a.at[p]],kind:'natural'});
- function opportunity(p,f){for(let d=0;d<=70;d++)for(const q of [p-d,p+d])if(q>=1&&q<a.ord[a.limit]&&a.grades[a.raw[a.at[q]]]!==4&&a.families[a.raw[a.at[q]]]===f)return d+(q>p?3:0);return 70;}
+ const opportunity=familyDistance(a,70,3,70);
  function next(luck,H){for(let i=0;i<20;i++){const q=a.next(luck,4);if(!q)return null;luck=q[1];if(!H.includes(q[0]))return q;}return null;}
  function variants(event,H,luck,accept,trigger){
   let t=event.id,u=luck,forcedLuck=null;
@@ -450,9 +470,13 @@ function skippedPityPrograms(a,goals,plan){
   if(first.p===reset.p)continue;
   for(let trigger=first.p;trigger<=first.p+45;trigger++){
    variants(first,[],a.seeds[a.at[trigger]],(f,c1)=>{
-    if(f.ids.length<2||f.ids.at(-1)!==require)return;
-    variants(reset,[require],f.luck,(r,c2)=>{
-     r={...r,drop:true};
+    // The opening exchange can be discarded after advancing the reward
+    // sequence. In that case obtain the duplicate blocker at the reset
+    // instead, so it need not occupy a slot throughout the first interval.
+    if(f.ids.length<2||(!release&&f.ids.at(-1)!==require))return;
+    variants(reset,release?[]:[require],f.luck,(r,c2)=>{
+     if(release&&r.ids.at(-1)!==require)return;
+     if(!release)r={...r,drop:true};
      variants(pity,[require],r.luck,(p,c3)=>{
       const second=p.ids.at(-1);if(!G.has(second)||second===require)return;
       variants(tail[0],[require,second],p.luck,(t,c4)=>{
@@ -460,7 +484,9 @@ function skippedPityPrograms(a,goals,plan){
        variants(tail[1],[require,second,third],t.luck,(last,c5)=>{
         const fourth=last.ids.at(-1);if(!G.has(fourth)||[require,second,third].includes(fourth))return;
         const score=c1+c2+c3+c4+c5+(trigger-first.p)*.9+(reset.p-first.p)*.06;
-        out.push({score,steps:[f,r,p,t,last]});
+        const steps=release?[{...f,drop:true},r,{...p,precisePity:true},t,last]
+         .map(step=>({...step,outputWidth:48})):[f,r,p,t,last];
+        out.push({score,steps});
        });
       });
      });
@@ -483,12 +509,7 @@ function naturalPrograms(a,goals,plan){
   const id=a.raw[a.at[p]];
   if(a.grades[id]===4)firsts.push({p,id,kind:'natural'});
  }
- function opportunity(p,f){
-  for(let d=0;d<=60;d++)for(const q of [p-d,p+d]){
-   const id=a.raw[a.at[q]];
-   if(q>0&&q<a.ord[a.limit]&&a.grades[id]!==4&&a.families[id]===f)return d+(q>p?4:0);
-  }return 60;
- }
+ const opportunity=familyDistance(a,60,4,60);
  function variants(e,H,luck,trigger,accept){
   let t=e.id,u=luck,seq=[t],families=[];
   if(H.includes(t))return;
@@ -536,7 +557,7 @@ function relayPrograms(a,goals,plan,deadline=Infinity){
  for(let id=1;id<512;id++)if(a.allow[4][id]&&a.grades[id]!==4)carriers.add(a.families[id]);
  const first=plan.events[0];
  for(let p=1;p<first.p;p++){const id=a.raw[a.at[p]];if(a.grades[id]===4)gold.push({p,id,kind:'natural'});}
- function opp(p,f){for(let d=0;d<=55;d++)for(const q of [p-d,p+d]){const id=a.raw[a.at[q]];if(q>0&&q<a.ord[a.limit]&&a.grades[id]!==4&&a.families[id]===f)return d+(q>p?4:0);}return 80;}
+ const opp=familyDistance(a,55,4,80);
  function variants(e,H,luck,trigger,max){
   let t=e.id,u=luck,seq=[t],families=[],v=[];
   if(H.includes(t))return v;
@@ -614,7 +635,7 @@ function compoundPrograms(a,goals,cap,deadline){
   const e=gold[j],next=gold[j+1];if(next.p-e.p<860)continue;
   gaps.push({p:e.p+875,kind:'pity',gapStart:e.p,gapEnd:next.p});
  }
- function nearest(p,f){for(let d=0;d<=80;d++)for(const q of [p-d,p+d]){const t=a.raw[a.at[q]];if(q>0&&q<last&&a.grades[t]!==4&&a.families[t]===f)return d+(q>p?3:0);}return 80;}
+ const nearest=familyDistance(a,80,3,80);
  function take(luck,z,held){let q=a.next(luck,z);for(let j=0;q&&held.includes(q[0])&&j<32;j++)q=a.next(q[1],z);return q;}
  function variants(e,H,luck,z,trigger,max=5){
   let t=e.id,u=luck,seq=[t],fam=[],out=[];
@@ -699,11 +720,39 @@ function run(opts){
   restore(base);const m=root.YYPureRelayGraph.createModel(talents,base,pools);if(!m?.naturalStream)return {routes:[],diagnostics:{skipped:'model'}};
   const a=accelerator(m,base,pools);
   for(let z=Math.max(1,a.start.z);z<=4;z++){let s=a.start,t=m.normalize(base);for(let k=0;k<8;k++){const mask=k%3===1&&s.ids.length&&z>1?1:0;s=a.wash(s,mask,z);t=m.wash(t,mask,z);if(!s||!t||!a.same(s,t))return {routes:[],diagnostics:{skipped:'parity'}};stats.parity++;}}
-  const accept=x=>{if(x.c>cap||!all(x.ids,goals))return false;
+  // Publish a bounded preview without tightening the ordinary search's cap.
+  // This lets the full pass compare its own routes even after an early hit.
+  let early=null;
+  const rank=(a,b)=>a.pills-b.pills||a.washes-b.washes||a.actions.length-b.actions.length;
+  const accept=(x,preview=false)=>{if(x.c>cap||!all(x.ids,goals))return false;
    const route=materialize(x,goals);if(route.actions.length>800)return false;
    const r=root.YYExpandedIncumbentPrefix.collect({routes:[route],desiredIds:goals,talents,getState,setState,washMulti,exchangeTalent,guard,maxRoutes:1,maxPrefixes:0,horizon:5000}).routes[0];
-   if(!r){stats.rejected++;return false;}best=r;cap=r.pills-1;stats.verified++;onVerifiedCandidate([r]);progress({...stats,bestPills:r.pills});return true;
+   if(!r){stats.rejected++;return false;}stats.verified++;
+   if(preview)early=r;
+   else {best=r;cap=r.pills-1;if(early&&rank(early,r)<=0)return true;}
+   onVerifiedCandidate([r]);progress({...stats,bestPills:r.pills});return true;
   };
+  let previewTime=Math.min(8000,Math.floor(timeBudgetMs*.08));
+  function preview(programs,kind,width){
+   if(!opts.freshOnly||best||early||!programs.length||previewTime<500||width>=(opts.freshWidth||1000))return;
+   const begin=Date.now(),until=Math.min(deadline,begin+previewTime);
+   if(begin>=until)return;
+   // For mixed targets, favor shorter paid intervals and fewer exchanges.
+   const estimate=program=>program.steps.reduce((c,s,i,steps)=>
+    c+(s.p-(i?steps[i-1].p:0))*[1,2,4,10][s.held.length]+
+    Math.max(0,(s.trigger??s.p)-s.p)*4+12*(s.ids.length-1),0);
+   const program=kind==='natural'?programs.slice(0,7).sort((a,b)=>estimate(a)-estimate(b))[0]:programs[0];
+   let states=kind==='pity'?triggerPrefix(a,program,until,cap,stats,width):[a.start];
+   for(let i=kind==='pity'?1:0;i<program.steps.length;i++){
+    if(!states.length||Date.now()>=until){states=[];break;}
+    let step=program.steps[i];const next=program.steps[i+1];
+    if(kind==='compound')step={...step,outputWeight:next?[1,2,4,10][next.held.length]:0,
+     outputWidth:36,precisePity:step.kind==='pity'&&!!next?.held.length};
+    states=advanceProgram(a,states,step,until,cap,stats,width);
+   }
+   for(const x of states.sort(byEffort))if(all(x.ids,goals)&&x.c<=cap&&accept(x,true))break;
+   previewTime-=Date.now()-begin;
+  }
   // Use only same-run, fully verified routes for local refinement.
   const candidates=existingRoutes.filter(r=>r?.native_verified===true&&finite(r.pills)&&r.pills<=cap+1).sort((x,y)=>x.pills-y.pills||x.washes-y.washes).slice(0,2);
   const anchorDeadline=opts.freshOnly?Date.now():Math.min(deadline,Date.now()+Math.floor(timeBudgetMs*(opts.anchorOnly?1:.40)));
@@ -746,6 +795,7 @@ function run(opts){
    const ps=plans(a,goals,cap);stats.plans=ps.length;
    const np=ps.flatMap(p=>naturalPrograms(a,goals,p)).sort((x,y)=>x.score-y.score);
    stats.naturalPrograms=np.length;
+   preview(np,'natural',384);
    const nd=Math.min(deadline,Date.now()+Math.floor((deadline-Date.now())*.85));
    for(const program of np.slice(0,7)){if(Date.now()>=nd)break;
     let states=[a.start];for(const step of program.steps){states=advanceProgram(a,states,step,Math.min(nd,Date.now()+Math.max(3000,Math.floor((nd-Date.now())*.65))),cap,stats,opts.freshWidth||1000);if(!states.length)break;}
@@ -754,8 +804,23 @@ function run(opts){
   }else if(!opts.anchorOnly&&Date.now()<deadline){
    const ps=plans(a,goals,cap);stats.plans=ps.length;
    const sp=ps.filter(p=>p.skip).flatMap(p=>skippedPityPrograms(a,goals,p)).sort((x,y)=>x.score-y.score);
+   const released=ps.filter(p=>p.skip).flatMap(p=>skippedPityPrograms(a,goals,p,true)).sort((x,y)=>x.score-y.score);
+   stats.releasedPrograms=released.length;
    stats.skippedPityPrograms=sp.length;
    const sd=Math.min(deadline,Date.now()+Math.floor((deadline-Date.now())*.65));
+   // Keep the original four plans. Bound the extra work if the release
+   // branch produces many possibilities or the device is slow.
+   const releaseEnd=Math.min(sd,Date.now()+Math.floor((sd-Date.now())*.35));
+   for(const program of released.slice(0,2)){
+    if(Date.now()>=releaseEnd)break;
+    let states=[a.start];
+    for(const step of program.steps){
+     if(Date.now()>=releaseEnd){states=[];break;}
+     states=advanceProgram(a,states,step,releaseEnd,cap,stats,opts.freshWidth||1000);
+     if(!states.length)break;
+    }
+    for(const state of states)if(all(state.ids,goals)&&state.c<=cap)accept(state);
+   }
    for(const program of sp.slice(0,4)){if(Date.now()>=sd)break;
     let states=[a.start];for(const step of program.steps){if(Date.now()>=sd){states=[];break;}states=advanceProgram(a,states,step,Math.min(sd,Date.now()+Math.max(5000,Math.floor((sd-Date.now())*.70))),cap,stats,opts.freshWidth||900);if(!states.length)break;}
     for(const state of states)if(all(state.ids,goals)&&state.c<=cap)accept(state);
@@ -765,6 +830,7 @@ function run(opts){
    // independent pity-skipping lane has already found a full route.
    if(!best&&Date.now()<deadline){
     const cp=compoundPrograms(a,goals,cap,Math.min(deadline,Date.now()+9000));stats.compoundPrograms=cp.length;
+    preview(cp,'compound',256);
     const cd=Math.min(deadline,Date.now()+Math.min(80000,Math.floor((deadline-Date.now())*.52)));
     for(const program of cp.slice(0,5)){if(Date.now()>=cd)break;let states=[a.start];
      for(let si=0;si<program.steps.length;si++){
@@ -790,6 +856,7 @@ function run(opts){
    }
    const pp=ps.filter(p=>p.events[0].kind==='pity').flatMap(p=>pityPrograms(a,goals,p,cap)).sort((x,y)=>x.score-y.score);
    stats.pityPrograms=pp.length;
+   preview(pp,'pity',112);
    const pd=Math.min(deadline,Date.now()+Math.floor((deadline-Date.now())*.60));
    for(const program of pp.slice(0,8)){if(Date.now()>=pd)break;const sub=Math.min(pd,Date.now()+Math.max(2000,Math.floor((pd-Date.now())/2)));
     const roots=triggerPrefix(a,program,sub,cap,stats,opts.freshWidth||1000);if(!roots.length)continue;
@@ -804,6 +871,7 @@ function run(opts){
     const generateUntil=Math.min(deadline,Date.now()+12000);
     const rp=ps.flatMap(p=>relayPrograms(a,goals,p,generateUntil)).sort((x,y)=>rankRelayProgram(x)-rankRelayProgram(y));
     stats.relayPrograms=rp.length;
+    preview(rp,'relay',112);
     const rd=Math.min(deadline,Date.now()+Math.floor((deadline-Date.now())*.75));
     for(const program of rp.slice(0,10)){if(Date.now()>=rd)break;
      let states=[a.start];for(const step of program.steps){states=advanceProgram(a,states,step,Math.min(rd,Date.now()+Math.max(3000,Math.floor((rd-Date.now())*.6))),cap,stats,opts.freshWidth||1000);if(!states.length)break;}
@@ -815,6 +883,7 @@ function run(opts){
     searchPlan({a,goals,plan:ps[i],deadline:Math.min(deadline,Date.now()+slice),cap,width:opts.freshWidth||1000,accept,stats});
    }
   }
+  if(early&&(!best||rank(early,best)<0))best=early;
   return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
  }finally{restore(original);}
 }
