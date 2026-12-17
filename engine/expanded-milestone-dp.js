@@ -569,7 +569,17 @@ function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
     for(let z=s.z>pop(mask)?s.z:pop(mask)+1;z<=4;z++){
      const ky=stateKey(s,z,mask,k);if((locks.get(ky)??Infinity)<=s.c)continue;locks.set(ky,s.c);
      const t=a.wash(s,mask,z);stats.paid++;if(!t||t.c>maxCost||t.luck!==s.luck&&!(k<0&&step.kind==='pity'&&t.luck===step.forcedLuck)||a.pos(t)>end||a.pos(t)<p)continue;
-     const pp=a.pos(t);if(pp===p)continue;buckets[pp-p0].push({s:attach(t,s,{mask,z}),k});
+     const pp=a.pos(t);
+     // With three retained slots a guaranteed purple can fill the only
+     // vacancy without consuming the natural stream. It still advances
+     // the reward cursor and resets pity. Process that exact transition
+     // at this position rather than silently discarding it.
+     if(pp===p){
+      if(k<0&&step.kind==='pity'&&s.lucky>=PITY[z]&&t.lucky===0&&t.luck===step.forcedLuck&&t.ids.includes(step.ids[0]))
+       expand(attach(t,s,{mask,z}),k);
+      continue;
+     }
+     buckets[pp-p0].push({s:attach(t,s,{mask,z}),k});
     }
    }
   }

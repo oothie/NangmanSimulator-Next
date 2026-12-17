@@ -117,7 +117,7 @@ self.addEventListener('message',async event=>{
    try{
     importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
      '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
-     '../../engine/expanded-milestone-dp.js?rev=20261218-milestone-v106');
+     '../../engine/expanded-milestone-dp.js?rev=20261218-milestone-v107');
     progress({phase:'expanded-milestone-dp',completed:2,total:4,stage:'확장 탐색 · 자맥 출현 및 확정 보상 시점 비교'});
     milestoneDP=self.YYExpandedMilestoneDP.run({desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
@@ -127,6 +127,36 @@ self.addEventListener('message',async event=>{
      progress:data=>progress({...data,phase:'expanded-milestone-dp',completed:2,total:4})});
     publishPartial(milestoneDP,milestoneDP.diagnostics,'확장 탐색 · 자맥 출현 시점 비교 완료');
    }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;milestoneDPError=String(error?.message||error);}
+  }
+  // Reuse the existing layout optimizer while the milestone budget
+  // still has time. Previously it was gated behind two native padding
+  // passes, by which point the remaining-time condition could skip it.
+  // No additional total budget, no sample routes, and quick/mixed modes
+  // keep their original execution order.
+  let earlyLayout=null,earlyLayoutError=null;
+  if(nativeFourPurple){
+   const sources=[...(milestoneDP?.routes||[]),...(incumbentReplay?.routes||[])].filter(verifiedColorRoute)
+    .sort((a,b)=>Number(a.pills)-Number(b.pills)||Number(a.washes)-Number(b.washes));
+   const budget=Math.min(12000,Math.max(0,180000-(Date.now()-searchStarted)));
+   if(sources.length&&sources[0].pills>0&&budget>=1500)try{
+    importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
+     '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
+     '../../engine/expanded-layout-relay.js?rev=20261215-layout-v59');
+    const retain=routes=>{
+     const improved=(routes||[]).filter(r=>verifiedColorRoute(r)&&r.pills<sources[0].pills);
+     if(!improved.length)return;
+     const all=[...(milestoneDP?.routes||[]),...improved].sort((a,b)=>a.pills-b.pills||a.washes-b.washes);
+     const seen=new Set();
+     milestoneDP={...(milestoneDP||{}),routes:all.filter(r=>{const k=JSON.stringify([r.actions,r.final_slots,r.pills]);if(seen.has(k))return false;seen.add(k);return true;}).slice(0,topN)};
+     publishPartial({routes:improved},{method:'expanded-layout-early'},'확장 탐색 · 잠금 상태 추가 최적화');
+    };
+    earlyLayout=self.YYExpandedLayoutRelay.run({routes:sources.slice(0,1),desiredIds:ids,talents:TALENT_DATA,
+     getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
+     getAvailableTalents:wasmGetAvailableTalents,guard:canonical(),timeBudgetMs:budget,maxRoutes:1,
+     readBeam:0,closureBeam:0,eventBeam:0,openingProbe:false,maxSpan:45,pityConvergence:true,
+     layoutBeam:64,layoutMasks:10,layoutSlack:320,layoutSkip:3,layoutDiversify:true,onVerifiedCandidate:retain});
+    retain(earlyLayout.routes);
+   }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;earlyLayoutError=String(error?.message||error);}
   }
   let colorPrepass=null,colorPrepassError=null;
   if(expanded&&colorGoals&&
@@ -526,7 +556,7 @@ self.addEventListener('message',async event=>{
       if(convergenceBudget>=2000)try{
        importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
         '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
-        '../../engine/expanded-milestone-dp.js?rev=20261218-milestone-v106');
+        '../../engine/expanded-milestone-dp.js?rev=20261218-milestone-v107');
        const input=candidates.slice().sort((a,b)=>Number(a.pills)-Number(b.pills)).slice(0,4)
         // Provisional eligibility only; collect replays every candidate
         // before it can enter the convergence lane.
@@ -622,7 +652,7 @@ self.addEventListener('message',async event=>{
     allShenmaiError:shenmaiFailure,
     fourPurpleMode:nativeFourPurple?'native-pad-plus-general-relay':'other',
     pureRelay:pureRelay?.diagnostics||null,pureRelayError,
-    ...((nativeFourPurple||mixedMilestones)?{milestoneDP:milestoneDP?.diagnostics||null,milestoneDPError,milestoneConvergence:milestoneConvergence?.diagnostics||null,milestoneConvergenceError}:{}),
+    ...((nativeFourPurple||mixedMilestones)?{milestoneDP:milestoneDP?.diagnostics||null,milestoneDPError,earlyLayout:earlyLayout?.diagnostics||null,earlyLayoutError,milestoneConvergence:milestoneConvergence?.diagnostics||null,milestoneConvergenceError}:{}),
     openingRefinement:openingRefinement?.diagnostics||null,openingRefinementError,
     layoutRefinement:layoutRefinement?.diagnostics||null,layoutRefinementError,
     ...(Array.isArray(request?.incumbent_routes)?{incumbentReplay:{verified:incumbentReplay?.routes?.length||0,prefixes:incumbentReplay?.prefixes?.length||0,best:Number.isFinite(quickBound)?quickBound:null,error:incumbentReplayError}}:{}),
