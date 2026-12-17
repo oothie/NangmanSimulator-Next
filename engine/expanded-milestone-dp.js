@@ -392,7 +392,40 @@ function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
   out.splice(l,0,s);if(out.length>limit)out.pop();
  }
  const maxCost=Math.min(cap,Math.min(...sources.map(s=>s.c+(step.p-a.pos(s))*[1,2,4,10][H.length]+(step.trigger!=null?450:step.kind==='pity'?550:180))));
- for(let p=p0;p<=end&&Date.now()<deadline;p++){
+ // A natural opening with no held targets allows at most one optional
+ // lock before this boundary. The exchange and family choices cannot affect
+ // those transitions. Save only completed frontiers on this run's model.
+ const cut=step.p-70;
+ const cache=a.openings;
+ const tag=cache&&resets&&!H.length&&sources.length===1&&sources[0]===a.start&&cut>p0&&
+  [step.p,step.ids[0],end,maxCost,width,!!step.precisePity].join('/');
+ const priorRows=tag&&cache.get(tag);
+ let start=p0;
+ if(priorRows){
+  start=cut;buckets[0]=null;
+  for(const [ix,rows] of priorRows)buckets[ix]=rows.slice();
+  stats.openingHits=(stats.openingHits||0)+1;
+ }
+ for(let p=start;p<=end&&Date.now()<deadline;p++){
+  if(p===cut&&tag&&!priorRows&&cache.size<3){
+   const snapshot=[];let total=0;
+   for(let ix=cut-p0;ix<buckets.length;ix++){
+    const rows=buckets[ix];if(!rows.length)continue;
+    total+=rows.length;if(total>4096)break;
+    snapshot.push([ix,rows.slice()]);
+   }
+   if(total&&total<=4096){
+    // Parent chains are shared. Bound their retained size as well as
+    // the number of rows, even for a long run with little convergence.
+    const nodes=new Set();
+    scan:for(const [,rows] of snapshot)for(const row of rows){
+     for(let s=row.s;s&&!nodes.has(s);s=s.parent){
+      nodes.add(s);if(nodes.size>24000)break scan;
+     }
+    }
+    if(nodes.size<=24000)cache.set(tag,snapshot);
+   }
+  }
   const b=buckets[p-p0];if(!b.length)continue;b.sort((x,y)=>byEffort(x.s,y.s)||y.k-x.k);const seen=new Map(),projected=new Map();let n=0;
   // When this guaranteed reward must be kept, even a one-draw change
   // before the last reset can move the opening of the next slot. Preserve
@@ -835,6 +868,7 @@ function run(opts){
   const pools={};for(let z=Math.max(151,base.zizhi);z<=154;z++){const d=z-base.zizhi;restore({...base,zizhi:z,str_gift:Number(base.str_gift||0)+100*d,con_gift:Number(base.con_gift||0)+100*d});pools[z-150]=new Set(getAvailableTalents().map(Number));}
   restore(base);const m=root.YYPureRelayGraph.createModel(talents,base,pools);if(!m?.naturalStream)return {routes:[],diagnostics:{skipped:'model'}};
   const a=accelerator(m,base,pools);
+  a.openings=new Map();
   for(let z=Math.max(1,a.start.z);z<=4;z++){let s=a.start,t=m.normalize(base);for(let k=0;k<8;k++){const mask=k%3===1&&s.ids.length&&z>1?1:0;s=a.wash(s,mask,z);t=m.wash(t,mask,z);if(!s||!t||!a.same(s,t))return {routes:[],diagnostics:{skipped:'parity'}};stats.parity++;}}
   // Publish a bounded preview without tightening the ordinary search's cap.
   // This lets the full pass compare its own routes even after an early hit.
