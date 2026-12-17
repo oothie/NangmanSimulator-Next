@@ -273,7 +273,20 @@ function pityPrograms(a,goals,plan,cap,wide=false,deadline=Infinity){
  if(plan.events[0].kind!=='pity'||plan.events.some((e,i)=>i&&e.kind!=='natural'))return [];
  const carriers=new Set();for(let id=1;id<512;id++)if(a.allow[4][id]&&a.grades[id]!==4)carriers.add(a.families[id]);
  const G=new Set(goals),events=plan.events,out=[];
- function opportunity(p,f){let near=65;for(let d=0;d<=55;d++){for(const q of [p-d,p+d])if(q>=1&&q<a.ord[a.limit]&&a.families[a.raw[a.at[q]]]===f&&a.grades[a.raw[a.at[q]]]!==4)near=Math.min(near,d+(q>p?4:0));if(near<d)break;}return near;}
+ // Several suffix orders ask about the same natural position/family.
+ // Retain the exact distance, including the forward penalty and tie rules.
+ const distances=a.pityDistances||(a.pityDistances=new Map());
+ function opportunity(p,f){
+  const key=p+'|'+f;
+  if(distances.has(key))return distances.get(key);
+  let near=65;
+  for(let d=0;d<=55;d++){
+   for(const q of [p-d,p+d])if(q>=1&&q<a.ord[a.limit]&&a.families[a.raw[a.at[q]]]===f&&a.grades[a.raw[a.at[q]]]!==4)near=Math.min(near,d+(q>p?4:0));
+   if(near<d)break;
+  }
+  if(distances.size<16000)distances.set(key,near);
+  return near;
+ }
  function walk(i,H,luck,steps,score,z,trigger){
   if(wide&&Date.now()>=deadline)return;
   if(i===events.length){if(all(H,goals))out.push({steps,z,trigger,score});return;}
@@ -307,16 +320,27 @@ function pityPrograms(a,goals,plan,cap,wide=false,deadline=Infinity){
 // unavoidable reset cannot initialize a fresh reward cursor.
 function widerPityPrograms(a,goals,cap,deadline){
  const ps=plans(a,goals,cap+300),out=[],seen=new Set();
+ const monotone=a.allow.slice(1).every(pool=>pool.every((v,id)=>!v||a.allow[4][id]));
+ const lastByZ=[];
+ function previousGold(z,p){
+  let row=lastByZ[z];
+  if(!row)row=lastByZ[z]=[0];
+  // Extend only as far as the latest requested trigger.
+  for(let q=row.length;q<=p;q++){
+   const n=q-1,id=a.raw[a.at[n]];
+   row.push(n>0&&a.grades[id]===4&&a.allow[z][id]&&(z<=3||a.allow[3][id])?n:row[q-1]);
+  }
+  return row[p];
+ }
  for(const plan of ps){
   if(Date.now()>=deadline)break;
   for(const pr of pityPrograms(a,goals,plan,cap,true,deadline)){
    const z=pr.z,p=pr.trigger,key=[z,p,...pr.steps.map(s=>s.ids.join('.'))].join('/');
    if(seen.has(key))continue;seen.add(key);
-   let last=0;for(let q=p-1;q>0;q--){const id=a.raw[a.at[q]];if(a.grades[id]===4&&a.allow[z][id]&&(z<=3||a.allow[3][id])){last=q;break;}}
+   const last=previousGold(z,p);
    const gap=p-last-PITY[z]+(last===0?a.start.lucky:0);
    // If the pools are unusual, retain the candidate and let prefix replay
    // decide rather than assuming a reset.
-   const monotone=a.allow.slice(1).every(pool=>pool.every((v,id)=>!v||a.allow[4][id]));
    if(monotone&&gap<0)continue;
    const estimate=pr.steps.reduce((c,s,i,l)=>c+(s.p-(i?l[i-1].p:0))*[1,2,4,10][s.held.length]+4*s.ids.length,0);
    out.push({...pr,rank:estimate+Math.max(0,gap)*2+20*pr.steps[0].families.length});
@@ -337,7 +361,18 @@ function subsetKey(s,z,mask,quant){
    return lucky>=0&&lucky<1024?key*1024+lucky:z+'|'+hold(s.ids,mask).join(',')+'|'+lucky;
   }
 function triggerPrefix(a,program,deadline,cap,stats,width=1500){
- const {z,trigger:p1}=program,step=program.steps[0],req=step.families,set=new Set(req),buckets=Array.from({length:p1+1},()=>[]);buckets[0].push(a.start);
+ if(Date.now()>=deadline)return [];
+ const {z,trigger:p1}=program,step=program.steps[0],req=step.families;
+ // Prefix depends on the first reward sequence, not later goal order.
+ // Keep completed results only, in this invocation's state model.
+ const roots=a.pityRootsCache||(a.pityRootsCache=new Map());
+ const tag=JSON.stringify([z,p1,step.ids,req,step.luck,width]);
+ if(roots.has(tag)){
+  const hit=roots.get(tag);roots.delete(tag);roots.set(tag,hit);
+  stats.pityCacheHits=(stats.pityCacheHits||0)+1;
+  return hit.slice();
+ }
+ const set=new Set(req),buckets=Array.from({length:p1+1},()=>[]);buckets[0].push(a.start);
  let best=[],lastGold=0;for(let p=1;p<p1;p++)if(a.grades[a.raw[a.at[p]]]===4)lastGold=p;
  // No purple is retained in this prefix. A natural purple available
  // for every remaining aptitude must reset the counter before it can
@@ -386,6 +421,13 @@ function triggerPrefix(a,program,deadline,cap,stats,width=1500){
     }
    }
   }buckets[p]=null;
+ }
+ if(Date.now()<deadline){
+  const nodes=new Set();
+  check:for(const x of best)for(let p=x;p&&!nodes.has(p);p=p.parent){
+   nodes.add(p);if(nodes.size>18000)break check;
+  }
+  if(nodes.size<=18000){if(roots.size>=6)roots.delete(roots.keys().next().value);roots.set(tag,best.slice());}
  }
  return best;
 }
