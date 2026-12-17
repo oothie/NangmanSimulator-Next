@@ -3506,14 +3506,13 @@ function marketCatalogName(row,ko){
  // A missing Korean name must never result in just a numeric item ID.
  return marketKo||row.name||'상품 #'+String(row.id);
 }
+const MARKET_ORIGINAL_ICON_IDS=new Set([2000,2001,2002,2003,2004,2005,2006,2020,2021,2022,2023,2024,2025,2026,2601,2602,2603,2604,2605,2606,2607,2608,2609,2610,2617,2618,2619,2620,2625,2626,2627,2628,2641,2651,2654,3022,3023,3024,3025,3026,3027,3028,3029,3030,3032,3033,3034,3035,3036,3733,3736,8270,8271,8272]);
 function marketImage(item){
  const id=Number(item?.item);
  if(!Number.isInteger(id)||id<=0)return '';
- // Public pack is optional. Do not request non-existent icon paths for
- // hundreds of items; the local manifest is updated when originals arrive.
- if(!window.NANGMAN_HOSTED_ITEM_ICONS?.has(id))
+ if(!MARKET_ORIGINAL_ICON_IDS.has(id))
   return '<span class="market-icon market-icon-unavailable" role="img" aria-label="아이콘 자료 없음">◇</span>';
- const paths=['./icons/item/'+id+'.png'];
+ const paths=['./market-icons/icons/item/'+id+'.png'];
  return '<img class="market-icon" loading="lazy" decoding="async" alt="상품 아이콘" src="'+
   escape(paths.shift())+'" data-market-icon-fallbacks="'+escape(JSON.stringify(paths))+
   '" onerror="window.nangmanMarketIconFallback&&window.nangmanMarketIconFallback(this)" />';
