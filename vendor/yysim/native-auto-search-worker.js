@@ -117,7 +117,7 @@ self.addEventListener('message',async event=>{
    try{
     importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
      '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
-     '../../engine/expanded-milestone-dp.js?rev=20261217-milestone-v101');
+     '../../engine/expanded-milestone-dp.js?rev=20261217-milestone-v102');
     progress({phase:'expanded-milestone-dp',completed:2,total:4,stage:'확장 탐색 · 자맥 출현 및 확정 보상 시점 비교'});
     milestoneDP=self.YYExpandedMilestoneDP.run({desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
@@ -526,7 +526,7 @@ self.addEventListener('message',async event=>{
       if(convergenceBudget>=2000)try{
        importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
         '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
-        '../../engine/expanded-milestone-dp.js?rev=20261217-milestone-v101');
+        '../../engine/expanded-milestone-dp.js?rev=20261217-milestone-v102');
        const input=candidates.slice().sort((a,b)=>Number(a.pills)-Number(b.pills)).slice(0,4)
         // Provisional eligibility only; collect replays every candidate
         // before it can enter the convergence lane.

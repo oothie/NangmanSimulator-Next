@@ -773,7 +773,17 @@ function compoundPrograms(a,goals,cap,deadline,lead=false){
 // A second exchange may already be possible at the previous collision.
 // Move it only if the same locks can be replayed by talent ID and the
 // complete route still reaches the goals with fewer explicit commands.
+// Moving an exchange can expose a second merge in another wash batch.
+// Each accepted pass strictly shortens the route within one shared budget.
 function compactExchanges(a,node,goals,until){
+ for(let pass=0;pass<6&&Date.now()<until;pass++){
+  const next=compactOnce(a,node,goals,until);
+  if(next===node)break;
+  node=next;
+ }
+ return node;
+}
+function compactOnce(a,node,goals,until){
  const path=[];for(let t=node;t?.parent;t=t.parent)path.push(t);
  path.reverse();
  let last=-1,best=node,attempts=0;
