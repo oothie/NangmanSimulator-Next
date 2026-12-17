@@ -360,6 +360,28 @@ function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
  // Use a separate interning table for each position and each cursor.
  // Four 9-bit talent IDs, slot count and 10-bit pity counter fit safely
  // in an integer. Fall back to the full tuple outside the compact range.
+ // Before a natural purple, each non-guaranteed wash increments the
+ // counter by at most the positions it consumed. A purple resets it.
+ // Slots cannot shrink. If even the last allowed acquisition position
+ // precedes the threshold, prior counters are equivalent until reset.
+ const resets=step.kind==='natural'&&a.grades[step.ids[0]]===4&&!H.includes(step.ids[0])&&a.allow&&
+  a.allow.slice(1).every(pool=>pool.every((v,id)=>!v||a.allow[4][id]));
+ // A purple outside the mandatory set cannot be carried across an
+ // ordinary wash. If available at every remaining slot count it must
+ // reset the counter, even when another purple occurs in that wash.
+ const bounds=[];
+ if(resets)for(let z=1;z<=4;z++){
+  const dist=bounds[z]=new Int32Array(end-p0+1);
+  let next=step.p+5;
+  for(let p=step.p+4;p>=p0;p--){
+   const id=a.raw[a.at[p+1]];
+   if(a.grades[id]===4&&!H.includes(id)){
+    let open=true;for(let n=z;n<=4;n++)if(!a.allow[n][id])open=false;
+    if(open)next=p+1;
+   }
+   dist[p-p0]=PITY[z]-(next-p);
+  }
+ }
  const compare=(x,y)=>scoreOut(x)-scoreOut(y)||byEffort(x,y);
  const limit=step.outputWidth?step.outputWidth*5:100;
  function remember(s){
@@ -376,6 +398,13 @@ function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
   // the exact pity counter for a full reward cycle and a duplicate margin.
   const precise=step.precisePity&&p>=step.p-PITY[4]-100;
   const quant=precise||p>=step.p-80?1:8;
+  function stateKey(s,z,mask,k){
+   if(resets&&k<0&&s.lucky<bounds[z||1][p-p0]){
+    const key=subsetKey(s,z,mask,1024);
+    return typeof key==='number'?-key:'safe:'+key;
+   }
+   return subsetKey(s,z,mask,quant);
+  }
   function table(cache,s,k){
    let byStep=cache.get(s.luck);if(!byStep){byStep=[];cache.set(s.luck,byStep);}
    return byStep[k+1]||(byStep[k+1]=new Map());
@@ -386,7 +415,7 @@ function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
    if(k>=0&&k===step.ids.length-1){if(s.luck===step.luck&&(!step.finalHeld||all(s.ids,step.finalHeld))){remember(s);}return;}
    if(k<0&&p>step.p+(step.kind==='pity'?95:5)||p>=end)return;
    if(k<0&&s.c+Math.max(0,step.p-p)*[.94,1.8,3.7,9.5][H.length]>maxCost+40)return;
-   const cache=table(seen,s,k),key=subsetKey(s,s.z,15,quant);if((cache.get(key)??Infinity)<=s.c)return;cache.set(key,s.c);stats.freshStates++;
+   const cache=table(seen,s,k),key=stateKey(s,s.z,15,k);if((cache.get(key)??Infinity)<=s.c)return;cache.set(key,s.c);stats.freshStates++;
    let keep=H;if(k>=0){const id=step.ids[k],i=s.ids.indexOf(step.exchangeIds?.[k]??(k===0&&step.swapHeld!=null?step.swapHeld:id));if(i<0)return;keep=active[k];const y=step.trigger!=null&&k===0&&p!==step.trigger?null:a.exchange(s,i);if(y&&y.ids.at(-1)===step.ids[k+1]){stats.free++;expand(attach(y,s,{ex:i}),k+1);}}
    // Precompute all mask constraints once for this state, keeping the
    // original ascending order of retained subsets for deterministic ties.
@@ -408,13 +437,13 @@ function advanceProgram(a,sources,step,deadline,cap,stats,width=1200){
     if((mask&must)!==must||(mask&blocked)||pop(mask)>=4||pop(mask&unrelated)>1||
      (p<step.p-70&&pop(mask&optional)>1)||(needsCarrier&&!(mask&carrier)))continue;
     for(let z=s.z>pop(mask)?s.z:pop(mask)+1;z<=4;z++){
-     const ky=subsetKey(s,z,mask,quant);if((locks.get(ky)??Infinity)<=s.c)continue;locks.set(ky,s.c);
+     const ky=stateKey(s,z,mask,k);if((locks.get(ky)??Infinity)<=s.c)continue;locks.set(ky,s.c);
      const t=a.wash(s,mask,z);stats.paid++;if(!t||t.c>maxCost||t.luck!==s.luck&&!(k<0&&step.kind==='pity'&&t.luck===step.forcedLuck)||a.pos(t)>end||a.pos(t)<p)continue;
      const pp=a.pos(t);if(pp===p)continue;buckets[pp-p0].push({s:attach(t,s,{mask,z}),k});
     }
    }
   }
-  let inspected=0;for(const t of b){if(n>=width||(!(inspected++&31)&&Date.now()>=deadline))break;if((table(seen,t.s,t.k).get(subsetKey(t.s,t.s.z,15,quant))??Infinity)<=t.s.c)continue;n++;expand(t.s,t.k);}buckets[p-p0]=null;
+  let inspected=0;for(const t of b){if(n>=width||(!(inspected++&31)&&Date.now()>=deadline))break;if((table(seen,t.s,t.k).get(stateKey(t.s,t.s.z,15,t.k))??Infinity)<=t.s.c)continue;n++;expand(t.s,t.k);}buckets[p-p0]=null;
  }
  const group=new Map();for(const s of out){const k=a.pos(s)+'|'+s.z+'|'+s.ids.filter(id=>H.includes(id)||step.ids.at(-1)===id||step.finalHeld?.includes(id)).join();if(!group.has(k))group.set(k,s);}
  return [...group.values()].sort(compare).slice(0,step.outputWidth||12);
