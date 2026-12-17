@@ -485,7 +485,7 @@ function skippedPityPrograms(a,goals,plan,release=false){
         const fourth=last.ids.at(-1);if(!G.has(fourth)||[require,second,third].includes(fourth))return;
         const score=c1+c2+c3+c4+c5+(trigger-first.p)*.9+(reset.p-first.p)*.06;
         const steps=release?[{...f,drop:true},r,{...p,precisePity:true},t,last]
-         .map(step=>({...step,outputWidth:48})):[f,r,p,t,last];
+         .map(step=>({...step,outputWidth:144})):[f,r,p,t,last];
         out.push({score,steps});
        });
       });
@@ -623,7 +623,7 @@ function rankRelayProgram(program){
 // then that earlier purple is replaced by another goal. The temporary
 // source itself may come from an earlier guaranteed reward. Enumerate this
 // structure from the natural stream, not from a stored path.
-function compoundPrograms(a,goals,cap,deadline){
+function compoundPrograms(a,goals,cap,deadline,lead=false){
  if(goals.some(id=>a.grades[id]!==4))return [];
  const G=new Set(goals),gold=[],gaps=[],out=[],carriers=new Set();
  const last=Math.min(a.ord[a.limit],Math.ceil(cap*1.2)+300,6500);
@@ -661,7 +661,7 @@ function compoundPrograms(a,goals,cap,deadline){
  windows.sort((x,y)=>x.estimate-y.estimate);
  for(const w of windows.slice(0,10)){
   if(Date.now()>=deadline)break;
-  let early=gold.filter(e=>e.p<w.g.gapStart);
+  const early=gold.filter(e=>lead?e.p===w.g.gapStart:e.p<w.g.gapStart);
   // Each initial collision may initialize the cursor at any nearby natural
   // position and in either three or four slots. The cursor is private input.
   for(const e of early){
@@ -671,22 +671,42 @@ function compoundPrograms(a,goals,cap,deadline){
     if(!a.at[trigger])continue;
     for(const init of variants(e,[],a.seeds[a.at[trigger]],z,trigger,4)){
      if(init.step.ids.length<2)continue;
+     function completePair(held,luck,steps,score){
+      const [,next,last]=w.es;
+      for(const y of variants(next,held,luck,4,undefined,5)){
+       const id=y.step.ids.at(-1);if(!G.has(id)||held.includes(id))continue;
+       const h=[...held,id];
+       for(const l of variants(last,h,y.step.luck,4,undefined,2)){
+        const n=l.step.ids.at(-1);if(!all([...h,n],goals))continue;
+        out.push({score:score+y.score+l.score+w.estimate*.02,steps:[...steps,y.step,l.step]});
+       }
+      }
+     }
+     if(lead){
+      // Discard the opening exchange and earn the first goal from the
+      // next guarantee. Its counter restarts at the exchange position.
+      const g={...w.g,p:w.g.p+trigger-e.p};
+      const q=take(init.step.luck,4,[]);
+      if(!q||g.p>=w.g.gapEnd)continue;
+      for(const v of variants({...g,id:q[0]},[],q[1],4,undefined,6)){
+       const first=v.step.ids.at(-1);if(!G.has(first))continue;
+       const reward={...v.step,forcedLuck:q[1],precisePity:true};
+       for(const y of variants(w.es[0],[first],reward.luck,4,undefined,8)){
+        const second=y.step.ids.at(-1);if(!G.has(second)||first===second)continue;
+        const score=init.score+v.score+y.score+2*(trigger-e.p)+30*(init.step.ids.length-2);
+        completePair([first,second],y.step.luck,[init.step,reward,y.step],score);
+       }
+      }
+      continue;
+     }
      function finish(H,luck,steps,score){
-      const [compound,next,last]=w.es,old=H[0];
+      const [compound]=w.es,old=H[0];
       for(const v of variants(compound,H,luck,4,undefined,5)){
        const t=v.step.ids.at(-1);
        if(!G.has(t)||a.families[t]!==a.families[old])continue;
        const q=take(v.step.luck,4,[t]);if(!q||!G.has(q[0])||q[0]===t)continue;
        const first={...v.step,ids:[...v.step.ids,q[0]],exchangeIds:[...v.step.ids.slice(0,-1),old],finalHeld:[t,q[0]],luck:q[1]};
-       const held=[t,q[0]];
-       for(const y of variants(next,held,q[1],4,undefined,5)){
-        const id=y.step.ids.at(-1);if(!G.has(id)||held.includes(id))continue;
-        const h=[...held,id];
-        for(const l of variants(last,h,y.step.luck,4,undefined,2)){
-         const n=l.step.ids.at(-1);if(!all([...h,n],goals))continue;
-         out.push({score:score+v.score+y.score+l.score+w.estimate*.02,steps:[...steps,first,y.step,l.step]});
-        }
-       }
+       completePair([t,q[0]],q[1],[...steps,first],score+v.score);
       }
      }
      function pit(i,luck,steps,score){
@@ -708,6 +728,50 @@ function compoundPrograms(a,goals,cap,deadline){
 }
 
 
+// A second exchange may already be possible at the previous collision.
+// Move it only if the same locks can be replayed by talent ID and the
+// complete route still reaches the goals with fewer explicit commands.
+function compactExchanges(a,node,goals,until){
+ const path=[];for(let t=node;t?.parent;t=t.parent)path.push(t);
+ path.reverse();
+ let last=-1,best=node,attempts=0;
+ for(let i=0;i<path.length&&attempts<12&&Date.now()<until;i++){
+  const child=path[i];if(child.op.ex==null)continue;
+  const j=last;last=i;
+  if(j<0||i<=j+1||i-j>96)continue;
+  const old=child.parent.ids[child.op.ex],replacement=child.ids.at(-1);
+  const first=path[j],idx=first.ids.indexOf(old);
+  if(idx<0||old===replacement)continue;
+  const e=a.exchange(first,idx);
+  if(!e||e.ids.at(-1)!==replacement)continue;
+  attempts++;
+  let s=attach(e,first,{ex:idx});
+  for(let k=j+1;k<path.length;k++){
+   if(k===i)continue;
+   if((k&63)===0&&Date.now()>=until)return best;
+   const {op,parent}=path[k];
+   let next,action;
+   if(op.ex!=null){
+    const ex=s.ids.indexOf(parent.ids[op.ex]);if(ex<0){s=null;break;}
+    next=a.exchange(s,ex);action={ex};
+   }else{
+    let mask=0;
+    for(const id of hold(parent.ids,op.mask)){
+     const slot=s.ids.indexOf(k<i&&id===old?replacement:id);
+     if(slot<0||mask>>slot&1){mask=-1;break;}
+     mask|=1<<slot;
+    }
+    if(mask<0){s=null;break;}
+    next=a.wash(s,mask,op.z);action={mask,z:op.z};
+   }
+   if(!next){s=null;break;}
+   s=attach(next,s,action);
+  }
+  if(s&&s.c===node.c&&s.w===node.w&&s.commands<best.commands&&all(s.ids,goals))best=s;
+ }
+ return best;
+}
+
 function run(opts){
  const {desiredIds,talents,getState,setState,washMulti,exchangeTalent,getAvailableTalents,guard,timeBudgetMs=10000,existingRoutes=[],onVerifiedCandidate=()=>{},progress=()=>{}}=opts;
  const goals=desiredIds.map(Number);if(goals.length!==4||new Set(goals).size!==4)return {routes:[],diagnostics:{skipped:'shape'}};
@@ -725,12 +789,16 @@ function run(opts){
   let early=null;
   const rank=(a,b)=>a.pills-b.pills||a.washes-b.washes||a.actions.length-b.actions.length;
   const accept=(x,preview=false)=>{if(x.c>cap||!all(x.ids,goals))return false;
-   const route=materialize(x,goals);if(route.actions.length>800)return false;
+   const compact=compactExchanges(a,x,goals,Math.min(deadline,Date.now()+40));
+   for(const candidate of compact===x?[x]:[compact,x]){
+   const route=materialize(candidate,goals);if(route.actions.length>800)continue;
    const r=root.YYExpandedIncumbentPrefix.collect({routes:[route],desiredIds:goals,talents,getState,setState,washMulti,exchangeTalent,guard,maxRoutes:1,maxPrefixes:0,horizon:5000}).routes[0];
-   if(!r){stats.rejected++;return false;}stats.verified++;
+   if(!r){stats.rejected++;continue;}stats.verified++;
    if(preview)early=r;
    else {best=r;cap=r.pills-1;if(early&&rank(early,r)<=0)return true;}
    onVerifiedCandidate([r]);progress({...stats,bestPills:r.pills});return true;
+   }
+   return false;
   };
   let previewTime=Math.min(8000,Math.floor(timeBudgetMs*.08));
   function preview(programs,kind,width){
@@ -852,6 +920,24 @@ function run(opts){
       if(!states.length)break;
      }
      for(const state of states)if(all(state.ids,goals)&&state.c<=cap)accept(state);
+    }
+   }
+   // Bound the extra search independently of the ordinary pity pass.
+   if(!best&&ps.some(p=>p.events[0].kind==='pity')&&Date.now()<deadline){
+    const until=Math.min(deadline,Date.now()+Math.min(20000,Math.floor((deadline-Date.now())*.18)));
+    const lead=compoundPrograms(a,goals,cap,until,true);stats.leadPrograms=lead.length;
+    for(const program of lead.slice(0,3)){
+     if(Date.now()>=until)break;
+     let states=[a.start];
+     for(let i=0;i<program.steps.length;i++){
+      if(Date.now()>=until){states=[];break;}
+      const next=program.steps[i+1];
+      const step={...program.steps[i],outputWeight:next?[1,2,4,10][next.held.length]:0,outputWidth:48};
+      states=advanceProgram(a,states,step,until,cap,stats,opts.freshWidth||1000);
+      if(!states.length)break;
+     }
+     for(const state of states)if(all(state.ids,goals)&&state.c<=cap)accept(state);
+     if(best)break;
     }
    }
    const pp=ps.filter(p=>p.events[0].kind==='pity').flatMap(p=>pityPrograms(a,goals,p,cap)).sort((x,y)=>x.score-y.score);
