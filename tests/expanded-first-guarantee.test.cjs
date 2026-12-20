@@ -193,3 +193,31 @@ test('skipping discarded natural rewards within a compact interval retains repla
  const replay=engine.routeOps(best,a,talents);
  assert(replay&&replay.at(-1).s.c===best.pills&&replay.at(-1).s.w===best.washes);
 });
+
+test('ordinary interval refinement removes unnecessary lower-talent locks without changing accepted counter',()=>{
+ const a=fixture(2);
+ let s=a.start;
+ const step=mask=>{const t=a.wash(s,mask,2);assert(t);s={...t,parent:s,op:{mask,z:2}};};
+ step(0);
+ for(let i=0;i<20;i++)step(s.ids[0]!==a.raw[s.r+1]?1:2);
+ for(let i=0;i<10;i++)step(0);
+ assert.equal(s.c,82);assert.equal(s.lucky,42);assert.equal(s.r,42);
+ const goals=s.ids.slice(),route=engine.materialize(s,goals),talents=Object.fromEntries(Array.from({length:32},(_,i)=>[i,{name:String(i)}]));
+ let found;
+ engine.refineOrdinaryIntervals(a,route,goals,talents,Infinity,{},t=>{found=t;return true;});
+ assert(found);assert.equal(found.c,42);assert.equal(found.lucky,s.lucky);assert.equal(found.r,s.r);assert.deepEqual(found.ids,s.ids);
+ const replay=engine.routeOps(engine.materialize(found,goals),a,talents);assert(replay);assert.equal(replay.at(-1).s.c,42);
+});
+test('same-table corridor refinement replays the complete route after a different ordinary layout',()=>{
+ const a=fixture(2);
+ let s=a.start;
+ const step=mask=>{const t=a.wash(s,mask,2);assert(t);s={...t,parent:s,op:{mask,z:2}};};
+ step(0);
+ for(let i=0;i<20;i++)step(s.ids[0]!==a.raw[s.r+1]?1:2);
+ for(let i=0;i<10;i++)step(0);
+ const goals=s.ids.slice(),route=engine.materialize(s,goals),talents=Object.fromEntries(Array.from({length:32},(_,i)=>[i,{name:String(i)}]));
+ let found;
+ engine.refineSameTableCorridors(a,route,goals,talents,Infinity,{},t=>{found=t;return true;});
+ assert(found&&found.c<82);assert.equal(found.r,s.r);assert.equal(found.luck,s.luck);assert.deepEqual(found.ids,s.ids);
+ const replay=engine.routeOps(engine.materialize(found,goals),a,talents);assert(replay);assert.equal(replay.at(-1).s.c,found.c);
+});

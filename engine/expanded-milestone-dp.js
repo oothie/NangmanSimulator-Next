@@ -1435,6 +1435,269 @@ function refineFirstGuaranteePrefix(a,route,goals,talents,deadline,stats,accept)
 }
 
 
+// Optimize an ordinary paid interval in a same-run native-verified route.
+// The relaxed raw/counter DP permits arbitrary held identities; it is
+// a lower bound for an interval without natural purple or free exchanges.
+// The physical forward beam still uses real transitions, and the entire
+// suffix is independently replayed before a candidate can be published.
+function refineOrdinaryIntervals(a,route,goals,talents,deadline,stats,accept){
+ const ops=routeOps(route,a,talents);if(!ops)return;
+ const rows=linkReference(ops,a);if(!rows)return;
+ const cap=route.pills-1,end=rows.at(-1).s,INF=65535;
+ let improved=false;
+ stats.relaxedCells=stats.intervalPaid=stats.intervalStates=stats.intervalJoins=stats.intervalWindows=0;
+ // Actual reward/reset boundaries. No exchanges or purple draws inside
+ // each selected ordinary interval. Include reference mask changes as
+ // additional starts and ends.
+ let bounds=[0],win=[];
+ for(let i=1;i<rows.length;i++){const p=rows[i-1],s=rows[i].s;if(p.op.ex!=null||s.luck!==p.s.luck||s.lucky<=p.s.lucky||i===rows.length-1){bounds.push(i-1);bounds.push(i);}}
+ bounds=[...new Set(bounds)].sort((x,y)=>x-y);
+ for(let j=0;j<bounds.length-1;j++){
+  const L=bounds[j],R=bounds[j+1],f=rows[L].s,t=rows[R].s;
+  if(t.r-f.r<3||t.lucky<=f.lucky||t.luck!==f.luck||R-L<2)continue;
+  const d=t.lucky-f.lucky,price=t.c-f.c;
+  if(price-d<32)continue;
+  win.push({L,R,d,price,gap:price-d});
+  // Short alignment windows around actual lock changes, not just the full
+  // interval. The larger interval also permits replacing the long lock.
+  let p=L;
+  for(let i=L+1;i<R;i++)if(rows[i].op?.mask!==rows[i-1].op?.mask||rows[i].op?.z!==rows[i-1].op?.z){
+   const last=rows[p].s,s=rows[i].s,dl=s.lucky-last.lucky,pc=s.c-last.c;
+   if(s.r-last.r>=3&&dl>0&&pc-dl>=32)win.push({L:p,R:i,d:dl,price:pc,gap:pc-dl});
+   p=i;
+  }
+ }
+ win.sort((x,y)=>y.gap-x.gap||y.price-x.price);
+
+ function splice(s,R){
+  const e=rows[R].s;if(s.r!==e.r||s.luck!==e.luck||s.lucky!==e.lucky||s.c+end.c-e.c>cap)return false;
+  let u=s;
+  for(let i=R;i<rows.length-1;i++){
+   const q=rows[i],o=q.op;let t,op;
+   if(o.ex!=null){const k=u.ids.indexOf(q.s.ids[o.ex]);if(k<0)return false;op={ex:k};t=a.exchange(u,k);}
+   else{let mask=0;for(const id of hold(q.s.ids,o.mask)){const k=u.ids.indexOf(id);if(k<0)return false;mask|=1<<k;}op={mask,z:Math.max(u.z,o.z)};t=a.wash(u,mask,op.z);}
+   if(!t||t.c>cap)return false;u=attach(t,u,op);
+  }
+  if(all(u.ids,goals)){stats.intervalJoins++;const ok=accept(u);if(ok)improved=true;return ok;}return false;
+ }
+ function search(W,until){
+  const {L,R,d,price}=W,s0=rows[L].s,s1=rows[R].s,A=s0.r,B=s1.r,N=B-A+1,sz=Math.max(1,s0.z),Z=s1.z,Q=d+1;
+  if(Z<sz||N*Q*(Z-sz+1)>10000000||price<=0)return;
+  const must=R===rows.length-1?goals:rows[R].op.ex!=null?[rows[R].s.ids[rows[R].op.ex]]:hold(s1.ids,rows[R].op.mask);
+  const keep=must.filter(id=>a.grades[id]===4&&s0.ids.includes(id));
+  if(must.some(id=>a.grades[id]===4&&!s0.ids.includes(id)))return;
+  const M=Z-sz+1,arr=Array.from({length:M},()=>new Uint16Array(N*Q).fill(INF));
+  const ends=Array.from({length:M},()=>new Int32Array(N*4).fill(-1));
+  // Relaxed transition endpoints: at most z distinct eligible talents
+  // may be visited while accepting z-h. Permit any held identities.
+  // For no-purple intervals this is a superset of physical transitions.
+  for(let z=sz;z<=Z;z++){const ar=ends[z-sz];for(let r=A;r<B;r++){let q=0,seen=[];for(let p=r+1;p<=B&&q<z;p++){
+   const id=a.raw[p];if(!a.allow[z][id]||seen.includes(id))continue;
+   seen.push(id);ar[(r-A)*4+q++]=p-A;
+  }}}
+  for(let z=sz;z<=Z;z++)arr[z-sz][(N-1)*Q]=0;
+  for(let r=N-2;r>=0;r--){
+   if((r&31)===0&&Date.now()>=until)return;
+   for(let z=Z;z>=sz;z--){
+    const ar=arr[z-sz],off=r*Q;
+    for(let q=1;q<=d;q++){
+     let v=INF;
+     for(let open=z;open<=Z;open++){
+      const dest=arr[open-sz],e=ends[open-sz];
+      for(let h=keep.length;h<open;h++){
+       const n=open-h;if(n>q)continue;
+       const cost=COST[open]+(h?2*h-1:0);
+       for(let k=n-1;k<open;k++){
+        const p=e[r*4+k];if(p<0)break;
+        const v2=dest[p*Q+q-n];if(v2!==INF&&cost+v2<v)v=cost+v2;
+       }
+      }
+     }
+     ar[off+q]=v;
+    }
+   }
+   stats.relaxedCells+=Q*M;
+  }
+  const lower=arr[0][d];
+  if(lower===INF||lower>=price)return;
+  stats.intervalWindows++;
+ 
+  const maxCost=s1.c-(route.pills-cap);
+  if(maxCost<s0.c+lower)return;
+  const widths=360;
+  let found=false;
+  const cuts=[...new Set([Math.min(maxCost,s0.c+lower+Math.max(5,Math.floor((price-lower)*.35))),Math.min(maxCost,s0.c+lower+Math.max(15,Math.floor((price-lower)*.7))),maxCost])];
+
+  for(const cut of cuts){
+   if(Date.now()>=until||found)break;
+   const buckets=new Array(N);
+   const bound=s=>{const n=s1.lucky-s.lucky;if(n<0||n>d||s.r<A||s.r>B||s.z>Z)return INF;
+    return arr[Math.max(sz,s.z)-sz][(s.r-A)*Q+n];};
+   const key=s=>s.z+'|'+s.lucky+'|'+keyIds(s.ids);
+   const push=(t,p,op)=>{
+    if(!t||t.luck!==s0.luck||t.r>B||t.lucky<s0.lucky||t.lucky>s1.lucky||keep.some(id=>!t.ids.includes(id)))return;
+    const lo=bound(t);if(lo===INF||t.c+lo>cut)return;
+    let b=buckets[t.r-A];if(!b)b=buckets[t.r-A]=new Map();
+    const k=key(t),old=b.get(k);if(old&&old.c<=t.c)return;
+    b.set(k,p?attach(t,p,op):t);
+   };
+   push(s0);
+   let completed=0,maxBucket=0;
+   for(let r=A;r<=B&&Date.now()<until&&!found&&stats.intervalStates<800000;r++){
+    const b=buckets[r-A];if(!b)continue;
+    maxBucket=Math.max(maxBucket,b.size);
+    // More diversity across accepted counter and actual held shapes.
+    const score=t=>t.c+bound(t)+(r===B?0:must.filter(x=>!t.ids.includes(x)).length*.03);
+    const list=[...b.values()].sort((x,y)=>score(x)-score(y)||x.c-y.c),sel=[],quota=new Map();
+    for(const t of list){
+     if(sel.length>=widths)break;
+     const k=t.z+'|'+t.lucky+'|'+keyIds(t.ids.filter(x=>must.includes(x))),n=quota.get(k)||0;
+     if(n>=Math.max(3,Math.ceil(widths/10)))continue;quota.set(k,n+1);sel.push(t);
+    }
+    const seen=new Map();
+    for(const t of sel){
+     if(Date.now()>=until||stats.intervalStates>=800000)break;stats.intervalStates++;
+     if(r===B){if(t.lucky===s1.lucky&&must.every(x=>t.ids.includes(x))){if(splice(t,R)){found=true;break;}}continue;}
+     for(let z=Math.max(1,t.z);z<=Z;z++){
+      if(t.lucky>=PITY[z])continue;
+      for(let mask=0;mask<1<<t.ids.length;mask++){
+       const h=hold(t.ids,mask),n=h.length;if(n>=z||keep.some(id=>!h.includes(id)))continue;
+       const k=z+'|'+t.lucky+'|'+keyIds(h),old=seen.get(k);
+       if(old!=null&&old<=t.c)continue;seen.set(k,t.c);
+       const v=a.wash(t,mask,z);stats.intervalPaid++;
+       if(v&&v.lucky===t.lucky+z-n)push(v,t,{mask,z});
+      }
+     }
+    }
+    completed=r-A;buckets[r-A]=null;
+   }
+
+  }
+ }
+ for(const W of win){if(Date.now()>=deadline||improved||stats.intervalStates>=800000)break;search(W,deadline);}
+
+}
+
+// Allow natural purples and different pity residue inside an unchanged
+// reward-table corridor. The loose endpoint bound admits arbitrary held
+// identities and extra discarded purple draws. Every emitted path is
+// physically replayed through the same verified suffix.
+function refineSameTableCorridors(a,route,goals,talents,deadline,stats,accept,opts={}){
+ const ops=routeOps(route,a,talents);if(!ops)return;
+ const rows=linkReference(ops,a);if(!rows)return;
+ const cap=route.pills-1,end=rows.at(-1).s,INF=65535;
+ let improved=false;
+ stats.relaxedCells=stats.intervalPaid=stats.intervalStates=stats.intervalJoins=stats.intervalWindows=0;
+ let points=new Set([0,rows.length-1]),major=new Set([0,rows.length-1]),win=[];
+ for(let i=1;i<rows.length;i++){
+  const p=rows[i-1],q=rows[i];
+  if(p.op.ex!=null||q.op?.ex!=null||q.s.luck!==p.s.luck){points.add(i-1);points.add(i);major.add(i-1);major.add(i);}
+  if(q.s.lucky<=p.s.lucky||q.op?.z!==p.op.z||q.op?.mask!==p.op.mask){points.add(i-1);points.add(i);}
+ }
+ const ps=[...points].sort((a,b)=>a-b),maj=[...major].sort((a,b)=>a-b);
+ const windows=new Map();
+ function add(L,R){
+  const f=rows[L].s,t=rows[R].s;if(t.r-f.r<4||t.luck!==f.luck||R-L<2||t.c-f.c<4)return;
+  if(rows.slice(L,R).some(q=>q.op.ex!=null))return;
+  const cost=t.c-f.c,dr=t.r-f.r;
+  const key=L+'|'+R;if(!windows.has(key))windows.set(key,{L,R,price:cost,dr,gap:cost-dr/4});
+ }
+ for(let j=0;j<maj.length-1;j++)add(maj[j],maj[j+1]);
+ for(let i=0;i<ps.length-1;i++)for(const stride of [1,3,6,12])if(i+stride<ps.length)add(ps[i],ps[i+stride]);
+ win=[...windows.values()].sort((x,y)=>opts.prefixFirst?((x.L===0?0:1)-(y.L===0?0:1)||(x.L===0&&y.L===0?y.R-x.R:y.gap-x.gap)):y.gap-x.gap);
+
+ function splice(s,R){
+  const e=rows[R].s;if(s.r!==e.r||s.luck!==e.luck||s.c+end.c-e.c>cap)return false;
+  let u=s;
+  const first=rows[R].op;if(first&&first.ex==null&&((u.lucky>=PITY[first.z])!==(e.lucky>=PITY[first.z])))return false;
+  for(let i=R;i<rows.length-1;i++){
+   const q=rows[i],o=q.op;let t,op;
+   if(o.ex!=null){const k=u.ids.indexOf(q.s.ids[o.ex]);if(k<0)return false;op={ex:k};t=a.exchange(u,k);}
+   else{let mask=0;for(const id of hold(q.s.ids,o.mask)){const k=u.ids.indexOf(id);if(k<0)return false;mask|=1<<k;}op={mask,z:Math.max(u.z,o.z)};t=a.wash(u,mask,op.z);}
+   if(!t||t.c>cap)return false;u=attach(t,u,op);
+  }
+  if(all(u.ids,goals)){stats.intervalJoins++;const ok=accept(u);if(ok)improved=true;return ok;}return false;
+ }
+ function search(W,until){
+  const {L,R,price}=W,s0=rows[L].s,s1=rows[R].s,A=s0.r,B=s1.r,N=B-A+1,sz=Math.max(1,s0.z),Z=s1.z;
+  if(Z<sz||N>10000)return;
+  const must=R===rows.length-1?goals:rows[R].op.ex!=null?[rows[R].s.ids[rows[R].op.ex]]:hold(s1.ids,rows[R].op.mask);
+  const last=new Map(must.map(x=>[x,-1]));
+  for(let r=A+1;r<=B;r++)if(last.has(a.raw[r]))last.set(a.raw[r],r);
+  const keep=must.filter(x=>s0.ids.includes(x)&&last.get(x)<0&&a.grades[x]===4);
+  if(must.some(x=>!s0.ids.includes(x)&&last.get(x)<0))return;
+  const M=Z-sz+1,arr=Array.from({length:M},()=>new Uint16Array(N).fill(INF));
+  const minEnds=Array.from({length:M},()=>new Int32Array(N*4).fill(-1));
+  const maxEnds=Array.from({length:M},()=>new Int32Array(N).fill(-1));
+  for(let z=sz;z<=Z;z++)for(let r=A;r<B;r++){
+   if((r&31)===0&&Date.now()>=until)return;
+   let all=[],ordinary=[];
+   for(let p=r+1;p<=B;p++){
+    const id=a.raw[p];if(!a.allow[z][id])continue;
+    if(all.length<z&&!all.includes(id)){all.push(id);minEnds[z-sz][(r-A)*4+all.length-1]=p-A;}
+    if(a.grades[id]!==4&&!ordinary.includes(id))ordinary.push(id);
+    if(ordinary.length===z){maxEnds[z-sz][r-A]=p-A;break;}
+   }
+   if(maxEnds[z-sz][r-A]<0)maxEnds[z-sz][r-A]=N-1;
+  }
+  for(let z=sz;z<=Z;z++)arr[z-sz][N-1]=0;
+  for(let r=N-2;r>=0;r--){
+   if((r&31)===0&&Date.now()>=until)return;
+   for(let z=Z;z>=sz;z--){
+    let v=INF;
+    for(let open=z;open<=Z;open++){
+     const dest=arr[open-sz],mins=minEnds[open-sz],max=maxEnds[open-sz][r];
+     for(let h=keep.length;h<open;h++){
+      const n=open-h,cost=COST[open]+(h?2*h-1:0),min=mins[r*4+n-1];if(min<0)continue;
+      for(let p=min;p<=max;p++){const id=a.raw[p+A];if(!a.allow[open][id])continue;const val=dest[p];if(val!==INF&&cost+val<v)v=cost+val;}
+     }
+    }arr[z-sz][r]=v;
+   }stats.relaxedCells+=M;
+  }
+  const lower=arr[0][0],maxCost=s1.c-(route.pills-cap);if(lower===INF||s0.c+lower>maxCost)return;
+  stats.intervalWindows++;
+  const width=opts.width||240,maxStates=opts.maxStates||450000;let found=false;
+  const cut=maxCost,buckets=new Array(N),rankW=opts.rankW??45;
+  const bound=t=>t.r>=A&&t.r<=B&&t.z<=Z?arr[Math.max(sz,t.z)-sz][t.r-A]:INF;
+  function key(t){return t.z+'|'+t.lucky+'|'+keyIds(t.ids);}
+  function push(t,p,op){
+   if(!t||t.r>B||t.luck!==s0.luck||t.c+bound(t)>cut||keep.some(id=>!t.ids.includes(id)))return;
+   if(must.some(id=>!t.ids.includes(id)&&last.get(id)<=t.r))return;
+   const b=buckets[t.r-A]||(buckets[t.r-A]=new Map()),k=key(t),old=b.get(k);if(old&&old.c<=t.c)return;
+   b.set(k,p?attach(t,p,op):t);
+  }
+  push(s0);
+  let reached=0,peak=0;
+  for(let r=A;r<=B&&Date.now()<until&&!found&&stats.intervalStates<maxStates;r++){
+   const b=buckets[r-A];if(!b)continue;peak=Math.max(peak,b.size);
+   const rank=t=>t.c+bound(t)+must.filter(x=>!t.ids.includes(x)).length*rankW;
+   const list=[...b.values()].sort((x,y)=>rank(x)-rank(y)||x.c-y.c),sel=[],quota=new Map();
+   for(const t of list){
+    if(sel.length>=width)break;
+    const k=t.z+'|'+Math.floor(t.lucky/(opts.bin||8))+'|'+keyIds(t.ids.filter(x=>must.includes(x))),n=quota.get(k)||0;
+    if(n>=Math.max(4,Math.ceil(width/12)))continue;quota.set(k,n+1);sel.push(t);
+   }
+   const seen=new Map();
+   for(const t of sel){
+    if(Date.now()>=until||stats.intervalStates>=maxStates)break;stats.intervalStates++;
+    if(r===B){if(must.every(x=>t.ids.includes(x))&&splice(t,R)){found=true;break;}continue;}
+    for(let open=Math.max(1,t.z);open<=Z;open++){
+     if(t.lucky>=PITY[open])continue;
+     for(let mask=0;mask<1<<t.ids.length;mask++){
+      const h=hold(t.ids,mask);if(h.length>=open||keep.some(id=>!h.includes(id)))continue;
+      const k=open+'|'+t.lucky+'|'+keyIds(h),old=seen.get(k);if(old!=null&&old<=t.c)continue;seen.set(k,t.c);
+      const v=a.wash(t,mask,open);stats.intervalPaid++;if(v&&v.r>r)push(v,t,{mask,z:open});
+     }
+    }
+   }
+   reached=r-A;buckets[r-A]=null;
+  }
+  
+ }
+ for(const W of win){if(Date.now()>=deadline||improved||stats.intervalStates>=(opts.maxStates||450000))break;search(W,deadline);}
+
+}
+
 function run(opts){
  const {desiredIds,talents,getState,setState,washMulti,exchangeTalent,getAvailableTalents,guard,timeBudgetMs=10000,existingRoutes=[],onVerifiedCandidate=()=>{},progress=()=>{}}=opts;
  const goals=desiredIds.map(Number);if((opts.firstOnly?goals.length<1||goals.length>4:goals.length!==4)||new Set(goals).size!==goals.length)return {routes:[],diagnostics:{skipped:'shape'}};
@@ -1490,6 +1753,23 @@ function run(opts){
     carrierFirstGuarantee(a,portfolio,goals,until,laneCap,localStats,accept,
      {width:2500,goalWeight:1100,near:14,quota:8,fast:true,openGap:0,flex:3,relayMask:true,lookahead:1.3,skipEvents:3,cursorBin:128,rounds:16});
     stats.naturalSkipPaid=localStats.carrierPaid;stats.naturalSkipRounds=localStats.carrierRounds;
+    if(best&&cap>0){
+     progress({...stats,phase:'ordinary-interval-refine'});
+     const before=best.pills;
+     refineOrdinaryIntervals(a,best,goals,talents,Date.now()+24000,stats,accept);
+     if(best.pills<before&&cap>0){
+      progress({...stats,phase:'ordinary-corridor-refine'});
+      const corridorStats={},until=Date.now()+24000,first=best.pills;
+      refineSameTableCorridors(a,best,goals,talents,Math.min(until,Date.now()+12000),corridorStats,accept);
+      stats.corridorPaid=corridorStats.intervalPaid||0;
+      stats.corridorStates=corridorStats.intervalStates||0;
+      if(best.pills<first&&Date.now()<until){
+       const more={};
+       refineSameTableCorridors(a,best,goals,talents,until,more,accept,{prefixFirst:true,width:480,rankW:70,bin:6,maxStates:1100000});
+       stats.corridorPaid+=more.intervalPaid||0;stats.corridorStates+=more.intervalStates||0;
+      }
+     }
+    }
     earlyNaturalSpent=Date.now()-begin;stats.deepElapsedMs=earlyNaturalSpent;
    }
    if(opts.firstDeep&&!stats.firstNatural&&goals.length>1&&cap>0){
@@ -1799,6 +2079,6 @@ function run(opts){
   return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
  }finally{restore(original);}
 }
-root.YYExpandedMilestoneDP={run,refineFirstGuaranteePrefix,hasEarlyNatural,firstGuaranteeRoots,wideFirstGuaranteeRoots,carrierFirstGuarantee,directFirstGuarantee,accelerator,widerPityPrograms,plans,materialize,routeOps,searchAnchor,searchOpeningConvergence,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms,compoundPrograms};
+root.YYExpandedMilestoneDP={run,refineOrdinaryIntervals,refineSameTableCorridors,refineFirstGuaranteePrefix,hasEarlyNatural,firstGuaranteeRoots,wideFirstGuaranteeRoots,carrierFirstGuarantee,directFirstGuarantee,accelerator,widerPityPrograms,plans,materialize,routeOps,searchAnchor,searchOpeningConvergence,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms,compoundPrograms};
 if(typeof module!=='undefined')module.exports=root.YYExpandedMilestoneDP;
 })(typeof self!=='undefined'?self:globalThis);

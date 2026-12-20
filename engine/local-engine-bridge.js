@@ -45,7 +45,7 @@ export class LocalEngine {
  async call(op,payload,onProgress){
   const isBoot=op==='init',epoch=this.epoch;
   // Searches can take longer when the actual WASM enumerates locked branches.
-  const timeLimit=op==='inspect-route'?180000:op==='auto-search'?(payload?.searchMode==='expanded'?690000:300000):60000;
+  const timeLimit=op==='inspect-route'?180000:op==='auto-search'?(payload?.searchMode==='expanded'?738000:300000):60000;
   const callOnce=async()=>{
    await this.mount();
    if(epoch!==this.epoch||!this.frame?.contentWindow)throw Error('탐색 중단');
@@ -99,7 +99,7 @@ export class LocalEngine {
  }
 }
 // Independent WASM states, with no hidden document.
-const washWorkerSource='./vendor/yysim/engine-worker.js?rev=20261220-milestone-v117';
+const washWorkerSource='./vendor/yysim/engine-worker.js?rev=20261220-milestone-v118';
 export const washEngine=new NativeWorkerEngine(washWorkerSource,'yysim-wash');
 export const washSearchEngine=new NativeWorkerEngine(washWorkerSource,'yysim-wash');
 export const washRouteInspectEngine=new NativeWorkerEngine(washWorkerSource,'yysim-wash');
