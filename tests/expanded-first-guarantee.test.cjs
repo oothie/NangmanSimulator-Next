@@ -116,3 +116,20 @@ test('compact carrier intervals preserve repeated washes and delayed slot openin
  assert(plain&&compact&&compact.washes>5);
  assert.deepEqual(compact,plain);
 });
+
+test('delayed slot opening inside a reward interval produces a consistent route',()=>{
+ const a=fixture(1,700);
+ const roots=engine.firstGuaranteeRoots(a,[],Infinity,1200,{firstPaid:0});
+ const root=roots.find(s=>s.z===1);
+ assert(root);
+ const goals=[root.ids[0],...[21,22,23,24,25,26].filter(i=>i!==root.ids[0]).slice(0,3)];
+ for(let j=1;j<4;j++)a.raw[root.r+j*48]=goals[j];
+ const stats={carrierPaid:0,carrierFree:0,carrierBranches:0,carrierRounds:0};
+ let found;
+ engine.carrierFirstGuarantee(a,[root],goals,Infinity,3000,stats,t=>{found=engine.materialize(t,goals);return true;},{width:50,near:5,fast:true,openGap:8});
+ assert(found&&goals.every(id=>found.final_slots.some(t=>t.id===id)));
+ assert(stats.carrierBranches>0);
+ const talents=Object.fromEntries(Array.from({length:32},(_,i)=>[i,{name:String(i)}]));
+ const ops=engine.routeOps(found,a,talents);
+ assert(ops&&ops.at(-1).s.c===found.pills&&ops.at(-1).s.w===found.washes);
+});

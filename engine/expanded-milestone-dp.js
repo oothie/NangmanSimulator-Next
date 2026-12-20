@@ -1281,6 +1281,12 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
      }
     }
    }
+   // Compare a delayed slot opening inside the paid interval, not merely
+   // at a reward boundary. All steps remain actual accelerator transitions.
+   if(opts.openGap&&j>0&&z<4&&j%opts.openGap===0){
+    for(let open=z+1;open<=4;open++)if(pop(mask)<open)
+     branch(trail(row.s,s,row.m,z,j),mask,open,PITY[4]+2);
+   }
    const t=a.wash(s,mask,z);stats.carrierPaid++;
    if(!t||t.c>cap)return;
    s=fast?t:attach(t,s,{mask,z});mask=s.mask;
@@ -1385,6 +1391,27 @@ function run(opts){
        carrierFirstGuarantee(a,wider,goals,Math.min(extendedUntil,Date.now()+65000),cap,stats,accept,
         {width:6500,near:12,goalWeight:1100,quota:20,fast:true});
        stats.portfolioPaid=stats.carrierPaid-stats.portfolioPaidBefore;
+       if(Date.now()<extendedUntil&&cap>0){
+        progress({...stats,phase:'first-pity-opening-gap'});
+        const before=stats.carrierPaid;
+        carrierFirstGuarantee(a,wider,goals,Math.min(extendedUntil,Date.now()+10000),cap,stats,accept,
+         {width:900,near:12,goalWeight:1000,quota:8,fast:true,openGap:48});
+        stats.openingGapPaid=stats.carrierPaid-before;
+       }
+      }
+      // The 9000-pill initial heuristic must not silently exclude a
+      // reachable target on an unbounded request. Only relax the bound
+      // after all original cheaper first-pity passes found no route.
+      if(!best&&!Number.isFinite(opts.initialBest)&&Date.now()<extendedUntil){
+       cap=15000;
+       progress({...stats,phase:'first-pity-unbounded-fallback'});
+       const more=wider.length?wider:extra;
+       for(const min of [0,3,4]){
+        if(Date.now()>=extendedUntil)break;
+        directFirstGuarantee(a,more,goals,Math.min(extendedUntil,Date.now()+1800),cap,stats,accept,min);
+       }
+       if(Date.now()<extendedUntil)carrierFirstGuarantee(a,more,goals,Math.min(extendedUntil,Date.now()+10000),cap,stats,accept,
+        {width:500,near:22,quota:5,fast:true,openGap:48});
       }
      }
     }
