@@ -1033,6 +1033,39 @@ function firstGuaranteeRoots(a,goals,deadline,cap,stats){
  stats.firstRoots=out.length;
  return out;
 }
+// Cheap direct continuations from each distinct first-pity reward. Do not
+// evict an attainable four-target route merely because a wider beam ranks
+// some alternate opening or exchange cursor higher.
+function directFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,minOpen=0){
+ if(goals.length<2)return;
+ const wanted=new Set(goals),seen=new Set();
+ let best=null;
+ for(const root of roots){
+  if(Date.now()>=deadline||root.c>cap)break;
+  const matched=root.ids.filter(id=>wanted.has(id));
+  if(!matched.length)continue;
+  const key=root.z+'|'+root.r+'|'+root.luck+'|'+matched.join();
+  if(seen.has(key))continue;seen.add(key);
+  let s=root;
+  const ops=[];
+  while(s.c<=cap&&s.w<5000&&!all(s.ids,goals)){
+   if(!(ops.length&31)&&Date.now()>=deadline)break;
+   const mask=s.ids.reduce((v,id,i)=>v|(wanted.has(id)?1<<i:0),0);
+   const z=Math.max(s.z,pop(mask)+1,minOpen);
+   if(z>4)break;
+   const t=a.wash(s,mask,z);stats.directFirstPaid++;
+   if(!t||t.c>cap)break;
+   ops.push({mask,z});s=t;
+  }
+  if(s.c>cap||!all(s.ids,goals))continue;
+  if(!best||byEffort(s,best.s)<0)best={root,ops,s};
+ }
+ if(best){
+  let end=best.root;
+  for(const op of best.ops)end=attach(a.wash(end,op.mask,op.z),end,op);
+  accept(end);
+ }
+}
 // Extend actual first-pity paths, including a discarded reward and free
 // exchanges. The same-run native verifier is the only publication gate.
 function followFirstGuarantee(a,roots,goals,deadline,cap,stats,accept){
@@ -1110,9 +1143,19 @@ function run(opts){
   if(opts.firstOnly){
    if(base.luck_seed_inited||base.gold_count>0||base.pity_count>0||base.exchange_count>0||base.last_purple_total_pills!=null)
     return {routes:[],diagnostics:{skipped:'prior-purple'}};
-   stats.firstPaid=stats.followPaid=0;
+   stats.firstPaid=stats.followPaid=stats.directFirstPaid=0;
    const roots=firstGuaranteeRoots(a,goals,Math.min(deadline,Date.now()+Math.floor(timeBudgetMs*.65)),cap,stats);
-   if(roots.length)followFirstGuarantee(a,roots,goals,deadline,cap,stats,accept);
+   if(roots.length){
+    followFirstGuarantee(a,roots,goals,deadline,cap,stats,accept);
+    // Keep the previous search intact, then compare the direct candidate.
+    directFirstGuarantee(a,roots,goals,Date.now()+800,cap,stats,accept);
+    // A wider opening immediately after the first reward can skip ordinary
+    // draws more cheaply than opening one slot per acquired target.
+    if(goals.length===4&&a.start.z<4&&cap>0){
+     directFirstGuarantee(a,roots,goals,Date.now()+600,cap,stats,accept,4);
+     if(a.start.z<3)directFirstGuarantee(a,roots,goals,Date.now()+350,cap,stats,accept,3);
+    }
+   }
    return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
   }
   let previewTime=Math.min(8000,Math.floor(timeBudgetMs*.08));
@@ -1305,6 +1348,6 @@ function run(opts){
   return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
  }finally{restore(original);}
 }
-root.YYExpandedMilestoneDP={run,firstGuaranteeRoots,accelerator,widerPityPrograms,plans,materialize,routeOps,searchAnchor,searchOpeningConvergence,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms,compoundPrograms};
+root.YYExpandedMilestoneDP={run,firstGuaranteeRoots,directFirstGuarantee,accelerator,widerPityPrograms,plans,materialize,routeOps,searchAnchor,searchOpeningConvergence,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms,compoundPrograms};
 if(typeof module!=='undefined')module.exports=root.YYExpandedMilestoneDP;
 })(typeof self!=='undefined'?self:globalThis);

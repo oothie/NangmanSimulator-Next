@@ -10,15 +10,15 @@ function fixture(z,lucky=0,early=false){
  const start={ids:[],w:0,c:0,ex:0,z,lucky,luck:null,mask:0};
  return engine.accelerator({grades,families,normalize:()=>({...start}),naturalStream:()=>({ids:raw,seeds,purple})},{role_id:2,salt:0},pools,raw.length-1);
 }
-for(const [z,cost,threshold] of [[2,802,800],[3,855,850]]){
+for(const [z,cost,threshold] of [[1,701,700],[2,802,800],[3,855,850],[4,1130,900]]){
  test('first guarantee with '+z+' slots',()=>{
   const a=fixture(z),stats={firstPaid:0};
   const rows=engine.firstGuaranteeRoots(a,[21],Infinity,1200,stats);
   const same=rows.filter(s=>s.z===z);
   assert.equal(same[0].c,cost);
   assert(same.every(s=>s.parent.lucky>=threshold&&s.parent.luck<0&&s.luck>=0&&s.lucky===0));
-  assert(same.some(s=>s.parent.r!==same[0].parent.r&&s.luck!==same[0].luck&&engine.materialize(s,[]).actions.some(x=>x.kind==='lock'&&x.wash_no<s.w-1)));
-  assert(rows.some(s=>s.z>z&&engine.materialize(s,[]).actions.some(x=>x.kind==='open_slot'&&x.wash_no>0)));
+  if(z>1)assert(same.some(s=>s.parent.r!==same[0].parent.r&&s.luck!==same[0].luck&&engine.materialize(s,[]).actions.some(x=>x.kind==='lock'&&x.wash_no<s.w-1)));
+  if(z<4)assert(rows.some(s=>s.z>z&&engine.materialize(s,[]).actions.some(x=>x.kind==='open_slot'&&x.wash_no>0)));
   assert.equal(engine.firstGuaranteeRoots(a,[],Infinity,cost-1,{firstPaid:0}).filter(s=>s.z===z).length,0);
  });
 }
@@ -36,4 +36,27 @@ test('respect carried pity and a guaranteed one-vacancy draw',()=>{
  const rows=engine.firstGuaranteeRoots(a,[],Infinity,6,{firstPaid:0});
  assert(rows.some(s=>s.c===3&&s.w===1));
  assert(rows.some(s=>s.r===0&&s.c===6&&s.w===1));
+});
+
+test('zero-slot starts can open one slot and later change the guaranteed reward table',()=>{
+ const a=fixture(0),stats={firstPaid:0};
+ const rows=engine.firstGuaranteeRoots(a,[21],Infinity,1300,stats);
+ const plain=rows.find(s=>s.z===1&&s.c===701);
+ assert(plain);
+ const alternative=rows.find(s=>s.z>=2&&s.luck!==plain.luck&&engine.materialize(s,[]).actions.filter(x=>x.kind==='open_slot').length>=2);
+ assert(alternative);
+});
+
+test('one-slot guaranteed reward can be continued to four purple targets',()=>{
+ const a=fixture(1),stats={firstPaid:0,directFirstPaid:0};
+ const roots=engine.firstGuaranteeRoots(a,[],Infinity,1300,stats);
+ const plain=roots.find(s=>s.z===1&&s.c===701);
+ assert(plain);
+ const ids=[plain.ids[0],...[21,22,23,24,25,26].filter(i=>i!==plain.ids[0]).slice(0,3)];
+ for(let j=1;j<4;j++)a.raw[plain.r+j*50]=ids[j];
+ let route;
+ engine.directFirstGuarantee(a,[plain],ids,Infinity,6000,stats,s=>{route=engine.materialize(s,ids);return true;});
+ assert(route&&ids.every(id=>route.final_slots.some(t=>t.id===id)));
+ assert.equal(route.actions.filter(t=>t.kind==='open_slot').length,3);
+ assert(stats.directFirstPaid>0);
 });
