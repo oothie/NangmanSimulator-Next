@@ -60,3 +60,25 @@ test('one-slot guaranteed reward can be continued to four purple targets',()=>{
  assert.equal(route.actions.filter(t=>t.kind==='open_slot').length,3);
  assert(stats.directFirstPaid>0);
 });
+
+test('wider first guarantee preserves different raw positions at the same pity count',()=>{
+ const a=fixture(3,842);a.start.ids=[2,3,4];
+ const rows=engine.wideFirstGuaranteeRoots(a,[21],Infinity,300,{widePrefixPaid:0,widePrefixStates:0},{width:32,shapes:2});
+ const three=rows.filter(s=>s.z===3);
+ assert(three.length>0);
+ assert(three.every(s=>s.parent.lucky>=850&&s.parent.luck<0&&s.lucky===0));
+ assert(new Set(three.map(s=>s.parent.r)).size>1);
+ assert(rows.some(s=>s.z===4));
+});
+test('carrier continuation can lock a lower talent before a natural purple and exchange it',()=>{
+ const a=fixture(3);a.start.ids=[21,3,4];a.start.lucky=0;
+ a.families[22]=a.families[3];a.raw[1]=22;a.raw[2]=5;a.raw[3]=6;
+ let luck=50,q=a.next(luck,3);
+ while([21,22].includes(q[0]))q=a.next(++luck,3);
+ a.start.luck=luck;
+ const goals=[21,q[0]],stats={carrierPaid:0,carrierFree:0,carrierBranches:0,carrierRounds:0};
+ let found;
+ engine.carrierFirstGuarantee(a,[a.start],goals,Infinity,7,stats,t=>{found=t;return true;},{width:12,near:5});
+ assert(found&&goals.every(id=>found.ids.includes(id)));
+ assert.equal(found.ex,1);assert(stats.carrierBranches>0);
+});

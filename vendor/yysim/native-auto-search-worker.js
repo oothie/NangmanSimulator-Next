@@ -44,6 +44,10 @@ self.addEventListener('message',async event=>{
   const topN=Number(request?.top_n??8);
   const expanded=request?.search_mode==='expanded';
   const searchStarted=Date.now();
+  // The additional first-pity search has its own allowance. Keep the
+  // existing stage budgets separate without extending the hard cutoff.
+  let firstDeepElapsed=0;
+  const legacyElapsed=()=>Date.now()-searchStarted-firstDeepElapsed;
   // Mixed or green/blue-only expanded searches use a bounded early stage
   // and then compare independent native search methods. Purple-only routes
   // use exactly their existing branch and limits.
@@ -118,12 +122,14 @@ self.addEventListener('message',async event=>{
    try{
     importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
      '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
-     '../../engine/expanded-milestone-dp.js?rev=20261220-milestone-v112');
+     '../../engine/expanded-milestone-dp.js?rev=20261220-milestone-v113');
     progress({phase:'expanded-first-guarantee',stage:'확장 탐색 · 첫 자맥 천장 전 잠금·칸 개방 비교'});
-    firstGuarantee=self.YYExpandedMilestoneDP.run({desiredIds:ids,talents:TALENT_DATA,firstOnly:true,
+    firstGuarantee=self.YYExpandedMilestoneDP.run({desiredIds:ids,talents:TALENT_DATA,firstOnly:true,firstDeep:true,
      getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
      getAvailableTalents:wasmGetAvailableTalents,guard:canonical(),initialBest:quickBound,timeBudgetMs:3500,
-     onVerifiedCandidate:routes=>publishPartial({routes},{method:'expanded-first-guarantee'},'확장 탐색 · 도맥법 경로 검증')});
+     onVerifiedCandidate:routes=>publishPartial({routes},{method:'expanded-first-guarantee'},'확장 탐색 · 도맥법 경로 검증'),
+     progress:data=>{if(data.phase==='first-pity-wide'||data.phase==='first-pity-carrier')progress({...data,stage:data.phase==='first-pity-wide'?'확장 탐색 · 도맥법 천장 위치 확대 비교':'확장 탐색 · 도맥법 충돌교체 및 후속 자맥 비교'});}});
+    firstDeepElapsed=Math.max(0,Math.min(35000,Number(firstGuarantee?.diagnostics?.deepElapsedMs)||0));
    }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;firstGuaranteeError=String(error?.message||error);}
   }
   const mixedMilestones=expanded&&ids.length===4&&ids.filter(id=>Number(TALENT_DATA[String(id)]?.pinzhi)===4).length===3&&ids.filter(id=>[2,3].includes(Number(TALENT_DATA[String(id)]?.pinzhi))).length===1;
@@ -132,7 +138,7 @@ self.addEventListener('message',async event=>{
    try{
     importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
      '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
-     '../../engine/expanded-milestone-dp.js?rev=20261220-milestone-v112');
+     '../../engine/expanded-milestone-dp.js?rev=20261220-milestone-v113');
     progress({phase:'expanded-milestone-dp',completed:2,total:4,stage:'확장 탐색 · 자맥 출현 및 확정 보상 시점 비교'});
     milestoneDP=self.YYExpandedMilestoneDP.run({desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
@@ -152,7 +158,7 @@ self.addEventListener('message',async event=>{
   if(nativeFourPurple){
    const sources=[...(milestoneDP?.routes||[]),...(incumbentReplay?.routes||[])].filter(verifiedColorRoute)
     .sort((a,b)=>Number(a.pills)-Number(b.pills)||Number(a.washes)-Number(b.washes));
-   const budget=Math.min(12000,Math.max(0,180000-(Date.now()-searchStarted)));
+   const budget=Math.min(12000,Math.max(0,180000-legacyElapsed()));
    if(sources.length&&sources[0].pills>0&&budget>=1500)try{
     importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
      '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
@@ -485,7 +491,7 @@ self.addEventListener('message',async event=>{
         '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
         '../../engine/pure-relay-opening.js?rev=20261215-closure-v55',
         '../../engine/pure-expanded-post-refinement.js?rev=20261215-closure-v55');
-       let remaining=Math.max(1,Math.min(210000,480000-(Date.now()-searchStarted)));
+       let remaining=Math.max(1,Math.min(210000,480000-legacyElapsed()));
        const relayStarted=Date.now();
        // Refine current-run padded routes before the independent relay search.
        if(candidates.length&&remaining>=2000){
@@ -496,18 +502,18 @@ self.addEventListener('message',async event=>{
           publishPartial({routes},{method:'expanded-opening-convergence'},'확장 탐색 · 슬롯 개방 시점 비용 개선');
          }});
         }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;openingRefinementError=String(error?.message||error);}
-        remaining=Math.max(1,Math.min(210000,480000-(Date.now()-searchStarted)));
+        remaining=Math.max(1,Math.min(210000,480000-legacyElapsed()));
        }
        // Optional expanded-only continuation. Never borrow from the original
        // 210s independent stage or its 30s predecessor-prefix comparison.
        // Use only full routes found during this invocation and revalidated by
        // the native incumbent module. Publish every accepted improvement.
-       if(480000-(Date.now()-searchStarted)>=300000&&candidates.some(verifiedColorRoute)&&!candidates.some(r=>verifiedColorRoute(r)&&Number(r.pills)===0)){
+       if(480000-legacyElapsed()>=300000&&candidates.some(verifiedColorRoute)&&!candidates.some(r=>verifiedColorRoute(r)&&Number(r.pills)===0)){
         try{
          importScripts('../../engine/expanded-layout-relay.js?rev=20261215-layout-v59','../../engine/expanded-layout-post.js?rev=20261215-final-convergence-v65');
          // Preserve 210s independent exploration, 30s prefix comparison and
          // a 5s safety margin before allocating optional extra rounds.
-         const layoutBudget=Math.max(0,Math.min(125000,480000-(Date.now()-searchStarted)-245000));
+         const layoutBudget=Math.max(0,Math.min(125000,480000-legacyElapsed()-245000));
          const retainLayout=routes=>{
           for(const route of routes||[]){if(!verifiedColorRoute(route))continue;const key=JSON.stringify([route.actions,route.final_slots,Number(route.pills)]);if(!signatures.has(key)){signatures.add(key);candidates.push(route);}}
           publishPartial({routes:(routes||[]).filter(verifiedColorRoute)},{method:'expanded-layout-continuation'},'확장 탐색 · 잠금 상태 추가 최적화');
@@ -515,7 +521,7 @@ self.addEventListener('message',async event=>{
          layoutRefinement=self.YYExpandedLayoutPost.run({routes:candidates,desiredIds:ids,talents:TALENT_DATA,getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,getAvailableTalents:wasmGetAvailableTalents,guard:canonical(),pityConvergence:true,timeBudgetMs:layoutBudget,maxRounds:2,onVerifiedCandidate:retainLayout});
          retainLayout(layoutRefinement.routes);
         }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;layoutRefinementError=String(error?.message||error);}
-        remaining=Math.max(1,Math.min(210000,480000-(Date.now()-searchStarted)));
+        remaining=Math.max(1,Math.min(210000,480000-legacyElapsed()));
        }
        const verifiedBound=Math.min(quickBound,...verifiedCosts(candidates));
        const refinementStarted=Date.now();
@@ -524,7 +530,7 @@ self.addEventListener('message',async event=>{
          const refined=await self.YYPureRelayGraph.run({desiredIds:ids,talents:TALENT_DATA,getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,getAvailableTalents:wasmGetAvailableTalents,guard:canonical(),horizon:Math.max(horizon,4500),initialBest:verifiedBound-1,timeBudgetMs:Math.min(30000,Math.floor(remaining*.20)),policy:'bridge-collision-macro',prefixCandidates:incumbentReplay.prefixes,onVerifiedCandidate:routes=>publishPartial({routes},{method:'expanded-predecessor-refinement'},'확장 탐색 · 선행 경로 비용 개선'),progress});
          for(const route of refined.routes||[]){const key=JSON.stringify([route.actions,route.final_slots,Number(route.pills)]);if(!signatures.has(key)){signatures.add(key);candidates.push(route);}}
         }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;incumbentReplayError=String(error?.message||error);}
-        remaining=Math.max(1,Math.min(210000,480000-(Date.now()-searchStarted)));
+        remaining=Math.max(1,Math.min(210000,480000-legacyElapsed()));
        }
        const currentBound=Math.min(verifiedBound,...verifiedCosts(candidates));
        const pureRequest={...request,relay_continuation_portfolio:true,initial_best:Number.isFinite(currentBound)?currentBound:undefined};
@@ -567,11 +573,11 @@ self.addEventListener('message',async event=>{
      // routes and converge the free opening / no-exchange windows. Results
      // must pass WASM replay again; never import a historical route.
      if(nativeFourPurple&&i===1&&candidates.length&&!candidates.some(r=>Number(r.pills)===0)){
-      const convergenceBudget=Math.min(45000,Math.max(0,480000-(Date.now()-searchStarted)-190000));
+      const convergenceBudget=Math.min(45000,Math.max(0,480000-legacyElapsed()-190000));
       if(convergenceBudget>=2000)try{
        importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
         '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
-        '../../engine/expanded-milestone-dp.js?rev=20261220-milestone-v112');
+        '../../engine/expanded-milestone-dp.js?rev=20261220-milestone-v113');
        const input=candidates.slice().sort((a,b)=>Number(a.pills)-Number(b.pills)).slice(0,4)
         // Provisional eligibility only; collect replays every candidate
         // before it can enter the convergence lane.
