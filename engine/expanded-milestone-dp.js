@@ -1185,7 +1185,27 @@ function followFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
 // enabling a verified exchange. Also keep a temporary purple when useful.
 function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
  const wanted=new Set(goals),count=s=>s.ids.filter(id=>wanted.has(id)).length,width=opts.width||180;
- const near=opts.near||28,seen=new Map(),groups=new Map();
+ const near=opts.near||28,seen=new Map(),groups=new Map(),flex=opts.flex||0,fast=!!opts.fast;
+ // Keep fixed-mask intervals compact during search. This is an exact
+ // representation of the same paid steps; expand before native replay.
+ function trail(parent,t,mask,z,n){
+  if(!fast||!n)return t;
+  return attach(t,parent,{mask,z,repeat:n});
+ }
+ function expandTrail(t){
+  if(!fast)return t;
+  const stack=[];let s=t;
+  while(s.parent){stack.push(s.op);s=s.parent;}
+  for(let i=stack.length-1;i>=0;i--){
+   const o=stack[i];
+   if(o.ex!=null){s=attach(a.exchange(s,o.ex),s,{ex:o.ex});continue;}
+   let mask=o.mask;
+   for(let j=0;j<(o.repeat||1);j++){
+    s=attach(a.wash(s,mask,o.z),s,{mask,z:o.z});mask=s.mask;
+   }
+  }
+  return s;
+ }
  const futureGold=Array.from({length:5},()=>new Int32Array(a.limit+2));
  for(let z=1;z<=4;z++){let n=0;for(let r=a.limit;r>=1;r--){if(a.allow[z][a.raw[r]]&&a.grades[a.raw[r]]===4)n=r;futureGold[z][r]=n;}}
  function nextNatural(s,z,h){
@@ -1197,12 +1217,13 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
   if(!s||s.c>cap||s.w>5000||depth>14||Date.now()>=deadline)return;
   const state=s.z+'|'+s.r+'|'+s.luck+'|'+s.lucky+'|'+keyIds(s.ids),prev=seen.get(state);
   if(prev!=null&&prev<=s.c)return;seen.set(state,s.c);
-  if(all(s.ids,goals)){if(accept(s))cap=s.c-1;return;}
+  if(all(s.ids,goals)){const full=expandTrail(s);if(accept(full))cap=s.c-1;return;}
   for(let i=0;i<s.ids.length;i++){
    const t=a.exchange(s,i);if(t){stats.carrierFree++;offer(attach(t,s,{ex:i}),next,depth+1);}
   }
   const mask=s.ids.reduce((m,t,i)=>wanted.has(t)?m|1<<i:m,0),masks=new Set([mask]);
   if(mask)masks.add(0);
+  if(flex) for(let m=mask;m;m=(m-1)&mask)masks.add(m);
   // Preserve an off-target purple that can collide with a later natural
   // purple, but still leave a free slot for the new encounter.
   if(pop(mask)<3)for(let i=0;i<s.ids.length;i++)if(!(mask>>i&1)&&a.grades[s.ids[i]]===4)masks.add(mask|1<<i);
@@ -1212,7 +1233,7 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
    const old=next.get(k);if(old&&byEffort(old.s,s)<=0)continue;
    // Estimate one more acquisition, then favor distinct actual cursors.
    const g=h.filter(id=>wanted.has(id)).length,p=a.preview(s,8),n=nextNatural(s,Math.max(1,z),h);
-   let score=s.c-1050*g+Math.min(n?n-s.r:1000,Math.max(0,PITY[Math.max(1,z)]-s.lucky))*0.3*(1+g);
+   let score=s.c-(opts.goalWeight||1050)*g+Math.min(n?n-s.r:1000,Math.max(0,PITY[Math.max(1,z)]-s.lucky))*0.3*(1+g);
    for(let i=0;i<p.length;i++)if(wanted.has(p[i])&&!h.includes(p[i]))score-=Math.max(0,95-i*10);
    next.set(k,{s,m,score});
   }
@@ -1221,17 +1242,17 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
   const mandatory=hold(row.s.ids,row.m),heldGoals=mandatory.filter(id=>wanted.has(id)).length;let s=row.s,mask=row.m;
   const branched=new Set();
   function hit(t){return !t.lucky||count(t)>heldGoals;}
-  function branch(s,extra){
-   const h=hold(s.ids,extra),key=s.r+'|'+s.lucky+'|'+keyIds(h);
-   if(branched.has(key)||pop(extra)>=z)return;branched.add(key);
+  function branch(s,extra,open=z,steps=near+5){
+   const h=hold(s.ids,extra),key=s.r+'|'+s.lucky+'|'+open+'|'+keyIds(h);
+   if(branched.has(key)||pop(extra)>=open)return;branched.add(key);
    let u=s,m=extra;
    // A kept carrier can bridge to the coming natural or forced reward.
    // Try only within the local event window, with the paid state intact.
-   for(let j=0;j<near+5;j++){
-    const t=a.wash(u,m,z);stats.carrierPaid++;
+   for(let j=0;j<steps;j++){
+    const t=a.wash(u,m,open);stats.carrierPaid++;
     if(!t||t.c>cap)return;
-    u=attach(t,u,{mask:m,z});m=u.mask;
-    if(hit(u)){stats.carrierBranches++;offer(u,next);return;}
+    u=fast?t:attach(t,u,{mask:m,z:open});m=u.mask;
+    if(hit(u)){stats.carrierBranches++;offer(trail(s,u,extra,open,j+1),next);return;}
    }
   }
   for(let j=0;j<=PITY[4]+2&&s.w<5000;j++){
@@ -1246,12 +1267,24 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
    if(families.size&&pop(mask)<z-1){
     let carriers=0;
     for(let i=0;i<s.ids.length;i++)if(!(mask>>i&1)&&families.has(a.families[s.ids[i]]))carriers|=1<<i;
-    for(let r=carriers;r;r=(r-1)&carriers)if(pop(mask|r)<z)branch(s,mask|r);
+    for(let r=carriers;r;r=(r-1)&carriers)if(pop(mask|r)<z)branch(trail(row.s,s,row.m,z,j),mask|r);
+   }
+   // A short alignment branch near an actual reward can change the
+   // first accepted purple, companion lower talent, or next pity residue.
+   if(flex && ((n&&n-s.r<=flex)||s.lucky>=PITY[z]-flex)){
+    const gm=s.ids.reduce((m,id,i)=>m|(wanted.has(id)&&(mask>>i&1)?1<<i:0),0);
+    for(let open=z;open<=4;open++){
+     for(let m=0;m<1<<s.ids.length;m++){
+      if((m&gm)!==gm||pop(m)>=open||(open===z&&m===mask))continue;
+      if(pop(m)>pop(gm)+1)continue;
+      branch(trail(row.s,s,row.m,z,j),m,open,flex+3);
+     }
+    }
    }
    const t=a.wash(s,mask,z);stats.carrierPaid++;
    if(!t||t.c>cap)return;
-   s=attach(t,s,{mask,z});mask=s.mask;
-   if(hit(s)){offer(s,next);return;}
+   s=fast?t:attach(t,s,{mask,z});mask=s.mask;
+   if(hit(s)){offer(trail(row.s,s,row.m,z,j+1),next);return;}
   }
  }
  for(const s of roots){if(Date.now()>=deadline||s.c>cap)break;offer(s,groups);}
@@ -1263,8 +1296,9 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
   for(const row of rows){
    if(selected.length>=width)break;
    const key=row.s.luck+'|'+keyIds(hold(row.s.ids,row.m)),q=quota.get(key)||0;
-   if(q>=3)continue;quota.set(key,q+1);selected.push(row);
+   if(q>=(opts.quota||3))continue;quota.set(key,q+1);selected.push(row);
   }
+
   for(const row of selected){
    if(Date.now()>=deadline)break;
    for(let z=Math.max(1,row.s.z,pop(row.m)+1);z<=4;z++)scan(row,z,next);
@@ -1334,6 +1368,25 @@ function run(opts){
      followFirstGuarantee(a,extra,goals,Date.now()+5000,cap,stats,accept,{width:400,perCursor:5});
      stats.carrierPaid=stats.carrierFree=stats.carrierBranches=stats.carrierRounds=0;
      carrierFirstGuarantee(a,extra,goals,Date.now()+20000,cap,stats,accept,{width:350,near:30});
+     // Keep the earlier beam and its candidates. Only the expanded four
+     // purple, first-guarantee lane gets two additional independent passes.
+     // Partial native-verified results remain available throughout.
+     if(goals.length===4&&goals.every(id=>a.grades[id]===4)&&cap>0){
+      const extendedUntil=deepStarted+100000;
+      stats.flexPaidBefore=stats.carrierPaid;
+      progress({...stats,phase:'first-pity-alignment'});
+      carrierFirstGuarantee(a,extra,goals,Math.min(extendedUntil,Date.now()+6000),cap,stats,accept,
+       {width:500,near:22,flex:4,quota:5,fast:true});
+      stats.flexPaid=stats.carrierPaid-stats.flexPaidBefore;
+      progress({...stats,phase:'first-pity-portfolio'});
+      const wider=wideFirstGuaranteeRoots(a,goals,Math.min(extendedUntil,Date.now()+20000),cap,stats,{width:160,shapes:3});
+      if(wider.length&&Date.now()<extendedUntil){
+       stats.portfolioPaidBefore=stats.carrierPaid;
+       carrierFirstGuarantee(a,wider,goals,Math.min(extendedUntil,Date.now()+65000),cap,stats,accept,
+        {width:6500,near:12,goalWeight:1100,quota:20,fast:true});
+       stats.portfolioPaid=stats.carrierPaid-stats.portfolioPaidBefore;
+      }
+     }
     }
     stats.deepElapsedMs=Date.now()-deepStarted;
    }

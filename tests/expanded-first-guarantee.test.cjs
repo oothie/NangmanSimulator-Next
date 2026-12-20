@@ -82,3 +82,37 @@ test('carrier continuation can lock a lower talent before a natural purple and e
  assert(found&&goals.every(id=>found.ids.includes(id)));
  assert.equal(found.ex,1);assert(stats.carrierBranches>0);
 });
+
+test('compact carrier intervals preserve the complete paid and exchange path',()=>{
+ function run(fast){
+  const a=fixture(3);a.start.ids=[21,3,4];a.start.lucky=0;
+  a.families[22]=a.families[3];a.raw[1]=22;a.raw[2]=5;a.raw[3]=6;
+  let luck=50,q=a.next(luck,3);
+  while([21,22].includes(q[0]))q=a.next(++luck,3);
+  a.start.luck=luck;
+  const goals=[21,q[0]],stats={carrierPaid:0,carrierFree:0,carrierBranches:0,carrierRounds:0};
+  let found;
+  engine.carrierFirstGuarantee(a,[a.start],goals,Infinity,7,stats,t=>{found=engine.materialize(t,goals);return true;},{width:12,near:5,fast});
+  return found;
+ }
+ const plain=run(false),compact=run(true);
+ assert(plain&&compact);
+ assert.deepEqual(compact,plain);
+});
+
+test('compact carrier intervals preserve repeated washes and delayed slot opening',()=>{
+ function run(fast){
+  const a=fixture(1,700);
+  const root=engine.firstGuaranteeRoots(a,[],Infinity,1200,{firstPaid:0}).find(s=>s.z===1);
+  assert(root);
+  const goals=[root.ids[0],...[21,22,23,24,25,26].filter(i=>i!==root.ids[0]).slice(0,3)];
+  for(let j=1;j<4;j++)a.raw[root.r+j*50]=goals[j];
+  const stats={carrierPaid:0,carrierFree:0,carrierBranches:0,carrierRounds:0};
+  let found;
+  engine.carrierFirstGuarantee(a,[root],goals,Infinity,3000,stats,t=>{found=engine.materialize(t,goals);return true;},{width:50,near:5,fast});
+  return found;
+ }
+ const plain=run(false),compact=run(true);
+ assert(plain&&compact&&compact.washes>5);
+ assert.deepEqual(compact,plain);
+});
