@@ -1819,7 +1819,7 @@ function openingTableCohorts(a,goals,deadline,cap,stats,accept,opts={}){
  if(a.start.luck>=0)return;
  let best=null;
  const valid=(x)=>{if(x.c>cap)return false;const ok=accept(x);if(ok){cap=x.c-1;best=x.c;}return ok;};
- for(let z=Math.max(1,a.start.z);z<=4&&Date.now()<deadline;z++){
+ for(let z=Math.max(opts.startZ||1,a.start.z);z<=4&&Date.now()<deadline;z++){
   let s=a.start,root=null;
   for(let j=0;j<=PITY[4]*3+3&&s.c<=Math.min(cap,4000);j++){
    if((j&31)===0&&Date.now()>=deadline)break;
@@ -1834,7 +1834,7 @@ function openingTableCohorts(a,goals,deadline,cap,stats,accept,opts={}){
   const until=Math.min(deadline,Date.now()+(opts.shardMs||10000));
   directFirstGuarantee(a,[root],goals,Math.min(until,Date.now()+700),cap,stats,valid,4);
   carrierFirstGuarantee(a,[root],goals,until,cap,stats,valid,
-   {width:1600,goalWeight:1250,near:14,quota:12,fast:true,relayMask:true,lookahead:1.1,openGap:32,flex:3,skipEvents:2,cursorBin:90,rounds:16,stopOnAccept:true});
+   opts.carrierOptions||{width:1600,goalWeight:1250,near:14,quota:12,fast:true,relayMask:true,lookahead:1.1,openGap:32,flex:3,skipEvents:2,cursorBin:90,rounds:16,stopOnAccept:true});
   if(best!=null&&opts.stopOnHit!==false)break;
  }
  return best;
@@ -1937,6 +1937,20 @@ function run(opts){
        refineSameTableCorridors(a,best,goals,talents,Date.now()+18000,refine,accept,{prefixFirst:true,width:720,rankW:60,bin:5,maxStates:2100000});
        stats.openingTableRefinePaid=refine.intervalPaid||0;
       }
+     }
+    }
+    // Do not let a saving from the smaller opening terminate comparison of
+    // independent wider openings. Retain the established passes unchanged.
+    if(best&&cap>0&&a.start.z<4){
+     const before=best.pills,alternate={carrierPaid:0,carrierFree:0,carrierBranches:0,carrierRounds:0,directFirstPaid:0};
+     progress({...stats,phase:'opening-table-alternate'});
+     openingTableCohorts(a,goals,Date.now()+24000,cap,alternate,accept,{startZ:2,shardMs:7500,carrierOptions:{width:1100,goalWeight:1050,near:18,quota:15,fast:true,relayMask:true,lookahead:1.1,openGap:28,flex:4,skipEvents:2,cursorBin:80,rounds:18}});
+     stats.alternateOpeningPaid=(alternate.openingTablePaid||0)+alternate.carrierPaid;
+     if(best.pills<before){
+      const refine={};
+      progress({...stats,phase:'opening-table-refine'});
+      refineSameTableCorridors(a,best,goals,talents,Date.now()+18000,refine,accept,{prefixFirst:true,width:720,rankW:60,bin:5,maxStates:2100000});
+      stats.alternateOpeningRefinePaid=refine.intervalPaid||0;
      }
     }
     earlyNaturalSpent=Date.now()-begin;stats.deepElapsedMs=earlyNaturalSpent;

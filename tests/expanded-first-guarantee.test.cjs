@@ -239,3 +239,17 @@ test('independent opening cohorts visit every legal first-pity slot count',()=>{
  engine.openingTableCohorts(a,[21],Infinity,2000,stats,()=>{assert.fail('already initialized table')});
  assert.equal(stats.openingTableRoots,undefined);
 });
+
+test('alternate opening cohort can start at a wider legal opening without a one-slot candidate',()=>{
+ const a=fixture(0,800);
+ const reward=a.wash(a.start,0,2);
+ const id=reward.ids.find(x=>a.grades[x]===4);
+ assert(id&&reward.luck>=0);
+ const stats={carrierPaid:0,carrierFree:0,carrierBranches:0,carrierRounds:0,directFirstPaid:0};
+ let found;
+ engine.openingTableCohorts(a,[id],Infinity,reward.c,stats,t=>{found=t;return true;},{startZ:2,carrierOptions:{width:40,near:8,rounds:1}});
+ assert(found&&found.z===2&&found.c===reward.c);
+ assert.equal(stats.openingTableRoots,1);
+ const talents=Object.fromEntries(Array.from({length:32},(_,i)=>[i,{name:String(i)}]));
+ assert(engine.routeOps(engine.materialize(found,[id]),a,talents));
+});
