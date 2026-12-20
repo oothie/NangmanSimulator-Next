@@ -1704,6 +1704,112 @@ function refineSameTableCorridors(a,route,goals,talents,deadline,stats,accept,op
 
 }
 
+// Joint reward-table and raw-cursor refinement. Enumerate the actual
+// intermediate table states between two current-route reward boundaries,
+// including those skipped by a duplicate or previous slot filter. Permit
+// both paid pity draws and free collision exchanges; verify the entire
+// rejoined route using the native engine. This beam is not a minimum proof.
+function refineTableBridges(a,route,goals,talents,deadline,stats,accept,opts={}){
+ const ops=routeOps(route,a,talents);if(!ops)return;
+ const rows=linkReference(ops,a);if(!rows)return;
+ const INF=65535,cap=route.pills-1;
+ const ik=keyIds;
+ const gb=(s,G)=>G.reduce((k,x,i)=>k|(s.ids.includes(x)?1<<i:0),0);
+ const end=rows.at(-1).s;
+ let improved=false;
+ stats.bridgePaid=stats.bridgeFree=stats.bridgeStates=stats.bridgeWindows=stats.bridgeJoins=0;
+ const majors=new Set([0,rows.length-1]),points=new Set(majors);
+ for(let i=1;i<rows.length;i++){
+  const p=rows[i-1],q=rows[i];
+  if(q.s.luck!==p.s.luck){majors.add(i);majors.add(i-1);points.add(i);points.add(i-1);}
+  if(q.s.lucky===0||p.op.ex!=null||q.op?.ex!=null||p.op.z!==q.op?.z||ik(hold(p.s.ids,p.op.mask||0))!==ik(hold(q.s.ids,q.op?.mask||0))){points.add(i);points.add(i-1);}
+ }
+ const P=[...points].sort((x,y)=>x-y),M=[...majors].sort((x,y)=>x-y),ww=new Map();
+ function add(L,R){const f=rows[L].s,t=rows[R].s;if(t.r-f.r<4||t.c-f.c<5||f.luck===t.luck||f.luck<0)return;
+  if(t.r-f.r>4500)return;ww.set(L+'|'+R,{L,R,dr:t.r-f.r,price:t.c-f.c,final:R===rows.length-1});
+ }
+ for(let i=0;i<M.length;i++)for(const stride of [1,2,3,5,8])if(i+stride<M.length)add(M[i],M[i+stride]);
+ for(let i=0;i<P.length;i++)for(const stride of [2,4,7,11,16])if(i+stride<P.length)add(P[i],P[i+stride]);
+ for(const L of M)add(L,rows.length-1);
+ let wins=[...ww.values()].sort((x,y)=>opts.order==='final'?(Number(y.final)-Number(x.final)||x.dr-y.dr):opts.order==='short'||!opts.order?(x.dr-y.dr):((x.dr<=100?0:x.dr<=400?1:x.dr<=1500?2:3)-(y.dr<=100?0:y.dr<=400?1:y.dr<=1500?2:3)||y.price-x.price));
+
+ function splice(s,R){const e=rows[R].s;if(s.r!==e.r||s.luck!==e.luck||s.z>e.z||s.c+end.c-e.c>cap)return false;
+  let u=s;
+  for(let i=R;i<rows.length-1;i++){
+   const q=rows[i],o=q.op;let v,op;
+   if(o.ex!=null){const k=u.ids.indexOf(q.s.ids[o.ex]);if(k<0)return false;op={ex:k};v=a.exchange(u,k);}
+   else{let mask=0;for(const id of hold(q.s.ids,o.mask)){const k=u.ids.indexOf(id);if(k<0)return false;mask|=1<<k;}op={mask,z:Math.max(u.z,o.z)};v=a.wash(u,mask,op.z);}
+   if(!v||v.c>cap)return false;u=attach(v,u,op);
+  }
+  if(goals.every(x=>u.ids.includes(x))){stats.bridgeJoins++;if(accept(u)){improved=true;return true;}}return false;
+ }
+ function run(W,until){
+  const {L,R}=W,f=rows[L].s,e=rows[R].s,A=f.r,B=e.r,N=B-A+1,Z=e.z,sz=Math.max(1,f.z),cut=e.c-(route.pills-cap);
+  // Build a table-order dictionary including states skipped by reference draws.
+  const idx=new Map([[f.luck,0]]),tt=[];let luck=f.luck;
+  for(let i=1;i<=128&&luck!==e.luck;i++){const v=a.next(luck,4);if(!v||idx.has(v[1]))return false;tt.push(v[0]);luck=v[1];idx.set(luck,i);}
+  if(luck!==e.luck)return false;
+  
+  // Final windows may reach the goals by advancing beyond the old table.
+  if(W.final)for(let i=0;i<(opts.extra??5);i++){const v=a.next(luck,4);if(!v||idx.has(v[1]))break;tt.push(v[0]);luck=v[1];idx.set(luck,idx.size);}
+  const must=W.final?goals:rows[R].op.ex!=null?[rows[R].s.ids[rows[R].op.ex]]:hold(e.ids,rows[R].op.mask);
+  const last=new Map(must.map(x=>[x,-1]));for(let r=A+1;r<=B;r++)if(last.has(a.raw[r]))last.set(a.raw[r],r);
+  const future=new Map();tt.forEach((x,i)=>future.set(x,i+1));
+  const keep=must.filter(x=>f.ids.includes(x)&&last.get(x)<0&&!future.has(x));
+  // Relaxed remaining raw movement bound, allowing abstract lock IDs and table draws.
+  const D=Array.from({length:Z+1},()=>new Uint16Array(N).fill(INF));for(let z=sz;z<=Z;z++)D[z][N-1]=0;
+  const mins=Array.from({length:Z+1},()=>new Int32Array(N*4).fill(-1)),maxs=Array.from({length:Z+1},()=>new Int32Array(N).fill(-1));
+  for(let z=sz;z<=Z;z++)for(let r=A;r<B;r++){
+   if((r&63)===0&&Date.now()>=until)return false;
+   let ids=[],ordinary=[];for(let p=r+1;p<=B;p++){const id=a.raw[p];if(!a.allow[z][id])continue;
+    if(ids.length<z&&!ids.includes(id)){ids.push(id);mins[z][(r-A)*4+ids.length-1]=p-A;}
+    if(a.grades[id]!==4&&!ordinary.includes(id))ordinary.push(id);if(ordinary.length===z){maxs[z][r-A]=p-A;break;}}
+   if(maxs[z][r-A]<0)maxs[z][r-A]=N-1;
+  }
+  for(let r=N-2;r>=0;r--){if((r&63)===0&&Date.now()>=until)return false;for(let z=Z;z>=sz;z--){
+   let v=INF;
+   for(let open=z;open<=Z;open++)for(let h=keep.length;h<open;h++){const n=open-h,cost=COST[open]+(h?2*h-1:0);
+    // Pity supplies one purple, reducing required raw draws by one.
+    const lo=n===1?r+1:mins[open][r*4+n-2],hi=maxs[open][r];if(lo<0)continue;
+    for(let p=lo;p<=hi;p++){if(!a.allow[open][a.raw[p+A]])continue;const val=D[open][p];if(cost+val<v)v=cost+val;}
+   }D[z][r]=v;
+  }}
+  const width=opts.width||256,bin=opts.bin||8,per=opts.quota||Math.max(4,Math.ceil(width/24)),buckets=new Array(N);
+  const key=s=>s.z+'|'+s.luck+'|'+s.lucky+'|'+ik(s.ids);
+  const bound=s=>W.final?0:D[Math.max(sz,s.z)][s.r-A];
+  const eligible=s=>s&&s.r<=B&&s.r>=A&&s.z<=Z&&idx.has(s.luck)&&s.c+bound(s)<=cut&&keep.every(x=>s.ids.includes(x))&&must.every(x=>s.ids.includes(x)||last.get(x)>s.r||(future.get(x)||0)>idx.get(s.luck));
+  const push=(t,p,op)=>{if(!eligible(t))return null;const b=buckets[t.r-A]||(buckets[t.r-A]=new Map()),k=key(t),old=b.get(k);if(old&&old.c<=t.c)return null;const q=p?attach(t,p,op):t;b.set(k,q);return q;};
+  const expected=new Int16Array(N),cur=new Int16Array(N);let j=L;
+  for(let r=A;r<=B;r++){while(j<R&&rows[j+1].s.r<=r)j++;expected[r-A]=idx.get(rows[j].s.luck)||0;cur[r-A]=rows[j].s.lucky;}
+  const rel=(n,x)=>n-idx.get(x.luck);
+  const rank=(s,p)=>s.c+bound(s)+(opts.miss??32)*must.filter(x=>!s.ids.includes(x)).length+(opts.goal??10)*goals.filter(x=>!s.ids.includes(x)).length+(opts.table??20)*Math.max(0,rel(expected[p],s))-(opts.ahead??4)*Math.max(0,-rel(expected[p],s))+(opts.pity??0.015)*Math.abs(s.lucky-cur[p]);
+  push(f);
+
+  for(let r=A;r<=B&&Date.now()<until&&stats.bridgeStates<(opts.maxStates||950000);r++){
+   const b=buckets[r-A];if(!b)continue;
+   const p=r-A,list=[...b.values()].sort((x,y)=>rank(x,p)-rank(y,p)||x.c-y.c),q=[],quota=new Map(),seen=new Map(),projected=new Map();
+   // Stratify by actual table cursor and required goals, not just raw cursor.
+   for(const s of list){if(q.length>=width)break;const k=s.z+'|'+idx.get(s.luck)+'|'+Math.floor(s.lucky/bin)+'|'+gb(s,must);let n=quota.get(k)||0;if(n>=per)continue;quota.set(k,n+1);q.push(s);}
+   for(let i=0;i<q.length&&i<width*4&&Date.now()<until&&stats.bridgeStates<(opts.maxStates||950000);i++){
+    const s=q[i],k=key(s),old=seen.get(k);if(old!=null&&old<=s.c)continue;seen.set(k,s.c);stats.bridgeStates++;
+    if(goals.every(x=>s.ids.includes(x))&&accept(s)){improved=true;return true;}
+    if(r===B&&s.luck===e.luck&&must.every(x=>s.ids.includes(x))&&splice(s,R))return true;
+    for(let j=0;j<s.ids.length;j++){const t=a.exchange(s,j);stats.bridgeFree++;const v=push(t,s,{ex:j});if(v)q.push(v);}
+    if(r===B&&s.lucky<PITY[s.z]||s.c>=cut)continue;
+    for(let z=Math.max(1,s.z);z<=Z;z++)for(let mask=0;mask<1<<s.ids.length;mask++){
+     const h=hold(s.ids,mask);if(h.length>=z||keep.some(x=>!h.includes(x)))continue;
+     const k=z+'|'+s.luck+'|'+s.lucky+'|'+ik(h),old=projected.get(k);if(old!=null&&old<=s.c)continue;projected.set(k,s.c);
+     const t=a.wash(s,mask,z);stats.bridgePaid++;const v=push(t,s,{mask,z});if(v&&v.r===r)q.push(v);
+    }
+   }
+   buckets[p]=null;
+  }
+  
+  return false;
+ }
+ for(const W of wins){if(Date.now()>=deadline||improved||stats.bridgeStates>=(opts.maxStates||950000))break;stats.bridgeWindows++;run(W,Math.min(deadline,Date.now()+(opts.windowMs||6500)));}
+}
+
 function run(opts){
  const {desiredIds,talents,getState,setState,washMulti,exchangeTalent,getAvailableTalents,guard,timeBudgetMs=10000,existingRoutes=[],onVerifiedCandidate=()=>{},progress=()=>{}}=opts;
  const goals=desiredIds.map(Number);if((opts.firstOnly?goals.length<1||goals.length>4:goals.length!==4)||new Set(goals).size!==goals.length)return {routes:[],diagnostics:{skipped:'shape'}};
@@ -1780,6 +1886,14 @@ function run(opts){
         stats.corridorPaid+=short.intervalPaid||0;stats.corridorStates+=short.intervalStates||0;
        }
       }
+     }
+     // Spend only the remaining v119 interval budget on a distinct lane.
+     // Existing search stages and their maximum time stay unchanged.
+     if(best&&cap>0&&Date.now()<until){
+      progress({...stats,phase:'ordinary-table-bridge'});
+      const bridge={};
+      refineTableBridges(a,best,goals,talents,Math.min(until,Date.now()+20000),bridge,accept,{width:260,windowMs:5500,maxStates:950000});
+      stats.tableBridgePaid=bridge.bridgePaid||0;stats.tableBridgeStates=bridge.bridgeStates||0;
      }
     }
     earlyNaturalSpent=Date.now()-begin;stats.deepElapsedMs=earlyNaturalSpent;
@@ -2091,6 +2205,6 @@ function run(opts){
   return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
  }finally{restore(original);}
 }
-root.YYExpandedMilestoneDP={run,refineOrdinaryIntervals,refineSameTableCorridors,refineFirstGuaranteePrefix,hasEarlyNatural,firstGuaranteeRoots,wideFirstGuaranteeRoots,carrierFirstGuarantee,directFirstGuarantee,accelerator,widerPityPrograms,plans,materialize,routeOps,searchAnchor,searchOpeningConvergence,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms,compoundPrograms};
+root.YYExpandedMilestoneDP={run,refineOrdinaryIntervals,refineSameTableCorridors,refineTableBridges,refineFirstGuaranteePrefix,hasEarlyNatural,firstGuaranteeRoots,wideFirstGuaranteeRoots,carrierFirstGuarantee,directFirstGuarantee,accelerator,widerPityPrograms,plans,materialize,routeOps,searchAnchor,searchOpeningConvergence,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms,compoundPrograms};
 if(typeof module!=='undefined')module.exports=root.YYExpandedMilestoneDP;
 })(typeof self!=='undefined'?self:globalThis);
