@@ -133,3 +133,27 @@ test('delayed slot opening inside a reward interval produces a consistent route'
  const ops=engine.routeOps(found,a,talents);
  assert(ops&&ops.at(-1).s.c===found.pills&&ops.at(-1).s.w===found.washes);
 });
+
+test('several compatible carrier masks and table lookahead preserve paid and exchange parity',()=>{
+ const a=fixture(3);a.start.ids=[21,3,4];a.start.lucky=0;
+ a.families[22]=a.families[3];a.raw[1]=22;a.raw[2]=5;a.raw[3]=6;
+ let luck=50,q=a.next(luck,3);
+ while([21,22].includes(q[0]))q=a.next(++luck,3);
+ a.start.luck=luck;
+ const goals=[21,q[0]],stats={carrierPaid:0,carrierFree:0,carrierBranches:0,carrierRounds:0};
+ let found;
+ engine.carrierFirstGuarantee(a,[a.start],goals,Infinity,7,stats,t=>{found=engine.materialize(t,goals);return true;},{width:24,near:5,fast:true,relayMask:true,lookahead:1.1,flex:3});
+ assert(found&&goals.every(id=>found.final_slots.some(t=>t.id===id)));
+ assert.equal(found.exchanges,1);
+ const talents=Object.fromEntries(Array.from({length:32},(_,i)=>[i,{name:String(i)}]));
+ const ops=engine.routeOps(found,a,talents);assert(ops&&ops.at(-1).s.c===found.pills);
+});
+
+test('seed-only first-pity portfolio is a subset of the full current-state prefix search',()=>{
+ const a=fixture(3),stats=()=>({firstPaid:0});
+ const seed=engine.firstGuaranteeRoots(a,[21],Infinity,1300,stats(),{seedOnly:true});
+ const full=engine.firstGuaranteeRoots(a,[21],Infinity,1300,stats());
+ assert(seed.length>0&&full.length>=seed.length);
+ assert(seed.every(t=>t.parent.lucky>=850&&t.parent.luck<0&&t.lucky===0));
+ for(const t of seed)assert(full.some(x=>x.parent.r===t.parent.r&&x.z===t.z&&x.ids.join()===t.ids.join()&&x.c<=t.c));
+});

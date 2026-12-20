@@ -955,7 +955,7 @@ function compactOnce(a,node,goals,until){
 
 // First guaranteed purple only. Ordinary draws skipped by duplicate filtering
 // advance the natural stream but not the pity counter. Keep both coordinates.
-function firstGuaranteeRoots(a,goals,deadline,cap,stats){
+function firstGuaranteeRoots(a,goals,deadline,cap,stats,opts={}){
  const start=a.start,first=Math.max(1,start.z),wanted=new Set(goals);
  if(start.luck>=0||start.ex||start.ids.some(id=>a.grades[id]===4))return [];
  // A purple eligible at every remaining slot count cannot be bypassed
@@ -1004,7 +1004,7 @@ function firstGuaranteeRoots(a,goals,deadline,cap,stats){
  }
  put(start);
  const last=Math.max(start.lucky,PITY[4]+3);
- for(let l=start.lucky;l<=last&&Date.now()<deadline;l++){
+ for(let l=start.lucky;!opts.seedOnly&&l<=last&&Date.now()<deadline;l++){
   const b=buckets.get(l);if(!b)continue;buckets.delete(l);
   const rows=[...b.values()].sort(byEffort),perZ=[0,0,0,0,0],perStream=new Map(),seen=new Set();
   for(const s of rows){
@@ -1207,6 +1207,9 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
   return s;
  }
  const futureGold=Array.from({length:5},()=>new Int32Array(a.limit+2));
+ const targetFuture=opts.lookahead?new Map(goals.map(id=>[id,new Int32Array(a.limit+2)])):null;
+ if(targetFuture)for(const [id,arr] of targetFuture){let n=0;for(let r=a.limit;r>=1;r--){if(a.raw[r]===id&&a.allow[4][id])n=r;arr[r]=n;}}
+
  for(let z=1;z<=4;z++){let n=0;for(let r=a.limit;r>=1;r--){if(a.allow[z][a.raw[r]]&&a.grades[a.raw[r]]===4)n=r;futureGold[z][r]=n;}}
  function nextNatural(s,z,h){
   let r=futureGold[z][s.r+1];
@@ -1223,6 +1226,17 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
   }
   const mask=s.ids.reduce((m,t,i)=>wanted.has(t)?m|1<<i:m,0),masks=new Set([mask]);
   if(mask)masks.add(0);
+  if(opts.relayMask){
+   const relevant=new Set(s.ids.filter(id=>a.grades[id]===4).map(id=>a.families[id]));
+   for(const id of a.preview(s,6))relevant.add(a.families[id]);
+   const p=nextNatural(s,Math.max(1,s.z),[]);
+   if(p)relevant.add(a.families[a.raw[p]]);
+   for(let m=1;m<1<<s.ids.length;m++){
+    if(pop(m)>=4)continue;
+    const h=hold(s.ids,m);
+    if(h.every(id=>wanted.has(id)||a.grades[id]===4||relevant.has(a.families[id])))masks.add(m);
+   }
+  }
   if(flex) for(let m=mask;m;m=(m-1)&mask)masks.add(m);
   // Preserve an off-target purple that can collide with a later natural
   // purple, but still leave a free slot for the new encounter.
@@ -1233,8 +1247,18 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
    const old=next.get(k);if(old&&byEffort(old.s,s)<=0)continue;
    // Estimate one more acquisition, then favor distinct actual cursors.
    const g=h.filter(id=>wanted.has(id)).length,p=a.preview(s,8),n=nextNatural(s,Math.max(1,z),h);
-   let score=s.c-(opts.goalWeight||1050)*g+Math.min(n?n-s.r:1000,Math.max(0,PITY[Math.max(1,z)]-s.lucky))*0.3*(1+g);
+   let score=s.c-(opts.goalWeight||1050)*g-(opts.relayMask?h.filter(id=>a.grades[id]===4&&!wanted.has(id)).length*80:0)+Math.min(n?n-s.r:1000,Math.max(0,PITY[Math.max(1,z)]-s.lucky))*0.3*(1+g);
    for(let i=0;i<p.length;i++)if(wanted.has(p[i])&&!h.includes(p[i]))score-=Math.max(0,95-i*10);
+   if(targetFuture){
+    const q=a.preview(s,16);let tail=0;
+    for(const id of goals)if(!h.includes(id)){
+     const i=q.indexOf(id),n=targetFuture.get(id)[s.r+1];
+     const forced=i<0?850:Math.min(850,45+i*90);
+     const natural=n?Math.min(850,(n-s.r)*.22):850;
+     tail+=Math.min(forced,natural);
+    }
+    score+=tail*opts.lookahead;
+   }
    next.set(k,{s,m,score});
   }
  }
@@ -1276,7 +1300,7 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
     for(let open=z;open<=4;open++){
      for(let m=0;m<1<<s.ids.length;m++){
       if((m&gm)!==gm||pop(m)>=open||(open===z&&m===mask))continue;
-      if(pop(m)>pop(gm)+1)continue;
+      if(!opts.relayMask&&pop(m)>pop(gm)+1)continue;
       branch(trail(row.s,s,row.m,z,j),m,open,flex+3);
      }
     }
@@ -1313,6 +1337,7 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
   pool=next;
  }
 }
+
 
 function run(opts){
  const {desiredIds,talents,getState,setState,washMulti,exchangeTalent,getAvailableTalents,guard,timeBudgetMs=10000,existingRoutes=[],onVerifiedCandidate=()=>{},progress=()=>{}}=opts;
@@ -1362,6 +1387,22 @@ function run(opts){
    if(opts.firstDeep&&!stats.firstNatural&&goals.length>1&&cap>0){
     const deepStarted=Date.now();
     stats.widePrefixPaid=stats.widePrefixStates=0;
+    // A small concrete prefix portfolio can keep a promising relay from
+    // being pushed out by thousands of more expensive first-pity shapes.
+    // Run only when the ordinary first-pity pass has no candidate.
+    if(!best&&goals.length===4&&goals.every(id=>a.grades[id]===4)&&roots.length){
+     stats.carrierPaid=stats.carrierFree=stats.carrierBranches=stats.carrierRounds=0;
+     progress({...stats,phase:'first-pity-narrow-relay'});
+     const seedPortfolio=firstGuaranteeRoots(a,goals,Date.now()+2500,cap,{firstPaid:0},{seedOnly:true});
+     const shardUntil=Date.now()+34000;
+     for(let z=4;z>=Math.max(1,a.start.z)&&Date.now()<shardUntil&&cap>0;z--){
+      const shard=(seedPortfolio.length?seedPortfolio:roots).filter(t=>t.z===z);
+      if(shard.length)carrierFirstGuarantee(a,shard,goals,Math.min(shardUntil,Date.now()+Math.min(30000,Math.max(1500,shard.length*1500))),cap,stats,accept,
+       {width:3000,near:18,goalWeight:1000,quota:20,fast:true,relayMask:true,lookahead:1.1,openGap:32,flex:3});
+     }
+     stats.narrowRelayPaid=stats.carrierPaid;
+    }
+    const standardDeepStarted=Date.now();
     progress({...stats,phase:'first-pity-wide'});
     const extra=wideFirstGuaranteeRoots(a,goals,Date.now()+18000,cap,stats);
     if(extra.length){
@@ -1378,7 +1419,7 @@ function run(opts){
      // purple, first-guarantee lane gets two additional independent passes.
      // Partial native-verified results remain available throughout.
      if(goals.length===4&&goals.every(id=>a.grades[id]===4)&&cap>0){
-      const extendedUntil=deepStarted+100000;
+      let extendedUntil=Math.min(deepStarted+135000,standardDeepStarted+100000);
       stats.flexPaidBefore=stats.carrierPaid;
       progress({...stats,phase:'first-pity-alignment'});
       carrierFirstGuarantee(a,extra,goals,Math.min(extendedUntil,Date.now()+6000),cap,stats,accept,
@@ -1413,6 +1454,36 @@ function run(opts){
        if(Date.now()<extendedUntil)carrierFirstGuarantee(a,more,goals,Math.min(extendedUntil,Date.now()+10000),cap,stats,accept,
         {width:500,near:22,quota:5,fast:true,openGap:48});
       }
+      // Give the new passes only the extra first-pity budget; do not
+      // take the established wide/fallback passes' time allowance.
+      extendedUntil=deepStarted+135000;
+      if(Date.now()<extendedUntil&&cap>0){
+       const more=wider.length?wider:extra;
+       // For an expensive initial route, rank continuations by future
+       // target positions before exploring broader carrier combinations.
+       if(cap>9000){
+        progress({...stats,phase:'first-pity-table-lookahead'});
+        const before=stats.carrierPaid;
+        carrierFirstGuarantee(a,more,goals,Math.min(extendedUntil,Date.now()+30000),cap,stats,accept,
+         {width:4500,near:10,goalWeight:800,quota:20,fast:true,relayMask:true,lookahead:1.3});
+        stats.tableLookaheadPaid=stats.carrierPaid-before;
+       }
+       if(Date.now()<extendedUntil&&cap>0){
+        progress({...stats,phase:'first-pity-multi-carrier'});
+        const before=stats.carrierPaid;
+        carrierFirstGuarantee(a,more,goals,Math.min(extendedUntil,Date.now()+25000),cap,stats,accept,
+         {width:3500,near:18,goalWeight:1800,quota:16,fast:true,flex:4,relayMask:true,openGap:48});
+        stats.multiCarrierPaid=stats.carrierPaid-before;
+       }
+       if(!stats.tableLookaheadPaid&&Date.now()<extendedUntil&&cap>0){
+        progress({...stats,phase:'first-pity-table-lookahead'});
+        const before=stats.carrierPaid;
+        carrierFirstGuarantee(a,more,goals,Math.min(extendedUntil,Date.now()+25000),cap,stats,accept,
+         {width:4500,near:10,goalWeight:800,quota:20,fast:true,relayMask:true,lookahead:1.3});
+        stats.tableLookaheadPaid=stats.carrierPaid-before;
+       }
+      }
+
      }
     }
     stats.deepElapsedMs=Date.now()-deepStarted;
