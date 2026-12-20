@@ -1184,6 +1184,7 @@ function followFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
 // talent of the incoming purple's family can be kept just before the draw,
 // enabling a verified exchange. Also keep a temporary purple when useful.
 function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
+ let stopped=false;
  const wanted=new Set(goals),count=s=>s.ids.filter(id=>wanted.has(id)).length,width=opts.width||180;
  const near=opts.near||28,seen=new Map(),groups=new Map(),flex=opts.flex||0,fast=!!opts.fast;
  // Keep fixed-mask intervals compact during search. This is an exact
@@ -1217,10 +1218,10 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
   return r;
  }
  function offer(s,next,depth=0){
-  if(!s||s.c>cap||s.w>5000||depth>14||Date.now()>=deadline)return;
+  if(stopped||!s||s.c>cap||s.w>5000||depth>14||Date.now()>=deadline)return;
   const state=s.z+'|'+s.r+'|'+s.luck+'|'+s.lucky+'|'+keyIds(s.ids),prev=seen.get(state);
   if(prev!=null&&prev<=s.c)return;seen.set(state,s.c);
-  if(all(s.ids,goals)){const full=expandTrail(s);if(accept(full))cap=s.c-1;return;}
+  if(all(s.ids,goals)){const full=expandTrail(s);if(accept(full)){cap=s.c-1;if(opts.stopOnAccept)stopped=true;}return;}
   for(let i=0;i<s.ids.length;i++){
    const t=a.exchange(s,i);if(t){stats.carrierFree++;offer(attach(t,s,{ex:i}),next,depth+1);}
   }
@@ -1268,7 +1269,7 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
   function hit(t){return !t.lucky||count(t)>heldGoals;}
   function branch(s,extra,open=z,steps=near+5){
    const h=hold(s.ids,extra),key=s.r+'|'+s.lucky+'|'+open+'|'+keyIds(h);
-   if(branched.has(key)||pop(extra)>=open)return;branched.add(key);
+   if(stopped||branched.has(key)||pop(extra)>=open)return;branched.add(key);
    let u=s,m=extra;
    // A kept carrier can bridge to the coming natural or forced reward.
    // Try only within the local event window, with the paid state intact.
@@ -1280,7 +1281,7 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
    }
   }
   for(let j=0;j<=(PITY[4]+2)*(opts.skipEvents?opts.skipEvents+1:1)&&s.w<5000;j++){
-   if(!(j&15)&&Date.now()>=deadline)return;
+   if(stopped||(!(j&15)&&Date.now()>=deadline))return;
    const h=hold(s.ids,mask),n=nextNatural(s,z,h);
    const families=new Set();
    if(n&&n-s.r<=near)families.add(a.families[a.raw[n]]);
@@ -1322,9 +1323,9 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
     }
   }
  }
- for(const s of roots){if(Date.now()>=deadline||s.c>cap)break;offer(s,groups);}
+ for(const s of roots){if(stopped||Date.now()>=deadline||s.c>cap)break;offer(s,groups);}
  let pool=groups;
- for(let round=0;round<(opts.rounds||10)&&pool.size&&Date.now()<deadline;round++){
+ for(let round=0;round<(opts.rounds||10)&&pool.size&&!stopped&&Date.now()<deadline;round++){
   const rows=[...pool.values()].sort((a,b)=>a.score-b.score),next=new Map(),quota=new Map(),selected=[];
   // Retain a broad set of exchange cursors. A lower-cost first purple is
   // not necessarily a lower-cost way to the full requested combination.
@@ -1335,7 +1336,7 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
   }
 
   for(const row of selected){
-   if(Date.now()>=deadline)break;
+   if(stopped||Date.now()>=deadline)break;
    for(let z=Math.max(1,row.s.z,pop(row.m)+1);z<=4;z++)scan(row,z,next);
   }
   stats.carrierRounds++;
@@ -1810,6 +1811,35 @@ function refineTableBridges(a,route,goals,talents,deadline,stats,accept,opts={})
  for(const W of wins){if(Date.now()>=deadline||improved||stats.bridgeStates>=(opts.maxStates||950000))break;stats.bridgeWindows++;run(W,Math.min(deadline,Date.now()+(opts.windowMs||6500)));}
 }
 
+// Direct opening cohorts keep each legal initial slot count independent.
+// A natural purple at a larger slot count must not prevent a genuine first
+// pity at a smaller slot count from competing. These are normal unlocked
+// washes, not saved paths or forced reward-table overrides.
+function openingTableCohorts(a,goals,deadline,cap,stats,accept,opts={}){
+ if(a.start.luck>=0)return;
+ let best=null;
+ const valid=(x)=>{if(x.c>cap)return false;const ok=accept(x);if(ok){cap=x.c-1;best=x.c;}return ok;};
+ for(let z=Math.max(1,a.start.z);z<=4&&Date.now()<deadline;z++){
+  let s=a.start,root=null;
+  for(let j=0;j<=PITY[4]*3+3&&s.c<=Math.min(cap,4000);j++){
+   if((j&31)===0&&Date.now()>=deadline)break;
+   // Continue past any ordinary natural purple; only an actual table
+   // initialization is a root.
+   const t=a.wash(s,0,z);stats.openingTablePaid=(stats.openingTablePaid||0)+1;
+   if(!t||t.c>cap)break;s=attach(t,s,{mask:0,z});
+   if(s.luck>=0){root=s;break;}
+  }
+  if(!root)continue;
+  stats.openingTableRoots=(stats.openingTableRoots||0)+1;
+  const until=Math.min(deadline,Date.now()+(opts.shardMs||10000));
+  directFirstGuarantee(a,[root],goals,Math.min(until,Date.now()+700),cap,stats,valid,4);
+  carrierFirstGuarantee(a,[root],goals,until,cap,stats,valid,
+   {width:1600,goalWeight:1250,near:14,quota:12,fast:true,relayMask:true,lookahead:1.1,openGap:32,flex:3,skipEvents:2,cursorBin:90,rounds:16,stopOnAccept:true});
+  if(best!=null&&opts.stopOnHit!==false)break;
+ }
+ return best;
+}
+
 function run(opts){
  const {desiredIds,talents,getState,setState,washMulti,exchangeTalent,getAvailableTalents,guard,timeBudgetMs=10000,existingRoutes=[],onVerifiedCandidate=()=>{},progress=()=>{}}=opts;
  const goals=desiredIds.map(Number);if((opts.firstOnly?goals.length<1||goals.length>4:goals.length!==4)||new Set(goals).size!==goals.length)return {routes:[],diagnostics:{skipped:'shape'}};
@@ -1894,6 +1924,19 @@ function run(opts){
       const bridge={};
       refineTableBridges(a,best,goals,talents,Math.min(until,Date.now()+20000),bridge,accept,{width:260,windowMs:5500,maxStates:950000});
       stats.tableBridgePaid=bridge.bridgePaid||0;stats.tableBridgeStates=bridge.bridgeStates||0;
+     }
+     if(best&&cap>0&&Date.now()<until){
+      const cohort={carrierPaid:0,carrierFree:0,carrierBranches:0,carrierRounds:0,directFirstPaid:0};
+      const before=best.pills;
+      progress({...stats,phase:'opening-table-cohort'});
+      openingTableCohorts(a,goals,Math.min(until,Date.now()+14000),cap,cohort,accept);
+      stats.openingTablePaid=(cohort.openingTablePaid||0)+cohort.carrierPaid;
+      if(best.pills<before){
+       const refine={};
+       progress({...stats,phase:'opening-table-refine'});
+       refineSameTableCorridors(a,best,goals,talents,Date.now()+18000,refine,accept,{prefixFirst:true,width:720,rankW:60,bin:5,maxStates:2100000});
+       stats.openingTableRefinePaid=refine.intervalPaid||0;
+      }
      }
     }
     earlyNaturalSpent=Date.now()-begin;stats.deepElapsedMs=earlyNaturalSpent;
@@ -2205,6 +2248,6 @@ function run(opts){
   return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
  }finally{restore(original);}
 }
-root.YYExpandedMilestoneDP={run,refineOrdinaryIntervals,refineSameTableCorridors,refineTableBridges,refineFirstGuaranteePrefix,hasEarlyNatural,firstGuaranteeRoots,wideFirstGuaranteeRoots,carrierFirstGuarantee,directFirstGuarantee,accelerator,widerPityPrograms,plans,materialize,routeOps,searchAnchor,searchOpeningConvergence,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms,compoundPrograms};
+root.YYExpandedMilestoneDP={run,openingTableCohorts,refineOrdinaryIntervals,refineSameTableCorridors,refineTableBridges,refineFirstGuaranteePrefix,hasEarlyNatural,firstGuaranteeRoots,wideFirstGuaranteeRoots,carrierFirstGuarantee,directFirstGuarantee,accelerator,widerPityPrograms,plans,materialize,routeOps,searchAnchor,searchOpeningConvergence,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms,compoundPrograms};
 if(typeof module!=='undefined')module.exports=root.YYExpandedMilestoneDP;
 })(typeof self!=='undefined'?self:globalThis);

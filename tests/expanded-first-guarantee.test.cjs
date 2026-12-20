@@ -221,3 +221,21 @@ test('same-table corridor refinement replays the complete route after a differen
  assert(found&&found.c<82);assert.equal(found.r,s.r);assert.equal(found.luck,s.luck);assert.deepEqual(found.ids,s.ids);
  const replay=engine.routeOps(engine.materialize(found,goals),a,talents);assert(replay);assert.equal(replay.at(-1).s.c,found.c);
 });
+
+test('independent opening cohorts visit every legal first-pity slot count',()=>{
+ for(const [z,lucky] of [[1,700],[2,800],[3,850],[4,900]]){
+  const a=fixture(z,lucky);
+  const reward=a.wash(a.start,0,z),id=reward.ids.find(x=>a.grades[x]===4),goals=[id];
+  assert(id&&reward.luck>=0);
+  const stats={carrierPaid:0,carrierFree:0,carrierBranches:0,carrierRounds:0,directFirstPaid:0};
+  let found;
+  engine.openingTableCohorts(a,goals,Infinity,reward.c,stats,t=>{found=t;return true;});
+  assert(found&&found.c===reward.c&&found.ids.includes(id)&&found.z===z);
+  assert.equal(stats.openingTableRoots,1);
+  const talents=Object.fromEntries(Array.from({length:32},(_,i)=>[i,{name:String(i)}]));
+  assert(engine.routeOps(engine.materialize(found,goals),a,talents));
+ }
+ const a=fixture(1);a.start.luck=0;const stats={};
+ engine.openingTableCohorts(a,[21],Infinity,2000,stats,()=>{assert.fail('already initialized table')});
+ assert.equal(stats.openingTableRoots,undefined);
+});
