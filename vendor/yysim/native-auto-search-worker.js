@@ -122,14 +122,14 @@ self.addEventListener('message',async event=>{
    try{
     importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
      '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
-     '../../engine/expanded-milestone-dp.js?rev=20261220-milestone-v122');
+     '../../engine/expanded-milestone-dp.js?rev=20261221-milestone-v124');
     progress({phase:'expanded-first-guarantee',stage:'확장 탐색 · 첫 자맥 천장 전 잠금·칸 개방 비교'});
     firstGuarantee=self.YYExpandedMilestoneDP.run({desiredIds:ids,talents:TALENT_DATA,firstOnly:true,firstDeep:true,
      getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
      getAvailableTalents:wasmGetAvailableTalents,guard:canonical(),initialBest:quickBound,timeBudgetMs:3500,
      onVerifiedCandidate:routes=>publishPartial({routes},{method:'expanded-first-guarantee'},'확장 탐색 · 도맥법 경로 검증'),
-     progress:data=>{if(['first-pity-wide','first-pity-carrier','first-pity-alignment','first-pity-portfolio','first-pity-opening-gap','first-pity-unbounded-fallback','first-pity-multi-carrier','first-pity-table-lookahead','first-pity-narrow-relay','first-pity-prefix-refine','first-natural-skip-events','ordinary-interval-refine','ordinary-corridor-refine','ordinary-table-bridge','opening-table-cohort','opening-table-alternate','opening-table-refine'].includes(data.phase))progress({...data,stage:data.phase==='first-pity-wide'?'확장 탐색 · 도맥법 천장 위치 확대 비교':data.phase==='first-pity-alignment'?'확장 탐색 · 도맥법 보상 직전 잠금 비교':data.phase==='first-pity-portfolio'?'확장 탐색 · 도맥법 저비용 우회 경로 비교':data.phase==='first-pity-opening-gap'?'확장 탐색 · 도맥법 도중 칸 개방 비교':data.phase==='first-pity-unbounded-fallback'?'확장 탐색 · 도맥법 추가 소모 한도 비교':data.phase==='first-pity-multi-carrier'?'확장 탐색 · 도맥법 다중 충돌교체 비교':data.phase==='first-pity-table-lookahead'?'확장 탐색 · 후속 천장 재능 조합 비교':data.phase==='first-pity-narrow-relay'?'확장 탐색 · 도맥법 초기 보상 연쇄 치환 비교':data.phase==='first-pity-prefix-refine'?'확장 탐색 · 천장 전 소모량 절감 비교':data.phase==='first-natural-skip-events'?'확장 탐색 · 일반 자맥 연속 보상 비교':data.phase==='ordinary-interval-refine'?'확장 탐색 · 천장 사이 일반맥 소모량 절감 비교':data.phase==='ordinary-corridor-refine'?'확장 탐색 · 동일 보상표 후속 구간 절감 비교':data.phase==='ordinary-table-bridge'?'확장 탐색 · 천장과 충돌교체 순서 비교':data.phase==='opening-table-cohort'?'확장 탐색 · 최초 칸 수별 보상표 비교':data.phase==='opening-table-alternate'?'확장 탐색 · 독립 칸 수별 후속 경로 비교':data.phase==='opening-table-refine'?'확장 탐색 · 새 보상표 후속 비용 절감 비교':'확장 탐색 · 도맥법 충돌교체 및 후속 자맥 비교'});}});
-    firstDeepElapsed=Math.max(0,Math.min(ids.length===4&&ids.every(id=>Number(TALENT_DATA[id]?.pinzhi)===4)?299000:35000,Number(firstGuarantee?.diagnostics?.deepElapsedMs)||0));
+     progress:data=>{if(['first-pity-wide','first-pity-carrier','first-pity-alignment','first-pity-portfolio','first-pity-opening-gap','first-pity-unbounded-fallback','first-pity-multi-carrier','first-pity-table-lookahead','first-pity-narrow-relay','first-pity-prefix-refine','first-natural-skip-events','ordinary-interval-refine','ordinary-corridor-refine','ordinary-table-bridge','opening-table-cohort','opening-table-alternate','opening-table-refine','first-pity-counter-table'].includes(data.phase))progress({...data,stage:data.phase==='first-pity-wide'?'확장 탐색 · 도맥법 천장 위치 확대 비교':data.phase==='first-pity-alignment'?'확장 탐색 · 도맥법 보상 직전 잠금 비교':data.phase==='first-pity-portfolio'?'확장 탐색 · 도맥법 저비용 우회 경로 비교':data.phase==='first-pity-opening-gap'?'확장 탐색 · 도맥법 도중 칸 개방 비교':data.phase==='first-pity-unbounded-fallback'?'확장 탐색 · 도맥법 추가 소모 한도 비교':data.phase==='first-pity-multi-carrier'?'확장 탐색 · 도맥법 다중 충돌교체 비교':data.phase==='first-pity-table-lookahead'?'확장 탐색 · 후속 천장 재능 조합 비교':data.phase==='first-pity-narrow-relay'?'확장 탐색 · 도맥법 초기 보상 연쇄 치환 비교':data.phase==='first-pity-prefix-refine'?'확장 탐색 · 천장 전 소모량 절감 비교':data.phase==='first-natural-skip-events'?'확장 탐색 · 일반 자맥 연속 보상 비교':data.phase==='ordinary-interval-refine'?'확장 탐색 · 천장 사이 일반맥 소모량 절감 비교':data.phase==='ordinary-corridor-refine'?'확장 탐색 · 동일 보상표 후속 구간 절감 비교':data.phase==='ordinary-table-bridge'?'확장 탐색 · 천장과 충돌교체 순서 비교':data.phase==='opening-table-cohort'?'확장 탐색 · 최초 칸 수별 보상표 비교':data.phase==='opening-table-alternate'?'확장 탐색 · 독립 칸 수별 후속 경로 비교':data.phase==='opening-table-refine'?'확장 탐색 · 새 보상표 후속 비용 절감 비교':data.phase==='first-pity-counter-table'?'확장 탐색 · 천장 전 일반맥 삭제 조합 비교':'확장 탐색 · 도맥법 충돌교체 및 후속 자맥 비교'});}});
+    firstDeepElapsed=Math.max(0,Math.min(ids.length===4&&ids.every(id=>Number(TALENT_DATA[id]?.pinzhi)===4)?354000:35000,Number(firstGuarantee?.diagnostics?.deepElapsedMs)||0));
    }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;firstGuaranteeError=String(error?.message||error);}
   }
   const mixedMilestones=expanded&&ids.length===4&&ids.filter(id=>Number(TALENT_DATA[String(id)]?.pinzhi)===4).length===3&&ids.filter(id=>[2,3].includes(Number(TALENT_DATA[String(id)]?.pinzhi))).length===1;
@@ -138,7 +138,7 @@ self.addEventListener('message',async event=>{
    try{
     importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
      '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
-     '../../engine/expanded-milestone-dp.js?rev=20261220-milestone-v122');
+     '../../engine/expanded-milestone-dp.js?rev=20261221-milestone-v124');
     progress({phase:'expanded-milestone-dp',completed:2,total:4,stage:'확장 탐색 · 자맥 출현 및 확정 보상 시점 비교'});
     milestoneDP=self.YYExpandedMilestoneDP.run({desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
@@ -577,7 +577,7 @@ self.addEventListener('message',async event=>{
       if(convergenceBudget>=2000)try{
        importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
         '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
-        '../../engine/expanded-milestone-dp.js?rev=20261220-milestone-v122');
+        '../../engine/expanded-milestone-dp.js?rev=20261221-milestone-v124');
        const input=candidates.slice().sort((a,b)=>Number(a.pills)-Number(b.pills)).slice(0,4)
         // Provisional eligibility only; collect replays every candidate
         // before it can enter the convergence lane.

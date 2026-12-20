@@ -253,3 +253,38 @@ test('alternate opening cohort can start at a wider legal opening without a one-
  const talents=Object.fromEntries(Array.from({length:32},(_,i)=>[i,{name:String(i)}]));
  assert(engine.routeOps(engine.materialize(found,[id]),a,talents));
 });
+
+test('counter layer roots replay all opening counts and the pity transition',()=>{
+ for(const [z,threshold] of [[1,700],[2,800],[3,850],[4,900]]){
+  const a=fixture(z,threshold-4),stats={};
+  const roots=engine.counterTableRoots(a,[21,22,23,24],Infinity,80,stats,{limit:36});
+  assert(roots.some(s=>s.z===z));
+  assert(stats.counterTablePaid>0&&stats.counterTableRoots>=roots.length);
+  const talents=Object.fromEntries(Array.from({length:32},(_,i)=>[i,{name:String(i)}]));
+  for(const s of roots){
+   const route=engine.materialize(s,[]);
+   const rows=engine.routeOps(route,a,talents);
+   assert(rows&&s.luck>=0&&s.lucky===0&&s.parent.lucky>=[0,700,800,850,900][s.z]);
+   assert(rows.slice(0,-1).every(r=>r.s.luck<0&&!r.s.ids.some(x=>a.grades[x]===4)));
+  }
+ }
+});
+test('counter layer roots reject earlier natural purple and initialized tables',()=>{
+ const a=fixture(3,845,true);
+ // A natural purple before any threshold is unavoidable at this opening.
+ a.raw[1]=21;
+ assert.deepEqual(engine.counterTableRoots(a,[21],Infinity,80,{}),[]);
+ for(const extra of [{luck:20},{ex:1},{ids:[21]}]){
+  const b=fixture(3,850);Object.assign(b.start,extra);
+  assert.deepEqual(engine.counterTableRoots(b,[21],Infinity,80,{}),[]);
+ }
+});
+test('counter table continuation passes targets through both search stages',()=>{
+ const a=fixture(4,900);a.start.ids=[21,22,23];
+ // The real lane excludes a previous purple, so test the uninitialized
+ // no-purple case, with synthetic naturally occurring target opportunities.
+ a.start.ids=[1,2,3];
+ const stats={carrierPaid:0,carrierFree:0,carrierBranches:0,carrierRounds:0,directFirstPaid:0};
+ assert.doesNotThrow(()=>engine.counterTableContinuation(a,[21,22,23,24],Date.now()+100,20,stats,()=>false,{limit:2}));
+ assert(stats.counterTableSelected>0);
+});

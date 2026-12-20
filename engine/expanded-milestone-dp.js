@@ -1840,6 +1840,79 @@ function openingTableCohorts(a,goals,deadline,cap,stats,accept,opts={}){
  return best;
 }
 
+// Separate ordinary-draw counter layers. Project locks before deduplicating,
+// retaining alternative raw-stream positions for each actual pity counter.
+// Compact path arena avoids retaining millions of full parent objects.
+function counterTableRoots(a,goals,deadline,cap,stats,opts={}){
+ const s0=a.start,first=Math.max(1,s0.z);
+ if(s0.luck>=0||s0.ex||s0.ids.some(id=>a.grades[id]===4))return [];
+ const quota=opts.quota||3,rawMax=Math.min(a.ord[a.limit],opts.rawMax||1200),costMax=Math.min(cap,opts.costMax||1400);
+ const layers=Array.from({length:905},()=>new Map()),roots=new Map();
+ const block=1<<19,pathPar=[],pathOp=[];let count=0;
+ function pushPath(parent,op){
+  const i=count++,b=i>>>19,j=i&(block-1);
+  if(!pathPar[b]){pathPar[b]=new Int32Array(block);pathOp[b]=new Uint8Array(block);}
+  pathPar[b][j]=parent;pathOp[b][j]=op;return i;
+ }
+ const rootRank=s=>{const pv=a.preview(s,12);let rank=s.c;
+  for(const id of goals)if(!s.ids.includes(id)){const j=pv.indexOf(id);rank+=(j<0?1000:120*j)-50;}return rank;
+ };
+ const offer=(s,par)=>{
+  if(s.c>costMax||s.luck>=0||a.pos(s)>rawMax||s.lucky>903)return;
+  const b=layers[s.lucky];
+  for(let mask=0;mask<1<<s.ids.length;mask++){
+   const h=hold(s.ids,mask);if(h.length>=4)continue;
+   for(let z=Math.max(first,s.z,h.length+1);z<=4;z++){
+    if(s.c+Math.max(0,PITY[z]-s.lucky)+COST[z]>costMax)continue;
+    const key=(z*512**3+keyIds(h))*32768+s.r,old=b.get(key);
+    if(old&&old.c<=s.c)continue;
+    b.set(key,{r:s.r,z,ids:h,c:s.c,lucky:s.lucky,luck:-1,w:s.w,ex:s.ex,mask:(1<<h.length)-1,par,lock:mask});
+   }
+  }
+ };
+ offer(s0,-1);
+ for(let l=s0.lucky;l<layers.length&&Date.now()<deadline;l++){
+  const b=layers[l];if(!b.size)continue;
+  const rows=[...b.values()].sort((x,y)=>x.c-y.c||x.ids.length-y.ids.length);b.clear();
+  const qs=new Map();
+  for(let i=0;i<rows.length;i++){
+   if((i&1023)===0&&Date.now()>=deadline)break;
+   const h=rows[i],k=(h.z*32768+h.r)*4+h.ids.length,n=qs.get(k)||0;
+   if(n>=quota)continue;qs.set(k,n+1);
+   stats.counterTablePaid=(stats.counterTablePaid||0)+1;
+   const t=a.wash(h,h.mask,h.z);
+   if(!t||t.c>costMax||a.pos(t)>rawMax||t.luck<0&&!t.lucky)continue;
+   const par=pushPath(h.par,(h.z<<4)|h.lock);
+   if(t.luck>=0){
+    const key=t.luck+'|'+t.z+'|'+goals.filter(id=>t.ids.includes(id)).join(),rank=rootRank(t),old=roots.get(key);
+    if(!old||rank<old.rank||rank===old.rank&&t.c<old.s.c)roots.set(key,{s:t,par,rank});
+   }else offer(t,par);
+  }
+ }
+ const ranked=[...roots.values()].sort((x,y)=>x.rank-y.rank||x.s.c-y.s.c),result=[],seen=new Set();
+ stats.counterTableRoots=ranked.length;
+ for(const x of ranked){
+  if(result.length>=(opts.limit||24)||seen.has(x.s.luck))continue;
+  const ops=[];for(let i=x.par;i>=0;i=pathPar[i>>>19][i&(block-1)])ops.push(pathOp[i>>>19][i&(block-1)]);
+  let s=s0;
+  for(let i=ops.length-1;i>=0;i--){const op=ops[i],z=op>>4,mask=op&15,t=a.wash(s,mask,z);if(!t){s=null;break;}s=attach(t,s,{mask,z});}
+  if(!s||s.c!==x.s.c||s.r!==x.s.r||s.luck!==x.s.luck||s.ids.join()!==x.s.ids.join())continue;
+  seen.add(s.luck);result.push(s);
+ }
+ return result;
+}
+function counterTableContinuation(a,goals,deadline,cap,stats,accept,opts={}){
+ const start=Date.now(),roots=counterTableRoots(a,goals,Math.min(deadline,start+(opts.rootMs||30000)),cap,stats,opts);
+ stats.counterTableSelected=roots.length;
+ for(const t of roots){
+  if(Date.now()>=deadline||cap<=0)break;
+  const finish=Math.min(deadline,Date.now()+4600);
+  const acceptLower=s=>{if(s.c>cap)return false;const yes=accept(s);if(yes)cap=s.c-1;return yes;};
+  directFirstGuarantee(a,[t],goals,Math.min(finish,Date.now()+600),cap,stats,acceptLower,4);
+  carrierFirstGuarantee(a,[t],goals,finish,cap,stats,acceptLower,{width:1200,goalWeight:980,near:18,quota:15,fast:true,relayMask:true,lookahead:1.15,openGap:28,flex:4,skipEvents:3,cursorBin:80,rounds:24});
+ }
+}
+
 function run(opts){
  const {desiredIds,talents,getState,setState,washMulti,exchangeTalent,getAvailableTalents,guard,timeBudgetMs=10000,existingRoutes=[],onVerifiedCandidate=()=>{},progress=()=>{}}=opts;
  const goals=desiredIds.map(Number);if((opts.firstOnly?goals.length<1||goals.length>4:goals.length!==4)||new Set(goals).size!==goals.length)return {routes:[],diagnostics:{skipped:'shape'}};
@@ -2070,6 +2143,17 @@ function run(opts){
     refinePrefix();
     stats.deepElapsedMs=earlyNaturalSpent+Date.now()-deepStarted;
    }
+   // Independent counter-layer portfolio. This lane is additive: earlier
+   // search limits are untouched, and every accepted route is native-replayed.
+   if(opts.firstDeep&&goals.length===4&&goals.every(id=>a.grades[id]===4)&&!stats.firstNatural&&cap>0&&a.start.luck<0){
+    const began=Date.now(),local={carrierPaid:0,carrierFree:0,carrierBranches:0,carrierRounds:0,directFirstPaid:0};
+    progress({...stats,phase:'first-pity-counter-table'});
+    counterTableContinuation(a,goals,began+55000,cap,local,accept);
+    stats.counterTablePaid=(local.counterTablePaid||0)+local.carrierPaid+local.directFirstPaid;
+    stats.counterTableRoots=local.counterTableRoots||0;
+    stats.counterTableSelected=local.counterTableSelected||0;
+    stats.deepElapsedMs=(stats.deepElapsedMs||0)+Date.now()-began;
+   }
    return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
   }
   let previewTime=Math.min(8000,Math.floor(timeBudgetMs*.08));
@@ -2262,6 +2346,6 @@ function run(opts){
   return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
  }finally{restore(original);}
 }
-root.YYExpandedMilestoneDP={run,openingTableCohorts,refineOrdinaryIntervals,refineSameTableCorridors,refineTableBridges,refineFirstGuaranteePrefix,hasEarlyNatural,firstGuaranteeRoots,wideFirstGuaranteeRoots,carrierFirstGuarantee,directFirstGuarantee,accelerator,widerPityPrograms,plans,materialize,routeOps,searchAnchor,searchOpeningConvergence,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms,compoundPrograms};
+root.YYExpandedMilestoneDP={run,counterTableRoots,counterTableContinuation,openingTableCohorts,refineOrdinaryIntervals,refineSameTableCorridors,refineTableBridges,refineFirstGuaranteePrefix,hasEarlyNatural,firstGuaranteeRoots,wideFirstGuaranteeRoots,carrierFirstGuarantee,directFirstGuarantee,accelerator,widerPityPrograms,plans,materialize,routeOps,searchAnchor,searchOpeningConvergence,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms,compoundPrograms};
 if(typeof module!=='undefined')module.exports=root.YYExpandedMilestoneDP;
 })(typeof self!=='undefined'?self:globalThis);
