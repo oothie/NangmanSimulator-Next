@@ -157,3 +157,39 @@ test('seed-only first-pity portfolio is a subset of the full current-state prefi
  assert(seed.every(t=>t.parent.lucky>=850&&t.parent.luck<0&&t.lucky===0));
  for(const t of seed)assert(full.some(x=>x.parent.r===t.parent.r&&x.z===t.z&&x.ids.join()===t.ids.join()&&x.c<=t.c));
 });
+
+test('ordinary continuation eligibility does not classify a natural reward as pity',()=>{
+ const a=fixture(2,0,true),b=fixture(2);
+ assert.equal(engine.hasEarlyNatural(a),true);
+ assert.equal(engine.hasEarlyNatural(b),false);
+ a.start.luck=0;assert.equal(engine.hasEarlyNatural(a),false);
+});
+test('prefix refinement lowers paid cost while keeping the first reward table and raw cursor',()=>{
+ const a=fixture(2);
+ let s=a.start;
+ const step=mask=>{const t=a.wash(s,mask,2);assert(t);s={...t,parent:s,op:{mask,z:2}};};
+ for(let i=0;i<399;i++)step(0);
+ step(1);step(1);assert.equal(s.lucky,800);
+ step(0);assert.equal(s.c,806);assert.equal(s.lucky,0);
+ const goals=s.ids.slice(),route=engine.materialize(s,goals);
+ const talents=Object.fromEntries(Array.from({length:32},(_,i)=>[i,{name:String(i)}]));
+ let found=null;const stats={};
+ engine.refineFirstGuaranteePrefix(a,route,goals,talents,Infinity,stats,t=>{found=t;return true;});
+ assert(found);assert.equal(found.c,802);assert.equal(found.r,s.r);assert.equal(found.luck,s.luck);assert.deepEqual(found.ids,s.ids);
+ const replay=engine.routeOps(engine.materialize(found,goals),a,talents);
+ assert(replay);assert.equal(replay.at(-1).s.c,802);
+});
+test('skipping discarded natural rewards within a compact interval retains replay parity',()=>{
+ const a=fixture(2);
+ for(const [r,id] of [[5,25],[20,26],[35,21]])a.raw[r]=id;
+ const goals=[21],stats={carrierPaid:0,carrierFree:0,carrierBranches:0,carrierRounds:0};
+ let best=null;
+ engine.carrierFirstGuarantee(a,[a.start],goals,Infinity,100,stats,t=>{
+  const r=engine.materialize(t,goals);
+  if(!best||r.pills<best.pills)best=r;return true;
+ },{width:40,near:8,fast:true,relayMask:true,skipEvents:3,cursorBin:64,rounds:1});
+ assert(best&&best.final_slots.some(x=>x.id===21));
+ const talents=Object.fromEntries(Array.from({length:32},(_,i)=>[i,{name:String(i)}]));
+ const replay=engine.routeOps(best,a,talents);
+ assert(replay&&replay.at(-1).s.c===best.pills&&replay.at(-1).s.w===best.washes);
+});

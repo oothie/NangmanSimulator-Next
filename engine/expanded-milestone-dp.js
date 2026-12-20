@@ -1264,7 +1264,7 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
  }
  function scan(row,z,next){
   const mandatory=hold(row.s.ids,row.m),heldGoals=mandatory.filter(id=>wanted.has(id)).length;let s=row.s,mask=row.m;
-  const branched=new Set();
+  const branched=new Set();let ignoredRewards=0;
   function hit(t){return !t.lucky||count(t)>heldGoals;}
   function branch(s,extra,open=z,steps=near+5){
    const h=hold(s.ids,extra),key=s.r+'|'+s.lucky+'|'+open+'|'+keyIds(h);
@@ -1279,7 +1279,7 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
     if(hit(u)){stats.carrierBranches++;offer(trail(s,u,extra,open,j+1),next);return;}
    }
   }
-  for(let j=0;j<=PITY[4]+2&&s.w<5000;j++){
+  for(let j=0;j<=(PITY[4]+2)*(opts.skipEvents?opts.skipEvents+1:1)&&s.w<5000;j++){
    if(!(j&15)&&Date.now()>=deadline)return;
    const h=hold(s.ids,mask),n=nextNatural(s,z,h);
    const families=new Set();
@@ -1314,18 +1314,23 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
    const t=a.wash(s,mask,z);stats.carrierPaid++;
    if(!t||t.c>cap)return;
    s=fast?t:attach(t,s,{mask,z});mask=s.mask;
-   if(hit(s)){offer(trail(row.s,s,row.m,z,j+1),next);return;}
+   if(hit(s)){
+     offer(trail(row.s,s,row.m,z,j+1),next);
+     // Do not spend an entire beam round on every discarded purple.
+     // The fixed-mask continuation remains a legal paid path.
+     if(!opts.skipEvents||count(s)>heldGoals||++ignoredRewards>opts.skipEvents)return;
+    }
   }
  }
  for(const s of roots){if(Date.now()>=deadline||s.c>cap)break;offer(s,groups);}
  let pool=groups;
- for(let round=0;round<10&&pool.size&&Date.now()<deadline;round++){
+ for(let round=0;round<(opts.rounds||10)&&pool.size&&Date.now()<deadline;round++){
   const rows=[...pool.values()].sort((a,b)=>a.score-b.score),next=new Map(),quota=new Map(),selected=[];
   // Retain a broad set of exchange cursors. A lower-cost first purple is
   // not necessarily a lower-cost way to the full requested combination.
   for(const row of rows){
    if(selected.length>=width)break;
-   const key=row.s.luck+'|'+keyIds(hold(row.s.ids,row.m)),q=quota.get(key)||0;
+   const key=row.s.luck+'|'+keyIds(hold(row.s.ids,row.m))+(opts.cursorBin?'|'+Math.floor(row.s.r/opts.cursorBin):''),q=quota.get(key)||0;
    if(q>=(opts.quota||3))continue;quota.set(key,q+1);selected.push(row);
   }
 
@@ -1335,6 +1340,97 @@ function carrierFirstGuarantee(a,roots,goals,deadline,cap,stats,accept,opts={}){
   }
   stats.carrierRounds++;
   pool=next;
+ }
+}
+
+// Some slot layouts see a natural purple before their first guaranteed
+// reward even when a different layout has a genuine first-pity route.
+// Explore this as an independent ordinary continuation, not as 도맥법.
+function hasEarlyNatural(a){
+ if(a.start.luck>=0)return false;
+ for(let z=Math.max(1,a.start.z);z<=4;z++){
+  let s=a.start;
+  for(let j=0;j<=PITY[z]+2;j++){
+   const t=a.wash(s,0,z);if(!t)break;s=t;
+   if(s.lucky===0){if(s.luck<0)return true;break;}
+  }
+ }
+ return false;
+}
+
+// Rebuild only the ordinary prefix of a verified first-pity route. The
+// target table is determined by the current route's actual pre-pity
+// cursor, not by a saved seed or a character-specific recipe.
+// All candidates are replayed by the same native verification gate.
+function refineFirstGuaranteePrefix(a,route,goals,talents,deadline,stats,accept){
+ const ops=routeOps(route,a,talents);if(!ops)return;
+ const rows=linkReference(ops,a);if(!rows)return;
+ const i=rows.findIndex((x,j)=>j>0&&x.s.luck>=0&&rows[j-1].s.luck<0);
+ if(i<1||rows[i-1].op.ex!=null||rows[i].s.lucky!==0)return;
+ const before=rows[i-1].s,after=rows[i].s,Z=after.z,T=before.r;
+ if(before.lucky<PITY[Z])return;
+ const lower=a.start.c+Math.max(0,PITY[Z]-a.start.lucky)+COST[Z],maxCut=after.c-1;
+ if(maxCut<lower)return;
+ stats.prefixRefinePaid=stats.prefixRefineStates=stats.prefixRefineMatches=0;
+ let improved=false;
+ function join(t){
+  if(t.r!==after.r||t.luck!==after.luck||t.z!==Z)return;
+  stats.prefixRefineMatches++;
+  if(t.c>=after.c)return;
+  let u=t;
+  for(let j=i;j<rows.length-1;j++){
+   if((j&63)===0&&Date.now()>=deadline)return;
+   const row=rows[j],o=row.op;let t,op;
+   if(o.ex!=null){const k=u.ids.indexOf(row.s.ids[o.ex]);if(k<0)return;op={ex:k};t=a.exchange(u,k);}
+   else{let mask=0;for(const id of hold(row.s.ids,o.mask)){const k=u.ids.indexOf(id);if(k<0)return;mask|=1<<k;}
+    op={mask,z:Math.max(u.z,o.z)};t=a.wash(u,mask,op.z);}
+   if(!t||t.c>=route.pills)return;u=attach(t,u,op);
+  }
+  if(u.c<route.pills&&all(u.ids,goals)&&accept(u))improved=true;
+ }
+ // A small surplus-cost bound dramatically reduces the number of ordinary
+ // prefixes. Widen only when needed and never discard an incumbent route.
+ const cuts=[...new Set([Math.min(maxCut,lower+12),Math.min(maxCut,lower+24),maxCut])];
+ for(const cut of cuts){
+  if(Date.now()>=deadline||improved)break;
+  const buckets=Array.from({length:PITY[Z]+4},()=>new Map());
+  const key=s=>s.z+'|'+s.r+'|'+keyIds(s.ids);
+  function push(t,p,op){
+   if(!t||t.luck>=0||(!t.lucky&&t.r!==0)||t.z>Z||t.r>T||t.lucky>PITY[Z]+3)return;
+   const need=Math.max(0,PITY[Z]-t.lucky);
+   // Minimum cost per accepted ordinary draw is one; with four slots
+   // already open each wash adds at least one extra pill per four draws.
+   const extra=t.z===4?Math.ceil(need/4):0;
+   if(t.c+need+extra+COST[Z]>cut||need>T-t.r)return;
+   const b=buckets[t.lucky],k=key(t),old=b.get(k);
+   if(old&&old.c<=t.c)return;b.set(k,p?attach(t,p,op):t);
+  }
+  push(a.start);
+  for(let l=a.start.lucky;l<buckets.length&&Date.now()<deadline&&!improved;l++){
+   const b=buckets[l],projected=new Set();
+   // At fixed raw position, counter, new slot count and held talent
+   // order the ordinary transition is independent of unheld contents.
+   // Cheapest source first makes this dominance test safe.
+   for(const s of [...b.values()].sort(byEffort)){
+    if(Date.now()>=deadline||stats.prefixRefineStates>=2600000||improved)break;
+    stats.prefixRefineStates++;
+    for(let z=Math.max(1,s.z);z<=Z;z++){
+     const forced=l>=PITY[z];
+     if(forced&&(z!==Z||s.r!==T)||!forced&&s.r>=T)continue;
+     for(let mask=0;mask<1<<s.ids.length;mask++){
+      const n=pop(mask);if(n>=z)continue;
+      const price=COST[z]+(n?2*n-1:0);
+      if(s.c+price>cut)continue;
+      if(!forced&&s.c+price+Math.max(0,PITY[Z]-l-(z-n))+COST[Z]>cut)continue;
+      const sig=s.r+'|'+z+'|'+keyIds(hold(s.ids,mask));if(projected.has(sig))continue;projected.add(sig);
+      const t=a.wash(s,mask,z);stats.prefixRefinePaid++;if(!t)continue;
+      if(forced){if(t.c<=cut&&t.lucky===0)join(attach(t,s,{mask,z}));}
+      else push(t,s,{mask,z});
+     }
+    }
+   }
+   b.clear();if(stats.prefixRefineStates>=2600000)break;
+  }
  }
 }
 
@@ -1384,8 +1480,28 @@ function run(opts){
      if(a.start.z<3)directFirstGuarantee(a,roots,goals,Date.now()+350,cap,stats,accept,3);
     }
    }
+   let earlyNaturalSpent=0;
+   if(opts.firstDeep&&goals.length===4&&goals.every(id=>a.grades[id]===4)&&cap>0&&hasEarlyNatural(a)){
+    const begin=Date.now(),until=begin+35000;
+    progress({...stats,phase:'first-natural-skip-events'});
+    const laneCap=Math.min(cap,9000),localStats={firstPaid:0,carrierPaid:0,carrierFree:0,carrierBranches:0,carrierRounds:0};
+    const portfolio=[a.start,...firstGuaranteeRoots(a,goals,Math.min(until,Date.now()+3500),laneCap,localStats)];
+    portfolio.sort(byEffort);
+    carrierFirstGuarantee(a,portfolio,goals,until,laneCap,localStats,accept,
+     {width:2500,goalWeight:1100,near:14,quota:8,fast:true,openGap:0,flex:3,relayMask:true,lookahead:1.3,skipEvents:3,cursorBin:128,rounds:16});
+    stats.naturalSkipPaid=localStats.carrierPaid;stats.naturalSkipRounds=localStats.carrierRounds;
+    earlyNaturalSpent=Date.now()-begin;stats.deepElapsedMs=earlyNaturalSpent;
+   }
    if(opts.firstDeep&&!stats.firstNatural&&goals.length>1&&cap>0){
     const deepStarted=Date.now();
+    let prefixSpent=0,prefixDone=false;
+    const refinePrefix=()=>{
+     if(prefixDone||!best||goals.length!==4||!goals.every(id=>a.grades[id]===4))return;
+     prefixDone=true;const started=Date.now();
+     progress({...stats,phase:'first-pity-prefix-refine'});
+     refineFirstGuaranteePrefix(a,best,goals,talents,started+24000,stats,accept);
+     prefixSpent=Date.now()-started;stats.prefixRefineElapsed=prefixSpent;
+    };
     stats.widePrefixPaid=stats.widePrefixStates=0;
     // A small concrete prefix portfolio can keep a promising relay from
     // being pushed out by thousands of more expensive first-pity shapes.
@@ -1402,6 +1518,7 @@ function run(opts){
      }
      stats.narrowRelayPaid=stats.carrierPaid;
     }
+    refinePrefix();
     const standardDeepStarted=Date.now();
     progress({...stats,phase:'first-pity-wide'});
     const extra=wideFirstGuaranteeRoots(a,goals,Date.now()+18000,cap,stats);
@@ -1419,7 +1536,7 @@ function run(opts){
      // purple, first-guarantee lane gets two additional independent passes.
      // Partial native-verified results remain available throughout.
      if(goals.length===4&&goals.every(id=>a.grades[id]===4)&&cap>0){
-      let extendedUntil=Math.min(deepStarted+135000,standardDeepStarted+100000);
+      let extendedUntil=Math.min(deepStarted+135000+prefixSpent,standardDeepStarted+100000);
       stats.flexPaidBefore=stats.carrierPaid;
       progress({...stats,phase:'first-pity-alignment'});
       carrierFirstGuarantee(a,extra,goals,Math.min(extendedUntil,Date.now()+6000),cap,stats,accept,
@@ -1456,15 +1573,16 @@ function run(opts){
       }
       // Give the new passes only the extra first-pity budget; do not
       // take the established wide/fallback passes' time allowance.
-      extendedUntil=deepStarted+135000;
+      extendedUntil=deepStarted+135000+prefixSpent;
       if(Date.now()<extendedUntil&&cap>0){
        const more=wider.length?wider:extra;
        // For an expensive initial route, rank continuations by future
        // target positions before exploring broader carrier combinations.
        if(cap>9000){
+        extendedUntil+=15000;
         progress({...stats,phase:'first-pity-table-lookahead'});
         const before=stats.carrierPaid;
-        carrierFirstGuarantee(a,more,goals,Math.min(extendedUntil,Date.now()+30000),cap,stats,accept,
+        carrierFirstGuarantee(a,more,goals,Math.min(extendedUntil,Date.now()+45000),cap,stats,accept,
          {width:4500,near:10,goalWeight:800,quota:20,fast:true,relayMask:true,lookahead:1.3});
         stats.tableLookaheadPaid=stats.carrierPaid-before;
        }
@@ -1486,7 +1604,8 @@ function run(opts){
 
      }
     }
-    stats.deepElapsedMs=Date.now()-deepStarted;
+    refinePrefix();
+    stats.deepElapsedMs=earlyNaturalSpent+Date.now()-deepStarted;
    }
    return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
   }
@@ -1680,6 +1799,6 @@ function run(opts){
   return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
  }finally{restore(original);}
 }
-root.YYExpandedMilestoneDP={run,firstGuaranteeRoots,wideFirstGuaranteeRoots,carrierFirstGuarantee,directFirstGuarantee,accelerator,widerPityPrograms,plans,materialize,routeOps,searchAnchor,searchOpeningConvergence,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms,compoundPrograms};
+root.YYExpandedMilestoneDP={run,refineFirstGuaranteePrefix,hasEarlyNatural,firstGuaranteeRoots,wideFirstGuaranteeRoots,carrierFirstGuarantee,directFirstGuarantee,accelerator,widerPityPrograms,plans,materialize,routeOps,searchAnchor,searchOpeningConvergence,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms,compoundPrograms};
 if(typeof module!=='undefined')module.exports=root.YYExpandedMilestoneDP;
 })(typeof self!=='undefined'?self:globalThis);
