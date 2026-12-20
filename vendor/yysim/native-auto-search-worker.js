@@ -110,14 +110,29 @@ self.addEventListener('message',async event=>{
   // Independent, bounded milestone search: derive the natural stream and
   // guaranteed purple sequence from the CURRENT save, then WASM-replay each
   // accepted route. Never embed saved routes or identity-specific parameters.
-  // Only four-purple or three-purple plus one lower-grade expanded mode enters this lane.
+  // Check first-pity alternatives for all expanded requests with a purple target.
+  let firstGuarantee=null,firstGuaranteeError=null;
+  if(expanded&&ids.length>=1&&ids.length<=4&&ids.some(id=>Number(TALENT_DATA[id]?.pinzhi)===4)&&
+     quickBound!==0&&!state.luck_seed_inited&&!state.gold_count&&!state.pity_count&&!state.exchange_count&&
+     state.last_purple_total_pills==null&&!state.talents.some(t=>Number(TALENT_DATA[t.id]?.pinzhi)===4)){
+   try{
+    importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
+     '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
+     '../../engine/expanded-milestone-dp.js?rev=20261220-milestone-v111');
+    progress({phase:'expanded-first-guarantee',stage:'확장 탐색 · 첫 자맥 천장 전 잠금·칸 개방 비교'});
+    firstGuarantee=self.YYExpandedMilestoneDP.run({desiredIds:ids,talents:TALENT_DATA,firstOnly:true,
+     getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
+     getAvailableTalents:wasmGetAvailableTalents,guard:canonical(),initialBest:quickBound,timeBudgetMs:3500,
+     onVerifiedCandidate:routes=>publishPartial({routes},{method:'expanded-first-guarantee'},'확장 탐색 · 도맥법 경로 검증')});
+   }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;firstGuaranteeError=String(error?.message||error);}
+  }
   const mixedMilestones=expanded&&ids.length===4&&ids.filter(id=>Number(TALENT_DATA[String(id)]?.pinzhi)===4).length===3&&ids.filter(id=>[2,3].includes(Number(TALENT_DATA[String(id)]?.pinzhi))).length===1;
   let milestoneDP=null,milestoneDPError=null,milestoneConvergence=null,milestoneConvergenceError=null;
   if((nativeFourPurple||mixedMilestones)&&quickBound!==0&&typeof wasmWashMulti==='function'&&typeof wasmGetAvailableTalents==='function'){
    try{
     importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
      '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
-     '../../engine/expanded-milestone-dp.js?rev=20261218-milestone-v107');
+     '../../engine/expanded-milestone-dp.js?rev=20261220-milestone-v111');
     progress({phase:'expanded-milestone-dp',completed:2,total:4,stage:'확장 탐색 · 자맥 출현 및 확정 보상 시점 비교'});
     milestoneDP=self.YYExpandedMilestoneDP.run({desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
@@ -556,7 +571,7 @@ self.addEventListener('message',async event=>{
       if(convergenceBudget>=2000)try{
        importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
         '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
-        '../../engine/expanded-milestone-dp.js?rev=20261218-milestone-v107');
+        '../../engine/expanded-milestone-dp.js?rev=20261220-milestone-v111');
        const input=candidates.slice().sort((a,b)=>Number(a.pills)-Number(b.pills)).slice(0,4)
         // Provisional eligibility only; collect replays every candidate
         // before it can enter the convergence lane.
@@ -641,7 +656,7 @@ self.addEventListener('message',async event=>{
     if(unique.has(key))return false;unique.add(key);return true;
    }).slice(0,topN);
    result.error=result.routes.length?null:result.error;
-   diagnostics={...diagnostics,chainSearch:chain?.diagnostics||null,
+   diagnostics={...diagnostics,firstGuarantee:firstGuarantee?.diagnostics||null,firstGuaranteeError,chainSearch:chain?.diagnostics||null,
     chainSearchError:chainFailure,
     colorPrepass:colorPrepass?.diagnostics||null,
     colorPrepassError,

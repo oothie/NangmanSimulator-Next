@@ -953,9 +953,134 @@ function compactOnce(a,node,goals,until){
  return best;
 }
 
+// First guaranteed purple only. Ordinary draws skipped by duplicate filtering
+// advance the natural stream but not the pity counter. Keep both coordinates.
+function firstGuaranteeRoots(a,goals,deadline,cap,stats){
+ const start=a.start,first=Math.max(1,start.z),wanted=new Set(goals);
+ if(start.luck>=0||start.ex||start.ids.some(id=>a.grades[id]===4))return [];
+ // A purple eligible at every remaining slot count cannot be bypassed
+ // by an ordinary lock. Count an optimistic number of eligible vacancies.
+ let vacancies=0;
+ for(let r=1;r<=a.limit&&start.lucky+vacancies<PITY[first];r++){
+  const id=a.raw[r];let possible=false,always=true;
+  for(let z=first;z<=4;z++){possible ||= !!a.allow[z][id];always &&= !!a.allow[z][id];}
+  if(a.grades[id]===4&&always){stats.firstNatural=true;return [];}
+  if(possible)vacancies++;
+ }
+ const buckets=new Map(),roots=new Map();
+ function put(s){
+  let b=buckets.get(s.lucky);if(!b)buckets.set(s.lucky,b=new Map());
+  const k=s.z+'|'+s.r+'|'+s.ids.join(),old=b.get(k);
+  if(!old||byEffort(s,old)<0)b.set(k,s);
+ }
+ function reward(t,s){
+  const id=t.ids.find(id=>a.grades[id]===4);
+  if(!id||t.luck<0||t.lucky!==0)return;
+  const k=s.r+'|'+t.z+'|'+t.ids.join(),old=roots.get(k);
+  if(!old||byEffort(t,old)<0)roots.set(k,t);
+ }
+ // Seed the result set before the wider beam. Even slower devices
+ // can compare an unlocked prefix, a single lock, and late openings.
+ for(let z=first;z<=4&&Date.now()<deadline;z++){
+  let s=start;
+  for(let j=0;j<=PITY[z]&&s.c<cap;j++){
+   if(PITY[z]-s.lucky<=12){
+    for(let zz=z;zz<=4;zz++)for(let m=0;m<1<<s.ids.length;m++){
+     if(pop(m)>=zz)continue;
+     let u=s;
+     for(let k=0;k<85&&u.c<cap;k++){
+      const mask=k?0:m,t=a.wash(u,mask,zz);stats.firstPaid++;
+      if(!t||t.c>cap)break;
+      if(u.lucky>=PITY[zz]){reward(attach(t,u,{mask,z:zz}),u);break;}
+      if(!t.lucky||t.luck>=0)break;
+      u=attach(t,u,{mask,z:zz});
+     }
+    }
+   }
+   const t=a.wash(s,0,z);stats.firstPaid++;
+   if(!t||t.c>cap||!t.lucky||t.luck>=0)break;
+   s=attach(t,s,{mask:0,z});
+  }
+ }
+ put(start);
+ const last=Math.max(start.lucky,PITY[4]+3);
+ for(let l=start.lucky;l<=last&&Date.now()<deadline;l++){
+  const b=buckets.get(l);if(!b)continue;buckets.delete(l);
+  const rows=[...b.values()].sort(byEffort),perZ=[0,0,0,0,0],perStream=new Map(),seen=new Set();
+  for(const s of rows){
+   const group=s.z+'|'+s.r,n=perStream.get(group)||0;
+   if(n>=3||perZ[s.z]>=28)continue;
+   perStream.set(group,n+1);perZ[s.z]++;
+   for(let z=Math.max(1,s.z);z<=4;z++){
+    const forced=l>=PITY[z];
+    for(let mask=0;mask<1<<s.ids.length;mask++){
+     if(pop(mask)>=z)continue;
+     if(!forced&&pop(mask)>1&&PITY[z]-l>16&&!s.ids.some((id,i)=>wanted.has(id)&&(mask>>i&1)))continue;
+     const key=s.r+'|'+z+'|'+hold(s.ids,mask).join();if(seen.has(key))continue;seen.add(key);
+     const y=a.wash(s,mask,z);stats.firstPaid++;
+     if(!y||y.c>cap)continue;
+     if(forced){reward(attach(y,s,{mask,z}),s);continue;}
+     if(y.luck>=0||!y.lucky||y.ids.some(id=>a.grades[id]===4))continue;
+     put(attach(y,s,{mask,z}));
+    }
+   }
+   if(Date.now()>=deadline)break;
+  }
+ }
+ const out=[...roots.values()].sort(byEffort);
+ stats.firstPositions=new Set(out.map(t=>t.parent.r)).size;
+ stats.firstTables=new Set(out.map(t=>t.luck)).size;
+ stats.firstRoots=out.length;
+ return out;
+}
+// Extend actual first-pity paths, including a discarded reward and free
+// exchanges. The same-run native verifier is the only publication gate.
+function followFirstGuarantee(a,roots,goals,deadline,cap,stats,accept){
+ const wanted=new Set(goals),count=s=>s.ids.filter(id=>wanted.has(id)).length;
+ const groups=new Map(),seen=new Map();
+ function offer(s,next,depth=0){
+  if(s.c>cap||depth>8||Date.now()>=deadline)return;
+  const key=s.r+'|'+s.z+'|'+s.luck+'|'+s.lucky+'|'+s.ids.join();
+  const old=seen.get(key);if(old!=null&&old<=s.c)return;seen.set(key,s.c);
+  if(all(s.ids,goals)){if(accept(s))cap=s.c-1;return;}
+  for(let i=0;i<s.ids.length;i++){
+   const y=a.exchange(s,i);if(y)offer(attach(y,s,{ex:i}),next,depth+1);
+  }
+  const mask=s.ids.reduce((m,t,i)=>wanted.has(t)?m|1<<i:m,0);
+  for(const m of mask?[mask,0]:[0]){
+   const h=hold(s.ids,m),k=s.r+'|'+s.z+'|'+s.luck+'|'+s.lucky+'|'+h.join();
+   const prev=next.get(k);if(prev&&byEffort(prev.s,s)<=0)continue;
+   const future=a.preview(s,6),score=s.c-300*h.length-future.reduce((v,t,i)=>v+(wanted.has(t)&&!h.includes(t)?36-i*5:0),0);
+   next.set(k,{s,m,score});
+  }
+ }
+ // Check every direct hit before slower continuations.
+ for(const s of roots)if(all(s.ids,goals)&&s.c<=cap&&accept(s)){cap=s.c-1;break;}
+ for(const s of roots){if(s.c>cap||Date.now()>=deadline)break;offer(s,groups);}
+ let pool=groups;
+ for(let round=0;round<12&&pool.size&&Date.now()<deadline;round++){
+  const rows=[...pool.values()].sort((x,y)=>x.score-y.score),next=new Map(),quota=new Map();let used=0;
+  for(const {s,m} of rows){
+   if(Date.now()>=deadline||used>=150)break;
+   const key=s.luck+'|'+hold(s.ids,m).join(),q=quota.get(key)||0;if(q>=3)continue;
+   quota.set(key,q+1);used++;
+   for(let z=Math.max(s.z,pop(m)+1);z<=4;z++){
+    let t=s,mask=m;
+    for(let j=0;j<=PITY[4]&&t.w<5000;j++){
+     if(!(j&31)&&Date.now()>=deadline)break;
+     const y=a.wash(t,mask,z);stats.followPaid++;if(!y||y.c>cap)break;
+     t=attach(y,t,{mask,z});mask=t.mask;
+     if(!t.lucky||count(t)>pop(m)){offer(t,next);break;}
+    }
+   }
+  }
+  pool=next;
+ }
+}
+
 function run(opts){
  const {desiredIds,talents,getState,setState,washMulti,exchangeTalent,getAvailableTalents,guard,timeBudgetMs=10000,existingRoutes=[],onVerifiedCandidate=()=>{},progress=()=>{}}=opts;
- const goals=desiredIds.map(Number);if(goals.length!==4||new Set(goals).size!==4)return {routes:[],diagnostics:{skipped:'shape'}};
+ const goals=desiredIds.map(Number);if((opts.firstOnly?goals.length<1||goals.length>4:goals.length!==4)||new Set(goals).size!==goals.length)return {routes:[],diagnostics:{skipped:'shape'}};
  const original=copy(getState()),base={...copy(original),has_bag_pills:true,bag_pills:1000000},deadline=Date.now()+Math.max(1,timeBudgetMs);
  const restore=s=>{if(!setState(copy(s))||!guard.statesEqual(getState(),s))throw Error('확장 구간 탐색 원본 상태 복원 실패');};
  let best=null,cap=Number.isFinite(opts.initialBest)?opts.initialBest:9000;
@@ -982,6 +1107,14 @@ function run(opts){
    }
    return false;
   };
+  if(opts.firstOnly){
+   if(base.luck_seed_inited||base.gold_count>0||base.pity_count>0||base.exchange_count>0||base.last_purple_total_pills!=null)
+    return {routes:[],diagnostics:{skipped:'prior-purple'}};
+   stats.firstPaid=stats.followPaid=0;
+   const roots=firstGuaranteeRoots(a,goals,Math.min(deadline,Date.now()+Math.floor(timeBudgetMs*.65)),cap,stats);
+   if(roots.length)followFirstGuarantee(a,roots,goals,deadline,cap,stats,accept);
+   return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
+  }
   let previewTime=Math.min(8000,Math.floor(timeBudgetMs*.08));
   function preview(programs,kind,width){
    if(!opts.freshOnly||best||early||!programs.length||previewTime<500||width>=(opts.freshWidth||1000))return;
@@ -1172,6 +1305,6 @@ function run(opts){
   return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
  }finally{restore(original);}
 }
-root.YYExpandedMilestoneDP={run,accelerator,widerPityPrograms,plans,materialize,routeOps,searchAnchor,searchOpeningConvergence,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms,compoundPrograms};
+root.YYExpandedMilestoneDP={run,firstGuaranteeRoots,accelerator,widerPityPrograms,plans,materialize,routeOps,searchAnchor,searchOpeningConvergence,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms,compoundPrograms};
 if(typeof module!=='undefined')module.exports=root.YYExpandedMilestoneDP;
 })(typeof self!=='undefined'?self:globalThis);

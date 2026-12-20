@@ -1,0 +1,39 @@
+'use strict';
+const assert=require('node:assert/strict'),test=require('node:test');
+const engine=require('../engine/expanded-milestone-dp.js');
+function fixture(z,lucky=0,early=false){
+ const raw=Array.from({length:3200},(_,j)=>1+j%11),seeds=raw.map((_,i)=>10000+31*i);
+ const grades=Array(512).fill(2),families=grades.map((_,i)=>i);
+ const purple=[21,22,23,24,25,26];for(const i of purple)grades[i]=4;
+ if(early)raw[7]=21;
+ const allowed=new Set([...raw,...purple]),pools={1:allowed,2:allowed,3:allowed,4:allowed};
+ const start={ids:[],w:0,c:0,ex:0,z,lucky,luck:null,mask:0};
+ return engine.accelerator({grades,families,normalize:()=>({...start}),naturalStream:()=>({ids:raw,seeds,purple})},{role_id:2,salt:0},pools,raw.length-1);
+}
+for(const [z,cost,threshold] of [[2,802,800],[3,855,850]]){
+ test('first guarantee with '+z+' slots',()=>{
+  const a=fixture(z),stats={firstPaid:0};
+  const rows=engine.firstGuaranteeRoots(a,[21],Infinity,1200,stats);
+  const same=rows.filter(s=>s.z===z);
+  assert.equal(same[0].c,cost);
+  assert(same.every(s=>s.parent.lucky>=threshold&&s.parent.luck<0&&s.luck>=0&&s.lucky===0));
+  assert(same.some(s=>s.parent.r!==same[0].parent.r&&s.luck!==same[0].luck&&engine.materialize(s,[]).actions.some(x=>x.kind==='lock'&&x.wash_no<s.w-1)));
+  assert(rows.some(s=>s.z>z&&engine.materialize(s,[]).actions.some(x=>x.kind==='open_slot'&&x.wash_no>0)));
+  assert.equal(engine.firstGuaranteeRoots(a,[],Infinity,cost-1,{firstPaid:0}).filter(s=>s.z===z).length,0);
+ });
+}
+test('first natural purple, previous reward and prior purple are excluded',()=>{
+ const a=fixture(3,0,true),stats={firstPaid:0};
+ assert.equal(engine.firstGuaranteeRoots(a,[],Infinity,5000,stats).length,0);
+ assert.equal(stats.firstNatural,true);
+ for(const extra of [{luck:0},{ex:1},{ids:[21]}]){
+  const b=fixture(3,849);Object.assign(b.start,extra);
+  assert.equal(engine.firstGuaranteeRoots(b,[],Infinity,5000,{firstPaid:0}).length,0);
+ }
+});
+test('respect carried pity and a guaranteed one-vacancy draw',()=>{
+ const a=fixture(3,850);a.start.ids=[2,3,4];
+ const rows=engine.firstGuaranteeRoots(a,[],Infinity,6,{firstPaid:0});
+ assert(rows.some(s=>s.c===3&&s.w===1));
+ assert(rows.some(s=>s.r===0&&s.c===6&&s.w===1));
+});
