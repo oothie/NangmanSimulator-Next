@@ -1604,7 +1604,13 @@ function refineSameTableCorridors(a,route,goals,talents,deadline,stats,accept,op
  }
  for(let j=0;j<maj.length-1;j++)add(maj[j],maj[j+1]);
  for(let i=0;i<ps.length-1;i++)for(const stride of [1,3,6,12])if(i+stride<ps.length)add(ps[i],ps[i+stride]);
- win=[...windows.values()].sort((x,y)=>opts.prefixFirst?((x.L===0?0:1)-(y.L===0?0:1)||(x.L===0&&y.L===0?y.R-x.R:y.gap-x.gap)):y.gap-x.gap);
+ const shortRank=w=>{
+  if(w.dr>256)return 3;
+  const beginsWithNewTable=w.L>0&&rows[w.L].s.luck!==rows[w.L-1].s.luck&&rows[w.L].s.luck>=0;
+  const endsWithExchange=rows[w.R].op?.ex!=null||rows[w.R+1]?.op?.ex!=null;
+  return beginsWithNewTable&&endsWithExchange?0:endsWithExchange?1:2;
+ };
+ win=[...windows.values()].sort((x,y)=>opts.shortFirst?(shortRank(x)-shortRank(y)||y.gap-x.gap):opts.prefixFirst?((x.L===0?0:1)-(y.L===0?0:1)||(x.L===0&&y.L===0?y.R-x.R:y.gap-x.gap)):y.gap-x.gap);
 
  function splice(s,R){
   const e=rows[R].s;if(s.r!==e.r||s.luck!==e.luck||s.c+end.c-e.c>cap)return false;
@@ -1755,18 +1761,24 @@ function run(opts){
     stats.naturalSkipPaid=localStats.carrierPaid;stats.naturalSkipRounds=localStats.carrierRounds;
     if(best&&cap>0){
      progress({...stats,phase:'ordinary-interval-refine'});
-     const before=best.pills;
-     refineOrdinaryIntervals(a,best,goals,talents,Date.now()+24000,stats,accept);
+     const before=best.pills,until=Date.now()+48000;
+     refineOrdinaryIntervals(a,best,goals,talents,Math.min(until,Date.now()+24000),stats,accept);
      if(best.pills<before&&cap>0){
       progress({...stats,phase:'ordinary-corridor-refine'});
-      const corridorStats={},until=Date.now()+24000,first=best.pills;
+      const corridorStats={},first=best.pills;
       refineSameTableCorridors(a,best,goals,talents,Math.min(until,Date.now()+12000),corridorStats,accept);
       stats.corridorPaid=corridorStats.intervalPaid||0;
       stats.corridorStates=corridorStats.intervalStates||0;
       if(best.pills<first&&Date.now()<until){
        const more={};
-       refineSameTableCorridors(a,best,goals,talents,until,more,accept,{prefixFirst:true,width:480,rankW:70,bin:6,maxStates:1100000});
+       const prefixCost=best.pills;
+       refineSameTableCorridors(a,best,goals,talents,Math.min(until,Date.now()+16000),more,accept,{prefixFirst:true,width:480,rankW:70,bin:6,maxStates:1100000});
        stats.corridorPaid+=more.intervalPaid||0;stats.corridorStates+=more.intervalStates||0;
+       if(best.pills<prefixCost&&Date.now()<until){
+        const short={};
+        refineSameTableCorridors(a,best,goals,talents,Math.min(until,Date.now()+6000),short,accept,{shortFirst:true,width:720,rankW:70,bin:5,maxStates:650000});
+        stats.corridorPaid+=short.intervalPaid||0;stats.corridorStates+=short.intervalStates||0;
+       }
       }
      }
     }
