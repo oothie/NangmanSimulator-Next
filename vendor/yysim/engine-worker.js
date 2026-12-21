@@ -3,6 +3,7 @@
 self.window=self;
 importScripts("./wasm_data.js?rev=0.10.21","./core_glue.js?rev=0.10.21","./data.js?rev=0.10.21","../../engine/yysim-target-catalog.js?rev=0.10.48","../../engine/yysim-native-search-guard.js?rev=20261213-chain-replay","../../engine/yysim-purple-anchor-mixed.js?rev=20261212-mixed-candidate-replay");
 
+importScripts("../../engine/expanded-time-profile.js?rev=20261221-time-v128");
 let ready=false;
 const washSelectableIds=()=>new Set((window.YYWashTargetCatalog||[])
  .flatMap(group=>group.items||[]).map(item=>Number(item.id)));
@@ -62,6 +63,8 @@ try{
   const horizon=Number(payload?.horizon??2500);
   const topN=Number(payload?.topN??8);
   const searchMode=payload?.searchMode==='expanded'?'expanded':'quick';
+  const duration=self.NangmanExpandedTime.profile(payload?.expandedMinutes);
+  const continuation=searchMode==='expanded'&&payload?.continuationOnly===true&&duration.extraWaitMs>0;
   // Only a verified colored quick route may supply this optional cost bound.
   // Purple-only native SearchReq and the quick path are left unchanged.
   const candidateBound=payload?.initial_best;
@@ -94,13 +97,13 @@ try{
    const startState=wasmGetState();
    if(!startState||typeof startState!=='object')
     throw Error('원본 자동탐색 시작 상태를 읽지 못했습니다');
-   const worker=new Worker('./native-auto-search-worker.js?rev=20261221-milestone-v124');
+   const worker=new Worker('./native-auto-search-worker.js?rev=20261221-time-v128');
    const response=await new Promise((resolve,reject)=>{
     const expanded=searchMode==='expanded';
     const colorExpanded=expanded&&ids.some(id=>[2,3].includes(Number(TALENT_DATA[String(id)]?.pinzhi)));
     const pureExpanded=expanded&&ids.length===4&&ids.every(id=>Number(TALENT_DATA[String(id)]?.pinzhi)===4);
-    const retainExpanded=colorExpanded||pureExpanded;
-    const maxWait=expanded?(colorExpanded?325000:595000):295000;
+    const retainExpanded=colorExpanded||pureExpanded||continuation;
+    const maxWait=continuation?duration.extraWaitMs:expanded?(colorExpanded?325000:595000):295000;
     let lastExpandedPartial=null;
     const limit=setTimeout(()=>{
      if(retainExpanded){
@@ -154,7 +157,8 @@ try{
       state:startState,request:{desired_ids:ids,max_pad:maxPad,horizon,top_n:topN,
        search_mode:searchMode,
        ...(searchMode==='expanded'&&initialBest!=null?{initial_best:initialBest}:{}),
-       ...(searchMode==='expanded'&&Array.isArray(payload?.incumbent_routes)?{incumbent_routes:payload.incumbent_routes.slice(0,6)}:{})}})}
+       ...(searchMode==='expanded'&&Array.isArray(payload?.incumbent_routes)?{incumbent_routes:payload.incumbent_routes.slice(0,continuation?duration.candidateLimit:6)}:{}),
+       ...(continuation?{continuation_only:true,expanded_minutes:duration.minutes}:{})}})}
     catch(error){if(close())reject(error)}
    });
    send(requestId,true,response);

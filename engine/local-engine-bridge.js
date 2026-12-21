@@ -1,4 +1,4 @@
-import {NativeWorkerEngine} from './native-worker-engine.js?rev=2';
+import {NativeWorkerEngine} from './native-worker-engine.js?rev=20261221-time-v128';
 // Same-origin isolated native engines. A failed WASM bootstrap gets one clean
 // iframe reload; mutating operations are never replayed automatically.
 export class LocalEngine {
@@ -99,7 +99,7 @@ export class LocalEngine {
  }
 }
 // Independent WASM states, with no hidden document.
-const washWorkerSource='./vendor/yysim/engine-worker.js?rev=20261221-milestone-v124';
+const washWorkerSource='./vendor/yysim/engine-worker.js?rev=20261221-time-v128';
 export const washEngine=new NativeWorkerEngine(washWorkerSource,'yysim-wash');
 export const washSearchEngine=new NativeWorkerEngine(washWorkerSource,'yysim-wash');
 export const washRouteInspectEngine=new NativeWorkerEngine(washWorkerSource,'yysim-wash');

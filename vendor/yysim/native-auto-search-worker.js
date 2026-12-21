@@ -10,6 +10,7 @@ importScripts('./wasm_data.js?rev=0.10.30','./core_glue.js?rev=0.10.30',
  './data.js?rev=0.10.30','../../engine/yysim-native-search-guard.js?rev=20261213-chain-replay',
  '../../engine/yysim-purple-anchor-mixed.js?rev=20261212-mixed-candidate-replay',
  '../../engine/yysim-color-only-search.js?rev=20261213-terminal-conflict');
+importScripts('../../engine/expanded-time-profile.js?rev=20261221-time-v128');
 let initialized=null;
 const canonical=()=>self.YYWashNativeSearchGuard;
 const send=(id,kind,data)=>self.postMessage({kind,requestId:id,...data});
@@ -44,6 +45,8 @@ self.addEventListener('message',async event=>{
   const topN=Number(request?.top_n??8);
   const expanded=request?.search_mode==='expanded';
   const searchStarted=Date.now();
+  const duration=self.NangmanExpandedTime.profile(request?.expanded_minutes);
+  const continuation=expanded&&request?.continuation_only===true&&duration.extraWaitMs>0;
   // The additional first-pity search has its own allowance. Keep the
   // existing stage budgets separate without extending the hard cutoff.
   let firstDeepElapsed=0;
@@ -93,9 +96,30 @@ self.addEventListener('message',async event=>{
   if(expanded&&Array.isArray(request?.incumbent_routes)&&request.incumbent_routes.length){
    try{
     importScripts('../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50');
-    incumbentReplay=self.YYExpandedIncumbentPrefix.collect({routes:request.incumbent_routes,desiredIds:ids,talents:TALENT_DATA,getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,guard:canonical(),horizon:5000});
+    incumbentReplay=self.YYExpandedIncumbentPrefix.collect({routes:request.incumbent_routes,desiredIds:ids,talents:TALENT_DATA,getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,guard:canonical(),horizon:5000,...(continuation?{maxRoutes:duration.candidateLimit,maxPrefixes:duration.prefixLimit}:{})});
     publishPartial({routes:incumbentReplay.routes},{method:'expanded-verified-predecessors'},'확장 탐색 · 선행 검증 경로 확보');
    }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;incumbentReplayError=String(error?.message||error);}
+  }
+  if(continuation){
+   importScripts('../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
+    '../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
+    '../../engine/expanded-milestone-dp.js?rev=20261221-milestone-v124',
+    '../../engine/pure-relay-search.js?rev=20261215-closure-v55',
+    '../../engine/pure-expanded-relay-stage.js?rev=20261215-closure-v55',
+    '../../engine/pure-expanded-post-refinement.js?rev=20261215-closure-v55',
+    '../../engine/pure-relay-opening.js?rev=20261215-closure-v55',
+    '../../engine/mixed-expanded-state-graph.js?rev=20261214-mixed-v46',
+    '../../engine/mixed-conflict-portfolio.js?rev=20261213-direct-milestones',
+    '../../engine/expanded-long-portfolio.js?rev=20261221-time-v128');
+   const extra=await self.YYExpandedLongPortfolio.run({profile:duration,desiredIds:ids,talents:TALENT_DATA,aptitudes:ZZ_DATA,
+    getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,doWash:wasmDoWash,exchangeTalent:wasmExchangeTalent,
+    getAvailableTalents:wasmGetAvailableTalents,nativeSearch:wasmSearchWashRoutes,luckPreview:wasmPreviewLuckSeq,guard:canonical(),
+    initialRoutes:incumbentReplay?.routes||[],progress,
+    onVerifiedCandidate:routes=>publishPartial({routes},{method:'expanded-long-portfolio',minutes:duration.minutes},'추가 확장탐색 · 검증 후보 비교')});
+   if(canonical().canonicalJson(wasmGetState())!==before)throw Error('추가 확장탐색 원본 상태 복원 실패');
+   const nameIds=Object.fromEntries(Object.entries(TALENT_DATA).filter(([,v])=>v?.name).map(([id,v])=>[v.name,Number(id)]));
+   send(requestId,'nangman-native-auto-result',{ok:true,data:{result:{...extra,routes:extra.routes.slice(0,topN)},desiredIds:ids,maxPad,horizon,topN,nameIds,nativeFunction:'wasmSearchWashRoutes',nativeDiagnostics:extra.diagnostics}});
+   return;
   }
   let shenmai=null,shenmaiFailure=null;
   let nativeBaseline=null,nativeBaselineFailure=null;

@@ -1,3 +1,4 @@
+import './expanded-time-profile.js?rev=20261221-time-v128';
 /* Independent stateful WASM worker. Never retry a mutating command. */
 export class NativeWorkerEngine {
  constructor(source,kind){this.source=source;this.kind=kind;this.worker=null;this.pending=new Map();this.seq=0;this.boot=null;this.ready=false;this.epoch=0;this.tail=Promise.resolve();}
@@ -24,7 +25,8 @@ export class NativeWorkerEngine {
  }
  request(op,payload,progress){
   const worker=this.mount(),requestId=++this.seq;
-  const limit=op==='inspect-route'?180000:op==='auto-search'?(payload?.searchMode==='expanded'?615000:300000):60000;
+  const extended=op==='auto-search'&&payload?.searchMode==='expanded'&&payload?.continuationOnly===true?globalThis.NangmanExpandedTime.profile(payload.expandedMinutes):null;
+  const limit=op==='inspect-route'?180000:op==='auto-search'?(payload?.searchMode==='expanded'?(extended?.extraOuterMs||615000):300000):60000;
   return new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>{
     if(!this.pending.has(requestId))return;
