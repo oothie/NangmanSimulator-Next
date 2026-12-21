@@ -101,26 +101,21 @@ try{
    const response=await new Promise((resolve,reject)=>{
     const expanded=searchMode==='expanded';
     const colorExpanded=expanded&&ids.some(id=>[2,3].includes(Number(TALENT_DATA[String(id)]?.pinzhi)));
-    const pureExpanded=expanded&&ids.length===4&&ids.every(id=>Number(TALENT_DATA[String(id)]?.pinzhi)===4);
-    const retainExpanded=colorExpanded||pureExpanded||continuation;
     const maxWait=continuation?duration.extraWaitMs:expanded?(colorExpanded?325000:595000):295000;
     let lastExpandedPartial=null;
     const limit=setTimeout(()=>{
-     if(retainExpanded){
-      if(!close())return;
-      // This nested worker owns an isolated copy of the initial WASM state.
-      // Keep only candidates already replayed inside it, then let AWASH run.
-      const partial=lastExpandedPartial;
-      const nameIds=Object.fromEntries(Object.entries(TALENT_DATA)
-       .filter(([,v])=>v?.name).map(([id,v])=>[v.name,Number(id)]));
-      resolve({desiredIds:ids,maxPad,horizon,topN,nameIds,nativeFunction:'wasmSearchWashRoutes',
-       result:{...(partial?.result||{}),routes:partial?.result?.routes||[],error:partial?.result?.routes?.length?null:(colorExpanded?'녹·파맥 확장 탐색 시간 제한':'자맥 확장 탐색 시간 제한')},
-       nativeDiagnostics:{...(partial?.nativeDiagnostics||{}),timeBudgetReached:true,workerTimedOut:true}});
-      return;
-     }
-     worker.terminate();
-     reject(Error(colorExpanded?'녹·파맥 확장 탐색 시간 제한에 도달했습니다':
-      expanded?'확장 탐색이 10분 응답 제한을 초과했습니다':'빠른 탐색이 5분 응답 제한을 초과했습니다'));
+     if(!close())return;
+     // A nested worker is isolated from the live WASM state. Its time
+     // budget ending is a normal search result, including quick and 1-3
+     // purple targets. Never prevent the next independent search phase.
+     const partial=lastExpandedPartial,phase=continuation?'continuation':expanded?'expanded':'quick';
+     const label=continuation?'추가 확장탐색':expanded?'확장 탐색':'빠른 탐색';
+     const nameIds=Object.fromEntries(Object.entries(TALENT_DATA)
+      .filter(([,v])=>v?.name).map(([id,v])=>[v.name,Number(id)]));
+     const routes=partial?.result?.routes||[];
+     resolve({desiredIds:ids,maxPad,horizon,topN,nameIds,nativeFunction:'wasmSearchWashRoutes',
+      result:{...(partial?.result||{}),routes,error:routes.length?null:label+' 시간 제한 도달'},
+      nativeDiagnostics:{...(partial?.nativeDiagnostics||{}),timeBudgetReached:true,workerTimedOut:true,timeoutPhase:phase,timeoutMs:maxWait}});
     },maxWait);
     let finished=false;
     const close=()=>{if(finished)return false;finished=true;clearTimeout(limit);worker.terminate();return true};
@@ -130,9 +125,9 @@ try{
      if(packet.kind==='nangman-native-auto-progress'){
       if(!finished){
        const partial=packet.data?.partialResult;
-       if(retainExpanded&&Array.isArray(partial?.result?.routes)){
+       if(Array.isArray(partial?.result?.routes)){
         const routes=partial.result.routes.filter(route=>route?.native_verified===true&&
-         route.pills!=null&&route.washes!=null&&(!pureExpanded||(String(route.pills).trim()!==''&&String(route.washes).trim()!==''))&&Number.isSafeInteger(Number(route.pills))&&Number(route.pills)>=0&&
+         route.pills!=null&&route.washes!=null&&String(route.pills).trim()!==''&&String(route.washes).trim()!==''&&Number.isSafeInteger(Number(route.pills))&&Number(route.pills)>=0&&
          Number.isSafeInteger(Number(route.washes))&&Number(route.washes)>=0&&
          ids.every(id=>(route.final_slots||[]).some(slot=>Number(slot.id)===Number(id))));
         const seen=new Set(),all=[...(lastExpandedPartial?.result?.routes||[]),...routes]

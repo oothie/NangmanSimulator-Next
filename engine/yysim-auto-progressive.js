@@ -49,6 +49,12 @@ async function run({call,ensureSession=()=>{},api,desiredIds,maxPad=0,horizon=25
 
   active();
  })}
+ catch(error){
+  // The quick search has an independent time ceiling. Its expiration must
+  // publish a normal bounded result, so the selected expanded search runs.
+  if(!api.isTimeout?.(error)||!api.timeoutResult)throw error;
+  ensureSession();native=api.timeoutResult(config,'quick');
+ }
  finally{clearInterval(ticker)}
  ensureSession();
  if(!native||native.nativeFunction!=='wasmSearchWashRoutes'||
@@ -66,13 +72,14 @@ async function run({call,ensureSession=()=>{},api,desiredIds,maxPad=0,horizon=25
   scanned:parsed.stats.scanned||0,routes:parsed.stats.total,complete:verified.length,
   replayReady:verified.filter(route=>route.executable).length}];
  const best=verified[0]||null;
- const diagnostic=native.nativeDiagnostics||null;
+ const timedOut=!!(native.nativeDiagnostics?.workerTimedOut||native.nativeDiagnostics?.timeBudgetReached||api.isTimeout?.(native.result.error));
+ const diagnostic=timedOut?{...(native.nativeDiagnostics||{}),timeBudgetReached:true,timeoutPhase:'quick'}:native.nativeDiagnostics||null;
  const mixedFailure=!best&&diagnostic?.isMixed===true;
  const mixedFailureMessage=mixedFailure&&diagnostic.returned>0?
   '원본 WASM이 경로 '+diagnostic.returned+'개를 반환했지만 녹·파맥 포함 목표가 최종 슬롯에 모두 남지 않아 제외했습니다. 최저 세수단 미확정':
   mixedFailure?'원본 WASM 탐색 범위 안에서 녹·파맥 포함 최종 완성 경로를 찾지 못했습니다. 최저 세수단 미확정':null;
  onProgress({phase:'verified',completed:4,total:4,percentage:100,indeterminate:false,elapsedSeconds:Math.floor((Date.now()-started)/1000),history,bestPills:best?.estimatedPills??null,
-  stage:'자동탐색 결과 확인 완료'});
+  stage:timedOut?'빠른 탐색 시간 제한 도달':'자동탐색 결과 확인 완료'});
  return {nativeFunction:'wasmSearchWashRoutes',desiredIds:config.desiredIds,
   maxPad:config.maxPad,horizon:config.horizon,topN:config.topN,
   nameIds:native.nameIds||{},history,progressive:true,nativeDiagnostics:diagnostic,
@@ -80,7 +87,7 @@ async function run({call,ensureSession=()=>{},api,desiredIds,maxPad=0,horizon=25
    // The original native error may be Chinese (purple-only request guard).
    // The user-facing mixed-grade failure must use the confirmed Korean
    // final-slot diagnosis, without implying that any minimum was found.
-   error:best?null:(mixedFailureMessage||(native.result.error?
+   error:best?null:(timedOut?'빠른 탐색 시간 제한 도달':mixedFailureMessage||(native.result.error?
     api.koreanError?.(native.result.error):null)||
     '설정한 2,500회 탐색 범위에서 목표 재능의 최종 경로를 찾지 못했습니다.')},
   bestPills:best?.estimatedPills??null,

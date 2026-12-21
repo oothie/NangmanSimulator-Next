@@ -5,7 +5,8 @@ const duration=require('../engine/expanded-time-profile.js');
 const portfolio=require('../engine/expanded-long-portfolio.js');
 const ids=[1,2,3,4],talents=Object.fromEntries(ids.map(id=>[id,{pinzhi:4,name:'T'+id}]));
 const good=(p)=>({native_verified:true,pills:p,washes:5,exchanges:0,pad:0,final_slots:ids.map(id=>({id,locked:false})),actions:[{kind:'wash_to',wash_no:5,pills_after:p}]});
-async function timeoutCase(mode,minutes,extra,grades){
+async function timeoutCase(mode,minutes,extra,grades,partial=true){
+ const selectedIds=ids.slice(0,grades.length);
  const text=fs.readFileSync(path.join(base,'vendor/yysim/engine-worker.js'),'utf8');
  const start=text.indexOf('const worker=new Worker('),end=text.indexOf('   send(requestId,true,response);',start);
  assert(start>=0&&end>start);
@@ -13,8 +14,8 @@ async function timeoutCase(mode,minutes,extra,grades){
  class Worker{constructor(){worker=this}terminate(){this.closed=true}postMessage(message){this.sent=message}}
  const run=new Function('Worker','setTimeout','clearTimeout','searchMode','ids','TALENT_DATA','maxPad','horizon','topN','requestId','startState','initialBest','progress','payload','duration','continuation',`return (async()=>{${text.slice(start,end)}\nreturn response;})()`);
  const payload={incumbent_routes:[good(100)]},profile=duration.profile(minutes);
- const task=run(Worker,(fn,ms)=>{timer=fn;wait=ms;return 1},()=>{},mode,ids,Object.fromEntries(ids.map((id,i)=>[id,{name:'T'+id,pinzhi:grades[i]}])),5,900,8,1,{},100,(_,p)=>progress.push(p),payload,profile,extra);
- worker.onmessage({data:{requestId:1,kind:'nangman-native-auto-progress',data:{partialResult:{result:{routes:[{...good(1),native_verified:false},good(80),good(90)]}}}}});
+ const task=run(Worker,(fn,ms)=>{timer=fn;wait=ms;return 1},()=>{},mode,selectedIds,Object.fromEntries(selectedIds.map((id,i)=>[id,{name:'T'+id,pinzhi:grades[i]}])),5,900,8,1,{},100,(_,p)=>progress.push(p),payload,profile,extra);
+ if(partial)worker.onmessage({data:{requestId:1,kind:'nangman-native-auto-progress',data:{partialResult:{result:{routes:[{...good(1),native_verified:false},good(80),good(90)]}}}}});
  timer();const result=await task.then(value=>({value}),e=>({error:e.message}));
  return {wait,closed:worker.closed,req:worker.sent.request,result};
 }
@@ -43,8 +44,10 @@ async function execute(minutes,grades,{zero=false,short=false}={}){
  }
  for(const [mode,m,extra,g,wait] of [['quick',60,false,[4,4,4,4],295000],['expanded',10,false,[4,4,4,4],595000],['expanded',10,false,[4,4,4,2],325000],['expanded',30,true,[4,4,4,4],1195000],['expanded',60,true,[4,4,4,2],2995000]]){
   const r=await timeoutCase(mode,m,extra,g);assert.equal(r.wait,wait);assert(r.closed);assert.equal(!!r.req.continuation_only,extra);
-  if(mode==='expanded'){assert.equal(r.result.value.result.routes[0].pills,80);assert.equal(r.result.value.nativeDiagnostics.workerTimedOut,true);}
+  assert.equal(r.result.value.result.routes[0].pills,80);assert.equal(r.result.value.nativeDiagnostics.workerTimedOut,true);assert.equal(r.result.value.nativeDiagnostics.timeoutPhase,extra?'continuation':mode);
  }
+ const emptyQuick=await timeoutCase('quick',60,false,[4,4,4,4],false);assert.equal(emptyQuick.result.value.result.routes.length,0);assert.match(emptyQuick.result.value.result.error,/빠른 탐색 시간 제한/);
+ const three=await timeoutCase('expanded',60,false,[4,4,4],false);assert.equal(three.result.value.nativeDiagnostics.timeoutPhase,'expanded');assert.equal(three.wait,595000);
  const a=await execute(30,[4,4,4,4]),b=await execute(60,[4,4,4,4]),c=await execute(30,[4,4,4,2]),d=await execute(60,[4,4,4,2]);
  assert.equal(a.result.routes[0].pills,85);assert.equal(b.result.routes[0].pills,85);assert(b.calls.length>a.calls.length);assert(d.calls.length>c.calls.length);
  assert(a.calls.some(c=>c.kind==='relay'&&c.opts.request.search_mode==='expanded'));

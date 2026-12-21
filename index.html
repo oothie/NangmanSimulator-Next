@@ -1473,12 +1473,12 @@ html[data-theme="ink"] :is(
 <script src="./engine/wash-conflict-model.js"></script>
 <script src="./engine/wash-chain-core.js"></script>
 <script src="./engine/wash-goal-audit.js"></script>
-<script src="./engine/yysim-auto-search.js?rev=1.3.1-all-grade-cost"></script>
+<script src="./engine/yysim-auto-search.js?rev=20261221-time-v129"></script>
 <script src="./engine/expanded-time-profile.js?rev=20261221-time-v128"></script>
 <script src="./engine/awash-adapter.js?rev=20261212-slot-flags"></script>
 <script src="./engine/awash-merge.js?rev=20261212-valid-cost"></script>
 <script src="./engine/awash-runner.js?rev=20261213-expanded-v26"></script>
-<script src="./engine/yysim-auto-progressive.js?rev=1.3.1-all-grade-cost"></script>
+<script src="./engine/yysim-auto-progressive.js?rev=20261221-time-v129"></script>
 <script src="./engine/yysim-target-catalog.js?rev=0.10.50"></script>
 <script src="./engine/yysim-route-replay.js?rev=20261129-step-talents"></script>
 <script src="./engine/yysim-wash-dashboard.js"></script>
@@ -2041,7 +2041,8 @@ if(sub==='auto'){
    ' · 발견 경로 최소 '+escape(minPills.toLocaleString())+'개 · '+escape(Math.max(0,minPills-ownedPills).toLocaleString())+'개 부족')+
   '. 보유량 초과 경로도 비교용으로 표시합니다.</p>':'';
  const anchorStats=result?.nativeDiagnostics?.method==='purple-anchor-nearest-native-wash'?result.nativeDiagnostics:null;
- const resultStatus=analyzed?
+ const quickTimedOut=!!(result?.nativeDiagnostics?.workerTimedOut||result?.nativeDiagnostics?.timeBudgetReached||api?.isTimeout?.(searchData?.error));
+ const resultStatus=quickTimedOut?'<p class="micro">빠른 탐색 시간 제한 도달 · 별도의 확장 탐색 결과는 아래에서 확인할 수 있습니다.</p>':analyzed?
   '<p class="micro">'+(analyzed.stats.complete?
    '목표 재능을 모두 확보한 경로 '+analyzed.stats.complete+'개 · 세수단 소모량 오름차순 (전역 최솟값은 미확정)':
    '이번 탐색에서 목표 재능을 모두 확보하는 경로를 찾지 못했습니다.')+'</p>'+
@@ -2083,7 +2084,7 @@ if(sub==='auto'){
   '<div class="section-header"><h3>탐색 결과</h3><span class="micro">발견 경로 중 최소</span></div>'+
   '<div class="wash-dual-results">'+
    '<section class="wash-dual-panel"><div class="wash-dual-heading"><div><strong>빠른 탐색</strong><small>기존 탐색 · 먼저 결과 표시</small></div><span class="wash-dual-state">'+
-   (state.loading?'계산 중':result?'완료':state.error?'오류':'대기')+'</span></div>'+
+   (state.loading?'계산 중':quickTimedOut?'시간 제한':result?'완료':state.error?'오류':'대기')+'</span></div>'+
    (resultStatus||'<p class="micro">자동탐색을 실행하면 빠른 탐색 결과가 먼저 표시됩니다.</p>')+
    budgetStatus+card+'</section>'+
    '<section class="wash-dual-panel"><div class="wash-dual-heading"><div><strong>확장 탐색</strong><small>관성 개선 → 확장 탐색 최대 '+(window.NangmanExpandedTime.normalize(state.autoExpandedRunMinutes??state.autoExpandedMinutes??window.NangmanExpandedTime.preference())===60?'1시간':window.NangmanExpandedTime.normalize(state.autoExpandedRunMinutes??state.autoExpandedMinutes??window.NangmanExpandedTime.preference())+'분')+'</small></div><span class="wash-dual-state">'+
@@ -7524,7 +7525,7 @@ window.NangmanPrivateSave?.read().then(record=>{if(record?.data&&!save&&saveRequ
 })();
 </script>
 <script type="module">
-import {washEngine,washSearchEngine,washRouteInspectEngine} from './engine/local-engine-bridge.js?rev=20261221-time-v128';
+import {washEngine,washSearchEngine,washRouteInspectEngine} from './engine/local-engine-bridge.js?rev=20261221-time-v129';
 const state=window.__washRuntime={ready:false,active:false,error:'',output:'',loading:false,log:[],undoStates:[],generation:0};
 window.addEventListener('nangman-wash-release',()=>{washEngine.cancel();state.ready=false;state.loading=false;state.seed=null;state.roleId=null;});
 function syncWasmBag(obj){state.bagPills=obj?.has_bag_pills===true&&Number.isFinite(Number(obj.bag_pills))?Number(obj.bag_pills):null;}
@@ -7632,7 +7633,8 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
  const ids=options.desiredIds,topN=options.topN||8,pureFour=!colorSearch&&ids.length===4;
  const duration=window.NangmanExpandedTime.profile(options.expandedMinutes);
  state.autoExpandedRunMinutes=duration.minutes;
- const metadata={...state.autoResult,colorSearch},merge=window.NangmanAWashMerge;
+ const api=window.YYWashAutoSearch;
+ const metadata={nativeFunction:'wasmSearchWashRoutes',desiredIds:ids,maxPad:options.maxPad,horizon:options.horizon,topN,nameIds:{},result:{routes:[]},...state.autoResult,colorSearch},merge=window.NangmanAWashMerge;
  const ordered=rows=>(rows||[]).filter(r=>r&&r.pills!=null&&r.washes!=null&&String(r.pills).trim()!==''&&String(r.washes).trim()!==''&&Number.isSafeInteger(Number(r.pills))&&Number(r.pills)>=0&&Number.isSafeInteger(Number(r.washes))&&Number(r.washes)>=0&&Array.isArray(r.actions)&&Array.isArray(r.final_slots)&&ids.every(id=>r.final_slots.some(t=>Number(t.id)===Number(id)))).slice().sort((a,b)=>Number(a.pills)-Number(b.pills)||Number(a.washes)-Number(b.washes));
  const incumbents=[],seen=new Set(),best=()=>incumbents[0];
  let lastPaint=0,lastPhase='';
@@ -7656,6 +7658,10 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
   return true;
  }
  async function reset(bag=null){
+  if(!valid())return false;
+  // A replay or transport timeout destroys the worker; reapply the exact
+  // immutable starting state rather than stopping the selected time profile.
+  if(!washSearchEngine.ready){await washSearchEngine.call('init');if(!valid())return false;}
   const applied=await washSearchEngine.call('set-state',bag==null?initial:{...initial,has_bag_pills:true,bag_pills:bag});
   if(!valid())return false;
   if(Number(applied?.role_id)!==Number(initial.role_id)||Number(applied?.seed)!==Number(initial.seed)||Number(applied?.total_wash)!==Number(initial.total_wash)||Number(applied?.total_pills)!==Number(initial.total_pills))
@@ -7710,10 +7716,10 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
    }
    state.autoExpandedProgress={stage:'관성 개선 경로 원본 검증 중'};announce();
    const added=await collect(converted.map(r=>({...r,incumbent_source:'awash'})),6);if(!valid())return;
-   state.autoExpandedAWashNotice=added?'관성 개선 탐색 완료 · 검증 경로 확보':'관성 개선 탐색 완료 · 추가 검증 경로 없음';
+   state.autoExpandedAWashNotice=improved?.stopReason==='worker-partial-source-replay'?'관성 개선 제한 도달 · 검증 경로 유지 후 확장 탐색 계속':added?'관성 개선 탐색 완료 · 검증 경로 확보':'관성 개선 탐색 완료 · 추가 검증 경로 없음';
   }catch(error){
    if(!valid())return;
-   state.autoExpandedAWashNotice=window.YYWashAutoSearch.koreanError(error?.message,'관성 개선 탐색 실패 · 기존 경로 유지');
+   state.autoExpandedAWashNotice=api.isTimeout(error)?'관성 개선 시간 제한 도달 · 확장 탐색 계속':api.koreanError(error?.message,'관성 개선 탐색 실패 · 기존 경로 유지');
   }
   if(!valid())return;
   if(best()?.pills===0){state.autoExpandedStatus='done';state.autoExpandedProgress=null;show();inspectAutoStepRoutes('extended',state.autoExpandedResult);return;}
@@ -7744,13 +7750,14 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
     });
    }catch(error){
     if(!valid())return;
-    // An isolated default worker timing out must not prevent a selected
-    // longer search. Reconnect with the same immutable starting state.
-    if(continuationOnly||!duration.extraMinutes)throw error;
     if(/복원|restore/i.test(String(error?.message||error)))throw error;
-    await washSearchEngine.call('init');if(!valid())return;
-    await collect(pending,Math.max(8,topN));if(!valid())return;
-    continue;
+    if(api.isTimeout(error)){
+     phaseResult=api.timeoutResult(options,continuationOnly?'continuation':'expanded');
+    }else{
+     if(continuationOnly||!duration.extraMinutes)throw error;
+     await collect(pending,Math.max(8,topN));if(!valid())return;
+     continue;
+    }
    }
    if(!valid())return;
    if(!phaseResult||!Array.isArray(phaseResult.result?.routes)||phaseResult.nativeFunction!=='wasmSearchWashRoutes')throw Error('확장 탐색 결과를 검증할 수 없습니다');
@@ -7762,16 +7769,20 @@ async function startExpanded({generation,source,options,initial,colorSearch}){
    await collect(fresh,Math.max(8,topN));if(!valid())return;
    result=phaseResult;
    state.autoExpandedResult={...result,colorSearch,result:{...result.result,routes:incumbents.slice(0,topN),error:incumbents.length?null:result.result.error||'검증된 완성 경로 미발견'}};
-   if(result.nativeDiagnostics?.workerTimedOut)state.autoExpandedAWashNotice='시간 제한 도달 · 현재까지 검증된 최저 경로 유지';
+   if(result.nativeDiagnostics?.workerTimedOut||result.nativeDiagnostics?.timeBudgetReached||api.isTimeout(result.result.error)){
+    state.autoExpandedAWashNotice=!continuationOnly&&duration.extraMinutes?'기본 확장 탐색 시간 제한 도달 · 추가 확장 탐색 계속':incumbents.length?'확장 탐색 시간 제한 도달 · 검증된 최저 경로 유지':'확장 탐색 시간 제한 도달 · 검증된 완성 경로 미발견';
+   }else if(continuationOnly)state.autoExpandedAWashNotice='추가 확장 탐색 완료';
    announce();
   }
   if(!result&&incumbents.length)show();
   state.autoExpandedStatus='done';state.autoExpandedProgress=null;announce();inspectAutoStepRoutes('extended',state.autoExpandedResult);
  }catch(error){
   if(!valid())return;
-  const retained=incumbents.length>0;state.autoExpandedStatus=retained?'done':'error';
-  state.autoExpandedError=retained?'':String(error?.message||error);
-  if(retained)state.autoExpandedAWashNotice='추가 후보 탐색 제한 · 기존 검증 최저 경로 유지';
+  const retained=incumbents.length>0,timedOut=api.isTimeout(error);
+  state.autoExpandedStatus=retained||timedOut?'done':'error';
+  state.autoExpandedError=retained||timedOut?'':String(error?.message||error);
+  if(timedOut)state.autoExpandedAWashNotice=retained?'확장 탐색 시간 제한 도달 · 검증된 최저 경로 유지':'확장 탐색 시간 제한 도달 · 검증된 완성 경로 미발견';
+  else if(retained)state.autoExpandedAWashNotice='추가 후보 탐색 제한 · 기존 검증 최저 경로 유지';
   state.autoExpandedProgress=null;show();
  }finally{clearInterval(ticker);if(token===expandedRunId)washSearchEngine.cancel();}
 }
@@ -8078,7 +8089,7 @@ window.addEventListener('nangman-wash-command',async e=>{
   // per-step native replay and before the next independent search starts.
   announce();
   inspectAutoStepRoutes('quick',state.autoResult);
-  window.NangmanSearchCache?.record(source.save,source.role,state.autoResult,options).catch(error=>console.warn('세수 기록 저장 실패',error));
+  if(!result.nativeDiagnostics?.workerTimedOut&&!result.nativeDiagnostics?.timeBudgetReached)window.NangmanSearchCache?.record(source.save,source.role,state.autoResult,options).catch(error=>console.warn('세수 기록 저장 실패',error));
   const analysis=api.routeOutcome(result.result,result.desiredIds);
   const isAnchored=result.nativeDiagnostics?.method==='purple-anchor-nearest-native-wash';
   state.output=(isAnchored?'자맥 기준 녹·파맥 자동 탐색':isColor?'녹·파맥 자동 탐색':'자맥 자동 탐색')+' · 목표 '+options.desiredIds.map(id=>(window.__nangmanTalentKoName?.(id)||'재능 #'+id)).join(' / ')+
@@ -8310,7 +8321,11 @@ window.addEventListener('nangman-wash-command',async e=>{
  }
  }catch(err){
   if(state.generation!==generation)return;
-  state.error=automaticSearch?window.YYWashAutoSearch.koreanError(err):String(err.message||err);
+  const api=window.YYWashAutoSearch;
+  if(automaticSearch&&expansionPlan&&api.isTimeout(err)){
+   state.error='';state.autoResult={...api.timeoutResult(expansionPlan.options,'quick'),colorSearch:expansionPlan.colorSearch};
+   state.autoDesiredIds=expansionPlan.options.desiredIds;state.autoOptions=expansionPlan.options;
+  }else state.error=automaticSearch?api.koreanError(err):String(err.message||err);
   if(automaticSearch){
    state.autoProgress=null;
    // Expanded search still gets its independent turn after the quick
@@ -8321,6 +8336,13 @@ window.addEventListener('nangman-wash-command',async e=>{
   if(state.generation!==generation)return;
   if(state.active){
    try{
+    // If the quick transport itself timed out, restore the precise source
+    // snapshot before querying the main worker. Expanded has its own worker.
+    if(automaticSearch&&expansionPlan&&!washEngine.ready){
+     await washEngine.call('init');ensureSession();
+     const applied=await washEngine.call('set-state',expansionPlan.initial);ensureSession();
+     if(Number(applied?.role_id)!==Number(expansionPlan.initial.role_id)||Number(applied?.seed)!==Number(expansionPlan.initial.seed)||Number(applied?.total_wash)!==Number(expansionPlan.initial.total_wash)||Number(applied?.total_pills)!==Number(expansionPlan.initial.total_pills))throw Error('세수 시작 상태 복원 실패');
+    }
     const current=await washEngine.call('state');
     if(state.generation===generation&&current&&Array.isArray(current.talents)){
      state.nativeState=current;state.liveTalents=current.talents;syncWasmBag(current);

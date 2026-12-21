@@ -21,6 +21,17 @@ function recommendedHorizon(ids,catalog){return 2500;}
 // Native messages are untrusted diagnostics, not user-facing Korean copy.
 // Preserve already-localized messages and convert all other languages into
 // meaningful Korean statuses without showing raw WASM text.
+function isTimeout(value){
+ const raw=typeof value==='string'?value:String(value?.message??value??'');
+ return /timeout|time.?out|timed out|超时|時間超過|시간(?:이|을)?\s*(?:초과|제한)|응답\s*제한[^.]*초과|시간\s*제한[^.]*도달/i.test(raw);
+}
+function timeoutResult(raw,phase='quick',routes=[]){
+ const label=phase==='quick'?'빠른 탐색':phase==='continuation'?'추가 확장탐색':'확장 탐색';
+ return {nativeFunction:'wasmSearchWashRoutes',desiredIds:[...(raw?.desiredIds||[])],
+  maxPad:raw?.maxPad??0,horizon:raw?.horizon??2500,topN:raw?.topN??8,nameIds:{},
+  result:{routes,error:routes.length?null:label+' 시간 제한 도달'},
+  nativeDiagnostics:{workerTimedOut:true,timeBudgetReached:true,timeoutPhase:phase}};
+}
 function koreanError(value,fallback='원본 세수 자동탐색에서 오류가 발생했습니다.'){
  const raw=typeof value==='string'?value:String(value?.message??value??'').trim();
  if(!raw)return fallback;
@@ -28,8 +39,8 @@ function koreanError(value,fallback='원본 세수 자동탐색에서 오류가 
  const full=raw.toLowerCase();
  if(/global_vars|state restore|restore failed|状态恢复|恢复失败|复原失败/.test(full))
   return '원본 WASM의 세수 상태를 복원하지 못했습니다. 세이브를 다시 연결한 뒤 재시도하세요.';
- if(/timeout|time.?out|超时|시간 초과/.test(full))
-  return '원본 세수 자동탐색 시간이 초과되었습니다. 현재 캐릭터와 세이브 상태를 다시 확인하세요.';
+ if(isTimeout(raw))
+  return '세수 탐색 시간 제한에 도달했습니다.';
  if(/same type|same family|conflict|冲突|同类|동일 계열/.test(full))
   return '선택한 재능끼리 충돌하거나 동일 계열이라 최종 슬롯에 함께 보유할 수 없습니다.';
  if(/not found|no route|not reachable|未找到|找不到|无解|没有找到|无法找到|탐색 범위|경로 없음/.test(full))
@@ -184,6 +195,6 @@ function previewPadLimit(washNos){
  if(ids.length<2)return 30;
  return Math.max(0,Math.min(200,ids[1]-ids[0]-1));
 }
-root.YYWashAutoSearch={selectedIds,options,recommendedHorizon,koreanError,routeOutcome,statusText,readableStep,
+root.YYWashAutoSearch={selectedIds,options,recommendedHorizon,koreanError,isTimeout,timeoutResult,routeOutcome,statusText,readableStep,
  describeAction,previewTarget,previewPadLimit};
 })(window);
