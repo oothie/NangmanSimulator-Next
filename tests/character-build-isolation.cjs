@@ -29,5 +29,23 @@ const html=read('index.html');
 assert(html.includes("['hp_back','기혈 회복',false]"));
 for(const [key,name] of [['kang_debuff','상태이상 저항'],['cure','치료 효과'],['cure_sj','받는 치료 효과']])assert(html.includes("['"+key+"','"+name+"']"));
 assert(/function mountOwnedPotential\(m\)[\s\S]*?rkXlCurve237\(z,p,cap,1000\)/.test(read('engine/equipment-native.js')));
-assert(!html.includes('Rds[unrecruitedId]'),'unknown recruitment RNG not inferred');
+assert(!/unrecruited(Id|View|Wash|Select|Run)|UNRECRUITED_KO|미영입 동료/.test(html),'unrecruited UI and trial wash removed');
+assert(!/dunCatalogue|mountDropCatalogue|관문별 드랍 도감/.test(read('engine/dungeon-test.js')),'only gate forecast remains');
+const slice=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
+ctx.syntheticRole=role;ctx.syntheticSave=save;ctx.document={addEventListener(){}};
+vm.runInContext(`
+ let save=syntheticSave,v='character',characterTab='build';
+ const escape=x=>String(x??''),wikiKoMap=()=>new Map(),equipCatalog=()=>EQUIP_DATA.equipment,characterSkillNameIndex=()=>new Map(),characterSkillActive=x=>!!x.Active,characterTalentName=id=>String(id),characterCombatOriginal=r=>NangmanCharacterBuild.compute(NangmanYYCombat,save,r.raw,r.raw);
+ ${slice('const CHARACTER_BUILD_EDITORS=','function bindCharacterBuild(){')}
+ globalThis.drawBuild=editor=>{characterBuildEditor=editor;return characterBuildView({raw:syntheticRole,type:'주인공'})};
+`,ctx);
+const attrs=ctx.drawBuild('attributes');
+assert(attrs.includes('data-build-stat="Str"')&&!attrs.includes('data-build-gear=')&&!attrs.includes('data-build-talent='),'only selected editor is rendered');
+assert(!attrs.includes('build-stat-delta'),'unchanged stats suppress delta rows');
+B.draft(save,role).Str+=10;
+assert(ctx.drawBuild('attributes').includes('build-stat-delta up'),'changed result visible');
+assert(ctx.drawBuild('equipment').includes('data-build-gear="1"')&&!ctx.drawBuild('equipment').includes('data-build-stat='));
+assert(ctx.drawBuild('bag').includes('data-build-bag-equip=')&&!ctx.drawBuild('bag').includes('data-build-gear='));
+assert.equal(JSON.stringify(save),before,'UI rendering never mutates save');
+console.log('PASS: focused build tabs, live changed stats, linked bag selection and removed panels');
 console.log('PASS: character build original engine parity, mock inventory isolation, reset, account isolation, fixed display units and existing refinement engine wiring');

@@ -6,8 +6,7 @@ import {replayLiuManor} from './dungeon-replay-liu.js?rev=20261212-gate-source-a
 import {replayYanwangfu} from './dungeon-replay-yan.js?rev=20261212-gate-source-audit';
 import {replayChangok} from './dungeon-replay-dcy.js';
 import {replayByeokyu} from './dungeon-replay-byj.js?rev=20261212-gate-source-audit';
-import {forecastInterleavedSpecials,prepareGateSave,SPECIAL_CONSUMER_RULES,SPECIAL_KOREAN_NAMES} from './dungeon-special.js?rev=20261212-gate-projection';
-import {loadDungeonCatalog} from './dungeon-catalog.js';
+import {forecastInterleavedSpecials,prepareGateSave} from './dungeon-special.js?rev=20261212-gate-projection';
 export const GATES=['연왕부','창옥','벽유교','유씨별원'];
 const PRODUCERS={
  '연왕부':replayYanwangfu,'창옥':replayChangok,
@@ -150,35 +149,6 @@ export function forecastGateEquipment(save,plan,days=1){
  }
  return {events,warnings:result.warnings};
 }
-
-// Read-only catalogue: table source and consumer guards, not a prediction run.
-function mountDropCatalogue(host,save){
- let loaded=null;
- const content=host.querySelector('#dunCatalogueContent');
- const render=async()=>{
-  if(!content||!host.isConnected)return;
-  const gate=host.querySelector('#dunCatalogueGate').value;content.textContent='원본 도감 불러오는 중…';
-  try{
-   loaded??=await loadDungeonCatalog();
-   if(!host.isConnected||host.querySelector('#dunCatalogueGate').value!==gate)return;
-   let globals=null;try{if(save)globals=prepareGateSave(save).globalVariable}catch(_){}
-   const names=Object.entries(NPC[gate]||{}),ko=window.EQUIP_DATA||window.NANGMAN_YY_EQUIP_DATA;
-   const gearName=id=>{const name=ko?.equipment?.[String(id)]?.koName||ko?.equipment?.[String(id)]?.name;return name&&!/[\u3400-\u9fff]/.test(name)?name:'장비 #'+id};
-   const sections=names.map(([boss,id])=>{
-    const rows=loaded.filter(r=>r.id==='drop_'+id+'_equip'),rules=SPECIAL_CONSUMER_RULES.filter(r=>r.g===gate&&r.n===id);
-    const ids=[...new Set(rows.flatMap(r=>[...(r.equip?.ids||[]),...(r.weapon?.ids||[])]))];
-    const caps=rules.map(r=>{
-     const label=r.op==='<'&&r.lim>0?'원본 지급 카운터 상한 '+r.lim:r.op==='=='&&r.lim===0?'미수령 조건 (0일 때)':'별도 획득 한도 미확인';
-     const value=globals&&r.k&&r.s!=='temp'?(Object.prototype.hasOwnProperty.call(globals,r.k)?Number(globals[r.k]):0):null;
-     return '<div class="quest-field"><b>'+esc(SPECIAL_KOREAN_NAMES[r.i]||'아이템 #'+r.i)+'</b><small>'+esc(label)+(value!=null&&Number.isFinite(value)?' · 저장 카운터 '+esc(value):'')+(r.s==='temp'?' · 임시 범위':'')+(r.review?' · 추가 조건 검증 필요':'')+'</small></div>';
-    }).join('');
-    return '<details class="dun-day-group" open><summary>'+esc(boss)+'</summary><div style="padding:10px"><h4>일반 장비 후보</h4><p>'+esc(ids.map(gearName).join(' · ')||'원본 후보 자료 없음')+'</p><h4>특수보상 · 지급 제한</h4>'+(caps||'<p class="micro">원본 지급 규칙 미확인</p>')+'</div></details>';
-   }).join('');
-   content.innerHTML=sections+'<p class="micro">획득 한도는 추출된 지급 조건이며 반복 획득 가능 여부·임시 상태·회수 조건 및 실제 한국 서버 일치 여부는 별도 검증이 필요합니다.</p>';
-  }catch(e){content.textContent='도감 불러오기 실패: '+String(e.message||e)}
- };
- const details=host.querySelector('#dunCatalogue');details.ontoggle=()=>{if(details.open)render()};host.querySelector('#dunCatalogueGate').onchange=render;
-}
 export function mountDungeon(host,save){
  if(!host)return;
  const options=(n,chosen,start=0)=>Array.from({length:n-start+1},(_,i)=>start+i).map(v=>
@@ -201,8 +171,7 @@ export function mountDungeon(host,save){
  '<div class="market-goal-controls"><label>반복 일수<select id="dunDays">'+
  Array.from({length:7},(_,i)=>'<option value="'+(i+1)+'" '+(i+1===dailyDays?'selected':'')+'>'+(i+1)+'일치</option>').join('')+
  '</select></label><strong id="dunDailyTotal"></strong><button id="dunDailyRun" type="button">일일 예측</button></div></div>'+
- '<details id="dunCatalogue"><summary>관문별 드랍 도감 · 획득 한도</summary><label>관문<select id="dunCatalogueGate">'+GATES.map(g=>'<option value="'+esc(g)+'">'+esc(g)+'</option>').join('')+'</select></label><div id="dunCatalogueContent"></div></details><div id="dunResults" aria-live="polite"></div></section>';
- mountDropCatalogue(host,save);
+ '<div id="dunResults" aria-live="polite"></div></section>';
  const regular=host.querySelector('#dunRegular'),daily=host.querySelector('#dunDaily'),result=host.querySelector('#dunResults');
  const paintRows=(rows,title)=>{
   let html='<h4>'+esc(title)+'</h4><div class="table-scroll"><table class="dun-table"><thead><tr><th>보스</th><th>장비</th><th>색상</th><th>특수보상</th></tr></thead><tbody>';
