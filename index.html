@@ -2840,6 +2840,13 @@ function wikiImgTag(x,large=false){
    window.NANGMAN_HOSTED_MARTIAL_ICONS;
   for(const id of candidates)if(installed?.has(Number(id)))
    add(folder==='martial'?'./icons/'+folder+'/'+id+'.png':catalogSpritePath(folder,Number(id)));
+  // The original martial catalogue explicitly renders its book sprite (pic)
+  // from icons/item. Use that exact local sprite only when no move art exists.
+  if(folder==='martial'&&!srcs.length){
+   const book=wikiSkillSourceRow(wikiSource?.martial,x.id)?.pic;
+   if(/^\d+$/.test(String(book??''))&&window.NANGMAN_HOSTED_ITEM_ICONS?.has(Number(book)))
+    add(catalogSpritePath('item',Number(book)));
+  }
  }
  add(url);
  if(!srcs.length)return '<span class="wiki-art-placeholder'+(large?' large':'')+'" aria-hidden="true"></span>';
