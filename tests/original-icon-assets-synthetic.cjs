@@ -6,22 +6,22 @@ const root=path.resolve(__dirname,'..'),PNG=Buffer.from('89504e470d0a1a0a','hex'
 const manifest=fs.readFileSync(path.join(root,'data/item-icon-manifest.js'),'utf8');
 const ctx={window:{}};vm.runInNewContext(manifest,ctx);
 for(const [group,name,minimum] of [
- ['item','ITEM',1436],['equip','EQUIP',845],['martial','MARTIAL',1028]
+ ['item','ITEM',1450],['equip','EQUIP',860],['martial','MARTIAL',1052],['skill','SKILL',150],['buff','BUFF',975]
 ]){
  const base=path.join(root,'icons',group);
- const files=fs.readdirSync(base).filter(x=>/^\d+\.png$/.test(x));
+ const files=fs.readdirSync(base).filter(x=>(group==='buff'?/^icon_buff_\d+\.png$/:/^\d+\.png$/).test(x));
  assert(files.length>=minimum,group+' source PNG count');
  const declared=ctx.window['NANGMAN_HOSTED_'+name+'_ICONS'];
  assert.equal(declared.size,files.length,group+' manifest count');
  for(const file of files){
   const payload=fs.readFileSync(path.join(base,file));
   assert(payload.subarray(0,8).equals(PNG),group+'/'+file+' invalid PNG signature');
-  assert(declared.has(Number(file.slice(0,-4))),group+'/'+file+' missing manifest ID');
+  assert(declared.has(Number(file.slice(0,-4).replace(/^icon_buff_/,''))),group+'/'+file+' missing manifest ID');
  }
 }
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 assert.match(html,/<title>낭만강호 통합 시뮬레이터 v1\.6\.0<\/title>/);
-assert(html.includes('data/item-icon-manifest.js?rev=20261218-255657a6'),
+assert(html.includes('data/item-icon-manifest.js?rev=20261218-255657a6-20261222-yy-icons'),
  'browser must receive the new item icon manifest, not its cached empty predecessor');
 assert(html.includes("'./icons/'+folder+'/'+id+'.png'"));
 assert(!html.includes('market-icons/'));
@@ -36,4 +36,4 @@ for(const t of goods){
  const id=[222,223,224].includes(t.id)?1028:t.item;
  assert(ctx.marketImage(t).includes('src="./icons/item/'+id+'.png?rev='),'market icon '+t.id);
 }
-console.log('PASS: local Korean item, equipment, martial and market sprites');
+console.log('PASS: local item, equipment, martial, skill, buff and market sprites');

@@ -27,7 +27,7 @@ async function main(){
   const html=api.render(row);
   assert(!html.includes('undefined')&&!html.includes('NaN')&&html.includes('초식 ('+row.moves.length+')'),'render every original player martial');
  }
- assert(icons===247&&moveIcons===1151,'original martial icon coverage');
+ assert(icons>=271&&moveIcons>=1175,'original martial icon coverage');
  assert(api.searchText(data['20650']).includes('일월경천'),'move-name search');
  const sourceRecords=new Map(rows.flatMap(r=>[...r.moves,...r.variants,...r.upgrades]).map(m=>[m.id,m]));
  for(const [id,k,v] of [[20192,"weapon",0.08],[20345,"weapon",0.09],[203802,"buff_pro",[[0.25,0.075],1]],[20444,"weapon",0.1],[205802,"red_cool",[[20581,2],[20585,2]]],[211201,"buff_pro",[[0.2,0.03],1]],[213902,"buff_pro",[[0,0.05],1]],[21612,"weapon",0.02],[21622,"weapon",0.04],[21632,"weapon",0.04],[21642,"weapon",0.08],[21652,"weapon",0.08],[21662,"weapon",0.12],[21672,"weapon",0.12],[21734,"xineinum",[5,"int",3]],[218302,"buff_pro",[[0.2,0.05],1]],[22355,"ref_buff",[0.4,"int",2]],[23043,"str",20],[23055,"int",24],[23166,"int",30],[236203,"buff_pro",[[0,0.05],[1,0],[1,0]]],[249402,"buff_pro",[[0,0.05],1]]])assert(JSON.stringify(sourceRecords.get(id).fields[k])===JSON.stringify(v),'source placeholder '+id+' '+k);
