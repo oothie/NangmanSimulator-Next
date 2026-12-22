@@ -1466,7 +1466,7 @@ html[data-theme="ink"] :is(
 <script src="./vendor/yysim/battle_talent_data.js"></script>
 <script src="./data/battle-talent-names-ko.js?rev=v082"></script>
 <script src="./vendor/yysim/life_hedao_data.js"></script>
-<script src="./data/item-icon-manifest.js?rev=20261218-255657a6-20261222-yy-icons"></script>
+<script src="./data/item-icon-manifest.js?rev=20261218-255657a6-20261222-kr-buff"></script>
 <script src="./shared/responsive-layout.js?rev=20261212-page-scroll"></script>
 <script src="./engine/wash-path-model.js"></script>
 <script src="./engine/wash-preview-model.js"></script>
@@ -2785,7 +2785,8 @@ function wikiImage(x,sourceIcon=wikiSourceIcon(x)){
  if(!x)return '';
  const id=String(x.id),raw=String(sourceIcon||'').trim();
  const iconName=raw.replace(/\\/g,'/').split('/').pop().replace(/\.png$/i,'');
- if(x.cat==='buff'&&window.NANGMAN_BUFF_ICON_DATA?.[iconName])return window.NANGMAN_BUFF_ICON_DATA[iconName];
+ // Status-effect illustrations differ by language. Only use the existing Korean assets.
+ if(x.cat==='buff')return window.NANGMAN_BUFF_ICON_DATA?.[iconName]||'';
  const root='https://yy-sim.pages.dev/icons/';
  // The original skill PNGs are served at /icons/skill/<skill ID>.png.
  // Verified from the live source: 301 (음률) and 309 (오금희) are real PNGs.
@@ -2804,11 +2805,6 @@ function wikiImage(x,sourceIcon=wikiSourceIcon(x)){
  // A martial ID is not an item sprite ID. Use verified local martial
  // assets or the placeholder instead of an unrelated item image.
  if(x.source==='martial')return '';
- if(x.cat==='buff'){
-  // Never use buff ID as image ID, and never replace one sprite with another guessed sprite.
-  if(/^icon_buff_[a-zA-Z0-9_-]+$/i.test(name))return root+'buff/'+name+'.png';
-  return '';
- }
  if(x.source==='equips'){
   const token=Number(name);
   return Number.isInteger(token)&&token>0?root+'equip/'+token+'.png':'';

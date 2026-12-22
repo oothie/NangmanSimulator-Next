@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'..'),PNG=Buffer.from('89504e470d0a1a0a','hex'
 const manifest=fs.readFileSync(path.join(root,'data/item-icon-manifest.js'),'utf8');
 const ctx={window:{}};vm.runInNewContext(manifest,ctx);
 for(const [group,name,minimum] of [
- ['item','ITEM',1450],['equip','EQUIP',860],['martial','MARTIAL',1052],['skill','SKILL',150],['buff','BUFF',975]
+ ['item','ITEM',1450],['equip','EQUIP',860],['martial','MARTIAL',1052],['skill','SKILL',150],['buff','BUFF',917]
 ]){
  const base=path.join(root,'icons',group);
  const files=fs.readdirSync(base).filter(x=>(group==='buff'?/^icon_buff_\d+\.png$/:/^\d+\.png$/).test(x));
@@ -21,7 +21,7 @@ for(const [group,name,minimum] of [
 }
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 assert.match(html,/<title>낭만강호 통합 시뮬레이터 v1\.6\.0<\/title>/);
-assert(html.includes('data/item-icon-manifest.js?rev=20261218-255657a6-20261222-yy-icons'),
+assert(html.includes('data/item-icon-manifest.js?rev=20261218-255657a6-20261222-kr-buff'),
  'browser must receive the new item icon manifest, not its cached empty predecessor');
 assert(html.includes("'./icons/'+folder+'/'+id+'.png'"));
 assert(!html.includes('market-icons/'));
@@ -36,4 +36,12 @@ for(const t of goods){
  const id=[222,223,224].includes(t.id)?1028:t.item;
  assert(ctx.marketImage(t).includes('src="./icons/item/'+id+'.png?rev='),'market icon '+t.id);
 }
-console.log('PASS: local item, equipment, martial, skill, buff and market sprites');
+const wikiIcons=html.slice(html.indexOf('function wikiSourceIcon('),html.indexOf('window.nangmanWikiIconFallback=function'));
+vm.runInNewContext(wikiIcons,ctx);
+const existing={source:'buff',cat:'buff',id:201,obj:{icon:'icon_buff_10'}};
+const missing={source:'buff',cat:'buff',id:99999,obj:{icon:'icon_buff_4201'}};
+assert(ctx.wikiImgTag(existing).includes('./icons/buff/icon_buff_10.png'),'Korean local status asset retained');
+assert(!ctx.wikiImgTag(existing).includes('yy-sim.pages.dev'),'no Chinese status fallback on local image failure');
+assert(!ctx.wikiImage(missing),'missing Korean status has no Chinese URL');
+assert(ctx.wikiImgTag(missing).includes('wiki-art-placeholder'),'missing Korean status stays blank');
+console.log('PASS: local item, equipment, martial, skill, Korean-only buff and market sprites');
