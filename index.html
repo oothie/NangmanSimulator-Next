@@ -4739,8 +4739,12 @@ function characterCombatFinal(role){
  }
  const labels=[['hp','기혈'],['atk','공격'],['def','방어'],['hit','명중'],['dodge','회피'],['parry','초식방어'],
   ['speed','속도'],['ren','인내'],['neijin','내경'],['gangqi','강기'],['mp_back','집기'],['mp_first','진원']];
- const percents=[['def_ign','방어 관통'],['dmg_off','피해면역'],['blood','흡혈'],
-  ['dmg_ref','피해반사'],['po_parry','초식방어 무시'],['po_dodge','회피 무시'],['hp_back','기혈 회복']];
+ // The original combat model returns hp_back as a flat recovery amount.
+ // Resistance and outgoing/incoming healing effects are fractional rates.
+ const effects=[['def_ign','방어 관통',true],['dmg_off','피해면역',true],['blood','흡혈',true],
+  ['dmg_ref','피해반사',true],['po_parry','초식방어 무시',true],['po_dodge','회피 무시',true],
+  ['hp_back','기혈 회복',false],['kang_debuff','상태이상 저항',true],
+  ['cure','치료 효과',true],['cure_sj','받는 치료 효과',true]];
  const four=[['str','팔힘'],['con','근골'],['dex','신법'],['int','내식']];
  const fmt=n=>Number(n).toLocaleString('ko-KR',{maximumFractionDigits:2});
  const panel=entries=>'<div class="role-grid stat-grid final-grid">'+entries.map(([key,label,rate])=>
@@ -4765,7 +4769,7 @@ function characterCombatFinal(role){
  return '<section class="role-section yy-combat-final"><p class="wr-kicker">최종 전투 능력치</p>'+
  ''+
  panel(labels)+
- '<section class="yy-combat-stage yy-combat-effects" aria-label="추가 전투 효과"><h3>추가 전투 효과</h3>'+panel(percents.map(x=>[...x,true]))+'</section>'+
+ '<section class="yy-combat-stage yy-combat-effects" aria-label="추가 전투 효과"><h3>추가 전투 효과</h3>'+panel(effects)+'</section>'+
  '<details class="yy-combat-stage"><summary>최종 사대 자질</summary>'+panel(four)+'</details>'+
  '<details class="yy-combat-stage"><summary>세부 계산 내역</summary>'+stages+'</details>'+
  

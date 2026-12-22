@@ -41,6 +41,8 @@ jobs:
         run: node tests/dungeon-success-synthetic.cjs
       - name: Korean original icons and manifest
         run: node tests/original-icon-assets-synthetic.cjs
+      - name: Character combat recovery, resistance and healing display
+        run: node tests/character-combat-effects-synthetic.cjs
       - name: Korean quest catalogue save-state regression
         run: node tests/quest-catalog-state.cjs
       - name: UI rendering and inventory performance regression
