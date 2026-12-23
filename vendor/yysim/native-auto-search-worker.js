@@ -103,7 +103,7 @@ self.addEventListener('message',async event=>{
   if(continuation){
    importScripts('../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
     '../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
-    '../../engine/expanded-milestone-dp.js?rev=20261221-milestone-v124',
+    '../../engine/expanded-milestone-dp.js?rev=20261223-cluster-v130',
     '../../engine/pure-relay-search.js?rev=20261215-closure-v55',
     '../../engine/pure-expanded-relay-stage.js?rev=20261215-closure-v55',
     '../../engine/pure-expanded-post-refinement.js?rev=20261215-closure-v55',
@@ -146,7 +146,7 @@ self.addEventListener('message',async event=>{
    try{
     importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
      '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
-     '../../engine/expanded-milestone-dp.js?rev=20261221-milestone-v124');
+     '../../engine/expanded-milestone-dp.js?rev=20261223-cluster-v130');
     progress({phase:'expanded-first-guarantee',stage:'확장 탐색 · 첫 자맥 천장 전 잠금·칸 개방 비교'});
     firstGuarantee=self.YYExpandedMilestoneDP.run({desiredIds:ids,talents:TALENT_DATA,firstOnly:true,firstDeep:true,
      getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
@@ -162,7 +162,7 @@ self.addEventListener('message',async event=>{
    try{
     importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
      '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
-     '../../engine/expanded-milestone-dp.js?rev=20261221-milestone-v124');
+     '../../engine/expanded-milestone-dp.js?rev=20261223-cluster-v130');
     progress({phase:'expanded-milestone-dp',completed:2,total:4,stage:'확장 탐색 · 자맥 출현 및 확정 보상 시점 비교'});
     milestoneDP=self.YYExpandedMilestoneDP.run({desiredIds:ids,talents:TALENT_DATA,
      getState:wasmGetState,setState:wasmSetState,washMulti:wasmWashMulti,exchangeTalent:wasmExchangeTalent,
@@ -601,7 +601,7 @@ self.addEventListener('message',async event=>{
       if(convergenceBudget>=2000)try{
        importScripts('../../engine/pure-relay-graph.js?rev=20261216-milestone-v84',
         '../../engine/expanded-incumbent-prefix.js?rev=20261215-incumbents-v50',
-        '../../engine/expanded-milestone-dp.js?rev=20261221-milestone-v124');
+        '../../engine/expanded-milestone-dp.js?rev=20261223-cluster-v130');
        const input=candidates.slice().sort((a,b)=>Number(a.pills)-Number(b.pills)).slice(0,4)
         // Provisional eligibility only; collect replays every candidate
         // before it can enter the convergence lane.

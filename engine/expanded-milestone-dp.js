@@ -1913,6 +1913,140 @@ function counterTableContinuation(a,goals,deadline,cap,stats,accept,opts={}){
  }
 }
 
+// Search a short group of natural purple events ending in two distinct
+// targets. A prior exchange may advance the reward table even when its
+// result is discarded. Every retained slot is obtained by a real wash.
+function clusteredPurpleFinish(a,goals,deadline,cap,stats,accept){
+ if(Date.now()>=deadline||a.start.z>3||a.start.luck>=0||goals.length!==4||goals.some(id=>a.grades[id]!==4))return;
+ const wanted=new Set(goals),events=[],plans=[],families=new Set();
+ for(let i=0;i<a.allow[4].length;i++)if(a.allow[4][i]&&a.grades[i]!==4)families.add(a.families[i]);
+ const limit=Math.min(a.ord[a.limit],Math.floor(Math.min(cap,11000)*1.14));
+ for(let p=1;p<=limit;p++){
+  const id=a.raw[a.at[p]];if(a.grades[id]!==4)continue;events.push({p,id});
+  if(events.length<4||!wanted.has(id))continue;
+  const [u,v,w,t]=events.slice(-4);
+  if(!wanted.has(w.id)||w.id===t.id||!families.has(a.families[u.id])||!families.has(a.families[v.id]))continue;
+  // Ranking approximation only. Costs always come from the physical replay.
+  const estimate=u.p*.94+(v.p-u.p)*1.85+(w.p-v.p)*3.7+(t.p-w.p)*9.3;
+  if(estimate<cap)plans.push({u,v,w,t,estimate});
+ }
+ if(!plans.length)return;
+ stats.clusterPlans=plans.length;stats.clusterPaid=0;
+ const expired=()=>Date.now()>=deadline;
+ const wash=(s,mask,z)=>{stats.clusterPaid++;const y=a.wash(s,mask,z);return y&&y.c<=cap?attach(y,s,{mask,z}):null;};
+ const swap=(s,i)=>{const y=a.exchange(s,i);return y?attach(y,s,{ex:i}):null;};
+ const roots=new Map(),first=Math.max(1,a.start.z);
+ // Switch from a cheaper opening to three slots at different points.
+ // Small lock changes near the guarantee vary which natural draws are skipped.
+ const entry=new Map(),lastStart=Math.min(2200,Math.max(...plans.map(p=>p.u.p)));
+ for(let z=first;z<=3&&!expired();z++){
+  let s=a.start;
+  for(let i=0;s&&i<=420&&s.luck<0;i++){
+   if(i%3===0||z===3){
+    let q=s;
+    while(q&&q.luck<0&&q.lucky<PITY[3]-105&&a.pos(q)<lastStart)q=wash(q,0,3);
+    if(q&&q.z===3&&q.luck<0&&q.lucky>=PITY[3]-105){
+     const key=q.r*1024+q.lucky,prior=entry.get(key);if(!prior||prior.c>q.c)entry.set(key,q);
+    }
+   }
+   if(z===3||expired())break;s=wash(s,0,z);
+  }
+ }
+ // Keep the cheapest physical prefix for each raw position and pity count.
+ const layers=Array.from({length:PITY[3]+4},()=>new Map());
+ function project(s){
+  if(!s||(s.lucky<PITY[3]-110&&s.luck<0))return;
+  if(s.luck>=0){if(!roots.has(s.luck)||roots.get(s.luck).c>s.c)roots.set(s.luck,s);return;}
+  const bin=layers[Math.min(PITY[3],s.lucky)];
+  for(let mask=0;mask<1<<s.ids.length;mask++){
+   if(pop(mask)>1)continue;
+   const key=s.r*512+keyIds(hold(s.ids,mask)),old=bin.get(key);
+   if(!old||old.s.c>s.c)bin.set(key,{s,mask});
+  }
+ }
+ for(const q of entry.values())project(q);
+ for(const bin of layers){
+  if(expired())return;
+  for(const {s,mask} of bin.values())project(wash(s,mask,3));
+  bin.clear();
+ }
+ stats.clusterRoots=roots.size;
+ if(!roots.size)return;
+ for(const plan of plans.sort((x,y)=>x.estimate-y.estimate).slice(0,3)){
+  const {u,v,w,t}=plan,missing=goals.filter(id=>id!==w.id&&id!==t.id);
+  const matches=s=>{
+   const seq=a.preview(s,15);
+   return seq.some((id,i)=>missing.includes(id)&&seq.slice(i+1,i+4).includes(missing[1-missing.indexOf(id)]));
+  };
+  let states=[...roots.values()].filter(s=>a.pos(s)<u.p&&matches(s)).sort(byEffort);
+  stats.clusterPromising=(stats.clusterPromising||0)+states.length;
+  // Follow each available early natural event. Retain matching ordinary
+  // talents close to the draw, then try every legal collision chain.
+  for(const event of events){
+   if(event.p>=u.p||expired())break;
+   const pool=new Map(),family=a.families[event.id];
+   const offer=(s,d=0)=>{
+    if(!s||d>5||s.c>=cap||a.pos(s)>=u.p||expired())return;
+    const key=s.luck+'|'+s.r+'|'+s.lucky,prev=pool.get(key);
+    if(!prev||prev.c>s.c)pool.set(key,s);
+    if(!s.lucky)for(let j=0;j<s.ids.length;j++){const y=swap(s,j);if(y)offer(y,d+1);}
+   };
+   for(const root of states){
+    if(expired())return;
+    if(a.pos(root)>=event.p){offer(root);continue;}
+    let s=root;
+    while(s&&a.pos(s)<event.p){
+     if(event.p-a.pos(s)<=36)for(let i=0;i<s.ids.length;i++)if(a.families[s.ids[i]]===family){
+      let h=wash(s,1<<i,3);
+      while(h&&a.pos(h)<event.p)h=wash(h,1,3);
+      offer(h);
+     }
+     s=wash(s,0,3);
+    }
+    offer(s);
+   }
+   states=[...pool.values()].filter(matches).sort(byEffort).slice(0,350);
+  }
+  // A final dynamic program uses exact locks and real reward cursors.
+  const start=Math.max(0,u.p-45),queue=new Map();
+  const add=(s,depth=0)=>{
+   if(!s||s.c>cap||depth>8||expired())return;
+   const p=a.pos(s);if(p>t.p+3)return;
+   const stage=Number(p>=u.p)+Number(p>=v.p)+Number(p>=w.p)+Number(p>=t.p);
+   if(stage===4&&all(s.ids,goals)){if(accept(s))cap=s.c-1;return;}
+   if(!s.lucky)for(let i=0;i<s.ids.length;i++){const q=swap(s,i);if(q)add(q,depth+1);}
+   if(stage===4)return;
+   let keep=0;
+   const eligible=stage<3?missing:goals;
+   for(let i=0;i<s.ids.length;i++)if(eligible.includes(s.ids[i]))keep|=1<<i;
+   if(pop(keep)<stage)return;
+   let bin=queue.get(p);if(!bin)queue.set(p,bin=new Map());
+   const family=a.families[[u,v,w,t][stage].id],gap=[u,v,w,t][stage].p-p;
+   for(let mask=0;mask<1<<s.ids.length;mask++){
+    if((mask&keep)!==keep||pop(mask)>=4||gap>45&&mask!==keep)continue;
+    const h=hold(s.ids,mask);
+    for(let z=Math.max(3,s.z,h.length+1);z<=4;z++){
+     const key=s.r+'|'+s.luck+'|'+s.lucky+'|'+keyIds(h)+'|'+z,prev=bin.get(key);
+     if(!prev||prev.s.c>s.c)bin.set(key,{s,mask,z,score:s.c-(h.some(id=>a.families[id]===family)?40:0)});
+    }
+   }
+  };
+  for(let s of states){
+   if(expired())return;
+   while(s&&a.pos(s)<start)s=wash(s,0,3);
+   if(!s)continue;
+   const seq=a.preview(s,6);
+   if(missing.every(id=>seq.includes(id)))add(s);
+  }
+  stats.clusterAligned=(stats.clusterAligned||0)+Array.from(queue.values()).reduce((sum,b)=>sum+b.size,0);
+  for(let p=start;p<=t.p&&!expired();p++){
+   const bin=queue.get(p);if(!bin)continue;queue.delete(p);
+   const rows=[...bin.values()].sort((x,y)=>x.score-y.score).slice(0,384);
+   for(const row of rows)add(wash(row.s,row.mask,row.z));
+  }
+ }
+}
+
 function run(opts){
  const {desiredIds,talents,getState,setState,washMulti,exchangeTalent,getAvailableTalents,guard,timeBudgetMs=10000,existingRoutes=[],onVerifiedCandidate=()=>{},progress=()=>{}}=opts;
  const goals=desiredIds.map(Number);if((opts.firstOnly?goals.length<1||goals.length>4:goals.length!==4)||new Set(goals).size!==goals.length)return {routes:[],diagnostics:{skipped:'shape'}};
@@ -1957,6 +2091,15 @@ function run(opts){
      directFirstGuarantee(a,roots,goals,Date.now()+600,cap,stats,accept,4);
      if(a.start.z<3)directFirstGuarantee(a,roots,goals,Date.now()+350,cap,stats,accept,3);
     }
+   }
+   // Additional independent preview. Preserve the original lane budgets
+   // and their bound, even when this search finds an earlier improvement.
+   let clusterElapsed=0;
+   if(opts.firstDeep&&goals.length===4&&cap>0&&a.start.z<=3&&goals.every(id=>a.grades[id]===4)){
+    const started=Date.now();
+    clusteredPurpleFinish(a,goals,started+8000,cap,stats,s=>accept(s,true));
+    clusterElapsed=Date.now()-started;
+    stats.clusterElapsedMs=clusterElapsed;
    }
    let earlyNaturalSpent=0;
    if(opts.firstDeep&&goals.length===4&&goals.every(id=>a.grades[id]===4)&&cap>0&&hasEarlyNatural(a)){
@@ -2154,6 +2297,8 @@ function run(opts){
     stats.counterTableSelected=local.counterTableSelected||0;
     stats.deepElapsedMs=(stats.deepElapsedMs||0)+Date.now()-began;
    }
+   stats.deepElapsedMs=(stats.deepElapsedMs||0)+clusterElapsed;
+   if(early&&(!best||rank(early,best)<0))best=early;
    return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
   }
   let previewTime=Math.min(8000,Math.floor(timeBudgetMs*.08));
@@ -2346,6 +2491,6 @@ function run(opts){
   return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
  }finally{restore(original);}
 }
-root.YYExpandedMilestoneDP={run,counterTableRoots,counterTableContinuation,openingTableCohorts,refineOrdinaryIntervals,refineSameTableCorridors,refineTableBridges,refineFirstGuaranteePrefix,hasEarlyNatural,firstGuaranteeRoots,wideFirstGuaranteeRoots,carrierFirstGuarantee,directFirstGuarantee,accelerator,widerPityPrograms,plans,materialize,routeOps,searchAnchor,searchOpeningConvergence,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms,compoundPrograms};
+root.YYExpandedMilestoneDP={run,clusteredPurpleFinish,counterTableRoots,counterTableContinuation,openingTableCohorts,refineOrdinaryIntervals,refineSameTableCorridors,refineTableBridges,refineFirstGuaranteePrefix,hasEarlyNatural,firstGuaranteeRoots,wideFirstGuaranteeRoots,carrierFirstGuarantee,directFirstGuarantee,accelerator,widerPityPrograms,plans,materialize,routeOps,searchAnchor,searchOpeningConvergence,searchPlan,pityPrograms,triggerPrefix,advanceProgram,skippedPityPrograms,naturalPrograms,relayPrograms,compoundPrograms};
 if(typeof module!=='undefined')module.exports=root.YYExpandedMilestoneDP;
 })(typeof self!=='undefined'?self:globalThis);

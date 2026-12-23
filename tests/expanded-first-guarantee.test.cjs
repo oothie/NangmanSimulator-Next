@@ -288,3 +288,39 @@ test('counter table continuation passes targets through both search stages',()=>
  assert.doesNotThrow(()=>engine.counterTableContinuation(a,[21,22,23,24],Date.now()+100,20,stats,()=>false,{limit:2}));
  assert(stats.counterTableSelected>0);
 });
+
+test('clustered purple finish derives collision targets from the current stream',()=>{
+ const a=fixture(3,850);a.start.ids=[1,2,3];
+ // Shape a synthetic reward table and two exchangeable natural purples.
+ // The last two targets appear naturally, with no incumbent supplied.
+ let q;
+ for(let i=0;i<500;i++){
+  a.seeds[0]=10000+i;
+  const first=a.wash(a.start,0,3),seq=a.preview(first,2);
+  if(seq[0]===21&&seq[1]===22){q=first;break;}
+ }
+ assert(q);
+ a.families[25]=a.families[1];a.families[26]=a.families[2];
+ a.raw[59]=25;a.raw[91]=26;a.raw[124]=23;a.raw[141]=24;
+ const goals=[21,22,23,24],before=JSON.stringify(a.start),stats={};
+ let best=null;
+ engine.clusteredPurpleFinish(a,goals,Infinity,1200,stats,s=>{
+  assert(s.c<(best?.pills??1201));
+  best=engine.materialize(s,goals);return true;
+ });
+ assert(best&&best.exchanges>=2);
+ assert(goals.every(id=>best.final_slots.some(t=>t.id===id)));
+ const talents=Object.fromEntries(Array.from({length:30},(_,id)=>[id,{name:String(id)}]));
+ assert.equal(engine.routeOps(best,a,talents).at(-1).s.c,best.pills);
+ assert.equal(JSON.stringify(a.start),before);
+ assert(stats.clusterPlans&&stats.clusterRoots&&stats.clusterAligned);
+});
+test('clustered finish leaves other search modes and expired budgets untouched',()=>{
+ for(const [z,luck,goals,deadline] of [[4,-1,[21,22,23,24],Infinity],
+  [3,30,[21,22,23,24],Infinity],[3,-1,[1,22,23,24],Infinity],
+  [3,-1,[21,22,23],Infinity],[3,-1,[21,22,23,24],0]]){
+  const a=fixture(z,850);a.start.luck=luck;
+  a.wash=()=>assert.fail('ineligible search consumed an attempt');
+  engine.clusteredPurpleFinish(a,goals,deadline,1400,{},()=>assert.fail('unexpected route'));
+ }
+});
