@@ -35,7 +35,7 @@
 | 임무·백과 | `engine/quest-branch.js`, `engine/wiki-martial.js`, `data/`, `i18n/` |
 | 세이브·HAR | `engine/korean-har-browser.js`, `shared/private-save-cache.js` |
 
-확장탐색은 관성 개선 → 확장 탐색 순서이며, 빠른 탐색은 별도로 유지합니다. 빠른 탐색의 네 재능 목표에는 `engine/quick-search-portfolio.js` 및 `vendor/yysim/quick-supplement-worker.js`의 독립 후보 비교가 추가됩니다. 기존 한국판 WASM을 재사용하며, 별도 시간 제한·원본 상태 복원·재생 검증 후 기존보다 저렴한 경로만 추가합니다. 원본 WASM 및 워커의 상대 경로를 보존하고 실제 엔진을 사용하세요. 위 표는 고정 API 명세가 아닙니다.
+확장탐색은 관성 개선 → 확장 탐색 순서이며 기존 WASM과 알고리즘을 그대로 사용합니다. 빠른 탐색은 별도 `vendor/yysim/quick-native-search-worker.js`에서 원작자의 재배포 허락을 받은 [yy-sim](https://yy-sim.pages.dev/) 최신 원본 WASM(2026-12-26)을 실행합니다. `quick-latest/`의 분할 Base64 조각은 원본 바이너리를 변경 없이 재결합합니다(SHA-256: `40218a1ef9816dec7d76060ec211334e536694d6c44fdac609ecb1cd99d9f6d2`). 기존 녹·파맥 전용 및 혼합 빠른 탐색 정책을 그대로 연결하며 확장탐색 알고리즘을 불러오지 않습니다. 원본 WASM 및 워커의 상대 경로를 보존하고 실제 엔진을 사용하세요. 위 표는 고정 API 명세가 아닙니다.
 
 ## 항산파 (한국 서버 미출시)
 

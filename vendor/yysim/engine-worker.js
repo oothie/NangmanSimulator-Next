@@ -4,7 +4,6 @@ self.window=self;
 importScripts("./wasm_data.js?rev=0.10.21","./core_glue.js?rev=0.10.21","./data.js?rev=0.10.21","../../engine/yysim-target-catalog.js?rev=0.10.48","../../engine/yysim-native-search-guard.js?rev=20261213-chain-replay","../../engine/yysim-purple-anchor-mixed.js?rev=20261212-mixed-candidate-replay");
 
 importScripts("../../engine/expanded-time-profile.js?rev=20261221-time-v128");
-importScripts("../../engine/quick-search-portfolio.js?rev=20261226-quick-v131");
 let ready=false;
 const washSelectableIds=()=>new Set((window.YYWashTargetCatalog||[])
  .flatMap(group=>group.items||[]).map(item=>Number(item.id)));
@@ -98,13 +97,7 @@ try{
    const startState=wasmGetState();
    if(!startState||typeof startState!=='object')
     throw Error('원본 자동탐색 시작 상태를 읽지 못했습니다');
-   if(searchMode==='quick'&&window.NangmanQuickSearchPortfolio?.eligible(ids,startState,TALENT_DATA)){
-    const response=await window.NangmanQuickSearchPortfolio.run({requestId,state:startState,talents:TALENT_DATA,
-     request:{desired_ids:ids,max_pad:maxPad,horizon,top_n:topN,search_mode:'quick'},
-     progress:data=>progress(requestId,data)});
-    send(requestId,true,response);return;
-   }
-   const worker=new Worker('./native-auto-search-worker.js?rev=20261223-cluster-v130');
+   const worker=new Worker(searchMode==='quick'?'./quick-native-search-worker.js?rev=20261226-quick-v132':'./native-auto-search-worker.js?rev=20261223-cluster-v130');
    const response=await new Promise((resolve,reject)=>{
     const expanded=searchMode==='expanded';
     const colorExpanded=expanded&&ids.some(id=>[2,3].includes(Number(TALENT_DATA[String(id)]?.pinzhi)));

@@ -1,5 +1,5 @@
-/* Quick route search. A single dispatcher call may compare isolated native-replayed
- * candidates without changing the existing pure or mixed baseline request.
+/* Quick route search. Dispatches to the dedicated latest yy-sim quick worker.
+ * Expanded search uses its own unchanged worker and runtime.
  */
 (function(root){
 'use strict';

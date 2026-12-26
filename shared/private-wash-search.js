@@ -1,7 +1,7 @@
 /* 개인 브라우저 전용 자동 세수 탐색 기록. 원격 전송 및 기본 샘플 없음. */
 (function(){
 'use strict';
-const DB='nangman-private-wash-search-v1',TABLE='results',ENGINE_REV='quick-verified-portfolio-20261226';
+const DB='nangman-private-wash-search-v1',TABLE='results',ENGINE_REV='quick-native-yysim-20261226-v132';
 function open(){
  return new Promise((resolve,reject)=>{
   const r=indexedDB.open(DB,1);
