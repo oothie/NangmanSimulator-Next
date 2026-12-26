@@ -1,0 +1,34 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const context={window:{}};
+vm.runInNewContext(fs.readFileSync('engine/quest-branch.js','utf8'),context);
+const api=context.window.NangmanQuest,src=JSON.parse(fs.readFileSync('data/quest-60014.json','utf8')).quests;
+const save=(flags={},more={})=>({MainRole:{ID:101,Level:100,LifeSkills:[],LifeProps:[]},Task:{id:9999999},Roles:[],Items:[],Branch:{},globalVariable:{in_MenPai:7,...flags},...more});
+const m=api.gameCatalogueModel(save(),src);
+assert.equal(m.rows.length,714);
+assert.ok(m.rows.every(r=>r.opening?.text), 'every catalogue row has opening reference');
+for(const [count,expected] of [[0,10000],[1,9999],[9999,1],[10000,1],[10001,1]]){
+ const row=api.gameCatalogueModel(save({jlg_myls_zl:count}),src).rowMap.get('1822');
+ assert.equal(row.opening.counter.remaining,expected);
+ assert.equal(row.state,'before');assert.equal(row.finished,false);
+}
+const started=api.gameCatalogueModel(save({jlg_myls_zl:10000,jlg_myls_kaiqi:1}),src).rowMap.get('1822');
+assert.equal(started.opening.status,'recorded');assert.equal(started.opening.counter.remaining,0);
+assert.match(started.sourceStage.next,/읽기/);assert.equal(started.finished,false);
+const done=api.gameCatalogueModel(save({jlg_msly:5}),src).rowMap.get('1822');
+assert.equal(done.finished,true);assert.equal(done.opening.counter.remaining,0);
+const unknown=api.gameCatalogueModel(save({}, {globalVariable:undefined}),src).rowMap.get('1822');
+assert.equal(unknown.opening.counter.remaining,null);
+const bad=api.gameCatalogueModel(save({jlg_myls_zl:'9000'}),src).rowMap.get('1822');
+assert.equal(bad.opening.counter.remaining,null);
+const snx=api.gameCatalogueModel(save({}, {Roles:[{ID:10012}],Branch:{fmz_SuNianxue4:{step:-1}}}),src).rowMap.get('418');
+assert.equal(snx.opening.source,'mapAdventure');assert.match(snx.opening.text,/형산/);assert.equal(snx.opening.status,'partial');
+const nzy=api.gameCatalogueModel(save({}, {Roles:[{ID:10052,Favour:19}],Branch:{ty_xiaoshimei:{step:-1}}}),src).rowMap.get('492');
+assert.equal(nzy.opening.status,'blocked');assert.ok(nzy.opening.checks.some(c=>c.label.includes('호감도')&&c.match===false));
+const hss=api.gameCatalogueModel(save({win_zjb:4}),src).rowMap.get('851');
+assert.equal(hss.opening.status,'blocked');assert.match(hss.opening.text,/추가성/);
+const practice=api.gameCatalogueModel(save({jlg_qgtz_cishu:9,jlg_qgtz_kq:1}),src).rowMap.get('1821');
+assert.equal(practice.finished,false);assert.match(practice.opening.summary,/9 \/ 10/);
+assert.ok(m.rows.filter(r=>r.opening.source==='branchEvent').every(r=>r.opening.status!=='candidate'));
+assert.ok(m.rows.filter(r=>r.opening.source==='unverified').every(r=>r.opening.status!=='candidate'));
+console.log('PASS: deterministic paper crane, map encounters, practice counter, complete reference coverage and conservative status');

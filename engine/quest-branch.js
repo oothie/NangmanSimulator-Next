@@ -1334,7 +1334,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{},branchLe
    }
    const flagStages={
     '1712':['dragon_cl',{1:['운룡 창술 선행 족자 획득','운룡 창술 습득 및 돌파'],2:['운룡 창술 습득','운룡 창술 수련 상한 도달 후 공헌 5000으로 돌파'],3:['등룡 창술 의뢰 개방 전','창랑 승급 3 이상에서 추빈에게 까다로운 일 문의'],4:['병갑방 보물 도난 의뢰 수락','창랑 각지에서 단서 조사'],5:['병갑방 조사 진행','한임에게 방우헌 문의'],6:['방우헌 조사 중','하루 경과 후 후속 사건 확인'],7:['조사 대기 완료','창랑의 이상한 움직임 조사'],8:['방우헌 압송 완료','감옥에서 용조 조각상 조사'],9:['족자 단서 확인','추빈에게 보고하고 족자 읽기 · 창곤 경지 160 이상'],10:['등룡 창술 습득 완료',''],11:['등룡 창술 10중 개방 완료',''],13:['등룡 창술 습득 후 별도 이야기 진행',''],99:['등룡 창술 습득 및 후속 선행 조건 완료','']}],
-    '1822':['jlg_msly',{1:['첫 종이학 수수께끼 확인','망자와 관련된 단서 찾기'],2:['두 번째 종이학 확인','바람이 센 절벽 단서 찾기'],3:['세 번째 종이학 확인','높고 물이 있는 장소 단서 찾기'],4:['네 번째 종이학 확인','자시 남옥루에서 허연수 만나기'],5:['경화연 보상 수령 완료','']}],
+    '1822':['jlg_msly',{1:['첫 종이학 수수께끼 확인','극락곡 (33,5) 수색 후 두 번째 종이학 읽기'],2:['두 번째 종이학 확인','극락곡 (15,5) 수색 후 세 번째 종이학 읽기'],3:['세 번째 종이학 확인','게임 시간 11:00~11:59에 극락곡 (5,18) 수색 후 네 번째 종이학 읽기'],4:['네 번째 종이학 확인','게임 시간 23:00~00:59에 극락곡 (21,9) 진입하여 허연수 만나기'],5:['경화연 보상 수령 완료','']}],
     '1612':['lyg_chawin',{1:['거석진 승리 누적 1회','남은 진법 도전'],2:['거석진 승리 누적 2회','남은 진법 도전'],3:['거석진 승리 누적 3회','내문제자로 소진사태에게 비결 잔본 수령'],4:['거석진 첫 비결 잔본 수령 완료',''],5:['거석진 추가 비결 잔본 수령 완료','']}],
     '779':['ls_ll',{1:['유리잔의 글귀 발견','석벽의 이슬을 유리잔에 받기'],2:['이슬 수집 완료','유리잔을 다시 조사'],3:['화간명월 단서 확인','석벽 기관 열어 석패 획득'],4:['석패 발견','석판 조각들을 모아 완성'],5:['완성된 석패 삽입','청석비 버튼 기관 조작'],6:['청석비 글귀 확인','음양주 의례를 마치고 석함 열기'],7:['꽃바다 보물 획득 완료','']}],
     '1133':['search_bagua_dragon',{1:['음양어 눈의 홈 발견','묵색 석부 삽입'],2:['석조 용 출현','용린 두 개 삽입'],3:['석제 기관 발견','기관의 글자 조합 해결'],4:['기관 개방 완료','석조 용에서 초식 깨닫기'],5:['복희도법 진급 완료','']}],
@@ -1840,7 +1840,7 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{},branchLe
  '1712':['창랑 추빈 · 까다로운 일',[['flag','Class_Canglang','>=',3,'창랑 승급 단계'],['flag','dragon_cl','==',3,'운룡 창술 선행 완료']]],
  '1719':['창랑 추빈 · 보물 무기',[['flag','dragon_cl','>=',99,'창랑 선행 이야기 조건'],['flag','unlock_ywf','>=',2,'연왕부 개방 조건'],['flag','Class_Canglang','>=',4,'창랑 승급 단계'],['flag','cl_spearreborn','==',0,'수색 의뢰 수락 전']]],
  '1612':['영월궁 거석진 · 도전',[['sect',4,'영월궁'],['flag','gx_LinYue','>=',500,'최소 도전 공헌 500'],['unknown','아직 도전 가능한 거석진 오브젝트 여부']]],
- '1822':['극락곡 · 종이학 기연',[['unknown','종이학 출현 확률 및 현재 지역 조건']]],
+
  '633':['낙양 행각승 · 불학 교류',[['flag','jiaoliu_fx','==',0,'첫 불학 문답 전'],['unknown','행각승 등장 여부']]],
  '634':['행각승 · 후속 불학 교류',[['flag','jiaoliu_fx','>=',2,'첫 불학 교류 도감 완료'],['flag','jiaoliu_fx','<=',3,'최종 보상 지급 전'],['unknown','행각승 재등장 여부']]],
  '1133':['화산 괘대산 · 음양어 눈 조사',[['branch','cd_baguafuxi2','==',-1,'복희도법 선행 임무 종료'],['flag','search_bagua_dragon','==',0,'음양어 눈 미조사']]],
@@ -2366,6 +2366,613 @@ function catalogModel(input,source=root.NANGMAN_QUEST_60014?.quests||{},branchLe
 // supplementary catalogueModel (historical inference, reward analysis).
 // Source: JHTaskBranchNote protos 18-20,25; JHDataCenter 263,346,412;
 // JHTaskGeneral 1 and JHDataCenter 498. No DBVersion-dependent rules.
+const originalOpeningRoutes={
+"branch":{
+"10027_talent_up":[[["event",3984,"",""],[["all",["partner",10027],["all",["map","dh","=="],["favour",10027,">=",50],["branch","yewai_txswd","==",-1],["branch","10027_talent_up","==",-2],["other","복합 실행 조건 (추가 확인 필요)"],["rolelevel",101,">=",80]]],["not",["other","복합 실행 조건 (추가 확인 필요)"]]]]],
+"100_shenxiao":[[["fun",349,"40559_8","문의 → 승련의 술"],[["branch","taiyi_sx_up","==",-1],["all",["branch","taiyi_sx_up","==",-1],["branch","lv_100_xilian","==",-1],["flag","100_shenxiao_up","==",0]]]]],
+"100_zb_taiyi":[[["event",1093,"",""],[["all",["branch","lv_100_xilian","==",-1],["flag","100_taiyi_zbcf","==",0],["flag","in_MenPai","==",2]]]]],
+"90_dcy":[[["event",636,"",""],[["all",["flag","win_ywf",">=",1],["level",101,90],["storyref",7000040],["flag","dcy_cf","==",0],["server","limit_branch_5dcy","==",0]]]]],
+"Luck_JuHunGe":[[["fun",1659,"30942_8","문의 → 강일천 → 오절기명 → 가입 요청 → 수락"],[["all",["flag","JuHunGe_jycOpen","==",1],["flag","join_JuHunGe","==",1]],["flag","lv_JuHunGe",">=",3]]]],
+"cbs_bz":[[["event",5137,"item_105_2",""],[["all",["branch","cbs_bz","==",-2],["map","cbs","=="],["rolelevel",101,">=",80],["server","limit_branch_5cbsbz","==",0]]]]],
+"cbs_bzsc":[[["event",4679,"",""],[]]],
+"cbs_jyzgf":[[["event",354,"general_board","현상 공고 → 마표를 배신"],[["all",["map","yz","=="],["flag","yz_cbsjyzkaiqi","==",0],["flag","jyz_cijishijian","==",1]]]]],
+"cbs_jyzgfb":[[["event",354,"general_board","현상 공고 → 마표에게 알림"],[["all",["map","yz","=="],["flag","yz_cbsjyzkaiqi","==",0],["flag","jyz_cijishijian","==",1]]]]],
+"cbs_shl":[[["event",354,"general_board","사방에 고함"],[["all",["map","yz","=="],["all",["branch","cbs_shl","==",-2],["flag","famulei_cbs","==",99],["rolelevel",101,">=",90],["server","limit_bran25_10shl","==",0]]]]]],
+"cbs_windsong":[[["event",1507,"walk_event_cbs",""],[["all",["xy","cbs",1,5,33,5,33],["all",["branch","cbs_windsong","==",-2],["flag","windsong_qz","==",1],["server","limit_branch_4windsong","==",0]],["clock",null,"==",1]],["other","복합 실행 조건 (추가 확인 필요)"]]],[["event",1507,"walk_event_cbs",""],[["all",["xy","cbs",1,5,33,5,33],["all",["branch","cbs_windsong","==",-2],["flag","windsong_qz","==",1],["server","limit_branch_4windsong","==",0]],["clock",null,"==",1]],["not",["other","복합 실행 조건 (추가 확인 필요)"]],["other","원본 추가 실행 조건"]]]],
+"cd_am":[[["event",6019,"",""],[["all",["server","limit_bran25_1am","==",0],["item",9349,"==",1],["branch","cd_am","==",-2]]]]],
+"cd_anqihouxu":[[["event",6060,"",""],[]]],
+"cd_baguafuxi":[[["fun",1705,"32815_8","문의 → 복희도법 → 전수 요청 → 기부하기 → 30냥 기부"],[["branch","cd_baguafuxi","==",-2],["branch","cd_baguafuxi","==",-2],["all",["branch","cd_baguafuxi","==",-2],["rolelevel",101,">=",60]],["item",3001,">=",30000]]],[["fun",1705,"32815_8","문의 → 복희도법 → 전수 요청 → 기부하기 → 40냥 기부"],[["branch","cd_baguafuxi","==",-2],["branch","cd_baguafuxi","==",-2],["all",["branch","cd_baguafuxi","==",-2],["rolelevel",101,">=",60]],["item",3001,">=",40000]]],[["fun",1705,"32815_8","문의 → 복희도법 → 전수 요청 → 기부하기 → 50냥 기부"],[["branch","cd_baguafuxi","==",-2],["branch","cd_baguafuxi","==",-2],["all",["branch","cd_baguafuxi","==",-2],["rolelevel",101,">=",60]],["item",3001,">=",50000]]]],
+"cd_baguafuxi1":[[["event",2635,"",""],[["all",["branch","cd_baguafuxi2","==",-2],["other","원본 인물·대화 관련 조건"]]]]],
+"cd_bainina":[[["event",5006,"","진정하세요 → 자세히 말하기 → 추측 → 신고했나요? → 시도"],[["all",["other","원본 인물·대화 관련 조건"],["all",["branch","cd_bainina","==",-2],["flag","buyshop_9003",">=",1]]]]]],
+"cd_baininashengji":[[["event",3308,"",""],[["all",["all",["branch","cd_bainina","==",-1],["server","limit_baininashengqi","==",0]],["branch","cd_baininashengji","==",-2],["any",["clock",null,">=",10],["clock",null,"<=",3]],["favour",10028,">=",100],["partner",10028]]]]],
+"cd_daozhongmi":[[["event",1311,"cd_daozhongmi_cf",""],[]]],
+"cd_dmqj":[[["event",6019,"",""],[["all",["all",["branch","cd_dmqj","==",-2],["server","limit_branch_10cddmqj","==",0],["rolelevel",101,">=",80],["hour",null,">=",5],["hour",null,"<",19]],["xy","cd",1,11,4,19,13]]]]],
+"cd_fxd100":[[["event",6019,"",""],[["all",["all",["branch","cd_baguafuxi2","==",-1],["hour",null,"<=",18],["hour",null,">=",5],["branch","cd_fxd100","==",-2],["flag","lv100_wuwang_close","==",1],["server","limit_bran2404_fxd","==",0]],["other","복합 실행 조건 (추가 확인 필요)"]]]]],
+"cd_kql":[[["event",1590,"","나서서 구하다 → 반격하기"],[]]],
+"cd_lyc":[[["event",3925,"adventure_lyc",""],[]]],
+"cd_lyxl":[[["event",3710,"","돕는다"],[["flag","step_qfg","==",1]]],[["event",3710,"",""],[]]],
+"cd_mzss":[[["fun",205,"36661_8","문의 → 고민 → 도와줄게요"],[["all",["branch","cd_mzss","==",-2],["server","limit_branch_8cdmzss","==",0],["branch","hz_jhpz","<",0]]]]],
+"cd_shengtoulisan":[[["event",354,"general_board","현상 수배 → 공지 뜯기"],[["all",["map","cd","=="],["flag","yeyan","==",0],["all",["hour",null,">=",5],["hour",null,"<=",19],["rolelevel",101,">=",60],["server","limit_bran23_10cdfz","==",0]]]]]],
+"cd_shuxiu":[[["fun",2070,"32895_8","문의 → 수공방 공예 → 얘기하세요 → 부탁 수락"],[["all",["branch","cd_shuxiu","==",-2],["level",101,15]]]]],
+"cd_wler":[[["event",1134,"adventure_wler",""],[]]],
+"cd_xmjs":[[["event",3758,"xmjs_chufa","네 "],[["all",["xy","cd",1,28,8,28,8],["any",["all",["server","limit_bran23_12xmjs","==",0],["other","복합 실행 조건 (추가 확인 필요)"]],["all",["other","복합 실행 조건 (추가 확인 필요)"],["branch","kl_hycl","==",-1],["story",null,">=",8005010]]],["level",101,100]],["flag","join_LiuShanMen","==",1]]],[["event",3758,"xmjs_chufa",""],[["all",["xy","cd",1,28,8,28,8],["any",["all",["server","limit_bran23_12xmjs","==",0],["other","복합 실행 조건 (추가 확인 필요)"]],["all",["other","복합 실행 조건 (추가 확인 필요)"],["branch","kl_hycl","==",-1],["story",null,">=",8005010]]],["level",101,100]],["not",["flag","join_LiuShanMen","==",1]],["not",["flag","join_JuHunGe","==",1]]]]],
+"cd_xsa":[[["event",4127,"","훈계"],[]]],
+"cd_ym":[[["event",6019,"",""],[["all",["branch","cd_ym","==",-2],["server","limit_bran25_1ym","==",0]]]]],
+"challenge_JuHunGe":[[["branch",8177,"","판돈을 건넨다"],[["item",3001,">=",30000]]]],
+"cl_branch_armor":[[["event",4659,"","어떻게 만드나요?"],[["all",["flag","in_MenPai","==",5],["flag","Class_Canglang","==",4],["flag","cl_spearreborn","==",2]]]]],
+"cl_branch_mafei":[[["fun",2312,"35039_1","훈련"],[["all",["flag","Class_Canglang",">=",2],["flag","graduate_cl","==",0]]]]],
+"cl_dragoncraft":[[["branch",3040,"cl_dragoncraft_6","승리하고 돌아오다"],[]]],
+"cl_task_raw":[[["event",858,"","알겠습니다 "],[["other","원본 인물·대화 관련 조건"]]]],
+"cz_dztstory":[[["branch",1078,"cz_dztstory_0",""],[["level",101,1000]]],[["event",1370,"adventure_lyc",""],[["xy","hj_cz",1,29,22,29,22],["all",["branch","cz_dztstory","==",-2],["server","limit_branch24_10czdatstory","==",0]]]],[["event",1370,"adventure_lyc",""],[["xy","hj_czdzt_1",1,4,2,4,2],["all",["branch","cz_dztstory","==",-2],["server","limit_branch24_10czdatstory","==",0]]]]],
+"cz_lindehx_a":[[["fun",932,"","문의 → 형님 → 당신의 형님은 아직 살아 있습니다."],[["flag","hj_cure",">=",2],["branch","cz_lindehx","==",-1]]]],
+"cz_lyc":[[["event",4385,"cz_lyc",""],[["all",["all",["branch","hj_zx","==",-1],["server","limit_branch25_3cz_lyc","==",0]],["branch","cz_qiuniang","==",-1],["branch","cd_lyc","<=",-1]],["all",["flag","cz_lyc_open","==",0],["partner",10030],["partner",10048],["favour",10030,">=",30],["favour",10048,">=",30]]]]],
+"cz_qiuniang":[[["branch",643,"cz_qiuniang_0",""],[["level",101,1000]]],[["fun",1297,"38108_8","문의 → 흙 파기 → 음식 제공 → 알겠습니다"],[["flag","xam_hunmi","==",0],["all",["branch","cz_qiuniang","==",-2],["server","limit_bran24_9qiuniang","==",0]]]]],
+"dh_jcys1":[[["event",2665,"walk_event_dh",""],[["all",["all",["server","limit_bran24_7jcys","==",0],["branch","dh_jcys1","==",-2],["story",null,">=",8503095]],["level",101,100],["all",["hour",null,"<",17],["hour",null,">",8]]]]]],
+"dh_jcys2":[[["event",1507,"walk_event_cbs",""],[["all",["flag","dh_jcys_foot",">=",30],["branch","dh_jcys1","==",-1],["branch","dh_jcys2","==",-2],["server","limit_bran24_8jcys","==",0]]]],[["event",4031,"walk_event_dxs",""],[["all",["flag","dh_jcys_foot",">=",30],["branch","dh_jcys1","==",-1],["branch","dh_jcys2","==",-2],["server","limit_bran24_8jcys","==",0]]]],[["event",3113,"",""],[["all",["flag","dh_jcys_foot",">=",30],["branch","dh_jcys1","==",-1],["branch","dh_jcys2","==",-2],["server","limit_bran24_8jcys","==",0]]]]],
+"dh_xuezhan":[[["fun",565,"","문의 → 연무 일상"],[["flag","dating_33105","==",0],["level",101,60],["flag","repute",">=",100]]]],
+"dl_xpy":[[["event",2504,"adventure_xpy","탐문 → 매우 좋다"],[]]],
+"dxs_dazhaosixhs":[[["event",4123,"",""],[["branch","dxs_dazhaosixhs","==",-1],["all",["other","원본 추가 실행 조건"],["all",["item",1228,"==",0],["other","복합 실행 조건 (추가 확인 필요)"]]]]],[["event",4123,"",""],[["branch","dxs_dazhaosixhs","==",-1],["other","원본 추가 실행 조건"]]],[["event",4123,"",""],[["branch","dxs_dazhaosixhs","==",-1],["other","원본 추가 실행 조건"],["item",2222,"==",1]]],[["event",4123,"",""],[["branch","dxs_dazhaosixhs","==",-1],["other","원본 추가 실행 조건"],["not",["item",2222,"==",1]],["flag","daxueshandating","==",0]]],[["event",4123,"",""],[["branch","dxs_dazhaosixhs","==",-1],["other","원본 추가 실행 조건"],["not",["item",2222,"==",1]],["flag","daxueshandating","==",1]]],[["event",2572,"","공격"],[]]],
+"dxs_luren":[[["fun",1844,"","문의 → 대설산 → 미인"],[["branch","dxs_luren","==",-2]]]],
+"dxs_lxhx":[[["event",4031,"walk_event_dxs",""],[["all",["branch","dxs_dazhaosixhs","==",-1],["branch","dxs_lxhx","==",-2],["other","복합 실행 조건 (추가 확인 필요)"]]]]],
+"dxs_sangzhu":[[["event",4031,"walk_event_dxs",""],[["all",["xy","dxs",1,3,11,17,23],["all",["branch","dxs_sangzhu","==",-2],["server","limit_branch_7dxssangzhu","==",0]],["all",["clock",null,">=",1],["clock",null,"<",3]]]]]],
+"dxs_sty":[[["event",4677,"dxs_sty_chufa","회피 → 틈을 타 처치"],[["all",["xy","dxs",1,5,18,5,18],["all",["flag","sty_gdyz","==",1],["branch","dxs_sty","==",-2],["server","limit_bran24_01sty","==",0]]]]],[["event",4677,"dxs_sty_chufa","회피 → 사정을 봐주다"],[["all",["xy","dxs",1,5,18,5,18],["all",["flag","sty_gdyz","==",1],["branch","dxs_sty","==",-2],["server","limit_bran24_01sty","==",0]]]]]],
+"dxs_yangqijue":[[["event",5450,"dxs_yangqijue",""],[["all",["weather",3],["rolelevel",101,">=",60],["all",["hour",null,">=",5],["hour",null,"<",19]],["all",["branch","emei_sshua","==",-1],["branch","dxs_sangzhu","==",-1]],["flag","dxs_yangqijue_chufa","==",0],["server","limit_branch_11dxsyqj","==",0]]]]],
+"emei_kkzd":[[["branch",93,"",""],[["wait",10],["all",["map","emei","~="],["branch","emei_kkzd","==",98],["flag","xm_gz_failure","==",1]]]],[["branch",589,"",""],[["wait",10],["all",["map","emei","~="],["branch","emei_kkzd","==",98],["flag","xm_gz_failure","==",1]]]],[["fun",1264,"","문의 → 잡담 → 부탁 수락"],[["all",["branch","emei_kkzd","==",-2],["flag","emei_kkzd","==",1],["clock",null,">=",3],["clock",null,"<=",9],["flag","kkzd_kaiqi","==",1],["branch","ly_chunjie2","<",0]],["flag","kkzd_dt","==",1]]],[["fun",1264,"","문의 → 잡담 → 부탁 수락"],[["all",["branch","emei_kkzd","==",-2],["flag","emei_kkzd","==",1],["clock",null,">=",3],["clock",null,"<=",9],["flag","kkzd_kaiqi","==",1],["branch","ly_chunjie2","<",0]]]]],
+"emei_snmf":[[["fun",2338,"32055_8","문의 → 촉남 쌀국수"],[["all",["branch","emei_snmf","==",-2],["flag","emei_snmf","==",1]],["flag","emei_wyw1","==",1]]],[["fun",2338,"32055_8","문의 → 촉남 쌀국수"],[["all",["branch","emei_snmf","==",-2],["flag","emei_snmf","==",1]]]]],
+"emei_sshua":[[["fun",1427,"38033_8","문의 → 아미산"],[["branch","emei_sshua","==",-2]]]],
+"emei_treasure":[[["event",1294,"","침착하게 설명"],[["all",["flag","get_2794",">=",2],["other","원본 인물·대화 관련 조건"]]]]],
+"explore_map":[[["fun",157,"","문의 → 서사유"],[["branch","explore_map","==",-2]]]],
+"flt_shang":[[["event",1340,"",""],[["all",["xy","sb",1,2,10,2,10],["all",["server","limit_bran23_10flt","==",0],["branch","flt_shang","==",-2]],["level",101,80],["weather",3],["any",["hour",null,"<",5],["hour",null,">=",19]]]]]],
+"flt_xia":[[["event",3080,"",""],[["all",["xy","lqz",1,2,15,2,15],["all",["server","limit_bran23_11fltxia","==",0],["branch","flt_xia","==",-2],["branch","flt_shang","==",-1]],["level",101,82]]]]],
+"fmz_food_shegeng":[[["fun",906,"30968_8","강호 소문 → 어디에 있죠?"],[["flag","fmz_MiWen2","==",2]]]],
+"fmz_fyyzy":[[["event",2730,"search_event_fmz","확인하기"],[["all",["xy","fmz",1,35,2,35,2],["all",["branch","fmz_fyyzy","==",-2],["server","limit_branch_fyyzy","==",0]]]]]],
+"fmz_suixuzhi":[[["fun",2322,"40062_8","문의 → 왜 당황하세요 → 그러시죠"],[["other","복합 실행 조건 (추가 확인 필요)"],["branch","fmz_suixuzhi","==",-2]]]],
+"fmz_wshx":[[["branch",7614,"fmz_wshx_0",""],[["level",101,1000]]],[["event",4303,"fmz_wshx_chufa","열기"],[]]],
+"fmz_xunazi_two":[[["fun",1480,"30960_8","문의 → 수심에 찬 얼굴"],[["flag","xunazi_two_cf","==",1]]]],
+"fomen_eight":[[["event",4837,"walk_event_ly",""],[["all",["flag","fomen_eight_cf_jb",">=",20],["flag","fomen_eight_cf","==",0],["server","limit_bran24_3fomen","==",0],["branch","lv_100_four","==",-1],["branch","hz_lft ","==",-1],["flag","get_2814","==",1]]]]],
+"gs_cczr":[[["event",2662,"walk_event_gs",""],[["all",["server","limit_branch25_10cczr","==",0],["rolelevel",101,">=",67],["branch","gs_cczr","==",-2],["xy","gs",1,15,4,15,4]]]]],
+"gs_frhj":[[["fun",1030,"34005_8","문의 → 우울함 → 부탁 수락"],[["all",["level",101,65],["all",["branch","gs_frhj","==",-2],["branch","gs_yuandan2022","<",0]],["flag","repute",">=",200]]]]],
+"gs_huashisan":[[["fun",976,"30871_8","문의 → 원인귀심결 → 전수 요청 → 동의"],[["branch","gs_huashisan","==",-2],["level",101,60]]]],
+"gs_qgqh":[[["fun",631,"30877_8","문의 → 신경여연"],[["all",["flag","gs_qgqh_tf","==",0],["branch","gs_qgqh","<",0]],["all",["other","복합 실행 조건 (추가 확인 필요)"],["other","무학·기술 수련 조건 (세부 비교 미복원)"]]]],[["branch",10651,"","재시도 → 준비 완료"],[]]],
+"gs_songsao_soup":[[["fun",1030,"34005_8","문의 → 작은 비밀"],[["all",["skill",314,">=",180],["rolelevel",101,">=",35],["branch","gs_songsao_soup","==",-2]]]]],
+"gs_thsz":[[["event",4453,"gs_thsz",""],[["all",["all",["flag","gs_thsz_cf","==",0],["server","limit_bran23_11thsz","==",0]],["storyref",7000040]]]]],
+"gs_xl":[[["branch",10329,"gs_xl_18","생각해보기"],[]]],
+"gs_ybzs":[[["fun",726,"34003_8","문의 → 야밤의 종소리"],[["any",["other","복합 실행 조건 (추가 확인 필요)"],["all",["other","복합 실행 조건 (추가 확인 필요)"],["server","limit_branch_8ybzs","==",0]]]]]],
+"gyd_hn":[[["event",4536,"guiyun_task","귀운 의뢰-한설아 → 의뢰 수락"],[["all",["flag","gx_gyd",">=",1000],["flag","guiyun_zx_step",">=",3],["flag","guiyun_zx_step","<",6]],["branch","gyd_hn","==",-2]]]],
+"gyd_hnhx":[[["event",2891,"walk_event_guiyun_1",""],[["all",["all",["hour",null,">=",5],["hour",null,"<",19],["flag","beifen_gyd",">=",5],["server","limit_bran2310_sea","==",0]],["flag","gyd_thy",">=",1],["all",["branch","gyd_hnhx","==",-2],["branch","gyd_zx","==",115]]]]]],
+"gyd_zj":[[["fun",496,"","문의 → 장구"],[["any",["other","복합 실행 조건 (추가 확인 필요)"],["all",["other","복합 실행 조건 (추가 확인 필요)"],["branch","gyd_zj","==",-2]]]]]],
+"gyd_zx":[[["event",3312,"",""],[["all",["branch","gyd_zx","==",-2],["xy","guiyun_hole_1",1,4,3,4,3]]]]],
+"gyq_hx":[[["event",4797,"walk_event_sfj",""],[["all",["all",["branch","yyl_hx","==",-2],["branch","gyq_hx","==",-2],["story",null,">=",5000061],["server","limit_bran23_3yyl","==",0]],["xy","sfj",1,11,5,19,13]],["flag","yangyulangsile","==",1]]]],
+"hb_tuobajun":[[["event",2654,"adventure_tuobajun","제지하기 → 노비 문서 구매"],[["item",3001,">=",200000]]],[["branch",2779,"hb_tuobajun_20","노비 문서 → 노비 문서 구매"],[["item",3001,">=",200000]]]],
+"hj_explore":[[["fun",91,"50314_8","문의 → 창주견문"],[["any",["all",["server","limit_bran24_9hjmap","==",0],["other","복합 실행 조건 (추가 확인 필요)"]],["all",["other","복합 실행 조건 (추가 확인 필요)"],["branch","explore_map","==",-1],["branch","swz_wqcf","==",-1],["flag","explore_dt","==",0]]]]]],
+"hj_hhsh":[[["event",4900,"hj_hhsh_cf",""],[["all",["flag","wxj_open","==",1],["flag","win_dcy",">=",1],["flag","hh_water_cf","==",0],["flag","qiren_shop",">=",4],["server","limit_branch_11hhsh","==",0]]]]],
+"hj_ml":[[["fun",823,"","문의 → 아이 → 부탁 수락"],[["all",["branch","hj_ml","==",-2],["flag","cz_ml","==",0],["server","limit_bran24_9hjml","==",0]]]],[["fun",823,"","문의 → 부탁 수락"],[["all",["branch","hj_ml","==",-2],["flag","cz_ml","==",1]]]]],
+"hj_pf":[[["fun",145,"50329_8","문의 → 식량"],[["any",["all",["branch","hj_pf","==",-2],["other","복합 실행 조건 (추가 확인 필요)"]],["all",["other","복합 실행 조건 (추가 확인 필요)"],["server","limit_bran24_11pf","==",0]]]]]],
+"hj_sheshao":[[["event",354,"general_board","분실물 현상"],[["all",["map","hj_cz","=="],["flag","sheshao_open","==",0],["server","limit_bran24_9sheshao","==",0]]]]],
+"hj_zx":[[["event",4837,"walk_event_ly",""],[["all",["all",["branch","hj_zx","==",-2],["rolelevel",101,">=",100],["flag","hj_dlc","==",0],["server","limit_bran2409_hj1","==",0]],["xy","ly",1,18,22,29,33]]]],[["branch",9263,"","말을 걸다"],[]]],
+"hs_xiaoman":[[["story",557,"","교류"],[]]],
+"hsn_bz":[[["event",5980,"walk_event_hsn",""],[["all",["any",["all",["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"]],["all",["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"]]],["all",["branch","kunlun_bz","==",-1],["branch","hsn_bz","==",-2],["server","limit_branch_2504hsnbz","==",0]]],["all",["other","복합 실행 조건 (추가 확인 필요)"],["branch","hsn_bz","==",-2]]]]],
+"hsn_fsez":[[["event",3303,"","자진한다"],[]]],
+"hsn_lurenjia":[[["event",5980,"walk_event_hsn",""],[["all",["xy","hsn",1,29,23,30,25],["all",["branch","cd_daozhongmi","==",-1],["branch","hsn_lurenjia","==",-2],["flag","pinger_38075","==",0],["server","limit_branch_10hsnlrj","==",0]],["storyref",8106060]]]]],
+"hss_hole":[[["event",4549,"hss_hole_jushi1","밧줄을 이용한 절벽 하강"],[["branch","hss_hole","==",-2]]],[["branch",6322,"hss_hole_open_1","원수의 일 → 부탁 수락"],[]],[["event",2006,"","부탁 수락"],[["other","원본 인물·대화 관련 조건"]]]],
+"hss_snx":[[["event",3713,"adventure_snx","탐망"],[]]],
+"htt_nightevent":[[["fun",2180,"37434_8","문의 → 발자국 의심"],[["all",["flag","htt_event_night","==",1],["flag","htt_event_night1","==",0]],["any",["hour",null,">=",19],["hour",null,"<",6]]]]],
+"hua_ChengYuanFeng4":[[["branch",5177,"",""],[["flag","CYF_mark4","==",1]]]],
+"hua_bz":[[["event",1580,"walk_event_hua",""],[["all",["rolelevel",101,">=",90],["branch","hsn_bz","==",-1],["branch","hua_bz","==",-2],["server","limit_branch26_4huabz","==",0]]]]],
+"hz_10055_join":[[["event",5390,"",""],[["branch","hz_10055_join","==",-2]]]],
+"hz_FuYicang":[[["event",4006,"",""],[["all",["other","복합 실행 조건 (추가 확인 필요)"],["xy","hz",1,35,7,35,7],["branch","hz_FuYicang","==",-2]]]]],
+"hz_QueLeyi":[[["fun",1875,"34054_8","문의 → 미친 노인 → 부탁 수락"],[["all",["branch","hz_QueLeyi","~=",2],["branch","hz_QueLeyi","~=",3],["branch","hz_QueLeyi","~=",4]],["all",["storyref",1402010],["branch","hz_QueLeyi","==",-2]]]]],
+"hz_cuzhi":[[["fun",521,"","문의"],[]]],
+"hz_dkdmy":[[["story",2084,"6006040","교류 → 작별"],[]]],
+"hz_dtdzhg2":[[["branch",6180,"","결과는 어떤가요?"],[["flag","dtdzhg_save1","==",1]]]],
+"hz_gslwater":[[["event",3656,"",""],[["other","복합 실행 조건 (추가 확인 필요)"],["all",["branch","hz_gslwater","==",-2],["flag","give_ziyang_gaoshan","==",1]],["all",["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"]]]]],
+"hz_jhpz":[[["event",1050,"hz_jhpzkaiqi",""],[]],[["branch",7264,"","사례금을 받다"],[]]],
+"hz_jhpzle":[[["event",3060,"search_event_cd",""],[["all",["xy","cd",1,25,21,25,21],["branch","hz_jhpz","==",34]]]]],
+"hz_jsqjj":[[["event",3513,"hz_jsqjj_cf",""],[]]],
+"hz_lft":[[["event",5721,"",""],[["all",["branch","hz_lft","==",-2],["other","원본 인물·대화 관련 조건"]]]]],
+"hz_murder":[[["branch",10619,"",""],[]]],
+"hz_murderqian":[[["event",6134,"",""],[["flag","qgp_letgo","==",0]]]],
+"hz_partner_dxf4":[[["fun",1587,"34051_8","문의 → 항주 유언비어 → 정곰보!"],[["all",["storyref",1501070],["all",["rolelevel",101,">=",58],["branch","cd_xsa","==",-1],["branch","hz_SuDiSpring","==",-1]],["all",["branch","hz_partner_dxf4","==",-2],["branch","hz_partner_dxf3","==",-1],["flag","hz_dxf_task","==",3]],["any",["flag","kiss_30728","==",1],["branch","lxz_run","==",-1]]]]]],
+"hz_shuipiao":[[["fun",1637,"34048_8","문의 → 물수제비 놀이 → 대결 제안 "],[["other","복합 실행 조건 (추가 확인 필요)"],["all",["flag","shuipiao_jump",">",0],["flag","shuipiao_distance",">",0],["branch","hz_shuipiao","==",-2]]]],[["fun",1637,"34048_8","문의 →  물수제비 놀이 → 대결 제안 "],[["other","복합 실행 조건 (추가 확인 필요)"],["branch","hz_shuipiao","==",4],["flag","cool_shuipiao","==",0]]]],
+"hz_sixiangjian":[[["fun",824,"","문의 → 낯이 익음 → 귀신 사기극"],[["other","복합 실행 조건 (추가 확인 필요)"],["branch","hz_sixiangjian","==",-2]]]],
+"hz_taohua":[[["branch",955,"hz_taohua_19","시험 → 펼쳐본다"],[]]],
+"hz_taohua2":[[["event",6295,"adventure_th",""],[]]],
+"hz_xiaoshimei":[[["event",1894,"walk_event_hz","돕는다"],[["all",["xy","hz",1,15,29,15,29],["all",["branch","hz_xiaoshimei","==",-2],["clock",null,"==",5],["item",9008,"==",1],["flag","buyshop_9008","==",1]]]]]],
+"hz_yshh":[[["fun",903,"34060_8","문의 → 차 → 어떤 문제?"],[["flag","hz_yshhqz","==",1],["all",["all",["flag","repute",">=",400],["branch","hz_yshh","==",-2],["server","limit_branch_2yshh","==",0]],["weather",1]]]]],
+"hz_yz":[[["event",4822,"",""],[["all",["storyref",7000041],["flag","repute_zysy",">=",27000],["all",["branch","hz_yz","<",0],["branch","hz_yz","~=",-1]],["server","limit_branch_2hzyz","==",0]]]]],
+"hz_zhongxiu":[[["event",1894,"walk_event_hz","회피"],[["all",["all",["branch","hz_zhongxiu","==",-2],["branch","qls_bldf1","==",-1],["server","limit_branch_6hzzhongxiu","==",0]],["xy","hz",1,30,30,30,30]]]],[["event",1894,"walk_event_hz",""],[["all",["all",["branch","hz_zhongxiu","==",-2],["branch","qls_bldf1","==",-1],["server","limit_branch_6hzzhongxiu","==",0]],["xy","hz",1,30,30,30,30]]]]],
+"jhg_jyc":[[["event",2744,"",""],[["all",["xy","jhg_1",1,11,14,15,17],["all",["flag","talent_jyc","==",0],["flag","join_JuHunGe","==",1],["flag","lv_JuHunGe",">=",4],["branch","jhg_jyczx","==",-1]],["partner",10026],["favour",10026,">=",80]]]]],
+"jhg_jyczx":[[["event",3630,"",""],[["all",["level",101,60],["partner",10026],["branch","jhg_jyczx","==",-2],["favour",10026,">=",20]]]]],
+"jjb_eatlover":[[["event",3140,"",""],[["all",["flag","Class_jjb",">=",5],["rolelevel",null,">=",85],["flag","jjb_eatlover_step","==",0]]]],[["event",5869,"",""],[["branch","jjb_eatlover","==",21]]]],
+"jlg_jlslfirst":[[["fun",2080,"39927_1","극락의 길"],[["all",["flag","class_jilegu","==",1],["flag","in_MenPai","==",7]]]]],
+"jlg_jlslthree":[[["fun",2080,"39927_1","극락의 길"],[["all",["flag","class_jilegu","==",1],["flag","in_MenPai","==",7]]]]],
+"jlg_jlsltwo":[[["branch",2182,"","교류"],[]]],
+"jlg_jmssj":[[["fun",617,"39908_7","절명수·기밀"],[["all",["other","복합 실행 조건 (추가 확인 필요)"],["branch","jlg_jmssj","==",-2],["flag","in_MenPai","==",7]]]]],
+"jlg_lxbjsj":[[["fun",2224,"","영서·기밀"],[["all",["other","복합 실행 조건 (추가 확인 필요)"],["branch","jlg_lxbjsj","==",-2],["flag","in_MenPai","==",7]]]]],
+"jlg_qianzhi":[[["fun",1715,"39963_1","살인 의뢰"],[["branch","jlg_qianzhi","==",-2]]],[["event",946,"",""],[["all",["level",101,70],["all",["branch","jlg_qianzhi","==",-2],["server","limit_map_jilegu","==",0]],["xy","cbs_side01",1,6,7,11,8],["any",["clock",null,">=",11],["clock",null,"<=",2]]]]]],
+"jlg_zqrg":[[["event",2237,"",""],[["all",["xy","jilegu",1,19,15,21,17],["branch","jlg_zqrg","==",-2],["flag","byj_open","==",1],["flag","in_MenPai","==",7],["level",101,90],["flag","dxzmdf_xl","==",7]]]]],
+"jwg_jianyi_df":[[["fun",326,"40620_8","문의 → 대풍검의"],[["all",["skill",507,"<=",0],["flag","jwg_dfjy_cf","==",0],["flag","in_MenPai","==",6],["flag","class_jianwang",">=",4]]]]],
+"jwg_jianyi_hr":[[["event",1478,"","확인하기"],[["all",["server","limit_branch2512_ywjy","==",0],["flag","class_jianwang",">=",4],["skill",509,"<=",0],["branch","jwg_jianyi_hr","==",-2],["flag","in_MenPai","==",6]]]]],
+"jwg_jianyi_wj":[[["fun",2104,"40650_8","문의 → 기린 조각상"],[["all",["skill",505,"<=",0],["all",["flag","gc_kirin01","==",1],["flag","gc_kirin02","==",1],["flag","gc_kirin03","==",1]],["flag","in_MenPai","==",6],["flag","class_jianwang",">=",4]]]]],
+"jwg_jianyi_zljy":[[["fun",1175,"40640_8","문의 → 생사륜"],[["all",["skill",506,"<=",0],["flag","jwg_zljy_cf","==",1],["flag","in_MenPai","==",6],["flag","class_jianwang",">=",4]]]]],
+"jwg_zhenpai_qljj":[[["fun",2104,"40650_8","문의 → 기린검경"],[["all",["other","복합 실행 조건 (추가 확인 필요)"],["flag","jwg_qljj_cf","==",0],["flag","in_MenPai","==",6],["flag","class_jianwang",">=",4]]]]],
+"jwg_zhenpai_yjj":[[["fun",1743,"40630_8","문의 → 역검결"],[["all",["other","복합 실행 조건 (추가 확인 필요)"],["flag","class_jianwang",">=",4],["server","limit_bran25_12rujian","==",0],["branch","jwg_zhenpai_yjj","==",-2],["flag","in_MenPai","==",6]]]]],
+"jwg_zhenpai_ymjg":[[["fun",1175,"40640_8","문의 → 염마검가"],[["all",["other","복합 실행 조건 (추가 확인 필요)"],["flag","jwg_ymjg_cf","==",0],["flag","in_MenPai","==",6],["flag","class_jianwang",">=",4]]]]],
+"kjg_sxb":[[["fun",2161,"","문의 → 수도 입문"],[["all",["item",2736,"==",1],["branch","kjg_sxb","==",-2]],["flag","xiuxianfanyue",">=",1]]],[["fun",2161,"","문의 → 수도 입문"],[["all",["item",2736,"==",1],["branch","kjg_sxb","==",-2]]]]],
+"kjg_xyz":[[["event",2405,"",""],[["all",["branch","kjg_xyz","==",-2],["other","원본 인물·대화 관련 조건"]]]]],
+"kl_hycl":[[["fun",650,"38020_8","문의 → 단서"],[]]],
+"kunlun_bz":[[["event",3113,"",""],[["all",["xy","kunlun",1,7,6,7,6],["weather",3],["any",["all",["flag","kunlun_bz_start","==",1],["other","복합 실행 조건 (추가 확인 필요)"]],["other","복합 실행 조건 (추가 확인 필요)"]]]]]],
+"lingyue_mirror":[[["event",128,"general_diaoyu",""],[["all",["storyref",1804010],["all",["item",6622,">=",1],["branch","lingyue_mirror","==",-2]],["xy","lingyue",null,1,21,4,25]]]]],
+"lqz_bjy":[[["event",83,"lqz_bjy_chufa",""],[["all",["all",["flag","bjy_chufa","==",0],["branch","lqz_bjy","==",-2]],["any",["server","open_partner_10060","==",1],["flag","buyshop_9826","==",1]]]]]],
+"lqz_disaster":[[["branch",10082,"",""],[]]],
+"lqz_hgls":[[["event",5186,"adventure_hgls",""],[]]],
+"lqz_js":[[["fun",2352,"","문의"],[]]],
+"lqz_shiyun":[[["event",2736,"general_search",""],[["any",["xy","gs",1,7,17,7,19],["xy","hz",1,31,3,31,3],["xy","lqz",1,12,12,12,12]],["other","복합 실행 조건 (추가 확인 필요)"],["all",["map","lqz","=="],["flag","xsl_zjsz_open","==",1],["branch","lqz_shiyun","==",-2],["rolelevel",101,">=",90],["server","limit_branch_9shiyun","==",0]]]]],
+"lqz_yxcm":[[["event",689,"lqz_yxcm_c",""],[]]],
+"lv_100_four":[[["event",4837,"walk_event_ly",""],[["all",["level",101,100],["all",["flag","lv100_four_open","==",0],["flag","lv100_four_jb",">=",20],["branch","lv_100_three","==",12]]]]],[["event",1549,"",""],[]]],
+"lv_100_three":[[["event",1784,"",""],[["flag","lv_100_timei","==",0]]]],
+"lv_100_two":[[["event",3951,"",""],[["flag","lv_100_xinmei","==",0]]]],
+"lxz_30740":[[["fun",635,"30719_8","문의 → 장대우"],[["all",["flag","crazy_30740",">=",1],["server","limit_fuben_kgm","==",0]],["flag","crazy_30740","==",1]]]],
+"lxz_YiNao":[[["fun",2287,"","문의 → 수심에 찬 얼굴 → 동의"],[["flag","branch_lxz_YiNao","==",0]]]],
+"lxz_branch_wuzhe":[[["fun",763,"","문의 → 낙백서생 → 무예 전수"],[["all",["branch","lxz_branch_wuzhe","~=",9],["branch","lxz_branch_wuzhe","<=",12]],["flag","avenge_lxz","==",0]]]],
+"lxz_knife_chef":[[["event",5305,"general_ZaoTai",""],[["other","복합 실행 조건 (추가 확인 필요)"],["all",["all",["branch","lxz_knife_chef","==",-2],["branch","cd_daozhongmi","==",-1],["server","limit_branch_5lxzchef","==",0]],["xy","lxz",1,18,29,18,29]],["other","복합 실행 조건 (추가 확인 필요)"]]]],
+"lxz_rescue":[[["fun",852,"30726_8","문의 → 단장연결"],[["all",["other","복합 실행 조건 (추가 확인 필요)"],["all",["branch","kl_hycl","==",-1],["flag","30726_rescue","==",0]]]]]],
+"lxz_wx":[[["fun",2129,"","문의 → 저녁노을"],[["all",["level",101,[40,999]],["any",["other","복합 실행 조건 (추가 확인 필요)"],["all",["other","복합 실행 조건 (추가 확인 필요)"],["server","limit_branch_lxzwx","==",0]]]]]]],
+"ly_Feicui":[[["fun",398,"30420_8","문의 → 비취 영롱잔 → 약속"],[["flag","LLBei","==",1],["flag","fail_Feicui","==",2]]],[["fun",398,"30420_8","문의 → 비취 영롱잔 → 내기하기"],[["flag","LLBei","==",1]]]],
+"ly_Thief":[[["event",3991,"",""],[["other","원본 인물·대화 관련 조건"],["flag","ly_Jiugui","==",4]]]],
+"ly_alyd":[[["fun",1643,"30720_2","숙박 → 확인"],[["flag","lxz_sleep","==",0],["all",["branch","ly_alyd","==",-2],["branch","ly_ydf","<",0],["branch","hss_hsyf","==",-1],["branch","qls_bldf1","==",-1],["branch","ts_mcq","==",-1],["branch","hz_yshh","==",-1],["server","limit_branch_7alyd","==",0]]]]],
+"ly_byef":[[["fun",1817,"32475_1","이발  → 걱정거리"],[["all",["level",101,70],["branch","ly_byef","==",-2],["flag","repute",">=",200],["flag","byef_dating_tudi","==",0]]]]],
+"ly_danyaozhuanyi":[[["event",5484,"",""],[["all",["branch","ly_danyaozhuanyi","==",-2],["branch","ly_xiuweizhuanyi","==",-1],["flag","unlock_duyao","==",1],["server","limit_bran25_5dyzy","==",0]]]]],
+"ly_jiuhenshu":[[["branch",4020,"ly_jiuhenshu_0",""],[["level",101,1000]]],[["branch",4741,"ly_jiuhenshu_7",""],[["level",101,1000]]],[["branch",5404,"ly_jiuhenshu_6",""],[["level",101,1000]]],[["fun",338,"","문의 → 어린 시절의 추억"],[["flag","wss_dlg","==",0],["all",["level",101,90],["all",["branch","ly_jiuhenshu","==",-2],["server","limit_branch_25ly_jhs","==",0]],["flag","gusu_rqlst",">=",1]]]]],
+"ly_lyxl":[[["event",1339,"ly_lyxlkaiqi","방관한다"],[["not",["partner",10025]]]],[["event",1339,"ly_lyxlkaiqi","국수 먹기"],[["not",["partner",10025]]]],[["event",1339,"ly_lyxlkaiqi",""],[]]],
+"ly_mrliupen":[[["branch",949,"ly_mrliupen_2",""],[["level",101,1000]]],[["fun",1318,"30471_8","문의 → 옥필"],[["all",["any",["item",2836,"==",1],["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"]],["all",["branch","ly_mrliupen","==",-2],["branch","fmz_fyyzy","==",-1],["server","limit_branch_8lymrliu","==",0]]]]]],
+"ly_nfhx":[[["event",4837,"walk_event_ly","함께 훈련"],[["all",["xy","ly",1,20,29,21,29],["all",["branch","cd_lyxl","==",-1],["branch","ly_nfhx","==",-2]],["all",["hour",null,">=",19],["hour",null,"<=",23]],["server","limit_branch_2lynfhx","==",0]]]]],
+"ly_qygf":[[["event",4854,"","자리에 앉습니다 → 무슨 걱정이에요?"],[]]],
+"ly_taohua":[[["event",5314,"",""],[["all",["all",["branch","ly_taohua","==",-2],["server","limit_branch26_3hztaohua","==",1]],["flag","taohuahuobankaiqi","==",1]]]],[["event",5850,"",""],[["all",["flag","taohuahuobankaiqi","==",1],["branch","ly_taohua","==",-2],["hour",null,">=",5],["hour",null,"<",19],["server","limit_branch26_3hztaohua","==",0]]]]],
+"ly_xiuweizhuanyi":[[["event",4837,"walk_event_ly",""],[["all",["server","limit_branch_1xwzy","==",0],["branch","ly_xiuweizhuanyi","==",-2],["level",101,85],["any",["xy","ly",1,16,22,20,22],["xy","ly",1,18,23,18,27]]]]]],
+"ly_ydf":[[["fun",1813,"","문의 → 봉이"],[["all",["branch","ly_ydf","==",-2],["branch","ly_alyd","<",0],["branch","ts_mcq","==",-1],["server","limit_branch_5ydf","==",0]]]]],
+"ly_yxx":[[["event",4462,"adventure_yxx",""],[["server","limit_bran26_04yxxqy","==",0]]]],
+"lyg_cloth_diewen":[[["fun",278,"","문의 → 나비 무늬 치마 → 제작 요청 → 제작 시작"],[["all",["branch","lyg_cloth_diewen","==",-2],["flag","in_MenPai","==",4]],["flag","beifen_LinYue",">=",4]]]],
+"lyg_eq100_up":[[["event",4593,"","즉시 이동합니다"],[["all",["other","복합 실행 조건 (추가 확인 필요)"],["flag","stop_lyg_100equ","==",0],["flag","in_MenPai","==",4],["rolelevel",101,">=",100],["branch","lv_100_xilian","==",-1],["other","복합 실행 조건 (추가 확인 필요)"],["branch","lyg_wugong_tamoon2","==",-1],["branch","lyg_eq100_up","==",-2]]]],[["branch",2327,"","절경귀환 → 즉시 이동합니다"],[]]],
+"lyg_equip_up":[[["fun",564,"31273_8","문의 → 요광원의 곤경 → 가르침 요청  → 준비 완료"],[["other","복합 실행 조건 (추가 확인 필요)"],["all",["other","복합 실행 조건 (추가 확인 필요)"],["branch","lyg_equip_up","==",-2]],["all",["flag","in_MenPai","==",4],["rolelevel",101,">=",60],["flag","beifen_LinYue",">=",2],["flag","lyg_start_fistadd","==",1]],["all",["other","복합 실행 조건 (추가 확인 필요)"],["flag","gx_LinYue",">=",4000],["item",2639,">=",1]]]],[["fun",564,"31273_8","문의 → 다시 깨닫습니다 → 다시 이동합니다"],[["other","복합 실행 조건 (추가 확인 필요)"],["all",["any",["branch","lyg_equip_up","==",-1],["branch","lyg_equip_up","==",0]],["any",["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"]]]]]],
+"lyg_wugong_bxj":[[["event",5439,"","운공 조식"],[]]],
+"lyg_wugong_tamoon":[[["fun",1664,"31200_8","문의 → 스승으로 모시다 → 준비 완료"],[["all",["branch","lingyue_jiayi","~=",1],["branch","lingyue_jiayi","~=",2]],["all",["flag","beifen_LinYue","==",4],["branch","lyg_wugong_tamoon","==",-2]],["all",["flag","lyg_chawin",">=",4],["flag","xsg_corpse",">=",5]]]]],
+"lyg_wugong_tamoon2":[[["event",4455,"","인사하기"],[["all",["storyref",1803040],["all",["branch","lyg_wugong_tamoon","==",-1],["branch","lyg_wugong_tamoon2","==",-2],["hour",null,">=",7],["hour",null,"<=",17],["flag","in_MenPai","==",4]],["any",["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"]]]]]],
+"lyg_yitian_100":[[["event",5593,"",""],[["all",["flag","in_MenPai","==",4],["branch","lyg_yitian_100_js","==",3],["branch","lyg_yitian_100","==",-2]]]]],
+"nl_shiluo":[[["event",128,"general_diaoyu","사람 구하기 → 이유 묻기 → 부탁 수락"],[["all",["flag","nl_fishing","==",0],["xy","nl",1,7,27,7,27],["level",101,40]]]]],
+"nl_wdg":[[["event",2867,"",""],[["all",["level",101,60],["all",["flag","nl_wdg_chufa","==",0],["item",2134,"==",1],["server","limit_branch_wdg","==",0]]]]]],
+"nl_zhongwuyue":[[["branch",3231,"",""],[]]],
+"nyz_LiuRuYi":[[["event",1606,"",""],[["all",["branch","nyz_LiuRuYi","==",-1],["all",["flag","nyz_steal","<",5],["other","복합 실행 조건 (추가 확인 필요)"]]]]],[["fun",1621,"","문의 → 도난 → 자세히 묻기"],[["flag","nyz_steal","==",0]]]],
+"nyz_Wolf":[[["fun",1808,"","문의 → 산굴 → 부탁 수락"],[["flag","nyz_Wolf","==",0]]]],
+"nyz_czdyc":[[["fun",1259,"30300_8","문의 → 남자 아이"],[["all",["any",["branch","nyz_czdyc","==",-2],["branch","nyz_czdyc","==",0]],["branch","nyz_dream","==",-1],["flag","nyz_dream","==",1],["server","limit_branch25_8czdyc","==",0]]]],[["fun",2045,"","문의 → 범씨 일가"],[["all",["any",["branch","nyz_czdyc","==",-2],["branch","nyz_czdyc","==",0]],["branch","nyz_dream","==",-1],["server","limit_branch25_8czdyc","==",0]]]]],
+"nyz_dream":[[["fun",2144,"","문의 → 꿈 → 부탁 수락"],[["all",["branch","nyz_dream","==",-2],["other","복합 실행 조건 (추가 확인 필요)"]]]]],
+"nyz_fuqindeyiwu":[[["branch",8702,"nyz_fuqindeyiwu_10","부탁"],[]],[["event",6126,"",""],[["all",["storyref",1603090],["branch","nyz_fuqindeyiwu","==",-2],["other","복합 실행 조건 (추가 확인 필요)"]]]]],
+"nyz_laocao":[[["event",4584,"general_dig",""],[["all",["xy","nyz",1,11,9,11,9],["flag","nyz_laocao","==",1]]]]],
+"nyz_xiaer":[[["fun",1776,"","문의 → 유가"],[["flag","nyz_xiaer1","==",1]]]],
+"nz_cd":[[["event",1734,"walk_event_nz_dl",""],[["all",["xy","nz_dl",1,38,37,38,37],["all",["branch","nz_cd","==",-2],["server","limit_branch25_5cd","==",0],["flag","cd_cf","==",0],["hour",null,">=",5],["hour",null,"<",19]],["any",["all",["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"]],["all",["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"]]]]]]],
+"nz_dl_melody":[[["fun",2314,"50680_1","시주"],[["flag","alms_50680",">=",10],["all",["all",["branch","nz_dl_melody","==",-2],["server","limit_branch25_5melody","==",0],["branch","emei_20210322","==",-1]],["any",["all",["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"]],["all",["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"]]]]]]],
+"nz_dl_yanzhi":[[["event",1369,"give_38154",""],[["all",["branch","nz_dl_yanzhi","==",-2],["other","원본 인물·대화 관련 조건"]]]]],
+"nz_jinquan":[[["event",1734,"walk_event_nz_dl",""],[["all",["any",["story",null,">=",9301830],["story",null,"==",999999]],["all",["flag","nz_xuemo_boss",">",0],["hour",null,">=",5],["hour",null,"<",19],["flag","gx_csp",">=",1000],["branch","nz_jinquan","==",-2],["server","limit_branch25_6jq","==",0]]]]]],
+"nz_treasure":[[["event",5330,"search_event_nz_dl","탁본"],[["all",["xy","nz_dl",1,23,13,23,13],["all",["flag","s_bzsc","==",0],["branch","nz_treasure","==",-2],["server","limit_bran25_6dlbz","==",0]]],["item",2110,">=",5]]]],
+"nz_ynjt":[[["fun",451,"","돕기 → 돕다"],[["all",["branch","nz_ynjt","==",-2],["flag","jt_cf","==",1]]]],[["event",3924,"","돕기"],[["all",["all",["branch","nz_ynjt","==",-2],["server","limit_branch25_5ynjt","==",0],["flag","jt_cf","==",0],["hour",null,">=",5],["hour",null,"<",19]],["any",["all",["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"]],["all",["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"]]]]]]],
+"partner_10031_one":[[["event",3377,"yz_shq_chufa",""],[["all",["xy","yz",1,13,23,13,23],["all",["server","limit_bran25_7shq","==",0],["branch","partner_10031_one","==",-2]],["partner",10031]],["level",10031,40]]]],
+"partner_10031_three":[[["event",1451,"","객잔 휴식"],[["all",["xy","yz",1,13,23,13,23],["all",["server","limit_bran25_7shang","==",0],["branch","partner_10031_three","==",-2],["branch","partner_10031_two","==",-1],["branch","hj_zx","==",-1]],["partner",10031],["level",10031,90]],["partner",[10057]]]],[["event",1451,"","객잔 휴식"],[["all",["xy","yz",1,13,23,13,23],["all",["server","limit_bran25_7shang","==",0],["branch","partner_10031_three","==",-2],["branch","partner_10031_two","==",-1],["branch","hj_zx","==",-1]],["partner",10031],["level",10031,90]],["not",["partner",[10057]]],["partner",[10015]]]],[["event",1451,"","객잔 휴식"],[["all",["xy","yz",1,13,23,13,23],["all",["server","limit_bran25_7shang","==",0],["branch","partner_10031_three","==",-2],["branch","partner_10031_two","==",-1],["branch","hj_zx","==",-1]],["partner",10031],["level",10031,90]],["not",["partner",[10057]]],["not",["partner",[10015]]]]]],
+"partner_10031_two":[[["event",5716,"","처단"],[["all",["xy","cbs",1,2,31,2,31],["all",["branch","partner_10031_one","==",-1],["branch","partner_10031_two","==",-2]],["partner",10031],["level",10031,70]],["partner",10031]]]],
+"partner_10037":[[["fun",1888,"32155_8","문의 → 보물을 감정합니다 → 감정합니다 → 유래"],[["item",3001,">=",1000],["other","원본 인물·대화 관련 조건"],["branch","partner_10037","<",0]]]],
+"partner_10050":[[["event",6019,"",""],[["all",["all",["hour",null,"<=",18],["hour",null,">=",8]],["server","limit_branch_6xlc","==",0],["flag","37380_come","==",0],["xy","cd",1,13,4,25,20]],["branch","partner_10050","==",-2]]],[["event",6019,"",""],[["all",["all",["hour",null,"<=",18],["hour",null,">=",8]],["server","limit_branch_6xlc","==",0],["flag","37380_come","==",0],["xy","cd",1,13,4,25,20]],["all",["hour",null,"<=",18],["hour",null,">=",8],["branch","partner_10050","==",1]]]]],
+"partner_10050_join":[[["branch",3841,"","교류"],[["item",3136,"==",1]]],[["event",5955,"",""],[["all",["flag","partner_10050_chufa","==",1],["branch","partner_10050","==",-1]],["all",["flag","37395_talk","==",5],["flag","37395_chufa","==",3]]]]],
+"partner_10050_step1":[[["event",933,"",""],[]]],
+"partner_10050_step2":[[["event",2665,"walk_event_dh",""],[["all",["all",["other","복합 실행 조건 (추가 확인 필요)"],["branch","partner_10050_step1","==",-1],["flag","dh_10050_start","==",0],["rolelevel",101,">=",80],["favour",10050,">=",60],["server","limit_xlc_erjie","==",0]],["xy","dh",1,7,14,13,20]]]]],
+"partner_10053":[[["event",1580,"walk_event_hua",""],[["all",["all",["branch","partner_10053","==",-2],["server","hw_partner_10053","==",1]],["all",["map","hua","=="],["rolelevel",101,">=",30]]]]]],
+"partner_10060_step":[[["event",6021,"","탐문"],[]]],
+"partner_10063_step1":[[["event",5973,"walk_event_taz",""],[["all",["xy","taz",1,22,8,22,8],["any",["server","open_partner_10063","==",1],["flag","buyshop_17012","==",1]],["branch","partner_10063_step1","==",-2]]]]],
+"partner_10063_step2":[[["event",5973,"walk_event_taz",""],[["all",["flag","nfmd_cf",">=",1],["xy","taz",1,29,29,29,29]]]]],
+"qcs_nzy":[[["event",3489,"adventure_nzy",""],[]]],
+"qjd_lyk":[[["event",2005,"",""],[["flag","dxs_maze_lyk","==",3]]]],
+"qls_bldf1":[[["event",3241,"qls_bldf1_cf",""],[]]],
+"qls_djzx":[[["event",5837,"","들어올려 관찰한다 → 받는다"],[["all",["xy","qls_hole_3",1,5,4,5,4],["flag","qls_djzxa","==",1],["branch","qls_djzx","==",-2]],["any",["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"]]]],[["event",5837,"","심층 관찰을 한다 → 받는다"],[["all",["xy","qls_hole_3",1,5,4,5,4],["flag","qls_djzxa","==",1],["branch","qls_djzx","==",-2]],["not",["any",["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"]]]]]],
+"qls_notears":[[["fun",2067,"","문의 → 이전의 여행"],[["branch","qls_notears","<",11],["flag","talked_35151",">=",7],["flag","talked_35151","==",7]]]],
+"qls_sgl":[[["event",820,"",""],[["all",["branch","qls_sgl","==",-2],["other","원본 인물·대화 관련 조건"]]]],[["event",5554,"",""],[["all",["branch","qls_sgl","==",-2],["other","원본 인물·대화 관련 조건"]]]]],
+"qls_tlz":[[["event",2834,"walk_event_qls",""],[["all",["xy","qls",1,6,23,25,34],["any",["flag","qls_shahu_3","==",5],["flag","qls_shahu_2","==",5]],["branch","qls_tlz","==",-2]]]]],
+"qls_xiri":[[["event",2834,"walk_event_qls",""],[["all",["flag","xiri_chufa","==",0],["flag","dating_32243","==",1],["flag","dating_32244","==",1],["all",["branch","yz_qinzuiliu","==",-1],["branch","qls_xiri","==",-2]]]]]],
+"qwy_anqi":[[["fun",1304,"40100_8","문의 → 구무상 → 부탁 수락"],[["other","복합 실행 조건 (추가 확인 필요)"],["all",["flag","qwy_haogan",">=",80],["branch","qwy_anqi","==",-2]]]]],
+"qwy_lhj":[[["fun",1304,"40100_8","문의 → 아진 → 약속 지키세요."],[["other","복합 실행 조건 (추가 확인 필요)"],["all",["branch","qwy_lhj","==",-2],["flag","lihuo_3","==",1]]]]],
+"qwy_zr":[[["fun",1304,"40100_8","문의 → 축용 → 그렇게는 안 돼요"],[["other","복합 실행 조건 (추가 확인 필요)"],["all",["flag","qwy_haogan",">=",120],["branch","qwy_zr","==",-2],["storyref",1803080]]]]],
+"qy_jyc":[[["event",4574,"adventure_jyc",""],[]]],
+"qz_baihua":[[["fun",94,"","문의 → 왜 웃는 건가요"],[["all",["flag","qz_baihua","==",1],["branch","qz_baihua","==",-2]]]]],
+"qz_bz":[[["event",1971,"",""],[["all",["all",["branch","qz_bz","==",-2],["server","limit_bran23_2qzbz","==",0],["rolelevel",101,">=",70]],["xy","qz",1,15,11,17,16]]]]],
+"qz_mazu":[[["event",128,"general_diaoyu","자세히 관찰합니다"],[["all",["all",["branch","qz_mazu","==",-2],["server","limit_branch_5qzmazu","==",0]],["xy","qz",1,25,10,25,10],["all",["clock",null,">=",4],["clock",null,"<",11]]],["all",["flag","diaoyu_mazu","==",5],["other","복합 실행 조건 (추가 확인 필요)"]],["server","limit_branch_5qzmazu","==",0]]]],
+"qz_snjd":[[["event",1971,"",""],[["all",["server","limit_branch26_5snjd","==",0],["level",101,91],["branch","gs_cczr","==",-1],["all",["hour",null,">=",7],["hour",null,"<",17]],["any",["branch","qz_snjd","==",-2],["branch","qz_snjd","==",0]],["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"],["weather",1]]]]],
+"qz_xz100":[[["event",1971,"",""],[["all",["all",["branch","jjb_eatlover","==",-1],["hour",null,"<=",18],["hour",null,">=",5],["branch","qz_xz100","==",-2],["rolelevel",101,">=",100],["server","limit_bran2405_xz","==",0]],["other","복합 실행 조건 (추가 확인 필요)"]]]]],
+"sb_muchang":[[["event",5962,"",""],[["all",["xy","sb",1,11,1,11,1],["branch","sb_muchang","==",-2]]]]],
+"sb_saimofei":[[["event",5342,"sb_saimofei_cf",""],[]]],
+"sb_tuoba":[[["fun",2273,"32250_8","문의 → 흑담비 부족 → 동행하기"],[["all",["level",101,55],["flag","sb_tb_2","==",0],["partner",10033],["favour",10033,">=",50]]]]],
+"sb_tuoba2":[[["fun",393,"40250_8","문의 → 부족 근황 → 원하는 대로 하세요"],[["other","복합 실행 조건 (추가 확인 필요)"],["flag","sb_tb_3","==",1]]]],
+"sfj_bailang":[[["fun",1537,"32150_8","문의 → 백이 상태 → 돕기"],[["other","복합 실행 조건 (추가 확인 필요)"]]],[["event",5491,"search_event_sfj","안아들기"],[["all",["all",["flag","32150_help","==",2],["flag","32150_bailang","==",0]],["xy","sfj",1,11,2,11,2]]]]],
+"sfj_bnnshengji":[[["event",1447,"sfj_bnnshengji_chufa",""],[["all",["all",["server","limit_bran25_09bainina","==",0],["branch","cd_baininashengji","==",-1],["branch","sfj_bnnshengji","==",-2],["item",9843,"==",1]],["any",["hour",null,"<",1],["hour",null,">=",23]],["rolelevel",10028,">=",100]]]]],
+"sfj_bxhs":[[["event",2665,"walk_event_dh",""],[["all",["flag","win_byj",">=",1],["server","limit_branch_10byjztpre","==",0],["flag","sfj_bxhs_chufa","==",0]],["any",["all",["server","limit_atask_story","==",0],["story",null,">=",9303920]],["all",["server","limit_atask_story",">",0],["story",null,"==",9999999],["flag","gt_task_num",">=",9303920]],["all",["server","limit_atask_story",">",0],["story",null,"<",9999999],["story",null,">=",9303920]]]]]],
+"sfj_byjpre":[[["event",4797,"walk_event_sfj",""],[["all",["flag","pretask_byj","==",0],["branch","sfj_byjpre","<=",0],["rolelevel",101,">=",90],["server","limit_branch_10byjpre","==",0],["storyref",8207030]]]]],
+"sfj_cuicuiend":[[["event",4797,"walk_event_sfj",""],[["all",["flag","ylg_book","==",1],["all",["branch","ts_xuelian","==",-1],["branch","sfj_heishi","==",-1],["branch","sfj_loulan","==",-1]],["rolelevel",101,">=",100],["server","limit_bran25_6cuicui","==",0],["flag","sfj_cuicuiback","==",0]]]]],
+"sfj_heishi":[[["event",4797,"walk_event_sfj",""],[["all",["branch","sfj_help","==",-1],["branch","ts_xuelian","==",-1],["xy","sfj",1,8,4,24,18],["flag","lxz_heishi","==",2],["flag","sfj_heshang","==",0]],["flag","in_MenPai","==",1]]],[["event",4797,"walk_event_sfj",""],[["all",["branch","sfj_help","==",-1],["branch","ts_xuelian","==",-1],["xy","sfj",1,8,4,24,18],["flag","lxz_heishi","==",2],["flag","sfj_heshang","==",0]],["not",["flag","in_MenPai","==",1]]]]],
+"sfj_help":[[["event",3139,"",""],[["xy","sfj_well_4",1,2,1,11,7],["all",["branch","sfj_help","~=",0],["flag","37199_help","==",0]]]]],
+"sfj_loulan":[[["fun",5,"32200_8","문의 → 계속"],[["branch","sfj_loulan","<",0],["not",["all",["hour",null,">=",5],["hour",null,"<=",19]]]]]],
+"sfj_lyx":[[["event",637,"sfj_table","춤을 감상하세요 → 1냥 주기"],[["any",["hour",null,">=",19],["hour",null,"<=",5]],["other","복합 실행 조건 (추가 확인 필요)"],["item",3001,">=",1000],["all",["level",101,70],["all",["branch","sfj_lyx","==",-2],["other","복합 실행 조건 (추가 확인 필요)"]]]]]],
+"shopbook_ending":[[["fun",1909,"40999_8","문의 → 상회 연합 → 부탁 수락"],[["all",["server","limit_bra25_4bookend","==",0],["all",["branch","shopbook_end","==",-1],["branch","shopbook_ly","==",-1],["branch","shopbook_cd","==",-1],["branch","shopbook_hz","==",-1],["branch","shopbook_sfj","==",-1],["branch","shopbook_yz","==",-1]],["item",6637,"==",0],["flag","shopbook_ending_open","==",0]]]]],
+"shopbook_ly":[[["fun",1132,"30320_1","표행 → 협력 업무 → 말해보세요"],[["all",["branch","ly_biaoju","~=",0],["branch","ly_biaoju","~=",99],["branch","ly_biaoju_partner","<",0]],["all",["server","limit_shop_booking","==",0],["item",3001,">=",200000],["flag","num_Biao",">=",16],["branch","shopbook_ly","==",-2]]]]],
+"sl_brcz":[[["event",4443,"sl_study_brcz2","교환 확인"],[]],[["event",4443,"sl_study_brcz2",""],[]]],
+"sl_jtlzx":[[["fun",1499,"30620_2","진파 무학 → 기꺼이 사용합니다"],[["flag","beifen_ShaoLin",">=",4],["branch","sl_jtlzx","==",-2]]]],
+"sl_qlg2":[[["event",4855,"sl_study_qlg2","수장님의 가르침을 부탁드립니다."],[]]],
+"sl_tianpenghouxu":[[["event",1074,"","탐문"],[]]],
+"sl_wxjz":[[["event",3013,"sl_study_wxjz2",""],[]]],
+"swz_LiRuoHai2":[[["event",5524,"give_10013",""],[["all",["branch","swz_LiRuoHai","==",[5,6]],["other","원본 인물·대화 관련 조건"]]]]],
+"swz_LiRuoHai5":[[["branch",2980,"","정보 수소문 → 설향주"],[["partner",10013]]]],
+"swz_wqcf":[[["event",3097,"walk_event_swz",""],[["all",["all",["branch","swz_wqcf","==",-2],["branch","explore_map","==",-1],["flag","repute",">=",100],["clock",null,">=",4],["clock",null,"<=",12],["server","limit_branch_4wqcf","==",0]],["xy","swz",1,18,20,25,20]],["flag","wqcfcf","==",1]]],[["event",3097,"walk_event_swz",""],[["all",["all",["branch","swz_wqcf","==",-2],["branch","explore_map","==",-1],["flag","repute",">=",100],["clock",null,">=",4],["clock",null,"<=",12],["server","limit_branch_4wqcf","==",0]],["xy","swz",1,18,20,25,20]],["not",["flag","wqcfcf","==",1]]]]],
+"swz_yuerong":[[["event",1532,"swz_yuerong",""],[["all",["rolelevel",101,">=",40],["all",["flag","swz_sleep","==",1],["flag","swz_yuerong","==",0]],["favour",10029,">=",40],["partner",10029]]]]],
+"taiyi_shenxiao":[[["event",2458,"","사건 발생"],[["all",["flag","taiyi_90_quan","==",0],["flag","Class_TaiYi",">=",4],["other","무학·기술 수련 조건 (세부 비교 미복원)"],["level",101,90]]]]],
+"taiyi_sx_up":[[["fun",28,"31402_8","문의 → 신소 재주조"],[["all",["branch","taiyi_shenxiao","==",-1],["flag","in_MenPai","==",2],["flag","Class_TaiYi",">=",4],["flag","hss_sx2_cf","==",0],["server","limit_bran23_2shenxiao3","==",0]],["item",6471,"==",1]]]],
+"taiyi_tgjzj":[[["event",3051,"",""],[["all",["branch","taiyi_shenxiao","==",-1],["storyref",4007010],["weather",[3,4]],["flag","Class_TaiYi",">=",5],["flag","ty_tgjzj_cf","==",0]]]]],
+"taiyi_zhenpai_ziyang":[[["event",1036,"",""],[["all",["flag","in_MenPai","==",2],["flag","Class_TaiYi","==",4],["other","원본 인물·대화 관련 조건"]]]]],
+"talent_zwy":[[["fun",1599,"","문의 → 조정 위탁 "],[["all",["flag","lv_LiuShanMen",">=",4],["flag","zhongwuyue_level3","==",0],["flag","talent_zhongwuyue","==",1]],["all",["partner",10025],["favour",10025,">=",80]]]]],
+"taz_SunXie":[[["fun",702,"30151_9","공격 → 계속 공격"],[["flag","nyz_SunXie","==",1]]]],
+"taz_cyf":[[["event",618,"adventure_cyf",""],[]]],
+"taz_lry":[[["event",778,"adventure_lry",""],[]]],
+"taz_sfnb":[[["event",1253,"taz_sfnb_cf",""],[]]],
+"taz_sxl":[[["event",5973,"walk_event_taz",""],[["all",["xy","taz",1,21,8,24,9],["all",["branch","taz_sxl","==",-2],["item",9855,"==",1],["flag","buyshop_9855","==",1],["server","limit_bran26_02sxl","==",0]]]]]],
+"td_blademaster":[[["event",4059,"walk_event_lxz",""],[["all",["all",["skill",360,">=",200],["skill",361,">=",100],["skill",362,">=",100]],["xy","lxz",1,1,20,1,20],["branch","td_blademaster","==",-2]]]]],
+"td_csd":[[["fun",1754,"30670_8","문의 → 변동"],[["all",["all",["flag","in_MenPai","==",3],["flag","csd_kq","==",0],["server","limit_branch25_8csd","==",0]],["level",101,100]]]]],
+"td_duanti":[[["fun",532,"","선배 배알 → 난관 봉착"],[["all",["flag","Class_Tiandao",">=",6],["flag","teach_30670","==",2],["flag","zp_tiandao","<",2]]]]],
+"td_ngxy":[[["event",1894,"walk_event_hz",""],[["all",["all",["flag","in_MenPai","==",3],["flag","hz_tdlost","==",1]],["xy","hz",1,25,6,25,6]]]]],
+"td_wuming_upgrade":[[["event",4665,"general_win",""],[["all",["all",["branch","td_branch_wuming","==",-1],["flag","Class_Tiandao",">=",6]],["all",["flag","td_history",">=",4],["flag","finish_subtd",">=",1]],["other","복합 실행 조건 (추가 확인 필요)"],["all",["rolelevel",101,">=",100],["branch","lv_100_xilian","==",-1]],["flag","upgrade_td","==",0]],["flag","wuming_broken",">=",99]]]],
+"thw_tyl":[[["event",3791,"give_36699",""],[["all",["branch","thw_tyl","==",-2],["other","원본 인물·대화 관련 조건"]]]]],
+"ts_mcq":[[["event",1257,"ts_mcq_cf",""],[]]],
+"ts_runfaster":[[["event",1195,"",""],[["all",["xy","ts",1,37,8,37,8],["flag","treasure_hunting_ts","==",98]]]]],
+"ts_svzs":[[["event",203,"ts_svzs_cf",""],[["branch","ts_svzs","==",-2]]]],
+"ts_treasure":[[["event",965,"ts_blade","떠나기"],[["flag","treasure_hunting_ts","==",6]]]],
+"ts_xuelian":[[["fun",1847,"37306_8","문의 → 천산설련 "],[["any",["branch","ts_xuelian","<=",37],["all",["branch","ts_xuelian",">=",43],["branch","ts_xuelian","<=",53]]],["all",["flag","ts_xuelian_open","==",0],["rolelevel",101,">=",80]]]]],
+"ty_tengchongzhisi":[[["story",2157,"6003071","교류"],[]]],
+"ty_xingyun":[[["fun",1466,"31412_8","문의 → 소청의 결정"],[["any",["flag","ty_xingyun","==",2],["flag","ty_xingyun","==",3]],["flag","ty_xingyun","==",2]]]],
+"wenhuang_300":[[["event",4057,"",""],[["all",["server","limit_branch_11wh300","==",0],["flag","wenhuang_300_cf","==",0],["flag","wenhuang2_qu","==",1],["skill",350,"==",200]]]]],
+"wsc_guling":[[["event",1569,"wsc_guling",""],[["all",["hour",null,">=",5],["hour",null,"<=",19],["branch","wsc_guling","==",-2],["server","limit_branch26_7guling","==",0]]]]],
+"wsc_htft":[[["fun",1781,"35930_8","문의 → 불탑"],[["flag","wsc_repute",">=",300],["branch","wsc_htft","==",-2]]]],
+"wsc_llt":[[["branch",5952,"","보각 상빈 → 유리 월토끼"],[]]],
+"wsc_mianju":[[["branch",10734,"","보각 가빈 → 구매 자격"],[["flag","wsc_mianju_kq","==",0]]]],
+"wsc_nfhx":[[["branch",10014,"","천준부"],[["all",["branch","wsc_xunfangying_zz3","==",-1],["branch","wsc_xunfangying_zz2","==",-1]]]]],
+"wsc_qf":[[["branch",8057,"","팔면위풍창"],[]]],
+"wsc_shangtuan8":[[["branch",2357,"",""],[]]],
+"wsc_sjmw":[[["fun",2206,"","문의 → 비밀 → 알겠습니다"],[["all",["flag","wsc_sjmw_dt","==",0],["branch","wsc_xiangjia2","==",-1],["hour",null,">=",5],["hour",null,"<",19],["server","limit_branch26_7sjmw","==",0]]]]],
+"wsc_stbran01":[[["event",4461,"wsc_board","부고"],[["any",["branch","wsc_xiangjia6","==",0],["branch","wsc_wushuang","==",16]],["branch","wsc_stbran01","==",-2]]]],
+"wsc_stbran02":[[["event",4461,"wsc_board","부고"],[["any",["branch","wsc_xiangjia6","==",0],["branch","wsc_wushuang","==",16]],["any",["flag","wscdh_ybx","==",1],["flag","wsc_story_end","==",0]]]]],
+"wsc_stbran03":[[["branch",2156,"wsc_xiangjia6_2","생각해보기"],[["all",["flag","wscdh_xwf","==",1],["flag","wsc_kl","==",0]]]],[["branch",5926,"wsc_stbran02_2","방관"],[["flag","wscdh_ybx",">=",1]]],[["branch",5645,"",""],[["flag","wscdh_ybx",">=",1]]],[["branch",6917,"","침묵"],[["all",["flag","wscdh_el","==",1],["flag","choose_tsb","==",0]]]]],
+"wsc_stbran12":[[["fun",1548,"37592_8","문의 → 이곳에 취해 쓰러지다 → 술 마시러 가자"],[["not",["flag","wsc_gbdt_jg","==",1]],["all",["flag","wsc_stbran12","==",1],["branch","wsc_stbran12","==",-2]]]]],
+"wsc_tiansun8":[[["branch",5765,"",""],[["flag","wsc_finalrest","==",1]]]],
+"wsc_tiansunfenggu":[[["fun",12,"","문의 → 낙타 행렬"],[["all",["flag","wsc_fenggu_kq","==",0],["any",["branch","wsc_tiansun4",">=",0],["branch","wsc_tiansun3",">",10]]]]]],
+"wsc_xiangjia9":[[["branch",4802,"",""],[["flag","wsc_finalrest","==",1]]]],
+"wsc_xjz":[[["event",2325,"","동의"],[["all",["xy","wsc_yhwk",1,3,3,6,8],["all",["branch","wsc_xjz","==",-2],["branch","wsc_xunfangying_zz3","==",-1]]],["partner",10042],["partner",10015]]],[["event",2325,"","안 됩니다"],[["all",["xy","wsc_yhwk",1,3,3,6,8],["all",["branch","wsc_xjz","==",-2],["branch","wsc_xunfangying_zz3","==",-1]]],["partner",10042],["partner",10015]]],[["event",2325,"","동의"],[["all",["xy","wsc_yhwk",1,3,3,6,8],["all",["branch","wsc_xjz","==",-2],["branch","wsc_xunfangying_zz3","==",-1]]],["partner",10042],["not",["partner",10015]]]],[["event",2325,"","안 됩니다"],[["all",["xy","wsc_yhwk",1,3,3,6,8],["all",["branch","wsc_xjz","==",-2],["branch","wsc_xunfangying_zz3","==",-1]]],["partner",10042],["not",["partner",10015]]]],[["event",2325,"","동의"],[["all",["xy","wsc_yhwk",1,3,3,6,8],["all",["branch","wsc_xjz","==",-2],["branch","wsc_xunfangying_zz3","==",-1]]],["not",["partner",10042]],["partner",10015]]],[["event",2325,"","안 됩니다"],[["all",["xy","wsc_yhwk",1,3,3,6,8],["all",["branch","wsc_xjz","==",-2],["branch","wsc_xunfangying_zz3","==",-1]]],["not",["partner",10042]],["partner",10015]]]],
+"wsc_yslc":[[["event",4499,"",""],[["all",["branch","wsc_yslc","==",-2]]]]],
+"wsd_yxkl":[[["event",4144,"","동의"],[]]],
+"wuyu_qijian":[[["event",4397,"",""],[["not",["storyref",8208000]]]]],
+"wyc_LaoWang":[[["fun",1373,"30060_8","문의 → 노총각 → 오 과부 → 소개를 돕기"],[["any",["flag","wyc_LaoWang","==",0],["flag","wyc_LaoWang","==",1]],["flag","wyc_LaoWang","==",1]]]],
+"xdx_fuhuo":[[["event",1884,"xdx_fuhuo_cf",""],[["all",["server","limit_branch_10xdxfuhuo","==",0],["flag","xdx_fuhuo_cf","==",0],["branch","dj_xyx","==",-1],["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"]]]]],
+"xy_shiban":[[["fun",427,"41821_2","물자 제공"],[["all",["any",["storyref",[8608090,9204040]],["story",null,">=",9999999]],["flag","help_xy",">=",1]],["all",["flag","gx_xy",">=",40000],["flag","beifen_xy","==",4]]]],[["event",511,"xy_enemy",""],[["other","복합 실행 조건 (추가 확인 필요)"],["all",["flag","gx_xy",">=",40000],["flag","beifen_xy","==",4]]]],[["fun",1361,"41780_1","물자 제공"],[["all",["branch","xy_zx","==",-1],["branch","zx_help5","<",2]],["all",["flag","gx_xy",">=",40000],["flag","beifen_xy","==",4]]]],[["branch",5,"","안전합니다"],[["all",["flag","gx_xy",">=",40000],["flag","beifen_xy","==",4]]]],[["branch",292,"","성공했어요."],[["all",["flag","gx_xy",">=",40000],["flag","beifen_xy","==",4]]]],[["branch",946,"","최선을 다했습니다."],[["all",["flag","gx_xy",">=",40000],["flag","beifen_xy","==",4]]]]],
+"xy_zx":[[["event",4031,"walk_event_dxs",""],[["all",["branch","xy_zx","==",-2],["rolelevel",101,">=",90],["server","limit_bran2401_xy","==",0],["flag","dazhao_shop",">=",5]]]]],
+"ywg_firstback":[[["event",1178,"",""],[]]],
+"ywg_lcq":[[["event",4812,"ywg_lcq_cf",""],[]]],
+"ywg_lidao":[[["branch",9280,"","기괴한 병 → 잔편 전달 → 부탁하기"],[]]],
+"ywg_llg":[[["fun",129,"","문의 → 약왕비"],[["all",["flag","llgcw","==",1],["branch","ywg_llg","==",-2],["other","복합 실행 조건 (추가 확인 필요)"]]]]],
+"ywg_secback":[[["event",605,"",""],[["all",["flag","ywg_twins","==",0],["flag","book_liuhongwen","==",0],["branch","ywg_secback","==",-1]]]],[["event",605,"",""],[["all",["flag","ywg_twins",">=",1],["flag","book_liuhongwen","==",0],["flag","ywg_news","<",4],["branch","ywg_secback","==",-1]]]],[["event",605,"",""],[["all",["flag","ywg_twins",">=",1],["flag","book_liuhongwen","==",0],["flag","ywg_news",">=",4],["branch","ywg_secback","==",-1]]]],[["event",1684,"","비단옷"],[["all",["all",["favour",10015,">=",50],["branch","ywg_firstback","==",-1],["branch","ywg_secback","==",-2],["hour",null,">=",6],["hour",null,"<=",18]],["partner",10015],["xy","ly",1,20,22,20,22]]]],[["event",1684,"","장미 연지"],[["all",["all",["favour",10015,">=",50],["branch","ywg_firstback","==",-1],["branch","ywg_secback","==",-2],["hour",null,">=",6],["hour",null,"<=",18]],["partner",10015],["xy","ly",1,20,22,20,22]]]],[["event",1684,"","보석 장신구"],[["all",["all",["favour",10015,">=",50],["branch","ywg_firstback","==",-1],["branch","ywg_secback","==",-2],["hour",null,">=",6],["hour",null,"<=",18]],["partner",10015],["xy","ly",1,20,22,20,22]]]]],
+"ywg_thirback":[[["event",5401,"",""],[["all",["storyref",2007000],["partner",10015],["all",["branch","ywg_secback","==",-1],["branch","ywg_thirback","==",-2]]]]]],
+"yyl_hx":[[["event",4797,"walk_event_sfj",""],[["all",["all",["branch","yyl_hx","==",-2],["branch","gyq_hx","==",-2],["story",null,">=",5000061],["server","limit_bran23_3yyl","==",0]],["xy","sfj",1,11,5,19,13]],["not",["flag","yangyulangsile","==",1]]]]],
+"yz_bzl":[[["event",6242,"yz_bzl_cf",""],[["all",["branch","yz_bzl","==",-2],["rolelevel",101,">=",45],["clock",null,">=",5],["clock",null,"<=",17],["server","limit_bran23_9yzbao","==",0]]]]],
+"yz_jhyb":[[["event",1639,"book_jhyb",""],[["flag","step_jhyb","==",2]]]],
+"yz_laotie_mmb":[[["fun",1242,"40041_8","문의 → 고민 → 말씀하세요"],[["all",["all",["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"]],["branch","yz_laotie_mmb","==",-2],["hour",null,"==",11]]]]],
+"yz_luoqi":[[["branch",6240,"",""],[]]],
+"yz_qinzuiliu":[[["event",4786,"","쌀자루 정리 → 용도 확인"],[["all",["level",101,50],["all",["flag","yz_midui","==",0],["flag","join_LiuShanMen","==",1],["branch","cd_xsa","==",-1]]]]],[["event",4786,"","쌀자루 정리 → 저항한다"],[["all",["level",101,50],["all",["flag","yz_midui","==",0],["flag","join_LiuShanMen","==",0],["branch","cd_xsa","==",-1]]]]],[["event",4786,"","쌀자루 정리 → 따르기"],[["all",["level",101,50],["all",["flag","yz_midui","==",0],["flag","join_LiuShanMen","==",0],["branch","cd_xsa","==",-1]]]]]],
+"yz_txd":[[["event",5513,"walk_event_yz",""],[["all",["xy","yz",1,21,18,21,20],["all",["branch","yz_txd","==",-2],["other","복합 실행 조건 (추가 확인 필요)"],["server","limit_branch_6yztxd","==",0]],["all",["clock",null,">=",5],["clock",null,"<=",17]]]]]],
+"yz_wxgf":[[["event",4600,"yz_wxgf_cf",""],[["flag","wxgf_cf","==",2]]]],
+"yz_zwy":[[["event",550,"adventure_zwy",""],[]]],
+"zysy_zhenpai":[[["event",2821,"","자세히 관찰"],[["flag","step_start_zysy",">=",99],["flag","step_start_zysy","==",99]]]],
+},
+"flag":{
+"CYF_mark3":[[["event",4584,"general_dig",""],[["all",["xy","hua",1,6,2,6,2],["flag","CYF_mark3","==",0],["branch","hua_ChengYuanFeng3","==",13]]]]],
+"Class_zysy":[[["fun",2229,"","문황경 → 돕는다"],[["all",["skill",350,">",0],["flag","Class_zysy","==",0]]]]],
+"TieSha_Zhang":[[["event",2631,"",""],[["xy","wyc",1,26,15,26,15],["flag","TieSha_Zhang","==",0]]]],
+"TreasureCreat_taz":[[["event",3780,"",""],[["flag","TreasureCreat_taz","==",0]]]],
+"avenge_lxz":[[["fun",763,"","문의 → 낙백서생 → 무예 전수"],[["all",["branch","lxz_branch_wuzhe","~=",9],["branch","lxz_branch_wuzhe","<=",12]],["flag","avenge_lxz","==",0]]]],
+"beifen_thw":[[["fun",1174,"36699_8","문의 → 백폐대흥"],[["all",["branch","cd_lyxl","==",-1],["flag","beifen_thw","==",0]]]]],
+"branch_fmz_laotian":[[["fun",1615,"","문의 → 지주노인"],[["flag","branch_fmz_laotian","~=",100],["flag","branch_fmz_laotian","==",0]]]],
+"branch_jade":[[["event",2689,"",""],[["all",["flag","branch_jade","==",0],["other","원본 인물·대화 관련 조건"]]]]],
+"caizhu":[[["event",4085,"",""],[["all",["flag","caizhu","==",0],["other","원본 인물·대화 관련 조건"]]]]],
+"cangbingge_open":[[["fun",1843,"32109_8","문의 → 축검대회 → 진입 요청"],[["all",["flag","cangbingge_open","==",0],["flag","xsl_zjsz_open","==",1]],["flag","zjsz_shop",">=",3]]]],
+"cl_spearreborn":[[["fun",2023,"35037_8","문의 → 보물 무기 → 되찾는 법"],[["all",["flag","dragon_cl",">=",99],["flag","unlock_ywf",">=",2],["flag","Class_Canglang",">=",4],["flag","cl_spearreborn","<",2]],["flag","cl_spearreborn","==",0]]]],
+"dragon_cl":[[["event",2181,"general_MuRen",""],[["all",["all",["flag","dragon_cl","==",0],["server","limit_branch_cldragon","==",0]],["map","canglang","=="]],["flag","menzhuout_cl","==",7]]]],
+"dxs_maze_enter":[[["event",4748,"search_event_dxs",""],[["all",["xy","dxs",1,25,22,25,22],["all",["flag","dxs_maze_lyk","==",4],["flag","dxs_maze_enter","==",0]]]]]],
+"dxs_qjmaze_reward1":[[["event",1162,"dxs_maze_init",""],[["map","dxs_maze_1","=="],["flag","dxs_qjmaze_reward1","==",0]]]],
+"famulei_cbs":[[["fun",2210,"","문의 → 나무"],[["flag","famulei_cbs","<=",1],["flag","famulei_cbs","==",0]]]],
+"find_WenChangJing":[[["event",312,"search_event_nl_hole1_2",""],[["all",["xy","nl_hole1_2",1,10,8,10,8],["flag","find_WenChangJing","==",0]],["other","원본 추가 실행 조건"]]]],
+"first_6337":[[["fun",1121,"","비술 잡학 → 파사만법 → 교환"],[["all",["flag","class_jilegu","==",2],["flag","in_MenPai","==",7],["branch","jlg_jlslthree","==",-1]],["flag","jlgtz_tiaozhan_dengji1","==",1],["flag","first_6337","==",0],["flag","gx_jilegu",">=",8000]]]],
+"get_qihua":[[["event",5606,"item_3124","내용 읽기"],[["flag","get_qihua","<=",90],["flag","get_qihua","==",0]]]],
+"graduate_cl":[[["fun",2312,"35039_1","훈련"],[["all",["flag","Class_Canglang",">=",2],["flag","graduate_cl","==",0]]]]],
+"gyd_zx_kbs":[[["event",4536,"guiyun_task","귀운 의뢰-우사 → 의뢰 수락"],[["all",["flag","gx_gyd",">=",2000],["flag","gyd_zx_kbs",">=",0],["flag","gyd_zx_kbs","<",3],["branch","gyd_zx","==",5]],["branch","gyd_kbs","==",-2],["flag","gyd_zx_kbs","==",0]]]],
+"hlt_shibei_3":[[["event",5035,"ty_hole_shibei","기념 낙서"],[["xy","taiyi_hole_1",1,16,3,16,3],["flag","hlt_shibei_3","==",0],["other","복합 실행 조건 (추가 확인 필요)"]]]],
+"hqt_task_step":[[["event",2183,"","이유 물어보기"],[["flag","hqt_task_step","<",30],["flag","hqt_task_step","==",0],["flag","wired_bell_hqt",">",0],["all",["flag","hqt_task_step","==",0],["branch","ts_runfaster","==",-1]],["any",["flag","kiss_30728","==",1],["branch","lxz_run","==",-1]]]]],
+"hsn_zuiquanlianxi":[[["event",4592,"emei_houerniang","몰래 마시기"],[["all",["flag","hsn_niangjiu","==",1],["flag","hsn_zuiquanlianxi","~=",1],["branch","emei_hzdh","==",-1]],["skill",316,">=",80],["other","무학·기술 수련 조건 (세부 비교 미복원)"]]]],
+"huaxiang_ly":[[["fun",744,"30479_8","문의 → 싸움의 풍파"],[["all",["flag","give2155_30479",">=",1],["flag","give2155_30479","<=",2]],["flag","huaxiang_ly","==",0]]]],
+"hz_ZanZi":[[["event",4832,"",""],[["all",["xy","hz",1,17,11,17,11],["flag","hz_ZanZi","==",0]]]]],
+"in_MenPai":[[["fun",748,"31409_1","태을 가입하기"],[["flag","in_MenPai","==",0],["all",["flag","hsp_renwu_ok","==",1],["flag","hsp_1016_open","==",1]]]],[["fun",748,"31409_1","태을 가입하기"],[["flag","in_MenPai","==",0]]],[["fun",1100,"31200_1","영월 가입 → 강호칙령 전달 → 확인"],[["flag","in_MenPai","==",0],["flag","beifen_LinYue","==",-1],["other","복합 실행 조건 (추가 확인 필요)"],["all",["flag","hsp_renwu_ok","==",1],["flag","hsp_1016_open","==",1]],["item",3720,">",0]]],[["fun",1100,"31200_1","영월 가입 → 강호칙령 전달 → 확인"],[["flag","in_MenPai","==",0],["flag","beifen_LinYue","==",-1],["other","복합 실행 조건 (추가 확인 필요)"],["item",3720,">",0]]],[["fun",1100,"31200_1","영월 가입 → 친교 확정"],[["flag","in_MenPai","==",0],["all",["flag","hsp_renwu_ok","==",1],["flag","hsp_1016_open","==",1]]]],[["fun",1100,"31200_1","영월 가입"],[["flag","in_MenPai","==",0],["flag","back_LinYue",">=",1]]]],
+"jlg_gxyfddycxiulian":[[["event",4948,"","도법 습득 → 도 꺼내기"],[["flag","jlg_gxyfdtenfist","==",1],["flag","jlg_gxyfddycxiulian","==",0]]]],
+"jlg_hhzsxx":[[["event",2638,"",""],[["flag","jlg_hhzsxx","~=",1]]]],
+"jlg_zsjd5":[[["event",2988,"",""],[["all",["xy","jlg_hole5",1,19,9,19,9],["branch","jlg_zsjd","==",5],["flag","jlg_zsjd5","~=",1]]]]],
+"mgk_bh3":[[["event",3410,"mgk_bihua","모사"],[["xy","dh_mgk_1",1,9,21,9,21],["flag","mgk_linmo","==",1],["all",["other","무학·기술 수련 조건 (세부 비교 미복원)"],["flag","mgk_bh3","~=",1]]]]],
+"mgk_bh6":[[["event",3410,"mgk_bihua","모사"],[["xy","dh_mgkhole1",1,15,2,15,2],["flag","mgk_linmo","==",1],["all",["other","무학·기술 수련 조건 (세부 비교 미복원)"],["flag","mgk_bh6","~=",1]]]]],
+"mgk_bh8":[[["event",3410,"mgk_bihua","모사"],[["xy","dh_mgkhole2",1,20,25,20,25],["flag","mgk_linmo","==",1],["all",["other","무학·기술 수련 조건 (세부 비교 미복원)"],["flag","mgk_bh8","~=",1]]]]],
+"mgk_bh9":[[["event",3410,"mgk_bihua","모사"],[["xy","dh_mgk_1",1,3,19,3,19],["flag","mgk_linmo","==",1],["all",["other","무학·기술 수련 조건 (세부 비교 미복원)"],["flag","mgk_bh9","~=",1]]]]],
+"open_cunchu_fmz":[[["fun",831,"30971_8","문의 → 장서재 → 진입 요청"],[["flag","open_cunchu_fmz","==",0],["flag","repute",">=",100]]]],
+"quick_kgm":[[["event",3573,"",""],[["all",["other","복합 실행 조건 (추가 확인 필요)"],["flag","quick_kgm","==",0]]]]],
+"repute_treasure_hz":[[["event",454,"","열기"],[["flag","repute_treasure_hz","==",0]]]],
+"repute_treasure_jianwang":[[["event",5194,"","열기"],[["flag","repute_treasure_jianwang","==",0]]]],
+"repute_treasure_ly":[[["event",3907,"","열기"],[["flag","repute_treasure_ly","==",0]]]],
+"repute_treasure_nyz":[[["event",5889,"","열기"],[["flag","repute_treasure_nyz","==",0]]]],
+"repute_treasure_wyc":[[["event",775,"","열기"],[["flag","repute_treasure_wyc","==",0]]]],
+"reward_9161":[[["event",6215,"search_event_sea_bz_2",""],[["all",["xy","sea_bz_2",1,0,2,0,2],["flag","reward_9161","==",0]]]]],
+"sea_dredge_203":[[["event",3703,"sea_dig",""],[["all",["xy","eastsea_4",1,18,14,18,14],["flag","sea_dredge_203","==",0]]]]],
+"search_30502":[[["event",5719,"",""],[["all",["flag","search_30502","==",0],["other","원본 인물·대화 관련 조건"]],["flag","num_30502","==",5]]]],
+"search_bagua_dragon":[[["event",4166,"","자세히 살펴봅니다"],[["all",["xy","hua_bagua",1,13,13,13,13],["all",["branch","cd_baguafuxi2","==",-1],["flag","search_bagua_dragon","==",0]]]]]],
+"sfj_play":[[["event",2253,"sfj_play",""],[["other","복합 실행 조건 (추가 확인 필요)"],["flag","sfj_play","==",0],["all",["all",["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"]]]]]],
+"taz_zhangqi":[[["fun",2222,"","문의 → 거야못"],[["flag","taz_zhangqi","==",0]]]],
+"tresurehunting_qc":[[["fun",1092,"32945_8","문의 → 청성산"],[["all",["flag","tresurehunting_qc","~=",99],["rolelevel",101,">=",70]],["flag","tresurehunting_qc","==",0]]]],
+"tupo_305":[[["fun",2098,"30610_8","문의 → 불법의 얽매임"],[["all",["flag","in_MenPai","==",1],["skill",305,">=",280],["skill",305,"<",300],["flag","tupo_305","<=",1]],["flag","tupo_305","==",0]]]],
+"wenhuang2_qu":[[["event",5843,"",""],[["all",["xy","hss_yijian_hole",1,13,8,13,8],["flag","nl_xsw","==",4],["flag","wenhuang2_qu","==",0]]]]],
+"xsg_corpse":[[["event",257,"",""],[["all",["flag","xsg_corpse","==",0],["flag","class_LinYue","==",1]]]],[["event",257,"",""],[["all",["flag","xsg_corpse","==",0],["flag","class_LinYue","==",2]]]]],
+"xuewen_30474":[[["fun",2122,"30474_8","문의 → 학문 교류 → 확인"],[["flag","xuewen_30474","==",0]]]],
+"yuxiu_sword":[[["event",1309,"",""],[["all",["all",["story",null,">=",3003080],["flag","yuxiu_sword","==",0],["other","복합 실행 조건 (추가 확인 필요)"],["other","복합 실행 조건 (추가 확인 필요)"]],["other","원본 인물·대화 관련 조건"]]]],[["event",4215,"",""],[["all",["flag","yuxiu_sword","==",0],["other","원본 인물·대화 관련 조건"]]]]],
+"yz_shizhen":[[["fun",1581,"33640_8","문의 → 강호 잡서"],[["all",["level",101,1],["any",["flag","yz_shizhen","==",0],["flag","yz_shizhen","==",1]]]]]],
+},
+"adventure":{
+"taz_lry":["태안진",5973,[["all",["partner",10015],["flag","adventure_lry","==",0]]]],
+"hss_snx":["형산",824,[["all",["partner",10012],["flag","adventure_snx","==",0],["branch","fmz_SuNianxue4","==",-1]]]],
+"taz_cyf":["태안진",5973,[["all",["partner",10011],["flag","adventure_cyf","==",0]]]],
+"cd_lyc":["성도",6019,[["all",["partner",10030],["favour",10030,">=",20],["all",["hour",null,">=",5],["hour",null,"<",19]],["flag","adventure_lyc","==",0],["branch","cz_lyc","<=",-1]]]],
+"cd_wler":["고소",2662,[["all",["partner",10042],["flag","adventure_wler","==",0]]]],
+"lqz_hgls":["용천진",532,[["all",["partner",10044],["flag","adventure_hgls","==",0],["skill",314,">",100]]]],
+"dl_xpy":["대리",1734,[["all",["partner",10046],["flag","adventure_xpy","==",0]]]],
+"qcs_nzy":["성도",6019,[["all",["partner",10052],["favour",10052,">=",20],["all",["hour",null,">=",5],["hour",null,"<",19]],["flag","adventure_nzy","==",0],["branch","ty_xiaoshimei","==",-1]]]],
+"yz_zwy":["유주",5513,[["all",["partner",10025],["favour",10025,">=",20],["all",["hour",null,">=",5],["hour",null,"<",19]],["all",["flag","adventure_zwy","==",0],["flag","talent_zhongwuyue","==",2]]]]],
+"qy_jyc":["쌍왕진",3097,[["all",["partner",10026],["favour",10026,">=",20],["all",["hour",null,">=",5],["hour",null,"<",19]],["all",["flag","adventure_jyc","==",0],["branch","jhg_jyc","==",-1]]]]],
+"ly_yxx":["낙양",4837,[["all",["partner",10057],["favour",10057,"==",100],["all",["hour",null,">=",5],["hour",null,"<",19]],["flag","adventure_yxx","==",0]]]],
+"hss_hole":["형산",824,[["all",["flag","adventure_hss","==",0],["flag","win_zjb",">=",5],["server","limit_bran25_12hss","==",0]]]],
+"hz_taohua":["항주",1894,[["all",["partner",10041],["favour",10041,">=",50],["all",["flag","adventure_th","==",0],["server","limit_branch26_3hztaohua","==",0]]]]],
+},
+};
+// Source-derived opening routes (60014 original event records).
+// These are local guards around opening commands, not proofs of all upstream
+// prerequisites. Never promote a partial route to an available quest.
+function applySourceOpenings(rows,rowMap,s,ctx){
+ const {hasSave,flags,flagsKnown,branch,branchKnown,task,numeric,countItem}=ctx;
+ const source=originalOpeningRoutes;
+ const names=new Map(),flagNames=new Map();
+ for(const r of rows)for(const c of r.conditions||[]){
+  if(c.type===2&&!names.has(c.key))names.set(c.key,r.name);
+  if(c.type===3&&!flagNames.has(c.key))flagNames.set(c.key,r.name);
+ }
+ const maps={...prefixNames,swz:'쌍왕진',hss:'형산',hua:'화산',dh:'돈황',lqz:'용천진',lxz:'낙하진',nl:'남령',nz_dl:'대리',qcs:'청성산',jilegu:'극락곡',lingyue:'영월궁',wsc:'무쌍성',kunlun:'곤륜산',hj:'창주',gyd:'귀운도',ts:'천산',canglang:'창랑문'};
+ const sectNames={1:'소림',2:'태을교',3:'천도문',4:'영월궁',5:'창랑문',6:'검왕각',7:'극락곡'};
+ const opText=(op,n)=>({'>=':n+' 이상','>':n+' 초과','<=':n+' 이하','<':n+' 미만','==':String(n),'~=':n+' 아님','!=':n+' 아님'})[op]||String(n);
+ const flag=k=>own(flags,k)?flags[k]===false?0:numeric(flags[k]):flagsKnown?0:null;
+ const step=k=>own(branch,k)?numeric(branch[k]?.step):branchKnown?-2:null;
+ const roleArray=v=>Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):[];
+ const skillsOf=r=>['LifeSkills','LifeProps'].flatMap(k=>roleArray(r?.[k]));
+ const roles=roleArray(s?.Roles);
+ const role=k=>roles.find(r=>numeric(r?.ID??r?.id)===k);
+ const partner=k=>partnerNames[k]||'동료 '+k;
+ const check=(label,v,op,n,actual=null)=>({label,actual:actual??(v===null?'기록 없음':'현재 '+v),match:hasSave?compare(v,op,n):null});
+ const unknown=label=>({label,actual:'게임 내 추가 확인',match:null});
+ const combine=(c,mode)=>mode==='any'?c.some(x=>x.match===true)?true:c.every(x=>x.match===false)?false:null:c.some(x=>x.match===false)?false:c.every(x=>x.match===true)?true:null;
+ function describe(c){
+  const [k,a,op,n]=c;
+  if(k==='all'||k==='any'){
+   const list=c.slice(1).map(describe);return {label:list.map(x=>x.label).join(k==='any'?' 또는 ':' · '),actual:list.map(x=>x.actual).join(' / '),match:combine(list,k)};
+  }
+  if(k==='not'){const x=describe(a);return {label:'다음 조건의 반대: '+x.label,actual:x.actual,match:x.match===null?null:!x.match};}
+  if(k==='flag'){
+   const v=flag(a),label=a==='in_MenPai'?(sectNames[n]||'지정 문파')+' 소속'+(op==='~='?' 아님':''):a==='win_zjb'?'추가성 관문 승리 횟수 '+opText(op,n):/^adventure_/.test(a)?'해당 기연 발동 기록 '+opText(op,n):'저장 조건 '+(flagNames.get(a)||a)+' · '+opText(op,n);
+   return check(label,v,op,n,a==='in_MenPai'&&v!==null?(sectNames[v]||'문파 미가입/기타'):null);
+  }
+  if(k==='branch'){const v=step(a),name=names.get(a)||verified[a]?.[0]||a,expected=op==='=='&&n===-1?'완료':op==='=='&&n===-2?'미개방':'진행 단계 '+opText(op,n);return check(name+' · '+expected,v,op,n,v===null?'기록 없음':v===-1?'완료':v===-2?'미개방':'단계 '+v);}
+  if(k==='partner'){
+   const ids=Array.isArray(a)?a:[a],list=ids.map(id=>({label:partner(id)+' 동행',actual:role(id)?'동행 중':s?.Roles!=null?'동행하지 않음':'기록 없음',match:hasSave?role(id)?true:s?.Roles!=null?false:null:null}));
+   // Multi-member condition semantics have not been restored.
+   return ids.length===1?list[0]:unknown(list.map(x=>x.label).join(' · '));
+  }
+  if(k==='favour')return check(partner(a)+' 호감도 '+opText(op,n),numeric(role(a)?.Favour),op,n);
+  if(k==='level')return check((a===101?'주인공':partner(a))+' '+op+'급 이상',numeric(a===101?s?.MainRole?.Level:role(a)?.Level),'>=',op);
+  if(k==='skill'){
+   const list=skillsOf(s?.MainRole),v=numeric(list.find(x=>numeric(x?.ID??x?.id)===a)?.Level);
+   return check((a===314?'요리':'생활 기술 '+a)+' '+opText(op,n),v,op,n);
+  }
+  if(k==='item')return check((a===3001?'보유 은량(문)':'아이템 '+a+' 수량')+' '+opText(op,n),a===3001?numeric(s?.Money):countItem(a),op,n);
+  if(k==='story')return check('주요 이야기 진행 조건 '+opText(op,n),task,op,n);
+  if(k==='storyref')return unknown('지정 주요 이야기 진행 단계 '+(Array.isArray(a)?a.join(' / '):a));
+  if(k==='hour')return unknown('게임 시각(시) '+opText(op,n));
+  if(k==='clock')return unknown('게임 시진 '+opText(op,n)+' (1=자시, 2=축시)');
+  if(k==='server')return unknown('서버 개방 조건');
+  if(k==='map')return unknown((maps[a]||a)+(op==='~='?' 외 지역':' 지역'));
+  if(k==='xy'){const [_,map,inside,x1,y1,x2,y2]=c;return unknown((maps[map]||map)+' '+(x1===x2&&y1===y2?'('+x1+','+y1+')':'x'+x1+'~'+x2+' / y'+y1+'~'+y2)+(inside===0?' 범위 밖':' 범위 진입'));}
+  if(k==='wait')return unknown('원본 대기 '+a+'초');
+  if(k==='weather')return unknown('게임 내 지정 날씨 조건');
+  if(k==='rolelevel')return unknown('지정 인물 성장 조건');
+  return unknown(a||'원본 추가 조건');
+ }
+ const routeLabel=([pkg,i,name,choice])=>{
+  if(name.startsWith('walk_event_'))return (maps[name.slice(11)]||name.slice(11))+' 이동 이벤트';
+  if(name.startsWith('search_event_'))return (maps[name.slice(13)]||name.slice(13))+' 수색 이벤트';
+  if(name.startsWith('give_'))return 'NPC '+name.slice(5).replace(/_/g,' · ')+' 물품 전달·대화 이벤트';
+  if(name.startsWith('item_'))return '아이템 '+name.slice(5).replace(/_/g,' · ')+' 사용 이벤트';
+  if(/^\d+_/.test(name))return 'NPC '+name.split('_')[0]+' 대화 이벤트';
+  if(name.startsWith('adventure_'))return '기연 이벤트';
+  return pkg==='branch'?'관련 이야기 단계 이벤트':pkg==='fun'?'NPC·시설 상호작용 이벤트':'원본 사건 이벤트';
+ };
+ const main=rows.filter(r=>r.type===1&&r.conditions.length===1&&r.conditions[0].type===1).sort((a,b)=>a.conditions[0].target-b.conditions[0].target);
+ for(const r of rows){
+  if(r.opening?.source==='walkCounter')continue;
+  const keys=[...new Set(r.conditions.filter(c=>c.type===2).map(c=>c.key))];
+  const advKey=keys.find(k=>source.adventure[k]);
+  if(advKey){
+   const [region,record,guards]=source.adventure[advKey],checks=guards.flatMap(g=>g[0]==='all'?g.slice(1).map(describe):[describe(g)]);
+   const started=step(advKey),status=r.finished||started!==null&&started!==-2?'recorded':checks.some(x=>x.match===false)?'blocked':checks.some(x=>x.match===true)?'partial':'unknown';
+   const prose=region+'에서 이동할 때 아래 조건을 만족하면 해당 기연의 발동 후보가 됩니다. 공통 기연 난수 및 일일 제한이 별도로 적용되므로, 조건이 충족되어도 즉시 발생하지 않을 수 있습니다.';
+   r.opening={text:prose+'\n\n'+checks.map(x=>x.label).join('\n')+(r.opening?.text?'\n\n기존 안내:\n'+r.opening.text:''),checks,source:'mapAdventure',status,sourceRecords:[['event',record]],summary:r.finished?'':status==='blocked'?'기연 발동 조건 미충족':status==='recorded'?'기연 진행 기록 있음':'기연 · 이동 중 발동'};
+   continue;
+  }
+  if(keys.includes('hb_tuobajun')){
+   const checks=[check('강호 명성 100 이상',flag('repute'),'>=',100),check('영입 대화 시 은량 200냥 이상',numeric(s?.Money),'>=',200000),unknown('일반 기연 이동 누적 및 특수 기연 난수 판정')];
+   const started=step('hb_tuobajun');
+   r.opening={text:'일반 이동 기연은 200회 누적 구간에 도달한 뒤 당일 기연 난수 판정을 실행합니다. 명성 100 이상이면 특수 기연 후보 분기로 이어질 수 있으며, 탁발준 사건 또한 그 후보입니다. 영입 대화에는 은량 200냥 이상이 필요합니다. 단순 200회 이동만으로 탁발준이 확정 등장하지는 않습니다.',checks,source:'generalAdventure',status:r.finished||started!==null&&started!==-2?'recorded':checks.some(x=>x.match===false)?'blocked':'partial',sourceRecords:[['event',6275],['event',2654]],summary:'일반 이동 기연'};
+   continue;
+  }
+  if(r.id==='1821'){
+   const count=flag('jlg_qgtz_cishu'),open=flag('jlg_qgtz_kq'),win=flag('jlg_qgtz_win'),skill=numeric(skillsOf(s?.MainRole).find(x=>numeric(x?.ID??x?.id)===605)?.Level);
+   const valid=Number.isSafeInteger(count)&&count>=0;
+   r.opening={text:'극락곡 소속으로 임암에게 문의 → 경공 도전을 선택하여 메뉴를 해금합니다. 경공 도전 메뉴가 해금되어 있고 해당 회차가 끝나지 않았으며 다른 경공 도전이 진행 중이 아니어야 합니다. 도전마다 지정된 옥배 세 곳을 모두 회수하면 성공 기록이 1회 증가합니다. 누적 10회 이상부터 아직 어풍은형을 배우지 않은 경우 별도의 확률 판정이 진행됩니다. 10회는 도감 완료 기준이며 기예 확정 획득 횟수는 아닙니다.',
+    checks:[check('극락곡 소속',flag('in_MenPai'),'==',7),check('경공 도전 메뉴 해금',open,'==',1),check('현재 회차 미완료',win,'~=',1),check('도전 성공 기록 10회 이상',count,'>=',10),{label:'어풍은형 습득',actual:skill===null?'기술 기록 미확인':skill>0?'습득':'미습득',match:skill===null?null:skill>0}],
+    source:'practiceCounter',status:r.finished?'recorded':open===0?'blocked':'partial',summary:valid?'경공 도전 '+count+' / 10회':'경공 성공 기록 미확인',sourceRecords:[['fun',742],['fun',1355],['event',2028],['event',1097],['event',2397],['event',2802],['event',3109]]};
+   continue;
+  }
+  if(['2714','2715','2716'].includes(r.id)){
+   const heard=flag('wsc_hyd_dt'),phase=step('wsc_hydyy');
+   const prerequisite=describe(['any',['all',['branch','wsc_shangtuan4','==',-1],['flag','wsc_zy_now','==',1]],['flag','wsc_zy_now','>=',2]]);
+   const checks=heard===1?[check('초원의 의혹 미수락',phase,'==',-2)]:[check('무쌍성 명성 150 초과',flag('wsc_repute'),'>',150),prerequisite,unknown('서버 개방 조건')];
+   r.opening={text:'무쌍성 변경 상인에게 문의 → 천풍 초원에서 잃어버린 짐에 관한 의뢰를 받아 시작합니다. 최초 문의는 무쌍성 명성 150 초과, 지정 상단 선행 진행 조건 및 서버 개방 조건이 필요합니다. 이미 처음 문의한 뒤 거절했다면 유실물 메뉴에서 다시 수락할 수 있습니다. 세 도감 항목은 같은 임무의 선택 결과입니다.',checks,source:'npcDialogue',status:r.finished||phase!==null&&phase!==-2?'recorded':checks.some(c=>c.match===false)?'blocked':'partial',sourceRecords:[['fun',1961],['event',1487],['event',922]]};
+   continue;
+  }
+  if(r.id==='2718'){
+   const checks=[check('무쌍성 명성 400 이상',flag('wsc_repute'),'>=',400),check('최초 사건 미발동',flag('wsc_wzbcf'),'==',0),unknown('게임 시간 19:00~04:59'),unknown('서버 개방 조건')];
+   r.opening={text:'무쌍성 명성 400 이상, 게임 시간 19:00~04:59에 무쌍성 외부 비석에서 유미미 사건이 발동합니다. 서버 개방 조건이 필요하며 아직 발동한 적 없어야 합니다. 경청하기를 선택하면 임무가 개방됩니다.',checks,source:'sourceEvent',status:r.finished||flag('wsc_wzbcf')===1?'recorded':checks.some(c=>c.match===false)?'blocked':'partial',sourceRecords:[['event',5579]]};
+   continue;
+  }
+  if(['555','556'].includes(r.id)){
+   const v=step('emei_yxx'),checks=[check('관련 이야기 미개방',v,'==',-2),unknown('서버 콜라보 개방 또는 해당 이벤트 아이템 보유'),unknown('아미 x34~35 / y26~28 · 게임 시간 17:00~18:59')];
+   r.opening={text:'아미 x34~35, y26~28 칸에 게임 시간 17:00~18:59에 진입합니다. 관련 이야기가 미개방 상태이고 서버의 콜라보 개방 또는 해당 이벤트 아이템(9809) 보유 조건을 충족해야 최초 만남이 발생합니다.',checks,source:'sourceEvent',status:r.finished||v!==null&&v!==-2?'recorded':checks.some(c=>c.match===false)?'blocked':'partial',sourceRecords:[['event',1982]]};
+   continue;
+  }
+  if(r.id==='776'){
+   const v=step('hj_wxjs'),checks=[check('창주 주요 이야기 10~271 단계',step('hj_zx'),'>',9),check('창주 주요 이야기 271 이하',step('hj_zx'),'<=',271),check('낙하진 선행 임무 완료',step('lxz_YiNao'),'==',-1),unknown('서버 개방 조건')];
+   r.opening={text:'창주 주요 이야기 10~271 단계 및 낙하진 선행 임무 완료, 서버 개방 조건이 충족되면 역참에 관련 인물이 배치됩니다. 역참 내부 (5,17)에서 수정의 실종 사건을 조사합니다.',checks,source:'sourceEvent',status:r.finished||v!==null&&v!==-2?'recorded':checks.some(c=>c.match===false)?'blocked':'partial',sourceRecords:[['event',51]]};
+   continue;
+  }
+  if(r.id==='1514'){
+   const v=flag('step_YJJ'),checks=[check('소림 지위 4 이상',flag('beifen_ShaoLin'),'>=',4),describe(['skill',305,'>=',256]),unknown('남성 주인공'),unknown('내공 경지 150 이상'),unknown('역근경 수련 상한 10중 미만')];
+   checks[1].label='불법 256 이상';
+   r.opening={text:'소림 진파 무학 메뉴에서 역근경 → 확정수련을 선택합니다. 소림 지위 4 이상, 역근경 수련 상한 10중 미만, 남성 주인공, 불법 256 이상, 내공 경지 150 이상이 필요합니다. 이미 시작했다면 역근경 수련 메뉴로 이어집니다.',checks,source:'npcDialogue',status:r.finished||v!==null&&v>0?'recorded':checks.some(c=>c.match===false)?'blocked':'partial',sourceRecords:[['fun',1499]]};
+   continue;
+  }
+  if(r.id==='1560'){
+   const v=flag('step_px'),checks=[check('첫 수련 문파 공헌 10,000 이상',flag('gx_TianDao'),'>=',10000),unknown('천도문 진파 무학 전수 메뉴의 선행 조건')];
+   r.opening={text:'천도문 표설도결 전수 이벤트에서 첫 수련에 공헌 10,000을 소모합니다. 진파 전수 메뉴 자체의 추가 해금 조건은 아직 확인 중입니다. 이후 수련 단계마다 별도의 공헌 및 수련 중수 조건이 적용됩니다.',checks,source:'sourceEvent',status:r.finished||v!==null&&v>0?'recorded':'partial',sourceRecords:[['event',3453]]};
+   continue;
+  }
+  if(r.id==='707'){
+   const v=flag('fmz_Taiqing');
+   r.opening={text:'봉명집 태청관 단방 (4,33)에서 수색합니다. 벽의 장생·대도 단서가 아직 발견되지 않은 상태라면 수색 이벤트가 첫 단계를 기록합니다. 이후 곡허도장에게 문의합니다.',checks:[{label:'첫 단서 발견 기록',actual:v===null?'기록 없음':v>0?'발견함':'미발견',match:v===null?null:v>0}],source:'searchEvent',status:r.finished||v!==null&&v>0?'recorded':'unknown',sourceRecords:[['event',2730]]};
+   continue;
+  }
+  if(r.opening)continue;
+  if(Number(r.type)===2&&r.children.length&&r.children.some(id=>rowMap.get(id)?.conditions.length)&&!keys.some(k=>source.branch[k]?.length)&&!r.conditions.some(c=>c.type===3&&source.flag[c.key]?.length)){
+   r.opening={text:'동료 관련 상위 도감 항목입니다. 실제 이야기의 수락 및 해금 조건은 아래 관련 하위 임무에서 확인할 수 있습니다.',checks:[],source:'catalogueReference',status:r.finished?'recorded':'unknown'};
+   continue;
+  }
+  // Some catalogue records are reference pages, not independently accepted quests.
+  if(r.conditions.some(c=>c.type===3&&c.key==='in_MenPai')&&/핵심 무학|문파 진법|문파 기예/.test(r.name)){
+   const c=r.conditions.find(c=>c.type===3&&c.key==='in_MenPai'),name=sectNames[c.target]||'해당 문파';
+   r.opening={text:name+'의 무학·진법·기예 자료입니다. 독립적으로 수락하는 임무가 아니며 문파 입문 후 개별 습득 조건을 확인해야 합니다.',checks:[check(name+' 소속',flag('in_MenPai'),'==',c.target)],source:'schoolReference',status:r.finished?'recorded':'unknown'};
+   continue;
+  }
+  {
+   const parent=r.parents.map(id=>rowMap.get(id)).find(x=>Number(x?.type)===13&&/·\d+급/.test(x.detail));
+   if(parent){
+    r.opening={text:parent.name+' 관문에 속한 보스 자료입니다. 별도 수락 임무가 아니며 실제 관문 입장 조건은 상위 항목을 확인하세요.',checks:[],source:'bossReference',status:r.finished?'recorded':'unknown'};
+    continue;
+   }
+   const lv=r.detail.match(/·(\d+)급/);
+   if(Number(r.type)===13&&lv){
+    r.opening={text:'원본 도감에 표시된 관문 등급은 '+lv[1]+'급입니다. 실제 입장·해금 NPC와 조건은 추가 확인이 필요하며 도감 등급만으로 입장 가능 여부를 판정하지 않습니다.',checks:[],source:'dungeonReference',status:r.finished?'recorded':'unknown'};
+    continue;
+   }
+  }
+  const candidates=keys.flatMap(key=>(source.branch[key]||[]).map(v=>({key,v,kind:'branch'})));
+  if(!candidates.length)for(const c of r.conditions.filter(c=>c.type===3))for(const v of source.flag[c.key]||[])candidates.push({key:c.key,v,kind:'flag'});
+  if(candidates.length){
+   const result=candidates.slice(0,6).map(({key,v,kind})=>{
+    const [location,guards]=v,checks=guards.flatMap(g=>g[0]==='all'?g.slice(1).map(describe):[describe(g)]);
+    return {location,checks,kind,key};
+   });
+   const parts=result.map((x,i)=>'경로 '+(i+1)+' · '+routeLabel(x.location)+(x.location[3]?' · '+x.location[3]:'')+(x.checks.length?'\n'+x.checks.map(c=>'• '+c.label+' ('+c.actual+')').join('\n'):'\n이 이벤트의 상위 수락 조건은 추가 확인 필요'));
+   // These are alternative local opening routes. Never infer AND across paths,
+   // or classify a quest as ready/blocked from a partial route.
+   const status=r.finished?'recorded':result.some(x=>x.checks.some(c=>c.match===true))?'partial':'unknown';
+   r.opening={text:(result[0].kind==='flag'?'원본에서 관련 저장 기록이 처음 변경되는 조건입니다. 임무 수락 조건과 동일하다고 확정할 수 없습니다.':'원본에서 관련 분기가 개방되는 이벤트와 그 내부에서 확인된 조건입니다. 상위 조건이나 이전 단계는 추가 확인이 필요할 수 있습니다.')+'\n\n'+parts.join('\n\n'),checks:[],source:result[0].kind==='flag'?'flagEvent':'branchEvent',status,sourceRecords:result.map(x=>x.location.slice(0,2))};
+   continue;
+  }
+  if(/해금 조건|입문 조건|개방 조건|시작 조건/.test(r.name)&&r.detail.trim()){
+   r.opening={text:'이 항목의 원본 도감 안내(위 임무 내용)에 시작·해금 조건이 명시되어 있습니다. 해당 안내를 참고하세요. 세이브로 모든 조건을 자동 판정하는 것은 아직 미지원입니다.',checks:[],source:'catalogueGuide',status:r.finished?'recorded':'unknown'};
+   continue;
+  }
+  const at=main.indexOf(r);
+  if(at>=0){
+   const prev=main[at-1];
+   r.opening={text:prev?'직전 주요 이야기 도감 항목: '+prev.name+'\n이전 이야기 이후 진행되는 항목이며 정확한 수락 대화·이동 조건은 원본 추가 확인이 필요합니다.':'주요 이야기 초반 항목입니다. 정확한 수락 대화·이동 조건은 원본 추가 확인이 필요합니다.',checks:[],source:'mainSequence',status:r.finished?'recorded':'unknown'};
+   continue;
+  }
+  const catalogueHints={
+   '98':'류영과 옥면선자를 처치하면 관성대 시련이 해제됩니다.',
+   '513':'이벤트 대사에게 암호를 전달하여 돈황 객잔에 있는 사고란 관련 안내를 받습니다.',
+   '541':'낙양 암시장의 외팔이 도객 잔편을 모두 모아 맹상 관련 단서를 확인합니다.',
+   '556':'아미에서 우소설과의 만남으로 시작되는 이야기입니다.',
+   '653':'낙양 태백주루에서 독나비 관련 소동을 조사합니다.',
+   '708':'봉명집 아이에게 탕후루를 전달하는 사건에서 시작합니다.',
+   '730':'쌍왕진에서 장군야연도 관련 낡은 그림을 얻어 조사합니다.',
+   '736':'낙하진에서 늑대에게 아이를 빼앗긴 아주머니의 일을 조사합니다.',
+   '763':'백염의 부탁으로 창주 문향사에서 두옥당과 합류하여 도우의 초대를 받습니다.',
+   '768':'창주 길가에 있는 시신 관련 사건을 조사합니다.',
+   '769':'창주 길가에 있는 시신 관련 사건을 조사합니다.',
+   '776':'창주 역참에서 수정과 실종된 최왕 관련 문의를 진행합니다.',
+   '779':'강호잡담의 꽃바다 소식을 확인하고 창주 암시장 왕선인에게 문의합니다.',
+   '803':'묵문 유적에서 인형 부품을 모아 노목수에게 연구를 의뢰합니다.',
+   '834':'약왕에게 해몽탕 제조법을 문의합니다. 재료는 감초 18개, 당귀 6개, 호골 5개입니다.',
+   '950':'고소 한산사 종루의 종 수리 관련 사건을 조사합니다.',
+   '954':'혈의루 밀실의 유골 및 비취 옥패 단서를 조사합니다.',
+   '1003':'천주에서 진무양과 재회하는 사건을 확인합니다.',
+   '1011':'천주 장도심의 꽃·약초 수집 부탁을 받습니다.',
+   '1101':'청양 삼관을 통과하여 촉중대협전을 얻는 선행 과정이 안내되어 있습니다.',
+   '1110':'성도 백부인에게 병풍공작도 자수 의뢰를 받습니다.',
+   '1174':'남령 천기 유적의 입구를 찾아 기관술 시험에 도전합니다.',
+   '1175':'천기탑 개방 이후 세 단계의 기본 기관술 시험을 진행합니다.',
+   '1229':'백산의 파손된 여신 석상을 복원하여 수기 단서를 얻습니다.',
+   '1331':'십방집 동쪽 입구 이야기꾼에게 현지 소문을 문의하고 십방 지지를 1냥에 구입합니다.',
+   '1564':'낙하진 휴식에서 백호 꿈을 확인한 뒤 만호강에게 문의합니다.',
+   '1567':'천도문 초유광의 보도 무명 전수 후 철팔귀장에게 복구를 의뢰합니다.',
+   '1569':'천도문 초유광에게 진법 소식을 듣고 소건의 담천기를 교환합니다.',
+   '1614':'영월산 기슭의 차 파는 여인에게 관련 소문을 문의합니다.',
+   '1626':'백산 냉천의 한인술 수련 사건을 확인합니다.',
+   '1627':'태을 도현에게 진법을 문의하고 옥허궁 별관에서 태을진보를 베껴 모용월에게 전달합니다.',
+   '1662':'취선채 및 묵문 도전과 칠보갑 획득이 관련 선행 시련입니다.',
+   '1673':'태을 정영소의 약밭 도난 조사 의뢰를 받습니다.',
+   '1711':'창랑 능사범의 신체 단련법을 배운 뒤 우고에게 해금을 문의합니다.',
+   '1715':'창랑 금지구역의 관련 사건 및 창랑비사를 조사합니다. 후속에는 진파 무학 한 종류 5중 수련이 안내됩니다.',
+   '1721':'조 대장에게 흑풍 밀서를 전달하여 전참사와 후속 조사를 시작합니다.',
+   '1760':'검왕각 조신릉에게 대량검전 10중 의뢰를 받고 천주 주몽을 찾아갑니다.',
+   '2713':'승동풍의 어풍환 제조법과 유백선의 약초 관련 사건을 확인합니다.',
+   '2718':'무쌍성 밖에서 유미미를 만나는 사건입니다.',
+   '2725':'강단월의 천손부 첩자 조사 부탁으로 이어지는 이야기를 확인합니다.',
+   '2728':'무쌍성 찻집 밖에서 낙타 상인 관련 사건을 확인합니다.'
+  };
+  if(catalogueHints[r.id]){
+   r.opening={text:'원본 도감에서 확인되는 시작 단서: '+catalogueHints[r.id]+'\n정확한 레벨·시간·선행 플래그 등의 실행 조건은 아직 추가 확인이 필요합니다.',checks:[],source:'catalogueHint',status:r.finished?'recorded':'unknown'};
+   continue;
+  }
+  r.opening={text:'원본 시작 조건 미확인. 현재 도감의 완료 판정과 임무 설명은 확인되었으나, 별도의 수락·발동 조건은 아직 복원되지 않았습니다.',checks:[],source:'unverified',status:r.finished?'recorded':'unknown'};
+ }
+}
+
 function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
  const s=readRoot(input),hasSave=Boolean(s?.MainRole);
  const validTable=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -2572,6 +3179,31 @@ function gameCatalogueModel(input,source=root.NANGMAN_QUEST_60014?.quests||{}){
    }
   }
  }
+ // 60014 walk_event_jilegu (2237), search_event_jilegu (3201),
+ // item 6313/6309/6310/6311. This is a deterministic counter, not a random encounter.
+ const paper=rowMap.get('1822');
+ if(paper){
+  const flag=k=>own(flags,k)?flags[k]===false?0:numeric(flags[k]):flagsKnown?0:null;
+  const count=flag('jlg_myls_zl'),unlocked=flag('jlg_myls_kaiqi'),step=flag('jlg_msly'),sect=flag('in_MenPai');
+  const started=unlocked===1||(step!==null&&step>=1);
+  const validCount=Number.isSafeInteger(count)&&count>=0;
+  // Each eligible grid entry increments first, then tests >= 10000.
+  // If an anomalous save already exceeds the threshold without the flag,
+  // another eligible entry is still required to execute the grant.
+  const remaining=started?0:unlocked===null||step===null||!validCount?null:Math.max(1,10000-count);
+  const checks=[
+   {label:'극락곡 소속',actual:sect===null?'기록 없음':sect===7?'극락곡':'다른 문파',match:sect===null?null:sect===7},
+   {label:'조건에 맞는 칸 진입 누적 10,000회',actual:validCount?count.toLocaleString('ko-KR')+' / 10,000회':'기록 없음',match:started?true:validCount?count>=10000:null},
+   {label:'게임 시간 05:00~16:59 · x17~22, y10~20',actual:'게임 내에서 확인',match:null}
+  ];
+  const text='극락곡 소속 상태에서 게임 시간 05:00~16:59에 극락곡 x17~22, y10~20 범위의 칸에 진입할 때마다 1회 누적됩니다. 10,000회째에 첫 종이학을 확정 획득합니다. 경화연 책 구매·문파위임 수행·확률 판정은 필요하지 않습니다.\n\n첫 종이학을 읽은 뒤 (33,5), (15,5), (5,18) 순서로 수색하고 매번 받은 종이학을 읽으세요. 세 번째 수색은 11:00~11:59에만 가능합니다. 네 번째 종이학을 읽고 자시(23:00~00:59)에 (21,9)로 이동하면 보상을 받습니다.\n\n보상: 세수단 20개, 무상단 1개, 2냥.';
+  paper.opening={text,checks,source:'walkCounter',status:started||paper.finished?'recorded':checks.some(c=>c.match===false)?'blocked':checks.some(c=>c.match===true)?'partial':'unknown',
+   counter:{current:validCount?count:null,target:10000,remaining,started},
+   summary:started?'첫 종이학 발동 완료':remaining===null?'누적 이동 횟수 미확인':'남은 이동 '+remaining.toLocaleString('ko-KR')+'회'};
+  if(started&&step===0)paper.sourceStage={label:'첫 종이학 획득',next:'가방에서 첫 종이학 읽기'};
+ }
+ applySourceOpenings(catalogueRows,rowMap,s,{hasSave,flags,flagsKnown,branch,branchKnown,task,numeric,countItem});
+ for(const x of journalRows){if(!x.opening&&x.parents.length===1){const parent=rowMap.get(x.parents[0]);if(parent?.opening)x.opening={...parent.opening,status:'recorded'};}if(!x.opening)x.opening={text:'현재 게임 임무 목록에 표시된 진행 중인 항목입니다. 별도의 최초 수락 조건은 원본 추가 확인이 필요합니다.',checks:[],source:'unverified',status:'recorded'};}
  for(const x of journalRows)rowMap.set(x.id,x);
  const rows=[...catalogueRows,...journalRows];
  return {hasSave,waiting:task===9999999,rows,allRows,rowMap,points,
