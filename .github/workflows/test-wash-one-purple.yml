@@ -4,6 +4,9 @@ on:
     paths:
       - "engine/yysim-purple-anchor-mixed.js"
       - "tests/wash-one-purple.test.cjs"
+      - "tests/quick-search-portfolio.test.cjs"
+      - "engine/quick-search-portfolio.js"
+      - "vendor/yysim/quick-supplement-worker.js"
       - ".github/workflows/test-wash-one-purple.yml"
   workflow_dispatch:
 jobs:
@@ -12,4 +15,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run mixed goal regression
-        run: node --test tests/wash-one-purple.test.cjs
+        run: node --test tests/wash-one-purple.test.cjs tests/quick-search-portfolio.test.cjs

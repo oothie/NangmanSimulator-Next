@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>세수 계산 엔진</title></head><body><script src="./wasm_data.js?rev=0.10.21"></script><script src="./core_glue.js?rev=0.10.21"></script><script src="./data.js?rev=0.10.21"></script><script src="../../engine/yysim-target-catalog.js?rev=0.10.48"></script><script src="../../engine/yysim-native-search-guard.js?rev=0.10.61"></script><script src="../../engine/yysim-purple-anchor-mixed.js?rev=20261212-tie-ranking"></script><script>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>세수 계산 엔진</title></head><body><script src="./wasm_data.js?rev=0.10.21"></script><script src="./core_glue.js?rev=0.10.21"></script><script src="./data.js?rev=0.10.21"></script><script src="../../engine/yysim-target-catalog.js?rev=0.10.48"></script><script src="../../engine/yysim-native-search-guard.js?rev=0.10.61"></script><script src="../../engine/yysim-purple-anchor-mixed.js?rev=20261212-tie-ranking"></script><script src="../../engine/quick-search-portfolio.js?rev=20261226-quick-v131"></script><script>
 let ready=false;
 const washSelectableIds=()=>new Set((window.YYWashTargetCatalog||[])
  .flatMap(group=>group.items||[]).map(item=>Number(item.id)));
@@ -90,6 +90,12 @@ try{
    const startState=wasmGetState();
    if(!startState||typeof startState!=='object')
     throw Error('원본 자동탐색 시작 상태를 읽지 못했습니다');
+   if(searchMode==='quick'&&window.NangmanQuickSearchPortfolio?.eligible(ids,startState,TALENT_DATA)){
+    const response=await window.NangmanQuickSearchPortfolio.run({requestId,state:startState,talents:TALENT_DATA,
+     request:{desired_ids:ids,max_pad:maxPad,horizon,top_n:topN,search_mode:'quick'},
+     progress:data=>progress(requestId,data)});
+    send(requestId,true,response);return;
+   }
    const worker=new Worker('./native-auto-search-worker.js?rev=20261223-cluster-v130');
    const response=await new Promise((resolve,reject)=>{
     const expanded=searchMode==='expanded';

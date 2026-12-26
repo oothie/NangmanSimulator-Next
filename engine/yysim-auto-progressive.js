@@ -1,8 +1,5 @@
-/* Original yy-sim WASM-only route search.
- * Execute EXACTLY ONE native search_wash_routes call with the selected bounds.
- * Previous three preliminary passes plus two silent 4000/5000 extensions
- * repeated expensive native work and could search beyond the user's limit.
- * Green/blue requests are experimental native probes; reject incomplete final slots.
+/* Quick route search. A single dispatcher call may compare isolated native-replayed
+ * candidates without changing the existing pure or mixed baseline request.
  */
 (function(root){
 'use strict';
@@ -39,7 +36,7 @@ async function run({call,ensureSession=()=>{},api,desiredIds,maxPad=0,horizon=25
    elapsedSeconds:Math.floor((Date.now()-started)/1000),
    checked:detail.scannedWashes??null,found:detail.candidateRoutes??0,
    nativeAttempts:detail.nativeAttempts??null,
-   history:[],bestPills:detail.bestPills??null,
+   history:[],bestPills:detail.bestPills??latestStage?.bestPills??null,
    stage:mixed?(detail.phase==='anchor-purple'?
      '자맥 원본 경로 탐색 · '+(detail.nativeAttempts??0)+'번째 호출':
      detail.phase==='anchor-between'?

@@ -2076,6 +2076,15 @@ function run(opts){
    }
    return false;
   };
+  // Isolated quick lane: reuse only the clustered natural-event search.
+  // Do not enable any firstDeep or expanded portfolio stages here.
+  if(opts.quickClusterOnly){
+   if(goals.length===4&&goals.every(id=>a.grades[id]===4)&&a.start.luck<0&&a.start.z<=3){
+    const horizon=Math.min(5000,Number(opts.horizon)||2500);
+    clusteredPurpleFinish(a,goals,deadline,cap,stats,x=>x.w<=horizon&&accept(x));
+   }
+   return {routes:best?[best]:[],diagnostics:{...stats,minimumProven:false}};
+  }
   if(opts.firstOnly){
    if(base.luck_seed_inited||base.gold_count>0||base.pity_count>0||base.exchange_count>0||base.last_purple_total_pills!=null)
     return {routes:[],diagnostics:{skipped:'prior-purple'}};
