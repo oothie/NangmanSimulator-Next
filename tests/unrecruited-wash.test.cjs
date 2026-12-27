@@ -4,7 +4,7 @@ const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
 const context={};context.window=context;vm.createContext(context);
 for(const file of ['vendor/yysim/char_data.js','engine/yysim-unrecruited-wash.js','engine/yysim-save-state.js'])vm.runInContext(read(file),context);
 const api=context.NangmanUnrecruitedWash,chars=context.CHAR_DATA,clean=x=>JSON.parse(JSON.stringify(x));
-const ids=[10011,10013,10012,10025,10026,10058,10032,10034,10038,10041,10045,10048,10056,10059,10028,10030,10029,10031,10027,10024,10039,10033,10037,10052,10044,10015,10014,10050,10062,10040,10042,10046,10055];
+const ids=[10011,10013,10012,10025,10026,10058,10032,10034,10038,10041,10045,10048,10056,10059,10028,10030,10029,10031,10027,10024,10039,10033,10037,10052,10044,10015,10014,10050,10062,10040,10042,10046,10055].sort((a,b)=>a-b);
 function sample(){return {MainRole:{ID:1},Roles:[{ID:10011}],Leavers:{one:{ID:'10025'}},Rnds:{Rds:{10028:17,10059:42},DefaultRand:31}}}
 test('all 33 Korean-server IDs, deduplicated against owned and departed roles',()=>{
  assert.deepEqual(clean(api.catalog.map(v=>v[0])),ids);

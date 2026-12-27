@@ -16,7 +16,7 @@ const catalog=Object.freeze([
  [10052,'남지의'],[10044,'화공노승'],[10015,'류여의'],[10014,'전봉'],
  [10050,'설용성'],[10062,'석소로'],[10040,'정소비'],[10042,'우영이'],
  [10046,'소패음'],[10055,'백로']
-].map(Object.freeze));
+].sort((a,b)=>a[0]-b[0]).map(Object.freeze));
 const entries=x=>Array.isArray(x)?x:x&&typeof x==='object'?Object.values(x):[];
 const validNumber=x=>x!=null&&x!==''&&Number.isFinite(Number(x));
 function candidates(save,data){
