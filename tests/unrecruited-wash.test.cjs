@@ -4,9 +4,9 @@ const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
 const context={};context.window=context;vm.createContext(context);
 for(const file of ['vendor/yysim/char_data.js','engine/yysim-unrecruited-wash.js','engine/yysim-save-state.js'])vm.runInContext(read(file),context);
 const api=context.NangmanUnrecruitedWash,chars=context.CHAR_DATA,clean=x=>JSON.parse(JSON.stringify(x));
-const ids=[10011,10013,10012,10025,10026,10058,10032,10034,10038,10041,10045,10048,10056,10059,10028];
+const ids=[10011,10013,10012,10025,10026,10058,10032,10034,10038,10041,10045,10048,10056,10059,10028,10030,10029,10031,10027,10024,10039,10033,10037,10052,10044,10015,10014,10050,10062,10040,10042,10046,10055];
 function sample(){return {MainRole:{ID:1},Roles:[{ID:10011}],Leavers:{one:{ID:'10025'}},Rnds:{Rds:{10028:17,10059:42},DefaultRand:31}}}
-test('only the 15 Korean-server IDs, deduplicated against owned and departed roles',()=>{
+test('all 33 Korean-server IDs, deduplicated against owned and departed roles',()=>{
  assert.deepEqual(clean(api.catalog.map(v=>v[0])),ids);
  const save=sample(),rows=api.candidates(save,chars);
  assert.deepEqual(clean(rows.map(x=>x.id)),ids.filter(x=>![10011,10025].includes(x)));
@@ -14,6 +14,14 @@ test('only the 15 Korean-server IDs, deduplicated against owned and departed rol
  assert.equal(rows.find(x=>x.id===10056).poolSeed,31);
  assert.equal(rows.find(x=>x.id===10059).poolSeed,42);
  assert.equal(api.candidates({MainRole:{ID:1}},chars).length,0);
+ assert.equal(new Set(ids).size,33);
+ assert.deepEqual(clean(api.candidates({MainRole:{ID:1},Rnds:{DefaultRand:31}},chars).map(r=>r.id)),ids);
+ // Every individual recruit, plus an account with all companions, has the same 34 rows.
+ for(const id of ids){
+  const s={MainRole:{ID:1},Roles:[{ID:id}],Rnds:{DefaultRand:31}};
+  const missing=api.candidates(s,chars);assert.equal(missing.length,32);assert(!missing.some(r=>r.id===id));
+ }
+ assert.equal(api.candidates({MainRole:{ID:1},Roles:ids.map(ID=>({ID})),Rnds:{DefaultRand:31}},chars).length,0);
 });
 test('Baeyina exact yy-sim role, aptitude, sex, born talent, no existing talents',()=>{
  const row=api.candidates(sample(),chars).find(x=>x.id===10028),role=api.build(row,37);
@@ -32,13 +40,13 @@ test('manual facade and auto state are isolated; recruit becomes ordinary save r
  assert.deepEqual([st.role_id,st.seed,st.born_rc,st.zizhi,st.sex,st.role_level],[10028,37,0,150,2,1]);
  assert.equal(JSON.stringify(save),before);assert(!api.candidates(facade,chars).some(x=>x.id===10028));
 });
-test('real isolated WASM seed worker equals original Korean WASM export (all 15)',async()=>{
+test('real isolated WASM seed worker equals original Korean WASM export (all 33)',async()=>{
  const c={WebAssembly,TextEncoder,TextDecoder,Uint8Array,atob,btoa,Promise,Date,console:{error(){},warn(){},log(){}},Math,performance,setTimeout,clearTimeout,URL};
  c.self=c;c.window=c;vm.createContext(c);c.importScripts=(...files)=>files.forEach(f=>vm.runInContext(read('vendor/yysim/'+f.replace(/^\.\//,'').split('?')[0]),c));
  let result;c.addEventListener=(_,fn)=>c.handler=fn;c.postMessage=m=>result=m;
  vm.runInContext(read('vendor/yysim/unrecruited-wash-worker.js'),c);
  const pairs=ids.map((id,i)=>({id,poolSeed:i+1}));await c.handler({data:pairs});
- assert.equal(result.ok,true,result.error);assert.equal(result.seeds.length,15);
+ assert.equal(result.ok,true,result.error);assert.equal(result.seeds.length,33);
  const d={...c};delete d.handler;d.window=d;d.self=d;vm.createContext(d);
  // Separate context, no shared WASM state.
  for(const f of ['vendor/yysim/wasm_data.js','vendor/yysim/core_glue.js'])vm.runInContext(read(f),d);

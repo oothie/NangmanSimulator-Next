@@ -1,4 +1,4 @@
-/* Wash-only roster for Korean-server recruitable companions.
+/* Wash-only complete roster for 33 Korean-server recruitable companions.
  * yy-sim (2026-12-27): Rnds.Rds[id] ?? Rnds.DefaultRand -> born_talent_from_pool.
  * No account data is modified; never persist or transmit a generated roster. */
 (function(root){
@@ -8,7 +8,14 @@ const catalog=Object.freeze([
  [10025,'종무월'],[10026,'강일천'],[10058,'대길이'],
  [10032,'진무쌍'],[10034,'능연'],[10038,'양연현'],[10041,'도화'],
  [10045,'개무성'],[10048,'두월한'],[10056,'사도우'],[10059,'앙만'],
- [10028,'배이나']
+ [10028,'배이나'],
+ // All previously owned/departed companion types must also be available
+ // for other accounts, not only the initial unowned additions.
+ [10030,'이일진'],[10029,'월영'],[10031,'상호건'],[10027,'맹상'],
+ [10024,'도연일'],[10039,'사고란'],[10033,'탁발준'],[10037,'야무유'],
+ [10052,'남지의'],[10044,'화공노승'],[10015,'류여의'],[10014,'전봉'],
+ [10050,'설용성'],[10062,'석소로'],[10040,'정소비'],[10042,'우영이'],
+ [10046,'소패음'],[10055,'백로']
 ].map(Object.freeze));
 const entries=x=>Array.isArray(x)?x:x&&typeof x==='object'?Object.values(x):[];
 const validNumber=x=>x!=null&&x!==''&&Number.isFinite(Number(x));
@@ -54,7 +61,7 @@ async function load(save,data,{signal,WorkerClass=root.Worker}={}){
  if(signal?.aborted)throw Error('미보유 세수 준비 중단');
  if(typeof WorkerClass!=='function')throw Error('미보유 세수 계산 작업자를 사용할 수 없습니다');
  const seeds=await new Promise((resolve,reject)=>{
-  const worker=new WorkerClass('./vendor/yysim/unrecruited-wash-worker.js?rev=20261227-v133');
+  const worker=new WorkerClass('./vendor/yysim/unrecruited-wash-worker.js?rev=20261227-full-roster-v134');
   let done=false;
   const finish=(err,result)=>{if(done)return;done=true;clearTimeout(timer);signal?.removeEventListener('abort',abort);worker.terminate();err?reject(err):resolve(result)};
   const abort=()=>finish(Error('미보유 세수 준비 중단'));
