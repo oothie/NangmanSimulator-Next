@@ -24,7 +24,7 @@ function key(save,role){
  const raw=role?.raw||{};
  if(!save||!role||raw.BornTalent?.S==null)return null;
  return JSON.stringify([save.CenterID??null,role.id,raw.BornTalent.S,raw.BornTalent.RC??null,raw.ZiZhi??null,raw.TalLucky??null,
- (raw.Talents||[]).map(t=>[t.ID,t.Lock===true])]);
+ (raw.Talents||[]).map(t=>[t.ID,t.Lock===true]),...(role.unrecruited?['unrecruited']:[])]);
 }
 async function record(save,role,result,options){
  const k=key(save,role);if(!k||!Array.isArray(result?.result?.routes)||!Array.isArray(options?.desiredIds))return;

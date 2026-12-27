@@ -6,6 +6,9 @@ on:
       - index.html
       - tests/wash-search-stage-browser.cjs
       - tests/wash-route-inspection-browser.cjs
+      - tests/unrecruited-wash-browser.cjs
+      - engine/yysim-unrecruited-wash.js
+      - vendor/yysim/unrecruited-wash-worker.js
       - tests/site-native-mobile-browser.cjs
       - engine/equipment-native.js
       - shared/responsive-layout.css
@@ -24,3 +27,4 @@ jobs:
       - run: npm install --no-save --ignore-scripts playwright-core
       - run: node tests/wash-search-stage-browser.cjs
       - run: node tests/wash-route-inspection-browser.cjs
+      - run: node tests/unrecruited-wash-browser.cjs

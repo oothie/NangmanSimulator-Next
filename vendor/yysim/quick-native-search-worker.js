@@ -11,6 +11,16 @@ importScripts('./quick-latest/wasm-part-0.js','./quick-latest/wasm-part-1.js',
  '../../engine/yysim-purple-anchor-mixed.js?rev=20261212-mixed-candidate-replay',
  '../../engine/yysim-color-only-search.js?rev=20261213-terminal-conflict',
  '../../engine/pure-same-id-closure.js?rev=20261213-free-chain');
+// The newer event solver records a first-pity observation as "pity".
+// It consumes exactly the recorded wash interval, not a separate action.
+// Translate this observation for the existing Korean replay/anchor tools.
+function quickNativeSearch(request){
+ const result=wasmSearchWashRoutes(request);
+ if(!Array.isArray(result?.routes))return result;
+ return {...result,routes:result.routes.map(route=>({...route,
+  actions:Array.isArray(route.actions)?route.actions.map(action=>action.kind==='pity'?
+   {...action,kind:'wash_to',native_action_kind:'pity'}:action):route.actions}))};
+}
 let initialized;
 self.addEventListener('message',async ({data:message})=>{
  const {kind,requestId,state,request}=message||{};
@@ -41,7 +51,7 @@ self.addEventListener('message',async ({data:message})=>{
    result=await self.YYWashColorOnly.run({...common,nodeLimit:18000,deepSearch:false,expandedPolicies:false,timeBudgetMs:0});
    diagnostics={...diagnostics,isMixed:true,method:'color-only-wasm-cost-first',...result.diagnostics};
   }else if(anchor){
-   result=await self.YYWashPurpleAnchorMixed.run({...common,maxPad,search:wasmSearchWashRoutes,expanded:false,timeBudgetMs:0,initialBest:Infinity});
+   result=await self.YYWashPurpleAnchorMixed.run({...common,maxPad,search:quickNativeSearch,expanded:false,timeBudgetMs:0,initialBest:Infinity});
    result.routes=sorted(result.routes);
    diagnostics={...diagnostics,isMixed:true,method:'purple-anchor-original-wasm',...result.diagnostics};
    partial();
@@ -57,7 +67,7 @@ self.addEventListener('message',async ({data:message})=>{
     }catch(error){if(/복원|restore/i.test(String(error?.message||error)))throw error;diagnostics.colorFirstSupplement={searched:true,error:String(error?.message||error)}}
    }
   }else{
-   result=guard.run({getState:wasmGetState,setState:wasmSetState,search:wasmSearchWashRoutes},request);
+   result=guard.run({getState:wasmGetState,setState:wasmSetState,search:quickNativeSearch},request);
    diagnostics={...diagnostics,isMixed:ids.some(id=>Number(TALENT_DATA[id]?.pinzhi)!==4),method:'latest-native-wasm'};
    if(ids.every(id=>Number(TALENT_DATA[id]?.pinzhi)===4)&&!result.routes.some(r=>Number(r.pills)===0)){
     try{

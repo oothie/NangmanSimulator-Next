@@ -5,6 +5,9 @@ on:
       - "engine/yysim-purple-anchor-mixed.js"
       - "tests/wash-one-purple.test.cjs"
       - "tests/quick-native-search.test.cjs"
+      - "tests/unrecruited-wash.test.cjs"
+      - "engine/yysim-unrecruited-wash.js"
+      - "vendor/yysim/unrecruited-wash-worker.js"
       - "vendor/yysim/quick-latest/**"
       - "vendor/yysim/quick-native-search-worker.js"
       - ".github/workflows/test-wash-one-purple.yml"
@@ -15,4 +18,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run mixed goal regression
-        run: node --test tests/wash-one-purple.test.cjs tests/quick-native-search.test.cjs
+        run: node --test tests/wash-one-purple.test.cjs tests/quick-native-search.test.cjs tests/unrecruited-wash.test.cjs

@@ -97,7 +97,7 @@ try{
    const startState=wasmGetState();
    if(!startState||typeof startState!=='object')
     throw Error('원본 자동탐색 시작 상태를 읽지 못했습니다');
-   const worker=new Worker(searchMode==='quick'?'./quick-native-search-worker.js?rev=20261226-quick-v132':'./native-auto-search-worker.js?rev=20261223-cluster-v130');
+   const worker=new Worker(searchMode==='quick'?'./quick-native-search-worker.js?rev=20261227-recruit-replay-v133':'./native-auto-search-worker.js?rev=20261223-cluster-v130');
    const response=await new Promise((resolve,reject)=>{
     const expanded=searchMode==='expanded';
     const colorExpanded=expanded&&ids.some(id=>[2,3].includes(Number(TALENT_DATA[String(id)]?.pinzhi)));
