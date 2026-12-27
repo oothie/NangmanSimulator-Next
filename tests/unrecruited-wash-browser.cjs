@@ -28,6 +28,14 @@ const server=http.createServer((req,res)=>{
   assert.match(await page.locator('.wash-role-aside .aside-title').textContent(),/총 34명/);
   assert.equal(await page.locator('#mobileWashRoleSelect option').count(),34);
   assert.equal(await extra.locator('[data-role]').filter({hasText:'이일진'}).count(),1);
+  await extra.getByRole('button',{name:/소패음/}).click();
+  await page.locator('#unrecruitedWashUnavailable').waitFor();
+  assert.equal(await page.locator('#manualWashHost').count(),0);
+  assert.match(await page.locator('#unrecruitedWashUnavailable').textContent(),/구매 전 원시맥을 예측할 수 없습니다/);
+  await page.locator('[data-sub="auto"]').click();
+  await page.locator('#unrecruitedWashUnavailable').waitFor();
+  assert.equal(await page.evaluate(()=>window.__nangmanWashSaveSource().role.raw.BornTalent.S),undefined);
+  await page.locator('[data-sub="sim"]').click();
   await extra.getByRole('button',{name:/배이나/}).click();
   await page.waitForFunction(()=>document.querySelector('#manualWashHost .native-manual-wash')?.shadowRoot?.getElementById('roleSel')?.value==='10028');
   await page.locator('[data-sub="auto"]').click();

@@ -1,5 +1,6 @@
 /* Wash-only complete roster for 33 Korean-server recruitable companions.
- * yy-sim (2026-12-27): Rnds.Rds[id] ?? Rnds.DefaultRand -> born_talent_from_pool.
+ * Korean task GetMember uses Rnds.Rds[id] ?? DefaultRand; direct GoldPartner
+ * creates a fresh random seed. Never simulate a direct-buy preview from the pool.
  * No account data is modified; never persist or transmit a generated roster. */
 (function(root){
 'use strict';
@@ -17,6 +18,10 @@ const catalog=Object.freeze([
  [10050,'설용성'],[10062,'석소로'],[10040,'정소비'],[10042,'우영이'],
  [10046,'소패음'],[10055,'백로']
 ].sort((a,b)=>a[0]-b[0]).map(Object.freeze));
+// Original Korean goldshop class 7 and story getMember actions.
+// 10045 can also be acquired by a task; its preview is task-route-only.
+const directOnly=new Set([10029,10030,10031,10032,10034,10038,10042,10044,10046,10048]);
+const bothRoutes=new Set([10045]);
 const entries=x=>Array.isArray(x)?x:x&&typeof x==='object'?Object.values(x):[];
 const validNumber=x=>x!=null&&x!==''&&Number.isFinite(Number(x));
 function candidates(save,data){
@@ -31,13 +36,14 @@ function candidates(save,data){
      (id===10028&&(row.name!=='拜妮娜'||Number(row.talent)!==337)))return [];
   const value=pool?.[id];
   const selected=validNumber(value)?value:fallback;
-  if(!validNumber(selected))return [];
-  return [{id,name,row,poolSeed:Number(selected)|0}];
+  const acquisition=directOnly.has(id)?'direct':bothRoutes.has(id)?'both':'task';
+  const poolSeed=acquisition==='direct'||!validNumber(selected)?null:Number(selected)|0;
+  return [{id,name,row,poolSeed,acquisition}];
  });
 }
 function build(candidate,seed){
- if(!Number.isSafeInteger(seed)||seed<=0)return null;
- const {id,name,row:r}=candidate,z=r.zz;
+ const {id,name,row:r,acquisition}=candidate,z=r.zz;
+ const blocked=directOnly.has(id)?'direct':!Number.isSafeInteger(seed)||seed<=0||candidate.poolSeed==null?'missing':null;
  const raw={ID:id,Name:name,Level:r.lv||1,MaxLevel:r.lv||1,Sex:r.sex||1,
   MenPai:0,ShiLi:r.sl||'',ZiZhi:z[0]||150,
   StrGift:z[1]||0,DexGift:z[2]||0,ConGift:z[3]||0,IntGift:z[4]||0,
@@ -47,18 +53,21 @@ function build(candidate,seed){
   JingMais:[],HeDaoSkill:[],LifeSkill:[],Zhaos:[],
   // yy-sim normalizes the missing initial RC to 0. The manual engine uses
   // explicit RC presence to select the Korean/international RNG variant.
-  BornTalent:{ID:r.talent??0,S:seed,RC:0}};
- return {id,name,type:'미보유',level:raw.Level,raw,unrecruited:true};
+  BornTalent:blocked?{ID:r.talent??0,RC:0}:{ID:r.talent??0,S:seed,RC:0}};
+ return {id,name,type:'미보유',level:raw.Level,raw,unrecruited:true,acquisition,unrecruitedBlocked:blocked};
 }
 function manualSave(save,roles){
- if(!roles.length)return save;
- return {...save,Roles:[...entries(save.Roles),...roles.map(r=>r.raw)]};
+ const usable=roles.filter(r=>!r.unrecruitedBlocked&&Number.isSafeInteger(r.raw?.BornTalent?.S)&&r.raw.BornTalent.S>0);
+ if(!usable.length)return save;
+ return {...save,Roles:[...entries(save.Roles),...usable.map(r=>r.raw)]};
 }
 async function load(save,data,{signal,WorkerClass=root.Worker}={}){
  if(!data||!data[10028])throw Error('원본 동료 자료를 불러오지 못했습니다');
  const rows=candidates(save,data);
  if(!rows.length)return [];
  if(signal?.aborted)throw Error('미보유 세수 준비 중단');
+ const calculable=rows.filter(r=>r.poolSeed!=null);
+ if(!calculable.length)return rows.map(row=>build(row,null));
  if(typeof WorkerClass!=='function')throw Error('미보유 세수 계산 작업자를 사용할 수 없습니다');
  const seeds=await new Promise((resolve,reject)=>{
   const worker=new WorkerClass('./vendor/yysim/unrecruited-wash-worker.js?rev=20261227-full-roster-v134');
@@ -70,10 +79,10 @@ async function load(save,data,{signal,WorkerClass=root.Worker}={}){
   worker.onmessage=e=>{const m=e.data;if(m?.ok&&Array.isArray(m.seeds))finish(null,m.seeds);else finish(Error(m?.error||'원본 미보유 세수 계산 실패'))};
   worker.onerror=()=>finish(Error('원본 미보유 세수 파일을 불러오지 못했습니다'));
   worker.onmessageerror=()=>finish(Error('미보유 세수 결과 전달 실패'));
-  try{worker.postMessage(rows.map(({id,poolSeed})=>({id,poolSeed})))}catch(error){finish(error)}
+  try{worker.postMessage(calculable.map(({id,poolSeed})=>({id,poolSeed})))}catch(error){finish(error)}
  });
  const byId=new Map(seeds.map(x=>[Number(x.id),x.seed]));
- return rows.map(row=>build(row,byId.get(row.id))).filter(Boolean);
+ return rows.map(row=>build(row,byId.get(row.id)));
 }
 root.NangmanUnrecruitedWash=Object.freeze({catalog,candidates,build,manualSave,load});
 })(typeof window==='object'?window:globalThis);

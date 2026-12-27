@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
-const context={};context.window=context;vm.createContext(context);
+const context={setTimeout,clearTimeout};context.window=context;vm.createContext(context);
 for(const file of ['vendor/yysim/char_data.js','engine/yysim-unrecruited-wash.js','engine/yysim-save-state.js'])vm.runInContext(read(file),context);
 const api=context.NangmanUnrecruitedWash,chars=context.CHAR_DATA,clean=x=>JSON.parse(JSON.stringify(x));
 const ids=[10011,10013,10012,10025,10026,10058,10032,10034,10038,10041,10045,10048,10056,10059,10028,10030,10029,10031,10027,10024,10039,10033,10037,10052,10044,10015,10014,10050,10062,10040,10042,10046,10055].sort((a,b)=>a-b);
@@ -13,7 +13,8 @@ test('all 33 Korean-server IDs, deduplicated against owned and departed roles',(
  assert.equal(rows.find(x=>x.id===10028).poolSeed,17);
  assert.equal(rows.find(x=>x.id===10056).poolSeed,31);
  assert.equal(rows.find(x=>x.id===10059).poolSeed,42);
- assert.equal(api.candidates({MainRole:{ID:1}},chars).length,0);
+ assert.equal(api.candidates({MainRole:{ID:1}},chars).length,33);
+ assert(api.candidates({MainRole:{ID:1}},chars).every(x=>x.poolSeed===null));
  assert.equal(new Set(ids).size,33);
  assert.deepEqual(clean(api.candidates({MainRole:{ID:1},Rnds:{DefaultRand:31}},chars).map(r=>r.id)),ids);
  // Every individual recruit, plus an account with all companions, has the same 34 rows.
@@ -39,6 +40,38 @@ test('manual facade and auto state are isolated; recruit becomes ordinary save r
  const st=context.YYWashSaveState.build(save,r,{});
  assert.deepEqual([st.role_id,st.seed,st.born_rc,st.zizhi,st.sex,st.role_level],[10028,37,0,150,2,1]);
  assert.equal(JSON.stringify(save),before);assert(!api.candidates(facade,chars).some(x=>x.id===10028));
+});
+test('direct-only roles have no synthetic seed and never reach either engine; quest route stays available',async()=>{
+ const direct=[10029,10030,10031,10032,10034,10038,10042,10044,10046,10048];
+ const sent=[];
+ class FakeWorker{
+  postMessage(rows){sent.push(...rows);queueMicrotask(()=>this.onmessage({data:{ok:true,seeds:rows.map(x=>({id:x.id,seed:37}))}}));}
+  terminate(){}
+ }
+ const save={MainRole:{ID:1},Rnds:{DefaultRand:31,Rds:{10045:23,10046:19,10038:25}}};
+ const rows=await api.load(save,chars,{WorkerClass:FakeWorker});
+ assert.equal(rows.length,33);
+ assert.deepEqual(clean(rows.filter(r=>r.unrecruitedBlocked==='direct').map(r=>r.id)),direct);
+ assert.deepEqual(clean(rows.filter(r=>!r.unrecruitedBlocked).map(r=>r.id)),ids.filter(id=>!direct.includes(id)));
+ assert.equal(sent.length,23);
+ assert(sent.every(r=>!direct.includes(r.id)));
+ for(const id of direct){
+  const r=rows.find(r=>r.id===id);
+  assert.equal(r.raw.BornTalent.S,undefined);
+  assert.throws(()=>context.YYWashSaveState.build(save,r,{}),/시드/);
+  assert(!api.manualSave(save,rows).Roles.some(x=>x.ID===id));
+  assert.equal(api.build(api.candidates(save,chars).find(x=>x.id===id),99).raw.BornTalent.S,undefined);
+ }
+ assert.equal(rows.find(r=>r.id===10045).acquisition,'both');
+ assert.equal(rows.find(r=>r.id===10045).raw.BornTalent.S,37);
+ assert.equal(rows.find(r=>r.id===10028).acquisition,'task');
+ const noPool=await api.load({MainRole:{ID:1}},chars,{WorkerClass:class{constructor(){throw Error('unexpected worker')}}});
+ assert.equal(noPool.length,33);
+ assert(noPool.every(r=>r.unrecruitedBlocked));
+ const acquired={...save,Roles:[{ID:10046,BornTalent:{ID:334,S:123,RC:0}}]};
+ const next=await api.load(acquired,chars,{WorkerClass:FakeWorker});
+ assert(!next.some(r=>r.id===10046));
+ assert.equal(context.YYWashSaveState.build(acquired,{raw:acquired.Roles[0]},{}).seed,123);
 });
 test('real isolated WASM seed worker equals original Korean WASM export (all 33)',async()=>{
  const c={WebAssembly,TextEncoder,TextDecoder,Uint8Array,atob,btoa,Promise,Date,console:{error(){},warn(){},log(){}},Math,performance,setTimeout,clearTimeout,URL};
