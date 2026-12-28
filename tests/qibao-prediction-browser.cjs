@@ -22,9 +22,17 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+decodeU
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.goto('http://127.0.0.1:'+server.address().port+'/#predict');
  const panel=page.locator('#predictionWorkspace');
+ assert.equal(await page.locator('#nav [data-view="daily"]').count(),0);
+ assert.deepEqual(await page.locator('.prediction-nav .simple-tabs button').allTextContents(),['암시장','항산파 행상','칠보현단']);
+ assert.equal(await page.locator('[data-module-tab="predict:ghost"]').getAttribute('aria-current'),'page');
+ assert.equal(await panel.isVisible(),false);
+ assert.equal(await page.evaluate(()=>typeof window.NangmanQibao),'undefined');
+ await page.locator('[data-module-tab="predict:merchant"]').click();
+ assert.match(await page.locator('#view').textContent(),/항산파 기능은 준비중/);assert.equal(await panel.isVisible(),false);
+ await page.locator('[data-module-tab="predict:qibao"]').click();
  await panel.locator('#anchor').waitFor();
  assert.equal(await page.locator('#nav [data-view="predict"]').getAttribute('aria-current'),'page');
- assert.equal(await page.locator('.prediction-nav .simple-tabs button').textContent(),'칠보현단 예측');
+ assert.equal(await page.locator('[data-module-tab="predict:qibao"]').getAttribute('aria-current'),'page');
  assert.equal(await panel.locator('button#timeUseMeasured,input#timeDelay').count(),0);
  assert.match(await panel.locator('main').textContent(),/1~6회차 복용을 마친 후 마지막 7회차/);
  await panel.locator('#tz').selectOption('0');
@@ -40,6 +48,8 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+decodeU
  const [download]=await Promise.all([page.waitForEvent('download'),panel.locator('#save').click()]);
  assert.match(download.suggestedFilename(),/\.txt$/);const contents=fs.readFileSync(await download.path(),'utf8');
  assert(contents.includes('총 관측: 12회')&&contents.includes('공격 +50')&&contents.includes('초기화 시각'));
+ await page.locator('[data-module-tab="predict:ghost"]').click();assert.equal(await panel.isVisible(),false);
+ await page.locator('[data-module-tab="predict:qibao"]').click();assert.equal(await panel.locator('#seq').inputValue(),seq);
  await page.locator('#nav [data-view="quest"]').click();assert.equal(await panel.isVisible(),false);
  await page.locator('#nav [data-view="predict"]').click();assert.equal(await panel.locator('#seq').inputValue(),seq);
  await page.locator('#ink').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'ink');

@@ -38,7 +38,10 @@ async function smoke(){
    {waitUntil:'domcontentloaded',timeout:60000});
   console.log('Browser HTTP',first?.status(),'URL',page.url());
   try{
-   await page.waitForFunction(()=>Boolean(document.querySelector('[data-view="daily"]')),null,{timeout:15000});
+   await page.waitForFunction(()=>Boolean(document.querySelector('[data-view="predict"]')),null,{timeout:15000});
+   assert.equal(new URL(page.url()).hash,'#predict');
+   assert.equal(await page.locator('[data-module-tab="predict:ghost"]').getAttribute('aria-current'),'page');
+   assert.equal(await page.locator('[data-view="daily"]').count(),0);
    assert.equal(await page.evaluate(()=>typeof window.NangmanMarket),'undefined','market engine should not load before save');
   }catch(error){
    const state=await page.evaluate(()=>({
@@ -61,7 +64,7 @@ async function smoke(){
   page.on('dialog',dialog=>{faults.push('Dialog: '+dialog.message());dialog.dismiss()});
   await page.locator('#file').setInputFiles({name:'artificial-market.json',
    mimeType:'application/json',buffer:Buffer.from(JSON.stringify(testSave))});
-  await page.locator('[data-view="daily"]').click();
+  await page.locator('[data-view="predict"]').click();
   await page.waitForFunction(()=>typeof window.NangmanMarket?.predict==='function'&&Boolean(document.querySelector('#marketSimNext')),null,{timeout:30000});
   assert.match(await page.locator('.market-limit-note').first().innerText(),
    /모두 실제로 확인했다고 가정했습니다/);
