@@ -24,6 +24,13 @@ const server=http.createServer((req,res)=>{
   // CSS may hide the desktop list in narrower viewports; inspect the actual option group too.
   await page.waitForFunction(()=>document.querySelector('#mobileWashRoleSelect optgroup[label="미보유"]')?.children.length===21,null,{timeout:45000});
   assert.equal(await extra.locator('[data-role]').count(),21);
+  const notice=extra.locator('.wash-missing-note');
+  assert.equal(await notice.isVisible(),true);
+  assert.match(await notice.textContent(),/실시간 난수로 원시맥이 결정되며 기존 예측과 일치하지 않아 미보유 목록에서 제외/);
+  await page.setViewportSize({width:390,height:844});
+  assert.equal(await page.locator('.mobile-wash-missing-note').isVisible(),true);
+  assert.equal(await page.locator('.mobile-wash-missing-note').textContent(),await notice.textContent());
+  await page.setViewportSize({width:1280,height:720});
   assert.match(await page.locator('#topSaveStatus').textContent(),/3명/);
   assert.match(await page.locator('.wash-role-aside .aside-title').textContent(),/총 24명/);
   assert.equal(await page.locator('#mobileWashRoleSelect option').count(),24);

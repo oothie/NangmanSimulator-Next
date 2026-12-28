@@ -1385,7 +1385,8 @@ html[data-theme="ink"] :is(
 }
 @media(max-width:340px){.growth-record-grid{grid-template-columns:minmax(0,1fr)}}
 </style><style id="mobile-navigation-compact-v151">
-.mobile-wash-picker,.wiki-mobile-back{display:none}
+.mobile-wash-picker,.mobile-wash-missing-note,.wiki-mobile-back{display:none}
+.wash-missing-note{margin:4px 5px 8px;line-height:1.45;overflow-wrap:anywhere}
 @media(max-width:760px){
  .top{gap:6px!important}
  .top .nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px!important;overflow:visible!important;padding:0!important}
@@ -1398,6 +1399,7 @@ html[data-theme="ink"] :is(
  .layout>.aside{max-height:none!important;overflow:visible!important;padding:4px 0!important;margin:0 0 8px}
  .layout>.aside>.aside-title,.layout>.aside>#search,.layout>.aside>.roles{display:none}
  .mobile-wash-picker{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;font-weight:650;font-size:13px}
+ .mobile-wash-missing-note{display:block}
  .mobile-wash-picker select{width:100%;min-width:0;min-height:44px;font-size:16px;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:6px}
  .layout .hero .figures{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}
  .layout .hero .fig{min-width:0;padding:7px!important}
@@ -1626,6 +1628,7 @@ function ensureWashExtra(){
  .finally(()=>{if(controller.signal.aborted||save!==source||washExtraAbort!==controller)return;washExtraLoading=false;if(v==='wash')render();});
 }
 function getRoles(o){let a=[],ids=new Set;function add(r,type){if(!r||typeof r!=='object')return;const id=r.ID??r.Id??r.id;if(id==null||ids.has(String(id)))return;ids.add(String(id));a.push({id,type,name:String(r.Name||r.NickName||r.name||'캐릭터 '+id).trim(),level:r.Lv??r.Level??'',raw:r})}add(o.MainRole,'주인공');for(let [key,type] of [['Roles','동료'],['Leavers','이탈']]){let x=o[key]||[],items=Array.isArray(x)?x:Object.values(typeof x==='object'?x:{});items.forEach(r=>add(r,type))}return a}
+const washMissingNotice='원보 상점 즉시 구매 동료는 영입 시 실시간 난수로 원시맥이 결정되며 기존 예측과 일치하지 않아 미보유 목록에서 제외했습니다.';
 function roleList(){
  const cats=['주인공','동료','이탈','미보유'],query=filter.normalize('NFC').toLowerCase();
  const active=selectedWashIndex();
@@ -1635,7 +1638,7 @@ function roleList(){
  for(const cat of cats){
   const items=grouped.get(cat);if(!items.length)continue;
   const shown=items.filter(x=>x.key.includes(query)).length;
-  out+='<div class="role-g" '+(shown?'':'hidden')+'><div class="role-title">'+cat+'<span>'+shown+'</span></div>'+items.map(({r,i,key})=>'<button type="button" class="role '+(active===i?'active':'')+'" data-role="'+i+'" data-wash-search-key="'+escape(key)+'" '+(key.includes(query)?'':'hidden')+'><span class="avatar">'+escape(r.name.slice(0,1))+'</span><span><b>'+escape(r.name)+'</b><small>ID '+escape(r.id)+(r.level?' · Lv'+escape(r.level):'')+'</small></span></button>').join('')+'</div>';
+  out+='<div class="role-g" '+(shown?'':'hidden')+'><div class="role-title">'+cat+'<span>'+shown+'</span></div>'+(cat==='미보유'?'<p class="micro wash-missing-note">'+washMissingNotice+'</p>':'')+items.map(({r,i,key})=>'<button type="button" class="role '+(active===i?'active':'')+'" data-role="'+i+'" data-wash-search-key="'+escape(key)+'" '+(key.includes(query)?'':'hidden')+'><span class="avatar">'+escape(r.name.slice(0,1))+'</span><span><b>'+escape(r.name)+'</b><small>ID '+escape(r.id)+(r.level?' · Lv'+escape(r.level):'')+'</small></span></button>').join('')+'</div>';
  }
  return out||'<p class="blank">JSON 세이브를 불러오면 캐릭터 목록이 표시됩니다.</p>';
 }
@@ -1859,7 +1862,7 @@ if(sub!=='sim'&&sub!=='auto')sub='sim';
 ensureWashExtra();
 const r=selectedWashRole(),washRows=washRoleRows(),active=selectedWashIndex();
 const groups=['주인공','동료','이탈','미보유'];
-const aside='<aside class="aside wash-role-aside"><label class="mobile-wash-picker">인물 선택<select id="mobileWashRoleSelect" '+(!washRows.length?'disabled':'')+'>'+(!washRows.length?'<option>세이브 미연결</option>':groups.map(type=>{const items=washRows.map((r,i)=>({r,i})).filter(x=>x.r.type===type);return items.length?'<optgroup label="'+type+'">'+items.map(({r,i})=>'<option value="'+i+'" '+(active===i?'selected':'')+'>'+escape(r.name)+' · Lv'+escape(r.level??'—')+'</option>').join('')+'</optgroup>':'';}).join(''))+'</select></label><div class="aside-title"><strong>인물 선택 (총 '+washRows.length+'명'+(washExtraRoles.length?' · 미보유 '+washExtraRoles.length+'명':'')+')</strong></div><input type="search" id="search" placeholder="이름 / 소속 / ID 검색" value="'+escape(filter)+'"><div class="roles">'+roleList()+'</div>'+(washExtraLoading?'<p class="micro">미보유 동료 준비 중…</p>':washExtraError?'<button class="btn" id="washExtraRetry" title="'+escape(washExtraError)+'">미보유 동료 다시 불러오기</button>':'')+'</aside>';
+const aside='<aside class="aside wash-role-aside"><label class="mobile-wash-picker">인물 선택<select id="mobileWashRoleSelect" '+(!washRows.length?'disabled':'')+'>'+(!washRows.length?'<option>세이브 미연결</option>':groups.map(type=>{const items=washRows.map((r,i)=>({r,i})).filter(x=>x.r.type===type);return items.length?'<optgroup label="'+type+'">'+items.map(({r,i})=>'<option value="'+i+'" '+(active===i?'selected':'')+'>'+escape(r.name)+' · Lv'+escape(r.level??'—')+'</option>').join('')+'</optgroup>':'';}).join(''))+'</select></label>'+(washExtraRoles.length?'<p class="micro mobile-wash-missing-note wash-missing-note">'+washMissingNotice+'</p>':'')+'<div class="aside-title"><strong>인물 선택 (총 '+washRows.length+'명'+(washExtraRoles.length?' · 미보유 '+washExtraRoles.length+'명':'')+')</strong></div><input type="search" id="search" placeholder="이름 / 소속 / ID 검색" value="'+escape(filter)+'"><div class="roles">'+roleList()+'</div>'+(washExtraLoading?'<p class="micro">미보유 동료 준비 중…</p>':washExtraError?'<button class="btn" id="washExtraRetry" title="'+escape(washExtraError)+'">미보유 동료 다시 불러오기</button>':'')+'</aside>';
 const meta=r?(escape(r.type)+' · Lv'+escape(r.level||'—')+' · 개방 칸 수 '+escape(washOpenedSlots(r.raw?.ZiZhi))):'세이브를 불러오세요';
 const fig='<div class="figures">'+[
  ['전체 세수 기록',save?.XiSui??'—'],
