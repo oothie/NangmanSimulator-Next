@@ -1,4 +1,4 @@
-/* Wash-only complete roster for 33 Korean-server recruitable companions.
+/* Wash-only roster: 23 Korean-server task-recruitable companions.
  * Korean task GetMember uses Rnds.Rds[id] ?? DefaultRand; direct GoldPartner
  * creates a fresh random seed. Never simulate a direct-buy preview from the pool.
  * No account data is modified; never persist or transmit a generated roster. */
@@ -29,15 +29,16 @@ function candidates(save,data){
  const present=new Set([save.MainRole,...entries(save.Roles),...entries(save.Leavers)].map(r=>Number(r?.ID??r?.Id??r?.id)));
  const pool=save.Rnds?.Rds, fallback=save.Rnds?.DefaultRand;
  return catalog.flatMap(([id,name])=>{
-  if(present.has(id))return [];
+  // Direct-only shop companions belong in the separate live-RNG tool, not this list.
+  if(present.has(id)||directOnly.has(id))return [];
   const row=data?.[id];
   // ID 10028 is precisely yy-sim's recruitable 拜妮娜, not an NPC variant.
   if(Number(row?.id)!==id||!Array.isArray(row.zz)||row.zz.length!==5||
      (id===10028&&(row.name!=='拜妮娜'||Number(row.talent)!==337)))return [];
   const value=pool?.[id];
   const selected=validNumber(value)?value:fallback;
-  const acquisition=directOnly.has(id)?'direct':bothRoutes.has(id)?'both':'task';
-  const poolSeed=acquisition==='direct'||!validNumber(selected)?null:Number(selected)|0;
+  const acquisition=bothRoutes.has(id)?'both':'task';
+  const poolSeed=!validNumber(selected)?null:Number(selected)|0;
   return [{id,name,row,poolSeed,acquisition}];
  });
 }

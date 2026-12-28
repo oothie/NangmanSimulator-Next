@@ -1462,7 +1462,7 @@ html[data-theme="ink"] :is(
 <main class="page"><div id="view"></div><section id="equipmentWorkspace" class="equipment-workspace" hidden aria-label="장비 계산 영역"></section><section id="dropWorkspace" class="drop-workspace" hidden aria-label="드랍 계산 영역"></section><section id="purpleDropWorkspace" class="drop-workspace" hidden aria-label="자색 드랍 예측 계산 영역"></section></main><footer class="site-footer" aria-label="사이트 정보"><span>© 2026 낭만강호 통합 시뮬레이터 · 비공식 팬 제작 도구</span><span class="site-footer-separator" aria-hidden="true">·</span><a href="https://github.com/oothie/NangmanSimulator-Next" target="_blank" rel="noopener noreferrer">GitHub 공개 저장소</a></footer></div>
 <script src="./shared/private-save-cache.js?rev=20261212-blocked-close"></script><script src="./vendor/sanbujin/shared/equip_data.js"></script>
 <script src="./vendor/yysim/char_data.js"></script>
-<script src="./engine/yysim-unrecruited-wash.js?rev=20261227-acquisition-v136"></script>
+<script src="./engine/yysim-unrecruited-wash.js?rev=20261228-task-only-v137"></script>
 <script src="./vendor/yysim/born_talent_data.js"></script>
 <script src="./vendor/yysim/battle_talent_data.js"></script>
 <script src="./data/battle-talent-names-ko.js?rev=v082"></script>
@@ -1871,10 +1871,10 @@ const hero='<header class="hero"><div><h2>'+escape(r?.name||'인물 미선택')+
 const tabbar='<nav class="tabs">'+[['sim','세수'],['auto','자동 탐색']].map(([id,t])=>'<button data-sub="'+id+'" class="'+(sub===id?'active':'')+'">'+t+'</button>').join('')+'</nav>';
 // Preserve all 34 roster entries, but never expose a fabricated direct-buy seed.
 if(r?.unrecruitedBlocked){
- const message=r.unrecruitedBlocked==='direct'?'원보상점 즉시 영입 시 시드가 새로 생성되어 구매 전 원시맥을 예측할 수 없습니다. 영입 후 세이브를 다시 불러오세요.':'이 세이브에서 동료의 초기 시드를 확인할 수 없습니다.';
+ const message='이 세이브에서 동료의 초기 시드를 확인할 수 없습니다.';
  return '<div class="layout wash-role-layout">'+aside+'<div class="work">'+hero+tabbar+'<section class="wash-section" id="unrecruitedWashUnavailable"><p class="notice">'+escape(message)+'</p></section></div></div>';
 }
-const recruitmentNotice=r?.unrecruited?'<p class="micro" id="unrecruitedWashNotice">임무 영입 기준 · 원보상점·이벤트에서 즉시 영입할 경우 예측이 일치하지 않을 수 있습니다.</p>':'';
+const recruitmentNotice=r?.unrecruited?'<p class="micro" id="unrecruitedWashNotice">임무 영입 기준 · 즉시 영입 결과에는 적용되지 않습니다.</p>':'';
 let body='';
  // Shared by manual wash and quick/expanded route cards: the grade lookup
 // must NOT live inside the manual-only branch, or auto-result rendering fails.
