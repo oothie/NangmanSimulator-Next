@@ -38,14 +38,16 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+decodeU
  await page.waitForFunction(()=>document.querySelector('#shopCompanionWorkspace').shadowRoot.getElementById('rankStatus').textContent.includes('비교 완료'),null,{timeout:90000});
  assert.match(await panel.locator('#rankStatus').textContent(),/31개$/);
  const first=panel.locator('.candidate').first();assert.match(await first.locator('.candidate-path').textContent(),/경공 0 \/ 우편 0/);
- const observed=Number(await panel.locator('#n').textContent()),names=['—','제비','연기','직선'];assert.equal(await panel.locator('.candidate').nth(1).locator('.candidate-path').textContent(),'경공 1 / 우편 0 · '+names[seq[observed]]);assert((await panel.locator('.candidate').nth(4).locator('.candidate-path').textContent()).includes('경공 1 / 우편 3 (우편 대기) · 우편 확정 후 '+names[seq[observed+3]]));
+ const observed=Number(await panel.locator('#n').textContent()),names=['—','제비','연기','직선'];assert.equal(await panel.locator('.candidate').nth(1).locator('.candidate-path').textContent(),'경공 1 / 우편 0');assert.equal(await panel.locator('.candidate').nth(4).locator('.candidate-path').textContent(),'경공 4 / 우편 0 또는 경공 1 / 우편 3');assert.equal(await panel.locator('.candidate').nth(4).locator('.candidate-purchase').textContent(),'경공 4회 후 조건 확인 · '+seq.slice(observed,observed+4).map(m=>names[m]).join(' → '));
  assert(await first.locator('.purple-line').count()>0);
  await first.getByRole('button',{name:'원시맥 1~100'}).click();await first.locator('.raw-inline tbody tr').first().waitFor();assert.equal(await first.locator('.raw-inline tbody tr').count(),100);
  const advance=async sec=>{await page.evaluate(({epoch,sec})=>window.fakeNow=epoch+sec*1000,{epoch,sec});await page.waitForTimeout(1200)};
  await advance(280);assert.match(await panel.locator('#purchaseStatus').textContent(),/구매 금지/);
+ assert(!(await panel.locator('.candidate-purchase').allTextContents()).some(x=>/제비|연기|직선/.test(x)));
  await advance(300);await page.waitForFunction(()=>document.querySelector('#shopCompanionWorkspace').shadowRoot.getElementById('rankStatus').textContent.includes('비교 완료'),null,{timeout:90000});
  assert.match(await panel.locator('#purchaseStatus').textContent(),/구매 가능/);assert.match(await first.locator('.candidate-path').textContent(),/경공 0 \/ 우편 3/);
  assert(!(await panel.locator('.candidate-path').allTextContents()).some(x=>/우편 0(?:\D|$)|만료/.test(x)));
+ assert.equal(await panel.locator('.candidate').nth(1).locator('.candidate-purchase').textContent(),'경공 1회 후 조건 확인 · '+names[seq[observed+3]]);
  const sixth=panel.locator('.candidate').nth(3);assert.equal(await sixth.locator('.candidate-head strong').textContent(),'+6');
  assert.match(await sixth.locator('.candidate-path').textContent(),/경공 3 \/ 우편 3.*경공 0 \/ 우편 6/);
  await advance(900);await page.waitForFunction(()=>document.querySelector('#shopCompanionWorkspace').shadowRoot.getElementById('rankStatus').textContent.includes('비교 완료'),null,{timeout:90000});
