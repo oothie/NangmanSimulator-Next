@@ -976,7 +976,7 @@ button[data-export-csv],a[download$=".csv"]{display:none!important}
 #topSaveStatus{white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}
 #clearTopSave[hidden]{display:none!important}
 @media(max-width:800px){.top{flex-wrap:wrap;gap:10px}.tools{gap:5px}#topSaveStatus{font-size:11px}.save-link{padding:7px 9px}}
-</style><script defer src="./shared/korean-terms.js?rev=20261216-terms"></script><script defer src="./shared/private-wash-search.js?rev=20261227-unrecruited-v133"></script><link rel="stylesheet" href="./shared/readability-v084.css?v=084"><link rel="stylesheet" href="./vendor/sanbujin/shared/app/equipment-detail-v084.css?v=084-20261216"><script defer src="./vendor/sanbujin/shared/app/equipment-detail-v084.js?v=084"></script><style id="wiki-image-correction-v085">
+</style><script defer src="./shared/korean-terms.js?rev=20261216-terms"></script><script defer src="./shared/private-wash-search.js?rev=20261229-vip"></script><link rel="stylesheet" href="./shared/readability-v084.css?v=084"><link rel="stylesheet" href="./vendor/sanbujin/shared/app/equipment-detail-v084.css?v=084-20261216"><script defer src="./vendor/sanbujin/shared/app/equipment-detail-v084.js?v=084"></script><style id="wiki-image-correction-v085">
 .wiki-art-placeholder{display:inline-grid;place-items:center;flex:none;width:38px;height:38px;border:1px solid var(--border);border-radius:7px;background:var(--panel);font-weight:800;font-size:14px;color:var(--sub)}
 .wiki-art-placeholder.large{width:72px;height:72px;font-size:23px}
 </style><style>
@@ -1464,6 +1464,7 @@ html[data-theme="ink"] :is(
 <main class="page"><div id="view"></div><section id="equipmentWorkspace" class="equipment-workspace" hidden aria-label="장비 계산 영역"></section><section id="dropWorkspace" class="drop-workspace" hidden aria-label="드랍 계산 영역"></section><section id="predictionWorkspace" hidden aria-label="칠보현단 예측 계산 영역"></section><section id="purpleDropWorkspace" class="drop-workspace" hidden aria-label="자색 드랍 예측 계산 영역"></section></main><footer class="site-footer" aria-label="사이트 정보"><span>© 2026 낭만강호 통합 시뮬레이터 · 비공식 팬 제작 도구</span><span class="site-footer-separator" aria-hidden="true">·</span><a href="https://github.com/oothie/NangmanSimulator-Next" target="_blank" rel="noopener noreferrer">GitHub 공개 저장소</a></footer></div>
 <script src="./shared/private-save-cache.js?rev=20261212-blocked-close"></script><script src="./vendor/sanbujin/shared/equip_data.js"></script>
 <script src="./vendor/yysim/char_data.js"></script>
+<script src="./shared/save-vip.js?rev=20261229"></script>
 <script src="./engine/yysim-unrecruited-wash.js?rev=20261228-task-only-v137"></script>
 <script src="./vendor/yysim/born_talent_data.js"></script>
 <script src="./vendor/yysim/battle_talent_data.js"></script>
@@ -1499,6 +1500,12 @@ html[data-theme="ink"] :is(
 (()=>{'use strict';const tabs=[['wash','세수'],['equip','장비'],['character','인물'],['account','계정'],['wiki','백과'],['drop','드랍'],['quest','임무'],['predict','예측']];if(location.hash==='#daily')history.replaceState(null,'','#predict');let v=(['home','wash','character','account','wiki','drop','quest','save','equip','predict'].includes(location.hash.slice(1))?location.hash.slice(1):'home'),sub='sim',save=null,filename='',roles=[],selected=0,filter='',harDownloadBlob=null,homeNotice='',harBusy=false;
 const $=id=>document.getElementById(id),escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]));const card=(t,x)=>'<section class="card"><h3>'+t+'</h3>'+x+'</section>';
 
+let washVipOverride=null,marketVipManual=false;
+function detectedVip(root=save){return window.NangmanSaveVip.detect(root)}
+function washEffectiveVip(root=save){const d=detectedVip(root);return washVipOverride??(d.exact||d.known?Number(d.vip>0):1)}
+function vipAutoLabel(d,fallback){return d.exact||d.known?'자동 VIP '+d.vip+' ('+d.via+')':'자동 미확인 (VIP '+fallback+' 적용)'}
+function marketVipOptions(){return '<option value="auto" '+(!marketVipManual?'selected':'')+'>'+escape(vipAutoLabel(detectedVip(),0))+'</option>'+[0,1,2,3,4,5].map(l=>'<option value="'+l+'" '+(marketVipManual&&marketVipOverride===l?'selected':'')+'>VIP '+l+' · 하루 '+window.NangmanMarket.VIP_REFRESH[l]+'회</option>').join('')}
+function setMarketVip(value){marketVipManual=value!=='auto';marketVipOverride=marketVipManual?Number(value):detectedVip().vip;}
 let saveRequestEpoch=0,harRequestEpoch=0,saveCacheQueue=Promise.resolve(),saveCacheNeedsClear=false;
 function normalizeSaveRoot(input){
  // Search only recognized save envelopes; never descend into inventory or
@@ -1508,7 +1515,7 @@ function normalizeSaveRoot(input){
   const x=queue[i];if(!x||typeof x!=='object'||seen.has(x))continue;
   seen.add(x);
   if(Array.isArray(x)){for(const entry of x)queue.push(entry);continue;}
-  if(x.MainRole&&typeof x.MainRole==='object'&&!Array.isArray(x.MainRole)&&(x.MainRole.ID??x.MainRole.Id??x.MainRole.id)!=null)return x;
+  if(x.MainRole&&typeof x.MainRole==='object'&&!Array.isArray(x.MainRole)&&(x.MainRole.ID??x.MainRole.Id??x.MainRole.id)!=null){const player=input?.player??input?.data?.player??input?.[0]?.player;const d=window.NangmanSaveVip.detect(x,player);const own=window.NangmanSaveVip.detect(x);return d.exact&&!own.exact?{...x,VipLevel:d.vip}:x;}
   for(const entry of [x.data,x.save])if(entry&&typeof entry==='object'&&!seen.has(entry))queue.push(entry);
  }
  throw Error('한국판 JSON 세이브를 찾지 못했습니다.');
@@ -1551,7 +1558,7 @@ function homeView(){
 // All save entry points must invalidate the same save-derived view state.
 function replaceCommonSave(root,name,nextRoles){
  resetWashExtra();
- save=root;filename=root?name:'';roles=nextRoles;selected=0;
+ save=root;filename=root?name:'';roles=nextRoles;selected=0;washVipOverride=null;setMarketVip('auto');
  viewScrollPositions.clear();viewScrollEpoch++;
  questModelMemo=null;questIndexMemo=null;questPage=1;questFocusedId=null;questSearch='';
  accountMapPage=1;accountGrowthPage=1;accountMapSearch='';filter='';characterFilter='';characterPickerSave=null;
@@ -1743,7 +1750,7 @@ function yyWashStateFromSave(root,role,original){
  return {...(original&&typeof original==='object'?original:{}),
   mode:'seed',seed,luck_seed:luck==null?0:num(luck),luck_seed_inited:luck!=null,
   role_id:id,salt,born_rc:num(raw.BornTalent?.RC),has_born_talent:Number(raw.BornTalent?.ID)>0,
-  rng_variant:'73324',zizhi:num(raw.ZiZhi,153),sex:num(raw.Sex,1),vip:num(original?.vip,1),
+  rng_variant:'73324',zizhi:num(raw.ZiZhi,153),sex:num(raw.Sex,1),vip:washEffectiveVip(root),
   talents:tal,tal_lucky:num(raw.TalLucky),
   total_wash:0,total_talent_bars:0,total_pills:0,bag_pills:bag,has_bag_pills:true,
   gold_count:0,pity_count:0,quality_counts:{1:0,2:0,3:0,4:0},
@@ -2111,7 +2118,7 @@ if(sub==='auto'){
   '<div class="actions">'+
   '<button type="button" class="btn" id="yyAutoClear">선택 초기화</button><span class="micro">선택 '+selectedTargets.length+' / 4개</span></div>'+
   '<div class="section-header"><h3>계산</h3></div>'+
-  '<div class="fields"><label>보유 세수단<input id="yyAutoOwnedPills" type="number" min="0" step="1" inputmode="numeric" value="'+escape(ownedPills??'')+'" '+(state.loading?'disabled':'')+'></label><label>확장탐색 시간<select id="yyAutoExpandedMinutes" '+(state.loading||state.autoExpandedStatus==='running'?'disabled':'')+'>'+[10,30,60].map(n=>'<option value="'+n+'" '+(window.NangmanExpandedTime.normalize(state.autoExpandedMinutes??window.NangmanExpandedTime.preference())===n?'selected':'')+'>'+(n===60?'1시간':n+'분')+'</option>').join('')+'</select></label></div>'+
+  '<div class="fields"><label>VIP<select id="yyAutoVip" '+(state.loading||state.autoExpandedStatus==='running'||!save?'disabled':'')+'><option value="auto" '+(washVipOverride===null?'selected':'')+'>'+escape(vipAutoLabel(detectedVip(),1))+'</option><option value="0" '+(washVipOverride===0?'selected':'')+'>VIP 0</option><option value="1" '+(washVipOverride===1?'selected':'')+'>VIP 1 이상</option></select></label><label>보유 세수단<input id="yyAutoOwnedPills" type="number" min="0" step="1" inputmode="numeric" value="'+escape(ownedPills??'')+'" '+(state.loading?'disabled':'')+'></label><label>확장탐색 시간<select id="yyAutoExpandedMinutes" '+(state.loading||state.autoExpandedStatus==='running'?'disabled':'')+'>'+[10,30,60].map(n=>'<option value="'+n+'" '+(window.NangmanExpandedTime.normalize(state.autoExpandedMinutes??window.NangmanExpandedTime.preference())===n?'selected':'')+'>'+(n===60?'1시간':n+'분')+'</option>').join('')+'</select></label></div>'+
   '<p class="micro">빠른 탐색·관성 개선 이후의 최대 탐색 시간입니다.</p>'+
   
   '<div class="actions"><button type="button" class="btn primary" id="yyAutoRun" '+(!r||!save||state.loading||!selectedTargets.length?'disabled':'')+'>'+(state.loading?'자동탐색 진행 중…':selectedTargets.some(id=>(window.YYWashTargetCatalog||[]).some(g=>g.quality!==4&&g.items.some(t=>Number(t.id)===Number(id))))?(selectedTargets.length===4&&[2,3].includes(selectedTargets.filter(id=>(window.YYWashTargetCatalog||[]).some(g=>g.quality===4&&g.items.some(t=>Number(t.id)===Number(id)))).length)?'선택 재능 자동 탐색':'선택 재능 자동 탐색'):'선택 재능 자동 계산')+'</button></div>'+
@@ -3722,8 +3729,7 @@ function marketStrategyMarkup(state,ko){
    '<span class="market-goal-state">VIP '+marketVipOverride+' · '+state.slots+'칸</span></div>'+
   outdatedGuide+
   '<div class="market-goal-controls">'+
-   '<label>VIP 등급<select id="marketStrategyVipSelect">'+[0,1,2,3,4,5].map(level=>
-     '<option value="'+level+'" '+(marketVipOverride===level?'selected':'')+'>VIP '+level+' · 하루 '+window.NangmanMarket.VIP_REFRESH[level]+'회</option>').join('')+'</select></label>'+
+   '<label>VIP 등급<select id="marketStrategyVipSelect">'+marketVipOptions()+'</select></label>'+
    '<label>목표 상품<select id="marketStrategyTarget">'+
     '<optgroup label="한정 상품">'+featured.map(x=>'<option value="'+x.id+'" '+(x.id===marketStrategyTarget?'selected':'')+'>'+escape(productText(x))+(soldSet.has(x.id)?' · 구매 완료':'')+'</option>').join('')+'</optgroup>'+
     '<optgroup label="일반 상품">'+rest.map(x=>'<option value="'+x.id+'" '+(x.id===marketStrategyTarget?'selected':'')+'>'+escape(productText(x))+'</option>').join('')+'</optgroup></select></label>'+   (goal.fragment?
@@ -3914,7 +3920,7 @@ function dailyMarketView(){
  (marketPanel==='current'?'<section class="market-section" data-market-panel="current"><h4>암시장 상품 · 통합 모의 갱신</h4>'+
  '<p class="micro">무료 갱신 08시·20시 · 최대 60회(30일) · 원보 한도 05시 초기화</p>'+
  '<div class="actions market-sim-controls">'+
- '<label>VIP 등급 <select id="marketVipSelect" aria-label="VIP 등급 수동 선택">'+[0,1,2,3,4,5].map(l=>'<option value="'+l+'" '+(vipChoice===l?'selected':'')+'>VIP '+l+' · 하루 '+window.NangmanMarket.VIP_REFRESH[l]+'회</option>').join('')+'</select></label>'+
+ '<label>VIP 등급 <select id="marketVipSelect" aria-label="VIP 등급 선택">'+marketVipOptions()+'</select></label>'+
  '<button id="marketSimNext" class="btn primary" '+(!state.seedOk||!simulation||simulation.paidLeft<=0?'disabled':'')+'>모의 원보 갱신 +1회</button>'+
  '<button id="marketAutoNext" class="btn primary" '+(!state.seedOk||autoStep>=60?'disabled':'')+'>다음 무료 자동 갱신</button>'+
  '<button id="marketSimFiveReset" class="btn" '+(!state.seedOk||!simulation?.canResetAtFive?'disabled':'')+'>다음 날 05시 원보 갱신 초기화</button>'+
@@ -6653,9 +6659,9 @@ if($('homeClearJson'))$('homeClearJson').onclick=clearHomeSave;
 if($('harFile'))$('harFile').onchange=e=>{const file=e.target.files?.[0];if(file)convertHomeHar(file)};
 if($('homeHarDownload'))$('homeHarDownload').onclick=downloadHomeJson;document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{if(sub===b.dataset.sub)return;sub=b.dataset.sub;render()});if($('mobileWashRoleSelect'))$('mobileWashRoleSelect').onchange=e=>selectWashRole(e.target.value);document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>selectWashRole(b.dataset.role));if($('washExtraRetry'))$('washExtraRetry').onclick=()=>{washExtraRoot=null;ensureWashExtra();render()};document.querySelectorAll('[data-character-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.characterRole);characterTab='panel';invalidateWashLink(roles[selected]?.id);render()});const accountAll=document.querySelector('[data-account-all]');if(accountAll)accountAll.onclick=()=>{accountTab='growth';if(v==='account'&&!equipDetail)render();else navigateMainView('account');};if($('downloadAccountCultivation'))$('downloadAccountCultivation').onclick=yyDownloadAccountCultivation;document.querySelectorAll('[data-account-tab]').forEach(b=>b.onclick=()=>{accountTab=b.dataset.accountTab;render()});document.querySelectorAll('[data-account-growth]').forEach(b=>b.onclick=()=>{accountGrowthMode=b.dataset.accountGrowth;accountGrowthPage=1;render()});document.querySelectorAll('[data-loot-filter]').forEach(b=>b.onclick=()=>{accountLootFilter=b.dataset.lootFilter;accountMapPage=1;render()});document.querySelectorAll('[data-account-page]').forEach(b=>b.onclick=()=>{if(b.disabled)return;const [kind,n]=b.dataset.accountPage.split(':');if(kind==='growth')accountGrowthPage=Number(n);else if(kind==='map')accountMapPage=Number(n);render();document.querySelector('.account-growth-switch,.account-loot-filters')?.scrollIntoView({block:'start'});});if($('accountMapSearch')){const field=$('accountMapSearch');const apply=()=>{const value=field.value.normalize('NFC');if(value===accountMapSearch)return;accountMapSearch=value;accountMapPage=1;const pos=field.selectionStart;render();const next=$('accountMapSearch');if(next){next.focus();if(pos!=null)next.setSelectionRange(pos,pos);}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}document.querySelectorAll('[data-character-jump]').forEach(el=>el.onclick=()=>{selected=Number(el.dataset.characterJump);invalidateWashLink(roles[selected]?.id);characterTab='training';if(v==='character'&&!equipDetail)render();else navigateMainView('character')});if($('mobileCharacterSelect'))$('mobileCharacterSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};if($('characterSearch')){const field=$('characterSearch');const apply=()=>{const value=field.value.normalize('NFC');if(characterFilter!==value){characterFilter=value;filterCharacterPicker($('view'),value);}};const finish=()=>{characterSearchComposing=false;apply();if(characterRenderDeferred){characterRenderDeferred=false;requestAnimationFrame(()=>{if(v==='character')render();});}};field.oncompositionstart=()=>{characterSearchComposing=true};field.oncompositionend=finish;field.onblur=finish;field.oninput=e=>{if(!e.isComposing&&!characterSearchComposing)apply()};}if($('search')){const field=$('search');const apply=()=>{const value=field.value.normalize('NFC');if(value!==filter){filter=value;filterWashPicker($('view'),value);}};const finish=()=>{washSearchComposing=false;apply();if(washRenderDeferred){washRenderDeferred=false;requestAnimationFrame(()=>{if(v==='wash')render();});}};field.oncompositionstart=()=>{washSearchComposing=true};field.oncompositionend=finish;field.onblur=finish;field.oninput=e=>{if(!e.isComposing&&!washSearchComposing)apply()};};if($('marketQuery')){const field=$('marketQuery');const apply=()=>{const nextValue=field.value.normalize('NFC');if(nextValue===marketQuery)return;marketPanel='search';marketQuery=nextValue;marketListPage=1;const caret=field.selectionStart;render();const next=$('marketQuery');if(next){next.focus();if(caret!=null)next.setSelectionRange(caret,caret)}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}
 if($('marketPeriods'))$('marketPeriods').onchange=e=>{marketPeriods=Number(e.target.value);render()};
-if($('marketVipSelect'))$('marketVipSelect').onchange=e=>{stopMarketStrategy();marketStrategyResults=null;marketVipOverride=Number(e.target.value);marketSimStep=0;marketAutoStep=0;marketSimActions=[];render()};
+if($('marketVipSelect'))$('marketVipSelect').onchange=e=>{stopMarketStrategy();marketStrategyResults=null;setMarketVip(e.target.value);marketSimStep=0;marketAutoStep=0;marketSimActions=[];render()};
 if($('marketSlotsSelect'))$('marketSlotsSelect').onchange=e=>{stopMarketStrategy();marketStrategyResults=null;marketSlotsOverride=Number(e.target.value);marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;render()};
-if($('marketStrategyVipSelect'))$('marketStrategyVipSelect').onchange=e=>{stopMarketStrategy();marketStrategyResults=null;marketVipOverride=Number(e.target.value);marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;render()};
+if($('marketStrategyVipSelect'))$('marketStrategyVipSelect').onchange=e=>{stopMarketStrategy();marketStrategyResults=null;setMarketVip(e.target.value);marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;render()};
 if($('marketStrategyTarget'))$('marketStrategyTarget').onchange=e=>{stopMarketStrategy();marketStrategyResults=null;marketStrategyTarget=Number(e.target.value);marketStrategyResults=null;render()};
 if($('marketStrategyQuantity'))$('marketStrategyQuantity').onchange=e=>{stopMarketStrategy();marketStrategyResults=null;marketStrategyQuantity=Math.max(1,Math.min(1000,Math.floor(Number(e.target.value)||1)));marketStrategyResults=null;render()};
 if($('marketStrategyPeriods'))$('marketStrategyPeriods').onchange=e=>{stopMarketStrategy();marketStrategyResults=null;marketStrategyPeriods=Number(e.target.value);marketStrategyResults=null;render()};
@@ -6933,6 +6939,7 @@ document.querySelectorAll('[data-yy-copy-route],[data-yy-export-route]').forEach
   }else await navigator.clipboard.writeText(output);
  }catch(error){alert(String(error.message||error))}
 });
+if($('yyAutoVip'))$('yyAutoVip').onchange=()=>{const value=$('yyAutoVip').value;washVipOverride=value==='auto'?null:Number(value);const runtime=window.__washRuntime,owned=runtime?.autoOwnedPills;invalidateWashLink();if(runtime)runtime.autoOwnedPills=owned;render();};
 if($('yyAutoOwnedPills'))$('yyAutoOwnedPills').onchange=()=>{
  const runtime=window.__washRuntime||{},field=$('yyAutoOwnedPills'),raw=String(field.value||'').trim(),n=Number(raw);
  if(!raw||!Number.isSafeInteger(n)||n<0){alert('보유 세수단은 0 이상의 정수로 입력하세요.');field.value=String(runtime.autoOwnedPills??0);return;}
@@ -7966,7 +7973,7 @@ window.addEventListener('nangman-wash-command',async e=>{
   }catch(checkError){if(state.generation!==generation)return;state.constraintsError=String(checkError?.message||checkError);}
   if(state.generation!==generation)return;
   try{
-   const stored=await window.NangmanSearchCache?.restore(source.save,source.role);
+   const stored=await window.NangmanSearchCache?.restore(source.save,source.role,mapped.vip);
    ensureSession();
    if(stored?.result?.nativeFunction==='wasmSearchWashRoutes'&&Array.isArray(stored.result.result?.routes)){
     state.autoResult=stored.result;state.autoDesiredIds=stored.desiredIds;state.autoOptions=stored.options;
@@ -8175,7 +8182,7 @@ window.addEventListener('nangman-wash-command',async e=>{
   // per-step native replay and before the next independent search starts.
   announce();
   inspectAutoStepRoutes('quick',state.autoResult);
-  if(!result.nativeDiagnostics?.workerTimedOut&&!result.nativeDiagnostics?.timeBudgetReached)window.NangmanSearchCache?.record(source.save,source.role,state.autoResult,options).catch(error=>console.warn('세수 기록 저장 실패',error));
+  if(!result.nativeDiagnostics?.workerTimedOut&&!result.nativeDiagnostics?.timeBudgetReached)window.NangmanSearchCache?.record(source.save,source.role,state.autoResult,options,expandedStartState.vip).catch(error=>console.warn('세수 기록 저장 실패',error));
   const analysis=api.routeOutcome(result.result,result.desiredIds);
   const isAnchored=result.nativeDiagnostics?.method==='purple-anchor-nearest-native-wash';
   state.output=(isAnchored?'자맥 기준 녹·파맥 자동 탐색':isColor?'녹·파맥 자동 탐색':'자맥 자동 탐색')+' · 목표 '+options.desiredIds.map(id=>(window.__nangmanTalentKoName?.(id)||'재능 #'+id)).join(' / ')+
