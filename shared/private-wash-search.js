@@ -1,7 +1,7 @@
 /* 개인 브라우저 전용 자동 세수 탐색 기록. 원격 전송 및 기본 샘플 없음. */
 (function(){
 'use strict';
-const DB='nangman-private-wash-search-v1',TABLE='results',ENGINE_REV='quick-native-yysim-20261226-v132';
+const DB='nangman-private-wash-search-v1',TABLE='results',ENGINE_REV='quick-native-yysim-20261226-vip-key';
 function open(){
  return new Promise((resolve,reject)=>{
   const r=indexedDB.open(DB,1);
@@ -20,19 +20,19 @@ async function transaction(mode,fn){
   tx.onabort=()=>reject(tx.error);
  })}finally{db.close()}
 }
-function key(save,role){
+function key(save,role,vip){
  const raw=role?.raw||{};
  if(!save||!role||raw.BornTalent?.S==null)return null;
- return JSON.stringify([save.CenterID??null,role.id,raw.BornTalent.S,raw.BornTalent.RC??null,raw.ZiZhi??null,raw.TalLucky??null,
+ return JSON.stringify([save.CenterID??null,role.id,raw.BornTalent.S,raw.BornTalent.RC??null,raw.ZiZhi??null,raw.TalLucky??null,Number(vip)===0?0:1,
  (raw.Talents||[]).map(t=>[t.ID,t.Lock===true]),...(role.unrecruited?['unrecruited']:[])]);
 }
-async function record(save,role,result,options){
- const k=key(save,role);if(!k||!Array.isArray(result?.result?.routes)||!Array.isArray(options?.desiredIds))return;
+async function record(save,role,result,options,vip){
+ const k=key(save,role,vip);if(!k||!Array.isArray(result?.result?.routes)||!Array.isArray(options?.desiredIds))return;
  const data={key:k,engineRev:ENGINE_REV,desiredIds:[...options.desiredIds],options,result,savedAt:Date.now()};
  await transaction('readwrite',s=>s.put(data,k));
 }
-async function restore(save,role){
- const k=key(save,role);if(!k)return null;
+async function restore(save,role,vip){
+ const k=key(save,role,vip);if(!k)return null;
  const entry=await transaction('readonly',s=>s.get(k));
  return entry?.engineRev===ENGINE_REV?entry:null;
 }
