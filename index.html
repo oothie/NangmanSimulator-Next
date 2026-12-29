@@ -1635,7 +1635,7 @@ function ensureWashExtra(){
  .finally(()=>{if(controller.signal.aborted||save!==source||washExtraAbort!==controller)return;washExtraLoading=false;if(v==='wash')render();});
 }
 function getRoles(o){let a=[],ids=new Set;function add(r,type){if(!r||typeof r!=='object')return;const id=r.ID??r.Id??r.id;if(id==null||ids.has(String(id)))return;ids.add(String(id));a.push({id,type,name:String(r.Name||r.NickName||r.name||'캐릭터 '+id).trim(),level:r.Lv??r.Level??'',raw:r})}add(o.MainRole,'주인공');for(let [key,type] of [['Roles','동료'],['Leavers','이탈']]){let x=o[key]||[],items=Array.isArray(x)?x:Object.values(typeof x==='object'?x:{});items.forEach(r=>add(r,type))}return a}
-const washMissingNotice='원보 상점 즉시 구매 동료는 영입 시 실시간 난수로 원시맥이 결정됩니다. 예측탭의 상점 동료 원시맥 (테스트) 기능을 사용하세요.';
+const washMissingNotice='원보 상점 즉시 구매 동료는 영입 시 실시간 난수로 원시맥이 결정됩니다. 예측탭의 상점 동료 원시맥 기능을 사용하세요.';
 function roleList(){
  const cats=['주인공','동료','이탈','미보유'],query=filter.normalize('NFC').toLowerCase();
  const active=selectedWashIndex();
@@ -3961,7 +3961,7 @@ function dailyMarketView(){
  marketItemTable(shownItems,ko)+marketListPager(listBounds)+'</details></section>':'');
 }
 function predictionView(){
- const opts=[['ghost','암시장'],['merchant','항산파 행상'],['qibao','칠보현단'],['shopCompanion','상점 동료 원시맥 (테스트)']];
+ const opts=[['ghost','암시장'],['merchant','항산파 행상'],['qibao','칠보현단'],['shopCompanion','상점 동료 원시맥']];
  const nav='<nav class="simple-tabs" aria-label="예측 종류">'+opts.map(([id,label])=>'<button type="button" data-module-tab="predict:'+id+'" class="'+(predictionTab===id?'active':'')+'"'+(predictionTab===id?' aria-current="page"':'')+'>'+label+'</button>').join('')+'</nav>';
  const header='<div class="module-wrap prediction-nav">'+moduleHero('예측','')+nav;
  if(predictionTab==='qibao'||predictionTab==='shopCompanion')return header+'</div>';

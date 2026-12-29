@@ -26,7 +26,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(await extra.locator('[data-role]').count(),20);
   const notice=extra.locator('.wash-missing-note');
   assert.equal(await notice.isVisible(),true);
-  assert.match(await notice.textContent(),/실시간 난수로 원시맥이 결정됩니다\. 예측탭의 상점 동료 원시맥 \(테스트\) 기능을 사용하세요/);
+  assert.match(await notice.textContent(),/실시간 난수로 원시맥이 결정됩니다\. 예측탭의 상점 동료 원시맥 기능을 사용하세요/);
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.locator('.mobile-wash-missing-note').isVisible(),true);
   assert.equal(await page.locator('.mobile-wash-missing-note').textContent(),await notice.textContent());
