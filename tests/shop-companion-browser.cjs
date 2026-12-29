@@ -38,6 +38,7 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+decodeU
  await page.waitForFunction(()=>document.querySelector('#shopCompanionWorkspace').shadowRoot.getElementById('rankStatus').textContent.includes('비교 완료'),null,{timeout:90000});
  assert.match(await panel.locator('#rankStatus').textContent(),/31개$/);
  const first=panel.locator('.candidate').first();assert.match(await first.locator('.candidate-path').textContent(),/경공 0 \/ 우편 0/);
+ const observed=Number(await panel.locator('#n').textContent()),names=['—','제비','연기','직선'];assert.equal(await panel.locator('.candidate').nth(1).locator('.candidate-path').textContent(),'경공 1 / 우편 0 · '+names[seq[observed]]);assert((await panel.locator('.candidate').nth(4).locator('.candidate-path').textContent()).includes('경공 1 / 우편 3 (우편 대기) · 우편 확정 후 '+names[seq[observed+3]]));
  assert(await first.locator('.purple-line').count()>0);
  await first.getByRole('button',{name:'원시맥 1~100'}).click();await first.locator('.raw-inline tbody tr').first().waitFor();assert.equal(await first.locator('.raw-inline tbody tr').count(),100);
  const advance=async sec=>{await page.evaluate(({epoch,sec})=>window.fakeNow=epoch+sec*1000,{epoch,sec});await page.waitForTimeout(1200)};

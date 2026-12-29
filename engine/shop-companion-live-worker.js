@@ -531,7 +531,14 @@ function futurePlans(t,now,max,spacing,checkout){
  if(!t.paths.length)throw Error('난수 불일치: 새 관측이 필요합니다.');
  if(!Number.isInteger(max)||max<0||max>30||now<t.at)throw Error('비교 범위 오류');
  const base=Math.min(...t.paths.map(p=>mailN(p.phase,t.at,now,p.first)*p.d));
- const limit=base+max,groups=new Map(),byPath=new Map();
+ const limit=base+max,groups=new Map(),byPath=new Map(),motionCache=new Map();
+ // For waiting routes, all specified mail must finish before the displayed jumps.
+ function motionsAfterMail(state,consumed,j){
+  if(!j)return [];
+  const key=state.toString()+':'+consumed;let moves=motionCache.get(key);
+  if(!moves){let next=jump(state,consumed);moves=[];for(let k=0;k<max;k++){next=step(next);moves.push(roll(next))}motionCache.set(key,moves)}
+  return moves.slice(0,j);
+ }
  for(let index=0;index<t.paths.length;index++){
   const p=t.paths[index],cur=mailN(p.phase,t.at,now,p.first);
   for(let j=0;j<=max;j++){
@@ -545,13 +552,14 @@ function futurePlans(t,now,max,spacing,checkout){
     let g=groups.get(born);if(!g){g={born,j,total,paths:[],status:'대기',uncertain:true};groups.set(born,g)}
     let path=g.paths.find(x=>x.j===j&&x.mailDraws===consumed);
     const ready=n<=latest;const boundary=boundaryFor(p,t.at,n);const wait=ready?0:Math.max(0,boundary-now);
-    if(!path){path={j,mailDraws:consumed,total,ready:false,waitMin:Infinity,waitMax:0,uncertain:false};g.paths.push(path)}
+    if(!path){path={j,mailDraws:consumed,total,ready:false,waitMin:Infinity,waitMax:0,uncertain:false,motionVariants:[]};g.paths.push(path)}
+    const moves=motionsAfterMail(p.state,consumed,j);if(!path.motionVariants.some(m=>m.join(',')===moves.join(',')))path.motionVariants.push(moves);
     path.ready||=ready;path.waitMin=Math.min(path.waitMin,wait);path.waitMax=Math.max(path.waitMax,wait);g.total=Math.min(g.total,total);
    }
   }
  }
  for(const g of groups.values()){
-  for(const p of g.paths){const h=byPath.get(p.j+':'+p.mailDraws);p.uncertain=h.borns.size>1||h.states.size<t.paths.length}
+  for(const p of g.paths){const h=byPath.get(p.j+':'+p.mailDraws);p.uncertain=h.borns.size>1||h.states.size<t.paths.length;p.motions=p.motionVariants.length===1?p.motionVariants[0]:null;delete p.motionVariants;}
   g.paths.sort((a,b)=>a.total-b.total||a.mailDraws-b.mailDraws||a.j-b.j);
   g.j=g.paths[0].j;g.uncertain=g.paths.every(p=>p.uncertain);g.ready=g.paths.some(p=>p.ready);
  }

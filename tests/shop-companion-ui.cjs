@@ -34,7 +34,7 @@ const waitRank=async()=>{for(let i=0;i<600&&!els.rankStatus.textContent.includes
  els.goalSelect.children[0].children[1].children.find(x=>+x.dataset.goal===271).onclick();
  await els.start.onclick();const anchor=now;
  for(const n of motions){now+=1000;await buttons[n-1].onclick();await wait();if(els.obsStatus.textContent.includes('동작 검증 완료'))break}
- assert.match(els.lockStatus.textContent,/난수 확정.*2\/2 일치/);await waitRank();assert.equal(rows().length,31);assert.match(paths()[0],/경공 0 \/ 우편 0/);
+ assert.match(els.lockStatus.textContent,/난수 확정.*2\/2 일치/);await waitRank();assert.equal(rows().length,31);assert.match(paths()[0],/경공 0 \/ 우편 0/);const observed=Number(els.n.textContent),motionNames=['—','제비','연기','직선'];assert.equal(paths()[1],'경공 1 / 우편 0 · '+motionNames[motions[observed]]);assert(paths()[4].includes('경공 1 / 우편 3 (우편 대기) · 우편 확정 후 '+motionNames[motions[observed+3]]));
  const compact=rows()[0].children.find(x=>x.className==='purple-compact-wrap').children[0];assert.deepEqual(Array.from(compact.children[0].children[0].children,x=>x.textContent),['자맥','간격','누적','직전 충돌맥']);assert(compact.children[1].children.length>0);
  await rows()[0].children[0].children[3].onclick();await wait();assert.equal(rows()[0].children.find(x=>x.className==='raw-inline').children[0].children[0].children[1].children.length,100);
  now=anchor+279999;await ctx.clockTick();assert.match(els.purchaseStatus.textContent,/구매 가능/);
