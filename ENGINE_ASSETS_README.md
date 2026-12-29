@@ -32,7 +32,7 @@
 | 필드·관문·자색 드랍 | `engine/drop-native.js`, `engine/dungeon.js`, `engine/purple-forecast-native.js`, `vendor/sanbujin/drops/` |
 | 호골·보물지도 | `engine/tiger-native.js`, `engine/tiger-native-worker.js`, `engine/treasure-native-worker.js`, `vendor/sanbujin/drops/treasure-core.js` |
 | 암시장 | `engine/daily-market.js`, `engine/market-strategy-worker.js` |
-| 상점 동료 원시맥 예측 (테스트) | `engine/shop-companion-predictor.js`, `engine/shop-companion-live-worker.js`, `engine/shop-companion-raw-worker.js` (별도 워커에서 원본 WASM 실행) |
+| 상점 동료 원시맥 (테스트) | `engine/shop-companion-predictor.js`, `engine/shop-companion-live-worker.js`, `engine/shop-companion-raw-worker.js` (별도 워커에서 원본 WASM 실행) |
 | 임무·백과 | `engine/quest-branch.js`, `engine/wiki-martial.js`, `data/`, `i18n/` |
 | 세이브·HAR | `engine/korean-har-browser.js`, `shared/private-save-cache.js` |
 

@@ -45,7 +45,7 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+decodeU
  await advance(300);await page.waitForFunction(()=>document.querySelector('#shopCompanionWorkspace').shadowRoot.getElementById('rankStatus').textContent.includes('비교 완료'),null,{timeout:90000});
  assert.match(await panel.locator('#purchaseStatus').textContent(),/구매 가능/);assert.match(await first.locator('.candidate-path').textContent(),/경공 0 \/ 우편 3/);
  assert(!(await panel.locator('.candidate-path').allTextContents()).some(x=>/우편 0(?:\D|$)|만료/.test(x)));
- const sixth=panel.locator('.candidate').filter({has:panel.locator('.candidate-head strong',{hasText:/^\+6$/})});
+ const sixth=panel.locator('.candidate').nth(3);assert.equal(await sixth.locator('.candidate-head strong').textContent(),'+6');
  assert.match(await sixth.locator('.candidate-path').textContent(),/경공 3 \/ 우편 3.*경공 0 \/ 우편 6/);
  await advance(900);await page.waitForFunction(()=>document.querySelector('#shopCompanionWorkspace').shadowRoot.getElementById('rankStatus').textContent.includes('비교 완료'),null,{timeout:90000});
  assert.match(await panel.locator('#purchaseStatus').textContent(),/구매 가능/);
