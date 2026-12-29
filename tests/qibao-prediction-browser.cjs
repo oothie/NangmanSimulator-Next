@@ -23,7 +23,7 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+decodeU
  await page.goto('http://127.0.0.1:'+server.address().port+'/#predict');
  const panel=page.locator('#predictionWorkspace');
  assert.equal(await page.locator('#nav [data-view="daily"]').count(),0);
- assert.deepEqual(await page.locator('.prediction-nav .simple-tabs button').allTextContents(),['암시장','항산파 행상','칠보현단']);
+ assert.deepEqual(await page.locator('.prediction-nav .simple-tabs button').allTextContents(),['암시장','항산파 행상','칠보현단','상점 동료 원시맥 예측 (테스트)']);
  assert.equal(await page.locator('[data-module-tab="predict:ghost"]').getAttribute('aria-current'),'page');
  assert.equal(await panel.isVisible(),false);
  assert.equal(await page.evaluate(()=>typeof window.NangmanQibao),'undefined');

@@ -1,0 +1,27 @@
+name: Shop companion prediction
+on:
+  push:
+    paths:
+      - index.html
+      - engine/shop-companion-*.js
+      - tests/shop-companion-*.cjs
+      - .github/workflows/shop-companion-prediction.yml
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Synthetic UI and original WASM regression
+        run: node tests/shop-companion-ui.cjs
+      - name: Browser dependencies
+        run: npm install --no-save --ignore-scripts playwright-core
+      - name: Public build browser integration
+        run: |
+          node scripts/check-public-privacy.cjs
+          node scripts/build-public-v114.cjs
+          PUBLIC_BUILD=1 node tests/shop-companion-browser.cjs
