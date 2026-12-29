@@ -26,7 +26,7 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+decodeU
  const save={MainRole:role(1),CenterID:123456,Roles:[role(10029)],Leavers:[role(10030)],Items:[],globalVariable:{}};
  await upload(save);await page.locator('[data-view="predict"]').click();await page.locator('[data-module-tab="predict:shopCompanion"]').click();
  await page.waitForFunction(()=>!document.querySelector('#shopCompanionWorkspace').shadowRoot.getElementById('start').disabled);
- assert.equal(await panel.locator('#role option').count(),9);assert.equal(await panel.locator('#role option[value="10029"],#role option[value="10030"]').count(),0);
+ assert.equal(await panel.locator('#role option').count(),8);assert.equal(await panel.locator('#role option[value="10029"],#role option[value="10030"],#role option[value="10045"]').count(),0);
  assert.deepEqual(await panel.locator('#vip option').allTextContents(),['0','1']);await panel.locator('#role').selectOption('10031');
  await panel.locator('#start').click();await page.waitForFunction(()=>!document.querySelector('#shopCompanionWorkspace').shadowRoot.querySelector('[data-label="1"]').disabled);
  for(const n of seq){

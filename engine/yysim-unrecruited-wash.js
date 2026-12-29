@@ -1,4 +1,4 @@
-/* Wash-only roster: 23 Korean-server task-recruitable companions.
+/* Wash-only roster: 22 Korean-server task-recruitable companions.
  * Korean task GetMember uses Rnds.Rds[id] ?? DefaultRand; direct GoldPartner
  * creates a fresh random seed. Never simulate a direct-buy preview from the pool.
  * No account data is modified; never persist or transmit a generated roster. */
@@ -8,7 +8,7 @@ const catalog=Object.freeze([
  [10011,'진원봉'],[10013,'여진해'],[10012,'소유설'],
  [10025,'종무월'],[10026,'강일천'],[10058,'대길이'],
  [10032,'진무쌍'],[10034,'능연'],[10038,'양연현'],[10041,'도화'],
- [10045,'개무성'],[10048,'두월한'],[10056,'사도우'],[10059,'앙만'],
+ [10048,'두월한'],[10056,'사도우'],[10059,'앙만'],
  [10028,'배이나'],
  // All previously owned/departed companion types must also be available
  // for other accounts, not only the initial unowned additions.
@@ -19,9 +19,9 @@ const catalog=Object.freeze([
  [10046,'소패음'],[10055,'백로']
 ].sort((a,b)=>a[0]-b[0]).map(Object.freeze));
 // Original Korean goldshop class 7 and story getMember actions.
-// 10045 can also be acquired by a task; its preview is task-route-only.
+// 10045 is excluded from both unowned preview lists.
 const directOnly=new Set([10029,10030,10031,10032,10034,10038,10042,10044,10046,10048]);
-const bothRoutes=new Set([10045]);
+const excluded=new Set([10045]);
 const entries=x=>Array.isArray(x)?x:x&&typeof x==='object'?Object.values(x):[];
 const validNumber=x=>x!=null&&x!==''&&Number.isFinite(Number(x));
 function candidates(save,data){
@@ -30,21 +30,21 @@ function candidates(save,data){
  const pool=save.Rnds?.Rds, fallback=save.Rnds?.DefaultRand;
  return catalog.flatMap(([id,name])=>{
   // Direct-only shop companions belong in the separate live-RNG tool, not this list.
-  if(present.has(id)||directOnly.has(id))return [];
+  if(present.has(id)||directOnly.has(id)||excluded.has(id))return [];
   const row=data?.[id];
   // ID 10028 is precisely yy-sim's recruitable 拜妮娜, not an NPC variant.
   if(Number(row?.id)!==id||!Array.isArray(row.zz)||row.zz.length!==5||
      (id===10028&&(row.name!=='拜妮娜'||Number(row.talent)!==337)))return [];
   const value=pool?.[id];
   const selected=validNumber(value)?value:fallback;
-  const acquisition=bothRoutes.has(id)?'both':'task';
+  const acquisition='task';
   const poolSeed=!validNumber(selected)?null:Number(selected)|0;
   return [{id,name,row,poolSeed,acquisition}];
  });
 }
 function build(candidate,seed){
  const {id,name,row:r,acquisition}=candidate,z=r.zz;
- const blocked=directOnly.has(id)?'direct':!Number.isSafeInteger(seed)||seed<=0||candidate.poolSeed==null?'missing':null;
+ const blocked=(directOnly.has(id)||excluded.has(id))?'direct':!Number.isSafeInteger(seed)||seed<=0||candidate.poolSeed==null?'missing':null;
  const raw={ID:id,Name:name,Level:r.lv||1,MaxLevel:r.lv||1,Sex:r.sex||1,
   MenPai:0,ShiLi:r.sl||'',ZiZhi:z[0]||150,
   StrGift:z[1]||0,DexGift:z[2]||0,ConGift:z[3]||0,IntGift:z[4]||0,

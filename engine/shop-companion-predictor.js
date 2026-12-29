@@ -23,7 +23,7 @@ if(typeof module!=='undefined')module.exports={markPurples};
 const liveSource=liveUrl,rawSource=rawUrl;
 const $=id=>root.getElementById(id), N=['—','공중제비','이단 연기','직선 도약'], SHORT=['—','제비','연기','도약'], fmt=v=>Number(v).toLocaleString('ko-KR');
 const kst=t=>new Date(t+32400000).toISOString().slice(0,19);
-const roles={10029:'월영',10030:'이일진',10031:'상호건',10032:'진무쌍',10034:'능연',10038:'양연현',10042:'우영이',10044:'화공노승',10045:'개무성',10046:'소패음',10048:'두월한'};
+const roles={10029:'월영',10030:'이일진',10031:'상호건',10032:'진무쌍',10034:'능연',10038:'양연현',10042:'우영이',10044:'화공노승',10046:'소패음',10048:'두월한'};
 let summaryAt=null,lastPurchaseKey=null,sessionEpoch=0;let account=null,summary=null,records=[],live=null,seq=0,waiters=new Map(),busy=false,gen=0,rankRows=[],selected=null,views=null,page=0,active=false,timerStart=null,plan=null,autoStarted=false,allNames={},viewWorker=null,summaryWorker=null,chosenGoals=[],catalogItems=[],viewCache=new Map(),summaryCache=new Map(),viewSerial=0;
 function worker(src){return new Worker(src)}
 function newLive(){if(live)live.terminate();for(const p of waiters.values())p.reject(Error('관측 초기화'));waiters.clear();live=worker(liveSource);live.onmessage=({data:m})=>{const p=waiters.get(m.id);if(!p)return;waiters.delete(m.id);m.error?p.reject(Error(m.error)):p.resolve(m.result)};live.onerror=e=>{$('obsStatus').textContent='계산 오류: '+e.message;for(const p of waiters.values())p.reject(Error(e.message));waiters.clear()}}

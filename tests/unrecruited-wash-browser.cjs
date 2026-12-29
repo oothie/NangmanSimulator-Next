@@ -22,8 +22,8 @@ const server=http.createServer((req,res)=>{
   await upload(save);await page.locator('[data-view="wash"]').click();
   const extra=page.locator('.role-g').filter({has:page.locator('.role-title',{hasText:'미보유'})});
   // CSS may hide the desktop list in narrower viewports; inspect the actual option group too.
-  await page.waitForFunction(()=>document.querySelector('#mobileWashRoleSelect optgroup[label="미보유"]')?.children.length===21,null,{timeout:45000});
-  assert.equal(await extra.locator('[data-role]').count(),21);
+  await page.waitForFunction(()=>document.querySelector('#mobileWashRoleSelect optgroup[label="미보유"]')?.children.length===20,null,{timeout:45000});
+  assert.equal(await extra.locator('[data-role]').count(),20);
   const notice=extra.locator('.wash-missing-note');
   assert.equal(await notice.isVisible(),true);
   assert.match(await notice.textContent(),/실시간 난수로 원시맥이 결정되며 기존 예측과 일치하지 않아 미보유 목록에서 제외/);
@@ -32,13 +32,13 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('.mobile-wash-missing-note').textContent(),await notice.textContent());
   await page.setViewportSize({width:1280,height:720});
   assert.match(await page.locator('#topSaveStatus').textContent(),/3명/);
-  assert.match(await page.locator('.wash-role-aside .aside-title').textContent(),/총 24명/);
-  assert.equal(await page.locator('#mobileWashRoleSelect option').count(),24);
+  assert.match(await page.locator('.wash-role-aside .aside-title').textContent(),/총 23명/);
+  assert.equal(await page.locator('#mobileWashRoleSelect option').count(),23);
   for(const name of ['월영','이일진','상호건','진무쌍','능연','양연현','우영이','화공노승','소패음','두월한']){
    assert.equal(await extra.locator('[data-role]').filter({hasText:name}).count(),0);
    assert.equal(await page.locator('#mobileWashRoleSelect optgroup[label="미보유"] option').filter({hasText:name}).count(),0);
   }
-  assert.equal(await extra.locator('[data-role]').filter({hasText:'개무성'}).count(),1);
+  assert.equal(await extra.locator('[data-role]').filter({hasText:'개무성'}).count(),0);
   await extra.getByRole('button',{name:/배이나/}).click();
   await page.waitForFunction(()=>document.querySelector('#manualWashHost .native-manual-wash')?.shadowRoot?.getElementById('roleSel')?.value==='10028');
   await page.locator('[data-sub="auto"]').click();
@@ -49,10 +49,10 @@ const server=http.createServer((req,res)=>{
   assert.match(await page.locator('#topSaveStatus').textContent(),/3명/);
   await upload({...save,Roles:[...save.Roles,{...role(10028,'배이나'),Sex:2,BornTalent:{ID:337,S:73,RC:0}},role(10046,'소패음')]});
   await page.locator('[data-view="wash"]').click();
-  await page.waitForFunction(()=>document.querySelector('#mobileWashRoleSelect optgroup[label="미보유"]')?.children.length===20,null,{timeout:45000});
+  await page.waitForFunction(()=>document.querySelector('#mobileWashRoleSelect optgroup[label="미보유"]')?.children.length===19,null,{timeout:45000});
   assert.equal(await page.locator('#mobileWashRoleSelect option').filter({hasText:'배이나'}).count(),1);
   assert.equal(await extra.locator('[data-role]').filter({hasText:'배이나'}).count(),0);
-  assert.equal(await page.locator('#mobileWashRoleSelect option').count(),25);
+  assert.equal(await page.locator('#mobileWashRoleSelect option').count(),24);
   assert.equal(await page.locator('#mobileWashRoleSelect optgroup[label="동료"] option').filter({hasText:'소패음'}).count(),1);
   assert.equal(await extra.locator('[data-role]').filter({hasText:'소패음'}).count(),0);
   assert.deepEqual(errors,[]);console.log('PASS: wash-only unrecruited list, manual and auto selection, dedup after recruitment, common roster unchanged');

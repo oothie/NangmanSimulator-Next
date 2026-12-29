@@ -30,7 +30,7 @@ const waitRank=async()=>{for(let i=0;i<600&&!els.rankStatus.textContent.includes
  const api=ctx.NangmanShopCompanion.mount(host,null);
  assert(els.start.disabled);await wait();
  const save={CenterID:123456,MainRole:{ID:1},Roles:[{ID:10029}],Leavers:[{ID:10030}]};
- events['nangman-save-changed']({detail:save});assert(!els.start.disabled);assert.equal(els.role.options.length,9);assert(!els.role.options.some(o=>['10029','10030'].includes(o.value)));
+ events['nangman-save-changed']({detail:save});assert(!els.start.disabled);assert.equal(els.role.options.length,8);assert(!els.role.options.some(o=>['10029','10030','10045'].includes(o.value)));
  els.goalSelect.children[0].children[1].children.find(x=>+x.dataset.goal===271).onclick();
  await els.start.onclick();const anchor=now;
  for(const n of motions){now+=1000;await buttons[n-1].onclick();await wait();if(els.obsStatus.textContent.includes('동작 검증 완료'))break}
