@@ -19,7 +19,7 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+decodeU
  const panel=page.locator('#shopCompanionWorkspace');
  await page.locator('[data-module-tab="predict:shopCompanion"]').click();
  await panel.locator('#start').waitFor();
- assert(await panel.locator('#start').isDisabled());assert.equal(await panel.locator('input[type=file],#max').count(),0);
+ assert(await panel.locator('#start').isDisabled());const guide=panel.locator('#rngGuide');assert.equal(await guide.getAttribute('open'),null);await guide.locator('summary').click();assert.notEqual(await guide.getAttribute('open'),null);assert.match(await guide.textContent(),/자동우편 3회\(약 15분\)까지 실측 검증/);await guide.locator('summary').click();assert.equal(await guide.getAttribute('open'),null);assert.equal(await panel.locator('input[type=file],#max').count(),0);
  assert.equal(await panel.locator('details').filter({hasText:'사전 예측 검증 기록'}).getAttribute('open'),null);
  const upload=async data=>page.locator('#file').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
  const role=(ID)=>({ID,Name:'Synthetic role',Level:90,ZiZhi:153,Sex:1,BornTalent:{ID:0,S:31,RC:0},Talents:[]});
