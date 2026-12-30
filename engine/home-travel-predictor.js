@@ -4,7 +4,7 @@ function mount(host,save){
  if(!host||typeof host.querySelector!=='function')throw Error('유력 예측기 호스트가 없습니다.');
  if(host.homeTravel){host.homeTravel.setSave(save);return host.homeTravel}
  const root=host;
- root.innerHTML="<div class=\"native-predict-layout home-layout\"><div class=\"predict-col\"><section class=\"card\"><h3>유력 목표</h3><div class=\"grid\">\n<label>동료<select id=\"ht-role\"></select></label>\n<label>말뚝<select id=\"ht-horse\"><option value=\"1\">1번 말뚝 · 관찰</option><option value=\"2\">2번 말뚝 · 말 관찰</option></select></label>\n</div><p class=\"muted fine\">1번 기본 말뚝 = 관찰 · 2번 추가 말뚝 = 말 관찰. 겹쳐 설치했을 때는 위·아래 순서가 아닌 메뉴 이름으로 구분하세요.</p><p id=\"ht-saveStatus\" class=\"muted fine\" role=\"status\">메인에서 불러온 세이브를 기다리는 중입니다.</p><div id=\"ht-goals\" class=\"goals\" style=\"margin-top:12px\"></div>\n<p><label class=\"check\"><input type=\"checkbox\" id=\"ht-prof\" disabled> 무공 수위 +1</label><small id=\"ht-profStatus\"></small></p>\n<p id=\"ht-uncertain\" class=\"warn fine\" hidden>2번 말뚝 녹련석은 원본 가중치 초기화 누락이 있어 0·20 두 경우를 계산합니다. 두 경우에 모두 만족하는 경로만 추천합니다.</p></section></div><div class=\"predict-col\"><section class=\"card\"><h3>관찰 / 말 관찰</h3><div class=\"row\"><label style=\"flex:2\">게임 재실행 시각<input type=\"datetime-local\" id=\"ht-start\" step=\"1\"></label><button id=\"ht-now\" class=\"btn primary\" type=\"button\">지금 기록</button></div>\n<details><summary>난수 탐색 설정</summary><div class=\"grid\" style=\"margin-top:8px\"><label>시각 오차 (초)<input type=\"number\" id=\"ht-radius\" min=\"0\" max=\"120\" step=\"1\" value=\"10\"></label><label>첫 관찰 전 최대 소비<input type=\"number\" id=\"ht-skip\" min=\"0\" max=\"10000\" step=\"1\" value=\"500\"></label><label>추가 관찰 탐색 상한<input type=\"number\" id=\"ht-maxAdvance\" value=\"500\" min=\"0\" max=\"10000\" step=\"1\"></label></div></details>\n<p class=\"muted fine\">연속으로 관찰한 대사를 순서대로 선택하세요. 식별 전 10회 이상, 후보 1개 식별 후 2회 추가 검증.</p>\n<div class=\"obs\" id=\"ht-obsButtons\"></div><div id=\"ht-observations\" class=\"out stats\">관측 0회</div>\n<div class=\"row\" style=\"margin-top:10px\"><button id=\"ht-identify\" class=\"btn primary\" type=\"button\">난수 식별</button><button id=\"ht-undo\" class=\"btn\" type=\"button\">되돌리기</button><button id=\"ht-clear\" class=\"btn\" type=\"button\">새 관찰</button></div>\n<p id=\"ht-rngStatus\" class=\"muted\" role=\"status\">대사를 입력하세요.</p></section><section class=\"card\"><h3>이번 유력 예측</h3><div class=\"row\"><button id=\"ht-predict\" class=\"btn primary\" disabled type=\"button\">목표까지 탐색</button></div>\n<div id=\"ht-result\" class=\"out\" role=\"status\">난수 식별 후 계산하세요.</div><div id=\"ht-guide\" hidden style=\"margin-top:12px\"><p id=\"ht-step\" class=\"step stats\"></p><div id=\"ht-path\" class=\"pathlist\"></div><p class=\"muted fine\">실제로 말 관찰한 대사를 위 버튼으로 입력하면 남은 횟수를 확인할 수 있습니다.</p></div><div id=\"ht-rewardList\"></div>\n<p class=\"muted fine\">파견 후에는 새 관찰로 다시 식별하세요. 실측 검증 전이므로 관찰과 파견 사이 다른 행동은 피하세요.</p></section></div></div>";
+ root.innerHTML="<div class=\"native-predict-layout home-layout\"><div class=\"predict-col\"><section class=\"card\"><h3>유력 목표</h3><div class=\"grid\">\n<label>동료<select id=\"ht-role\"></select></label>\n<label>말뚝<select id=\"ht-horse\"><option value=\"1\">1번 말뚝 · 관찰</option><option value=\"2\">2번 말뚝 · 말 관찰</option></select></label>\n</div><p class=\"muted fine\">1번 기본 말뚝 = 관찰 · 2번 추가 말뚝 = 말 관찰. 겹쳐 설치했을 때는 위·아래 순서가 아닌 메뉴 이름으로 구분하세요.</p><p id=\"ht-saveStatus\" class=\"muted fine\" role=\"status\">메인에서 불러온 세이브를 기다리는 중입니다.</p><div id=\"ht-goals\" class=\"goals\" style=\"margin-top:12px\"></div>\n<p><label class=\"check\"><input type=\"checkbox\" id=\"ht-prof\" disabled> 무공 수위 +1</label><small id=\"ht-profStatus\"></small></p>\n<p id=\"ht-uncertain\" class=\"warn fine\" hidden>2번 말뚝 녹련석은 원본 가중치 초기화 누락이 있어 0·20 두 경우를 계산합니다. 두 경우에 모두 만족하는 경로만 추천합니다.</p></section></div><div class=\"predict-col\"><section class=\"card\"><h3>관찰 / 말 관찰</h3><div class=\"row\"><label style=\"flex:2\">게임 재실행 시각<input type=\"datetime-local\" id=\"ht-start\" step=\"1\"></label><button id=\"ht-now\" class=\"btn primary\" type=\"button\">지금 기록</button></div>\n<details><summary>난수 탐색 설정</summary><div class=\"grid\" style=\"margin-top:8px\"><label>시각 오차 (초)<input type=\"number\" id=\"ht-radius\" min=\"0\" max=\"120\" step=\"1\" value=\"10\"></label><label>첫 관찰 전 최대 소비<input type=\"number\" id=\"ht-skip\" min=\"0\" max=\"10000\" step=\"1\" value=\"500\"></label><label>추가 관찰 탐색 상한<input type=\"number\" id=\"ht-maxAdvance\" value=\"500\" min=\"0\" max=\"10000\" step=\"1\"></label></div></details>\n<p class=\"muted fine\">연속으로 관찰한 대사를 순서대로 선택하세요. 10회부터 자동 탐색, 후보 1개 식별 후 2회 추가 검증.</p>\n<div class=\"obs\" id=\"ht-obsButtons\"></div><div id=\"ht-observations\" class=\"out stats\">관측 0회</div>\n<div class=\"row\" style=\"margin-top:10px\"><button id=\"ht-undo\" class=\"btn\" type=\"button\">되돌리기</button><button id=\"ht-clear\" class=\"btn\" type=\"button\">새 관찰</button></div>\n<p id=\"ht-rngStatus\" class=\"muted\" role=\"status\">대사를 입력하세요.</p></section><section class=\"card\"><h3>이번 유력 예측</h3><div class=\"row\"><button id=\"ht-predict\" class=\"btn primary\" disabled type=\"button\">목표까지 탐색</button></div>\n<div id=\"ht-result\" class=\"out\" role=\"status\">난수 식별 후 계산하세요.</div><div id=\"ht-guide\" hidden style=\"margin-top:12px\"><p id=\"ht-step\" class=\"step stats\"></p><div id=\"ht-path\" class=\"pathlist\"></div><p class=\"muted fine\">실제로 말 관찰한 대사를 위 버튼으로 입력하면 남은 횟수를 확인할 수 있습니다.</p></div><div id=\"ht-rewardList\"></div>\n<p class=\"muted fine\">파견 후에는 새 관찰로 다시 식별하세요. 실측 검증 전이므로 관찰과 파견 사이 다른 행동은 피하세요.</p></section></div></div>";
  const instance=initialize(root);
  const onSave=e=>instance.setSave(e.detail);
  global.addEventListener('nangman-save-changed',onSave);
@@ -228,31 +228,31 @@ function renderGuide(){
  if(left>40){const b=document.createElement('span');b.className='chip';b.textContent='외 '+(left-40)+'회';$('path').append(b)}
 }
 function record(i){
- if(busy)return;
  observations.push(i);showObs();
- if(!state){status('관측 '+observations.length+'회 · '+(observations.length>=10?'난수 식별 가능':'10회 이상 입력'));return}
+ if(!state){identifyNow();return}
  const next=state.clone();
- if(E.observe(next)!==i){state=null;verified=0;clearPlan('관찰 불일치 · 현재 난수 재식별 필요');status('관찰 불일치. 다른 행동 또는 난수 소비 가능성. 새 관찰을 시작하거나 다시 식별하세요.');return}
+ if(E.observe(next)!==i){state=null;verified=0;clearPlan('관찰 불일치 · 현재 난수 재식별 필요');identifyNow();return}
  state=next;verified++;status('후보 1개 · 추가 검증 '+verified+'회 일치'+(verified>=2?' · 예측 가능':' · 한 번 더 관찰'));
+ if(verified===2&&!$('predict').disabled){$('predict').onclick();return;}
  if(activePlan){
   if(activePlan.path.length&&activePlan.path[0]===i){activePlan.path.shift();renderGuide();if(!activePlan.path.length)write('result','목표 대사 모두 일치 · 바로 유력 파견')}
   else clearPlan('추가 관찰로 난수가 변경됨 · 다시 탐색하세요.');
  }
 }
 for(let i=0;i<short.length;i++){const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=short[i];b.onclick=()=>record(i);$('obsButtons').append(b)}
-function reset(msg,clearObs){request++;busy=false;$('identify').disabled=false;if(clearObs)observations=[];state=null;verified=0;showObs();clearPlan('난수를 다시 식별하세요.');status(msg)}
-$('undo').onclick=()=>{if(observations.length)observations.pop();reset('다시 식별하세요.',false)};
+function reset(msg,clearObs){request++;busy=false;if(clearObs)observations=[];state=null;verified=0;showObs();clearPlan('난수를 다시 식별하세요.');status(msg)}
+$('undo').onclick=()=>{if(observations.length)observations.pop();identifyNow()};
 $('clear').onclick=()=>reset('새 관찰 시작 · 재실행 시각은 그대로 유지',true);
-for(const id of ['start','radius','skip'])$(id).onchange=()=>reset('탐색 설정 변경 · 다시 식별하세요.',false);
+for(const id of ['start','radius','skip'])$(id).onchange=()=>identifyNow();
 function timeNow(){const now=new Date();return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,19)}
 $('start').value=timeNow();$('now').onclick=()=>{$('start').value=timeNow();reset('실행 시각 기록 · 새 관찰을 시작하세요.',true)};
-$('identify').onclick=()=>{
- if(observations.length<10){status('대사를 10회 이상 입력하세요.');return}
+function identifyNow(){
+ if(observations.length<10){reset('관측 '+observations.length+'회 · 10회부터 자동 탐색',false);return}
  const t=Math.floor(new Date($('start').value).getTime()/1000),radius=Number($('radius').value),skip=Number($('skip').value),o=observations.slice();
- if(!Number.isSafeInteger(t)){status('게임 재실행 시각을 입력하세요.');return}
- reset('난수 탐색 중…',false);busy=true;$('identify').disabled=true;ready();const token=++request;
- setTimeout(()=>{if(token!==request)return;try{const cs=E.findCandidates(t,radius,skip,o);state=cs.length===1?cs[0].state:null;verified=0;status('일치 후보 '+cs.length+'개 · '+(cs.length===1?'말 관찰 2회 추가 검증':cs.length?'관측을 추가하고 다시 식별':'재실행 시각 및 초기 소비 범위 확인'))}catch(e){status(e.message)}finally{busy=false;$('identify').disabled=false;ready()}},10);
-};
+ if(!Number.isSafeInteger(t)){reset('게임 재실행 시각을 입력하세요.',false);return}
+ reset('난수 탐색 중…',false);busy=true;ready();const token=++request;
+ setTimeout(()=>{if(token!==request)return;try{const cs=E.findCandidates(t,radius,skip,o);state=cs.length===1?cs[0].state:null;verified=0;status('일치 후보 '+cs.length+'개 · '+(cs.length===1?'말 관찰 2회 추가 검증':cs.length?'관측을 계속 입력하세요.':'재실행 시각 및 초기 소비 범위 확인'))}catch(e){status(e.message)}finally{if(token===request){busy=false;ready()}}},10);
+}
 function renderRewards(results){
  const root=$('rewardList');root.replaceChildren();const first=results[0];
  for(const r of first.rewards){
