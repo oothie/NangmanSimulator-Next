@@ -3977,7 +3977,7 @@ function dailyMarketView(){
   '<input id="marketQuery" type="search" placeholder="한국어 이름 / 아이템 ID / 상품 ID 검색" value="'+escape(marketQuery)+'" aria-label="암시장 상품 검색">'+
  '<label class="market-period-label">정시 교체 예측 범위 <select id="marketPeriods">'+[3,6,9,12,30,60].map(x=>
  '<option value="'+x+'" '+(x===periods?'selected':'')+'>'+x+'회</option>').join('')+'</select></label>'+
- '<p class="micro">정시 갱신만 하는 경우와 즉시 원보 갱신을 별도로 예측 · '+lookup.length+'종</p>'+
+ '<div id="marketSearchResults"><p class="micro">정시 갱신만 하는 경우와 즉시 원보 갱신을 별도로 예측 · '+lookup.length+'종</p>'+
  (marketQuery.trim()?marketListPager(listBounds)+'<div class="market-search-results">'+shownItems.map(item=>{
   const timedEvent=timedTargets.find(x=>x.item.id===item.id);
   const paidEvent=paidTargets.find(x=>x.item.id===item.id&&x.via==='paid');
@@ -3987,7 +3987,7 @@ function dailyMarketView(){
    ' · 정시 교체만: '+(timedEvent?escape(marketDate(timedEvent.when)):state.seedOk?'범위 내 미발견':'시드 미연결')+
    ' · 지금 원보 갱신: '+(paidEvent?'갱신 '+escape(paidEvent.label.replace(/[^0-9]/g,''))+'회차':!state.seedOk?'시드 미연결':!allowance.known?'갱신 횟수 미확인':allowance.left===0?'잔여 갱신 없음':'잔여 횟수 내 미발견')+
    '</small></div>';
- }).join('')+'</div>'+marketListPager(listBounds):'<p class="micro">상품명 또는 ID를 입력하세요.</p>')+'</section>'+
+ }).join('')+'</div>'+marketListPager(listBounds):'<p class="micro">상품명 또는 ID를 입력하세요.</p>')+'</div></section>'+
  '<section class="market-section" data-market-panel="search"><h4>암시장 전체 상품 후보</h4>'+
  '<p class="micro">미출시·제한 상품이 포함될 수 있습니다. 개별 상품의 가중치는 구매 확률을 직접 의미하지 않습니다.</p>'+
  '<details id="marketCatalogueDetails"><summary>현재 구매 가능한 후보 '+state.available.length+'종 · 품절 '+state.soldOut.length+'종</summary>'+marketListPager(listBounds)+
@@ -5949,10 +5949,10 @@ function yyAccountMappedLootView(root,mapName){
  '<nav class="account-loot-filters" aria-label="지도 획득 상태">'+[
   ['active','진행 중'],['untouched','획득 기록 없음'],['complete','기록상 전부 획득'],['all','전체 지역']
  ].map(([id,title])=>'<button type="button" data-loot-filter="'+id+'" class="btn '+(accountLootFilter===id?'primary':'')+'">'+title+'</button>').join('')+'</nav>'+
- '<p class="micro">'+(visible.length?first+1:0)+'–'+(first+visible.length)+' / '+filtered.length+'곳</p>'+
+ '<div id="accountMapResults"><p class="micro">'+(visible.length?first+1:0)+'–'+(first+visible.length)+' / '+filtered.length+'곳</p>'+
  (cards?'<div class="account-resource-list">'+cards+'</div>':'<p class="micro">조건에 맞는 지역이 없습니다.</p>')+
  accountPager('map',accountMapPage,pages)+
- '</section>';
+ '</div></section>';
 }
 
 let accountJianghuLists=null;
@@ -6654,6 +6654,20 @@ function renderMainView(html){
  }
  host.innerHTML=html;
 }
+function bindAccountMapSearchResults(){document.querySelectorAll('[data-map-detail]').forEach(el=>el.addEventListener('toggle',()=>{if(!el.isConnected||!el.open||el.querySelector('.account-map-detail')||!save)return;const root=Array.isArray(save)?save[0]:save,original=window.NangmanMapLoot60014;if(!root||!Array.isArray(original))return;const m=accountMapModel(root,original,yyAccountMapName).byMap.get(el.dataset.mapDetail);if(m)el.insertAdjacentHTML('beforeend',accountMapDetail(m));}));}
+function bindAccountSearchPages(){document.querySelectorAll('[data-account-page]').forEach(b=>b.onclick=()=>{if(b.disabled)return;const [kind,n]=b.dataset.accountPage.split(':');if(kind==='growth')accountGrowthPage=Number(n);else if(kind==='map')accountMapPage=Number(n);render();document.querySelector('.account-growth-switch,.account-loot-filters')?.scrollIntoView({block:'start'});});}
+function bindMarketSearchPages(){document.querySelectorAll('[data-market-page]').forEach(el=>el.onclick=()=>{if(el.disabled)return;const fromCatalogue=Boolean(el.closest('#marketCatalogueDetails')),open=$('marketCatalogueDetails')?.open;marketListPage+=el.dataset.marketPage==='next'?1:-1;render();if(open&&$('marketCatalogueDetails'))$('marketCatalogueDetails').open=true;const target=fromCatalogue?$('marketCatalogueDetails'):document.querySelector('.market-search-results');target?.scrollIntoView({block:'start'});});}
+function searchMarkup(html){const template=document.createElement('template');template.innerHTML=html;return template.content;}
+function refreshAccountMapSearch(){
+ const host=$('accountMapResults');if(!host)return;
+ const next=searchMarkup(yyAccountRecordAndResourceView('map')).querySelector('#accountMapResults');if(!next)return;
+ host.replaceWith(next);bindAccountMapSearchResults();bindAccountSearchPages();hideInternalExplanationNotes();
+}
+function refreshMarketSearch(){
+ const host=$('marketSearchResults'),catalogue=$('marketCatalogueDetails');if(!host||!catalogue)return;
+ const next=searchMarkup(dailyMarketView()),results=next.querySelector('#marketSearchResults'),nextCatalogue=next.querySelector('#marketCatalogueDetails');if(!results||!nextCatalogue)return;
+ nextCatalogue.open=catalogue.open;host.replaceWith(results);catalogue.replaceWith(nextCatalogue);bindMarketSearchPages();hideInternalExplanationNotes();
+}
 function render(){
  ensureWikiData();
  if(v==='character'&&characterSearchComposing&&$('characterSearch')?.isConnected){characterRenderDeferred=true;return;}
@@ -6694,12 +6708,12 @@ if($('retryCombatEngine'))$('retryCombatEngine').onclick=()=>{featureLoads.delet
  if($('retryMapLoot'))$('retryMapLoot').onclick=()=>{featureLoads.delete('map');render()};
  if(v==='account'&&accountTab==='jianghu')bindAccountJianghuLists();
  if(v==='account'&&accountTab==='growth')bindAccountGrowthCards();
- if(v==='account'&&accountTab==='map')document.querySelectorAll('[data-map-detail]').forEach(el=>el.addEventListener('toggle',()=>{if(!el.isConnected||!el.open||el.querySelector('.account-map-detail')||!save)return;const root=Array.isArray(save)?save[0]:save,original=window.NangmanMapLoot60014;if(!root||!Array.isArray(original))return;const m=accountMapModel(root,original,yyAccountMapName).byMap.get(el.dataset.mapDetail);if(m)el.insertAdjacentHTML('beforeend',accountMapDetail(m));}));
+ if(v==='account'&&accountTab==='map')bindAccountMapSearchResults();
 if($('wikiRetrySource'))$('wikiRetrySource').onclick=()=>{retryWikiIcons();retryWikiReferences();if(wikiSourceError){wikiOriginalLoad=null;wikiSourceError='';}if(featureLoads.get('wikiStatus')?.status==='error')featureLoads.delete('wikiStatus');if(featureLoads.get('wikiMartial')?.status==='error')featureLoads.delete('wikiMartial');if(featureLoads.get('wikiEquip')?.status==='error')featureLoads.delete('wikiEquip');ensureWikiData();render()};
 if($('homeLoadJson'))$('homeLoadJson').onclick=()=>$('file').click();
 if($('homeClearJson'))$('homeClearJson').onclick=clearHomeSave;
 if($('harFile'))$('harFile').onchange=e=>{const file=e.target.files?.[0];if(file)convertHomeHar(file)};
-if($('homeHarDownload'))$('homeHarDownload').onclick=downloadHomeJson;document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{if(sub===b.dataset.sub)return;sub=b.dataset.sub;render()});if($('mobileWashRoleSelect'))$('mobileWashRoleSelect').onchange=e=>selectWashRole(e.target.value);document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>selectWashRole(b.dataset.role));if($('washExtraRetry'))$('washExtraRetry').onclick=()=>{washExtraRoot=null;ensureWashExtra();render()};document.querySelectorAll('[data-character-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.characterRole);characterTab='panel';invalidateWashLink(roles[selected]?.id);render()});const accountAll=document.querySelector('[data-account-all]');if(accountAll)accountAll.onclick=()=>{accountTab='growth';if(v==='account'&&!equipDetail)render();else navigateMainView('account');};if($('downloadAccountCultivation'))$('downloadAccountCultivation').onclick=yyDownloadAccountCultivation;document.querySelectorAll('[data-account-tab]').forEach(b=>b.onclick=()=>{accountTab=b.dataset.accountTab;render()});document.querySelectorAll('[data-account-growth]').forEach(b=>b.onclick=()=>{accountGrowthMode=b.dataset.accountGrowth;accountGrowthPage=1;render()});document.querySelectorAll('[data-loot-filter]').forEach(b=>b.onclick=()=>{accountLootFilter=b.dataset.lootFilter;accountMapPage=1;render()});document.querySelectorAll('[data-account-page]').forEach(b=>b.onclick=()=>{if(b.disabled)return;const [kind,n]=b.dataset.accountPage.split(':');if(kind==='growth')accountGrowthPage=Number(n);else if(kind==='map')accountMapPage=Number(n);render();document.querySelector('.account-growth-switch,.account-loot-filters')?.scrollIntoView({block:'start'});});if($('accountMapSearch')){const field=$('accountMapSearch');const apply=()=>{const value=field.value.normalize('NFC');if(value===accountMapSearch)return;accountMapSearch=value;accountMapPage=1;const pos=field.selectionStart;render();const next=$('accountMapSearch');if(next){next.focus();if(pos!=null)next.setSelectionRange(pos,pos);}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}document.querySelectorAll('[data-character-jump]').forEach(el=>el.onclick=()=>{selected=Number(el.dataset.characterJump);invalidateWashLink(roles[selected]?.id);characterTab='training';if(v==='character'&&!equipDetail)render();else navigateMainView('character')});if($('mobileCharacterSelect'))$('mobileCharacterSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};if($('characterSearch')){const field=$('characterSearch');const apply=()=>{const value=field.value.normalize('NFC');if(characterFilter!==value){characterFilter=value;filterCharacterPicker($('view'),value);}};const finish=()=>{characterSearchComposing=false;apply();if(characterRenderDeferred){characterRenderDeferred=false;requestAnimationFrame(()=>{if(v==='character')render();});}};field.oncompositionstart=()=>{characterSearchComposing=true};field.oncompositionend=finish;field.onblur=finish;field.oninput=e=>{if(!e.isComposing&&!characterSearchComposing)apply()};}if($('search')){const field=$('search');const apply=()=>{const value=field.value.normalize('NFC');if(value!==filter){filter=value;filterWashPicker($('view'),value);}};const finish=()=>{washSearchComposing=false;apply();if(washRenderDeferred){washRenderDeferred=false;requestAnimationFrame(()=>{if(v==='wash')render();});}};field.oncompositionstart=()=>{washSearchComposing=true};field.oncompositionend=finish;field.onblur=finish;field.oninput=e=>{if(!e.isComposing&&!washSearchComposing)apply()};};if($('marketQuery')){const field=$('marketQuery');const apply=()=>{const nextValue=field.value.normalize('NFC');if(nextValue===marketQuery)return;marketPanel='search';marketQuery=nextValue;marketListPage=1;const caret=field.selectionStart;render();const next=$('marketQuery');if(next){next.focus();if(caret!=null)next.setSelectionRange(caret,caret)}};field.oncompositionend=apply;field.oninput=e=>{if(!e.isComposing)apply()};}
+if($('homeHarDownload'))$('homeHarDownload').onclick=downloadHomeJson;document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{if(sub===b.dataset.sub)return;sub=b.dataset.sub;render()});if($('mobileWashRoleSelect'))$('mobileWashRoleSelect').onchange=e=>selectWashRole(e.target.value);document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>selectWashRole(b.dataset.role));if($('washExtraRetry'))$('washExtraRetry').onclick=()=>{washExtraRoot=null;ensureWashExtra();render()};document.querySelectorAll('[data-character-role]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.characterRole);characterTab='panel';invalidateWashLink(roles[selected]?.id);render()});const accountAll=document.querySelector('[data-account-all]');if(accountAll)accountAll.onclick=()=>{accountTab='growth';if(v==='account'&&!equipDetail)render();else navigateMainView('account');};if($('downloadAccountCultivation'))$('downloadAccountCultivation').onclick=yyDownloadAccountCultivation;document.querySelectorAll('[data-account-tab]').forEach(b=>b.onclick=()=>{accountTab=b.dataset.accountTab;render()});document.querySelectorAll('[data-account-growth]').forEach(b=>b.onclick=()=>{accountGrowthMode=b.dataset.accountGrowth;accountGrowthPage=1;render()});document.querySelectorAll('[data-loot-filter]').forEach(b=>b.onclick=()=>{accountLootFilter=b.dataset.lootFilter;accountMapPage=1;render()});bindAccountSearchPages();if($('accountMapSearch')){const field=$('accountMapSearch');const apply=()=>{const value=field.value.normalize('NFC');if(value===accountMapSearch)return;accountMapSearch=value;accountMapPage=1;refreshAccountMapSearch();};field.oncompositionend=apply;field.oninput=apply;field.onsearch=apply;}document.querySelectorAll('[data-character-jump]').forEach(el=>el.onclick=()=>{selected=Number(el.dataset.characterJump);invalidateWashLink(roles[selected]?.id);characterTab='training';if(v==='character'&&!equipDetail)render();else navigateMainView('character')});if($('mobileCharacterSelect'))$('mobileCharacterSelect').onchange=e=>{selected=Number(e.target.value);invalidateWashLink(roles[selected]?.id);render()};if($('characterSearch')){const field=$('characterSearch');const apply=()=>{const value=field.value.normalize('NFC');if(characterFilter!==value){characterFilter=value;filterCharacterPicker($('view'),value);}};const finish=()=>{characterSearchComposing=false;apply();if(characterRenderDeferred){characterRenderDeferred=false;requestAnimationFrame(()=>{if(v==='character')render();});}};field.oncompositionstart=()=>{characterSearchComposing=true};field.oncompositionend=finish;field.onblur=finish;field.oninput=apply;field.onsearch=apply;}if($('search')){const field=$('search');const apply=()=>{const value=field.value.normalize('NFC');if(value!==filter){filter=value;filterWashPicker($('view'),value);}};const finish=()=>{washSearchComposing=false;apply();if(washRenderDeferred){washRenderDeferred=false;requestAnimationFrame(()=>{if(v==='wash')render();});}};field.oncompositionstart=()=>{washSearchComposing=true};field.oncompositionend=finish;field.onblur=finish;field.oninput=apply;field.onsearch=apply;};if($('marketQuery')){const field=$('marketQuery');const apply=()=>{const nextValue=field.value.normalize('NFC');if(nextValue===marketQuery)return;marketPanel='search';marketQuery=nextValue;marketListPage=1;refreshMarketSearch();};field.oncompositionend=apply;field.oninput=apply;field.onsearch=apply;}
 if($('marketPeriods'))$('marketPeriods').onchange=e=>{marketPeriods=Number(e.target.value);render()};
 if($('marketVipSelect'))$('marketVipSelect').onchange=e=>{stopMarketStrategy();marketStrategyResults=null;setMarketVip(e.target.value);marketSimStep=0;marketAutoStep=0;marketSimActions=[];render()};
 if($('marketSlotsSelect'))$('marketSlotsSelect').onchange=e=>{stopMarketStrategy();marketStrategyResults=null;marketSlotsOverride=Number(e.target.value);marketSimStep=0;marketAutoStep=0;marketSimActions=[];marketStrategyResults=null;render()};
@@ -6774,7 +6788,7 @@ if($('marketStrategyRun'))$('marketStrategyRun').onclick=()=>{
 };
 document.querySelectorAll('[data-market-panel]').forEach(el=>{el.hidden=el.dataset.marketPanel!==marketPanel});
 document.querySelectorAll('[data-market-tab]').forEach(el=>el.onclick=()=>{marketPanel=el.dataset.marketTab;render()});
- document.querySelectorAll('[data-market-page]').forEach(el=>el.onclick=()=>{if(el.disabled)return;const fromCatalogue=Boolean(el.closest('#marketCatalogueDetails')),open=$('marketCatalogueDetails')?.open;marketListPage+=el.dataset.marketPage==='next'?1:-1;render();if(open&&$('marketCatalogueDetails'))$('marketCatalogueDetails').open=true;const target=fromCatalogue?$('marketCatalogueDetails'):document.querySelector('.market-search-results');target?.scrollIntoView({block:'start'});});
+ bindMarketSearchPages();
 
 if($('marketSimNext'))$('marketSimNext').onclick=()=>{marketSimActions.push('paid');render()};
 if($('marketAutoNext'))$('marketAutoNext').onclick=()=>{marketSimActions.push('auto');render()};
@@ -6803,8 +6817,8 @@ document.querySelectorAll('[data-module-tab]').forEach(el=>el.onclick=()=>{const
  };
  field.oncompositionstart=()=>{wikiSearchComposing=true};
  field.oncompositionend=()=>{finishWikiComposition();apply()};
- field.oninput=e=>{if(!e.isComposing&&!wikiSearchComposing)apply()};
- field.onsearch=()=>{if(!wikiSearchComposing)apply()};
+ field.oninput=apply;
+ field.onsearch=apply;
  field.onblur=()=>{finishWikiComposition();apply()};
  field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&!wikiSearchComposing)apply()};
 }
@@ -7276,7 +7290,7 @@ function updateNativeEquipment(area){
  if(nativeEquipmentPending)return;
  const owner=nativeEquipmentHost;
  const current=()=>owner===nativeEquipmentHost&&!nativeEquipmentDisabled&&v==='equip'&&nativeEquipmentVisible;
- const path='./engine/equipment-native.js?rev=20261213-compact-copy'+(nativeEquipmentAttempt?'&retry='+nativeEquipmentAttempt:'');
+ const path='./engine/equipment-native.js?rev=20261231-owned-search'+(nativeEquipmentAttempt?'&retry='+nativeEquipmentAttempt:'');
  nativeEquipmentPending=Promise.all([loadFeatureScript(...featureScripts.wikiEquip[0]),import(path)]).then(async ([,module])=>{
   if(!current())return;
   const instance=await module.createEquipmentView({onOpen:nativeEquipmentOpenDetail,onClose:nativeEquipmentCloseDetail,onTabChange:tab=>{if(equipDetail)equipDetail.mode=({xl:'refine',mj:'mangjing',cl:'strong',route:'route'})[tab]||'route';}});
