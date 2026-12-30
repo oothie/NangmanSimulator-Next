@@ -1404,7 +1404,7 @@ html[data-theme="ink"] :is(
 .native-predictor .muted{overflow-wrap:anywhere}.native-predictor .obs,.native-predictor .dialogues{display:grid;gap:6px;margin:8px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
 .native-predictor .dialogues{grid-template-columns:repeat(5,minmax(0,1fr))}.native-predictor .obs button,.native-predictor .dialogues button{padding:8px 4px;min-height:44px;text-align:center}
 .native-predictor .dialogues button{display:grid;gap:3px;line-height:1.3}.native-predictor .dialogues b{color:var(--gold);font-size:17px}
-.native-predictor .obs .next{border:2px solid var(--gold);background:#a88a4e25;font-weight:700}
+.native-predictor .home-layout .obs{grid-template-columns:repeat(4,minmax(0,1fr))}.native-predictor .home-layout .obs button{display:grid;gap:5px;min-height:76px;padding:10px 6px;font-size:15px;line-height:1.35;align-content:center}.native-predictor .home-layout .obs b{color:var(--gold);font-size:19px}.native-predictor .home-layout .reward>div{margin-top:6px}@media(max-width:600px){.native-predictor .home-layout .obs{grid-template-columns:repeat(2,minmax(0,1fr))}}.native-predictor .obs .next{border:2px solid var(--gold);background:#a88a4e25;font-weight:700}
 .native-predictor .out,.native-predictor .status,.native-predictor .sequence{padding:10px 12px;margin:8px 0;background:var(--paper);border:1px solid var(--border);border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 .native-predictor .notice{margin:0 0 12px;border-radius:5px}.native-predictor .warn{color:var(--gold)}.native-predictor .ok,.native-predictor .good{color:var(--green)}
 .native-predictor .stats{font-variant-numeric:tabular-nums}.native-predictor .fish-layout .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.native-predictor .stat strong{display:block;font-size:20px;color:var(--green)}
@@ -1527,7 +1527,7 @@ html[data-theme="ink"] :is(
 <!-- Original yy-sim complete calculation sources; keep sanbujin cultivation data intact. -->
 <script src="./vendor/yysim/data.js"></script>
 <script src="./engine/eastsea-fish-predictor.js?rev=20261231-release"></script>
-<script src="./engine/home-travel-predictor.js?rev=20261231-time-window"></script>
+<script src="./engine/home-travel-predictor.js?rev=20261231-chain-ui"></script>
 <!-- Full yy-sim combat reference data loads on demand, without replacing sanbujin globals. -->
 <script>
 (()=>{'use strict';const tabs=[['wash','세수'],['equip','장비'],['character','인물'],['account','계정'],['wiki','백과'],['drop','드랍'],['quest','임무'],['predict','예측']];if(location.hash==='#daily')history.replaceState(null,'','#predict');let v=(['home','wash','character','account','wiki','drop','quest','save','equip','predict'].includes(location.hash.slice(1))?location.hash.slice(1):'home'),sub='sim',save=null,filename='',roles=[],selected=0,filter='',harDownloadBlob=null,homeNotice='',harBusy=false;

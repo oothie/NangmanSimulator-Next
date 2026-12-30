@@ -4,7 +4,7 @@ function mount(host,save){
  if(!host||typeof host.querySelector!=='function')throw Error('유력 예측기 호스트가 없습니다.');
  if(host.homeTravel){host.homeTravel.setSave(save);return host.homeTravel}
  const root=host;
- root.innerHTML="<div class=\"notice warn\"><strong>말뚝 메뉴를 열기만 하면 난수가 진행되지 않습니다.</strong><p>1번 말뚝은 ‘관찰’, 2번 말뚝은 ‘말 관찰’을 직접 누르세요. 관찰할 때마다 난수가 1회 진행되고 네 가지 대사 중 하나가 나옵니다. 말이 유력 중이면 고정 대사만 나오고 난수를 소비하지 않으므로, 말이 마구간에 있는 말뚝에서 관찰하세요.</p></div><div class=\"native-predict-layout home-layout\"><div class=\"predict-col\"><section class=\"card\"><h3>유력 목표</h3><div class=\"grid\">\n<label>동료<select id=\"ht-role\"></select></label>\n<label>말뚝<select id=\"ht-horse\"><option value=\"1\">1번 말뚝 · 관찰</option><option value=\"2\">2번 말뚝 · 말 관찰</option></select></label>\n</div><p class=\"muted fine\">1번 기본 말뚝 = 관찰 · 2번 추가 말뚝 = 말 관찰. 겹쳐 설치했을 때는 위·아래 순서가 아닌 메뉴 이름으로 구분하세요.</p><p id=\"ht-saveStatus\" class=\"muted fine\" role=\"status\">메인에서 불러온 세이브를 기다리는 중입니다.</p><div id=\"ht-goals\" class=\"goals\" style=\"margin-top:12px\"></div>\n<p><label class=\"check\"><input type=\"checkbox\" id=\"ht-prof\" disabled> 무공 수위 +1</label><small id=\"ht-profStatus\"></small></p>\n<p id=\"ht-uncertain\" class=\"warn fine\" hidden>2번 말뚝 녹련석은 원본 가중치 초기화 누락이 있어 0·20 두 경우를 계산합니다. 두 경우에 모두 만족하는 경로만 추천합니다.</p></section></div><div class=\"predict-col\"><section class=\"card\"><h3>관찰 / 말 관찰</h3><div class=\"row\"><label style=\"flex:2\">게임 재실행 시각 (한국 시간)<input type=\"datetime-local\" id=\"ht-start\" step=\"1\"></label><button id=\"ht-now\" class=\"btn primary\" type=\"button\">지금 기록</button></div>\n<details><summary>난수 탐색 설정</summary><div class=\"grid\" style=\"margin-top:8px\"><label>시각 오차 ±초<input type=\"number\" id=\"ht-radius\" min=\"0\" max=\"3600\" step=\"1\" value=\"60\"></label><label>첫 관찰 전 최대 소비<input type=\"number\" id=\"ht-skip\" min=\"0\" max=\"10000\" step=\"1\" value=\"500\"></label><label>추가 관찰 탐색 상한<input type=\"number\" id=\"ht-maxAdvance\" value=\"500\" min=\"0\" max=\"10000\" step=\"1\"></label></div></details>\n<p class=\"muted fine\">연속으로 관찰한 대사를 순서대로 선택하세요. 첫 관찰부터 자동 탐색, 후보 1개가 되면 같은 버튼으로 2회 추가 검증.</p>\n<div class=\"obs\" id=\"ht-obsButtons\"></div><div id=\"ht-observations\" class=\"out stats\">관측 0회</div>\n<div class=\"row\" style=\"margin-top:10px\"><button id=\"ht-undo\" class=\"btn\" type=\"button\">되돌리기</button><button id=\"ht-clear\" class=\"btn\" type=\"button\">새 관찰</button></div>\n<p id=\"ht-rngStatus\" class=\"muted\" role=\"status\">대사를 입력하세요.</p></section><section class=\"card\"><h3>이번 유력 예측</h3><div class=\"row\"><button id=\"ht-predict\" class=\"btn primary\" disabled type=\"button\">목표까지 탐색</button></div>\n<div id=\"ht-result\" class=\"out\" role=\"status\">난수 식별 후 계산하세요.</div><div id=\"ht-guide\" hidden style=\"margin-top:12px\"><p id=\"ht-step\" class=\"step stats\"></p><div id=\"ht-path\" class=\"pathlist\"></div><p class=\"muted fine\">실제로 말 관찰한 대사를 위 버튼으로 입력하면 남은 횟수를 확인할 수 있습니다.</p></div><div id=\"ht-rewardList\"></div>\n<p class=\"muted fine\">파견 후에는 새 관찰로 다시 식별하세요. 실측 검증 전이므로 관찰과 파견 사이 다른 행동은 피하세요.</p></section></div></div>";
+ root.innerHTML="<div class=\"notice warn\"><strong>말뚝 메뉴를 열기만 하면 난수가 진행되지 않습니다.</strong><p>1번 말뚝은 ‘관찰’, 2번 말뚝은 ‘말 관찰’을 직접 누르세요. 관찰할 때마다 난수가 1회 진행되고 네 가지 대사 중 하나가 나옵니다. 말이 유력 중이면 고정 대사만 나오고 난수를 소비하지 않으므로, 말이 마구간에 있는 말뚝에서 관찰하세요.</p></div><div class=\"native-predict-layout home-layout\"><div class=\"predict-col\"><section class=\"card\"><h3>유력 목표</h3><div class=\"grid\">\n<label>동료<select id=\"ht-role\"></select></label>\n<label>말뚝<select id=\"ht-horse\"><option value=\"1\">1번 말뚝 · 관찰</option><option value=\"2\">2번 말뚝 · 말 관찰</option></select></label>\n</div><p class=\"muted fine\">1번 기본 말뚝 = 관찰 · 2번 추가 말뚝 = 말 관찰. 겹쳐 설치했을 때는 위·아래 순서가 아닌 메뉴 이름으로 구분하세요.</p><p id=\"ht-saveStatus\" class=\"muted fine\" role=\"status\">메인에서 불러온 세이브를 기다리는 중입니다.</p><div id=\"ht-goals\" class=\"goals\" style=\"margin-top:12px\"></div>\n<p><label class=\"check\"><input type=\"checkbox\" id=\"ht-prof\" disabled> 무공 수위 +1</label><small id=\"ht-profStatus\"></small></p>\n<p id=\"ht-uncertain\" class=\"warn fine\" hidden>2번 말뚝 녹련석은 원본 가중치 초기화 누락이 있어 0·20 두 경우를 계산합니다. 두 경우에 모두 만족하는 경로만 추천합니다.</p></section></div><div class=\"predict-col\"><section class=\"card\"><h3>관찰 / 말 관찰</h3><div class=\"row\"><label style=\"flex:2\">게임 재실행 시각 (한국 시간)<input type=\"datetime-local\" id=\"ht-start\" step=\"1\"></label><button id=\"ht-now\" class=\"btn primary\" type=\"button\">지금 기록</button></div>\n<details><summary>난수 탐색 설정</summary><div class=\"grid\" style=\"margin-top:8px\"><label>시각 오차 ±초<input type=\"number\" id=\"ht-radius\" min=\"0\" max=\"3600\" step=\"1\" value=\"60\"></label><label>첫 관찰 전 최대 소비<input type=\"number\" id=\"ht-skip\" min=\"0\" max=\"10000\" step=\"1\" value=\"500\"></label><label>추가 관찰 탐색 상한<input type=\"number\" id=\"ht-maxAdvance\" value=\"500\" min=\"0\" max=\"10000\" step=\"1\"></label></div></details>\n<p class=\"muted fine\">연속으로 관찰한 대사를 순서대로 선택하세요. 첫 관찰부터 자동 탐색, 후보 1개가 되면 같은 버튼으로 2회 추가 검증.</p>\n<div class=\"obs\" id=\"ht-obsButtons\"></div><div id=\"ht-observations\" class=\"out stats\">관측 0회</div>\n<div class=\"row\" style=\"margin-top:10px\"><button id=\"ht-undo\" class=\"btn\" type=\"button\">되돌리기</button><button id=\"ht-clear\" class=\"btn\" type=\"button\">새 관찰</button></div>\n<p id=\"ht-rngStatus\" class=\"muted\" role=\"status\">대사를 입력하세요.</p></section><section class=\"card\"><h3>이번 유력 예측</h3><div class=\"row\"><button id=\"ht-predict\" class=\"btn primary\" disabled type=\"button\">목표까지 탐색</button></div>\n<div id=\"ht-result\" class=\"out\" role=\"status\">난수 식별 후 계산하세요.</div><div id=\"ht-guide\" hidden style=\"margin-top:12px\"><p id=\"ht-step\" class=\"step stats\"></p><div id=\"ht-path\" class=\"pathlist\"></div><p class=\"muted fine\">실제로 말 관찰한 대사를 위 버튼으로 입력하면 남은 횟수를 확인할 수 있습니다.</p></div><div id=\"ht-rewardList\"></div><div class=\"row\" style=\"margin-top:10px\"><button id=\"ht-nextHorse\" class=\"btn primary\" type=\"button\" hidden>파견 완료 · 다른 말뚝 이어서 예측</button></div>\n<p class=\"muted fine\">실제로 파견한 뒤에만 이어서 예측을 누르세요. 다른 말뚝의 관찰 2회가 일치하면 재실행 없이 진행합니다. 실측 검증 전이므로 다른 행동은 피하세요.</p></section></div></div>";
  const instance=initialize(root);
  const onSave=e=>instance.setSave(e.detail);
  global.addEventListener('nangman-save-changed',onSave);
@@ -188,7 +188,7 @@ return {read,level,weaponType,proficiency};
 const E=TravelRuntime,$=id=>root.querySelector('#ht-'+id);
 const short=['미풍','당신이 말을 쳐다보니','갈색 피부','말이 건초 위에'];
 const names={aa1:'씨앗',bb1:'가축·치어',cc1:'단약·약초',dd1:'희귀 광물·묘목',zz1:'수기',ee1:'술',ff1:'식재료',gg1:'광석',kk1:'독재료',ll1:'물고기',mm1:'목재'};
-let observations=[],state=null,verified=0,activePlan=null,busy=false,request=0,context=null,sourceSave=undefined;
+let observations=[],state=null,verified=0,activePlan=null,busy=false,request=0,context=null,sourceSave=undefined,sessionDispatches=0,chainSession=false;
 function write(id,s){$(id).textContent=s}
 function selectedRole(){return context?.roles.find(r=>r.id===$('role').value)||null}
 function config(){return {horse:$('horse').value,role:$('role').value,lv:context?.lv||0,prof:$('prof').checked}}
@@ -198,8 +198,8 @@ function updateProf(){const r=selectedRole();$('prof').disabled=r?.eligibility!=
  write('profStatus',(r.weaponName||'무기 미확인')+(r.skill!=null?' · 수위 '+r.skill+' (무학 '+r.learned+' + 추가 '+r.extra+')':' · 수위 미확인')+(left!=null?' · 유력 누적 '+r.used+'/'+r.cap+' (남은 '+left+')':'')+' · '+(r.eligibility===true?'상승 가능':r.eligibility===false?'상승 조건 미충족':'상승 조건 미확인'));
 }
 function readGoals(){const out={};for(const el of $('goals').children){const code=el.dataset.group,select=el.querySelector('select'),max=el.querySelector('input');if(select?.value||max?.checked)out[code]={id:select?.value||'',max:!!max?.checked}}return out}
-function ready(){const c=config();$('predict').disabled=!(state&&verified>=2&&c.lv>=1&&selectedRole()&&(!c.prof||selectedRole().eligibility===true)&&!busy)}
-function clearPlan(message='목표까지 탐색하세요.'){activePlan=null;write('result',message);$('rewardList').replaceChildren();$('guide').hidden=true;for(const b of $('obsButtons').children)b.classList.remove('next');ready()}
+function ready(){const c=config();$('predict').disabled=!(state&&verified>=2&&c.lv>=1&&selectedRole()&&(!sessionDispatches||context.horseStatus[Number(c.horse)-1]===0)&&(!c.prof||selectedRole().eligibility===true)&&!busy)}
+function clearPlan(message='목표까지 탐색하세요.'){activePlan=null;$('nextHorse').hidden=true;write('result',message);$('rewardList').replaceChildren();$('guide').hidden=true;for(const b of $('obsButtons').children)b.classList.remove('next');ready()}
 function updateGoals(){
  const old=readGoals(),c=config(),root=$('goals');root.replaceChildren();$('uncertain').hidden=true;
  updateProf();if(!c.lv||!selectedRole()){clearPlan('메인에서 불러온 세이브가 필요합니다.');return}
@@ -209,7 +209,7 @@ function updateGoals(){
   if(g.keyed){const note=document.createElement('div');note.className='tag';note.textContent='종류 고정 · 수량만 조절';box.append(note)}
   else{const sel=document.createElement('select');sel.setAttribute('aria-label',names[g.code]+' 종류');sel.add(new Option('종류 상관없음',''));for(const o of g.options)if(!(g.uncertain&&o.id==='3028'))sel.add(new Option(o.name,o.id));sel.value=old[g.code]?.id||'';if(sel.selectedIndex<0)sel.selectedIndex=0;sel.onchange=()=>clearPlan();box.append(sel)}
   const l=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=!!old[g.code]?.max;input.onchange=()=>clearPlan();l.append(input,document.createTextNode(' 최대 수량'));box.append(l);
-  if(g.keyed){const d=document.createElement('details'),s=document.createElement('summary');s.textContent='가능한 보상';d.append(s);const list=document.createElement('div');list.className='fine muted';list.textContent=g.options.map(o=>o.name+' '+o.range.join('~')+'개').join(' · ');d.append(list);box.append(d)}
+  if(g.keyed){const d=document.createElement('div'),s=document.createElement('strong');s.textContent='가능한 보상';d.append(s);const list=document.createElement('div');list.className='fine muted';list.textContent=g.options.map(o=>o.name+' '+o.range.join('~')+'개').join(' · ');d.append(list);box.append(d)}
   root.append(box);if(g.uncertain)$('uncertain').hidden=false;
  }
  clearPlan();
@@ -226,12 +226,13 @@ function renderGuide(){
  if(left)$('obsButtons').children[activePlan.path[0]].classList.add('next');
  for(const [i,v] of activePlan.path.slice(0,40).entries()){const b=document.createElement('span');b.className='chip';b.textContent=(i+1)+'. '+short[v];$('path').append(b)}
  if(left>40){const b=document.createElement('span');b.className='chip';b.textContent='외 '+(left-40)+'회';$('path').append(b)}
+ const other=Number(config().horse)===1?1:0;$('nextHorse').hidden=!!left||!context||context.horseStatus[other]!==0||context.roles.length<2||context.day===null||context.day>=3;
 }
 function record(i){
  observations.push(i);showObs();
  if(!state){identifyNow();return}
  const next=state.clone();
- if(E.observe(next)!==i){state=null;verified=0;clearPlan('관찰 불일치 · 현재 난수 재식별 필요');identifyNow();return}
+ if(E.observe(next)!==i){if(chainSession){restartRequired();return;}state=null;verified=0;clearPlan('관찰 불일치 · 현재 난수 재식별 필요');identifyNow();return}
  state=next;verified++;status(verified<2?'후보 1개 · 추가 검증 '+verified+'/2 일치 · 다음 예상: '+short[E.observe(state.clone())]:'후보 1개 · 추가 검증 2/2 일치 · 예측 가능');
  if(verified===2&&!$('predict').disabled){$('predict').onclick();return;}
  if(activePlan){
@@ -239,11 +240,12 @@ function record(i){
   else clearPlan('추가 관찰로 난수가 변경됨 · 다시 탐색하세요.');
  }
 }
-for(let i=0;i<short.length;i++){const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=short[i];b.onclick=()=>record(i);$('obsButtons').append(b)}
-function reset(msg,clearObs){request++;busy=false;if(clearObs)observations=[];state=null;verified=0;showObs();clearPlan('난수를 다시 식별하세요.');status(msg)}
-$('undo').onclick=()=>{if(observations.length)observations.pop();identifyNow()};
-$('clear').onclick=()=>reset('새 관찰 시작 · 재실행 시각은 그대로 유지',true);
-for(const id of ['start','radius','skip'])$(id).onchange=()=>identifyNow();
+for(let i=0;i<short.length;i++){const b=document.createElement('button');b.className='btn';b.type='button';const number=document.createElement('b'),label=document.createElement('span');number.textContent=String(i+1);label.textContent=short[i];b.append(number,label);b.onclick=()=>record(i);$('obsButtons').append(b)}
+function reset(msg,clearObs){request++;busy=false;chainSession=false;if(clearObs)observations=[];state=null;verified=0;showObs();clearPlan('난수를 다시 식별하세요.');status(msg)}
+function restartRequired(){reset('이어진 난수 불일치 또는 관측 변경 · 게임을 재실행하고 시각을 새로 기록하세요.',true);$('start').value='';}
+$('undo').onclick=()=>{if(chainSession){restartRequired();return}if(observations.length)observations.pop();identifyNow()};
+$('clear').onclick=()=>{if(chainSession)restartRequired();else reset('새 관찰 시작 · 재실행 시각은 그대로 유지',true)};
+for(const id of ['start','radius','skip'])$(id).onchange=()=>{if(chainSession)restartRequired();else identifyNow()};
 function timeNow(){return new Date(Date.now()+9*3600000).toISOString().slice(0,19)}
 $('start').value=timeNow();$('now').onclick=()=>{$('start').value=timeNow();reset('실행 시각 기록 · 새 관찰을 시작하세요.',true)};
 function identifyNow(){
@@ -260,34 +262,40 @@ function renderRewards(results){
   const title=document.createElement('strong');title.textContent=names[r.code];row.append(title);
   const alternatives=results.map(s=>s.rewards.find(v=>v.code===r.code));
   if(r.keyed){const nums=[...new Set(r.possible.map(o=>o.quantity))];const p=document.createElement('p');p.textContent='종류 미확정 · '+(nums.length===1?nums[0]+'개':'종류에 따라 수량 다름')+(r.possible.every(o=>o.quantity===o.max)?' · 모두 최대 수량':'');row.append(p);
-  const detail=document.createElement('details'),summary=document.createElement('summary');summary.textContent='종류별 예상 수량';detail.append(summary);for(const o of r.possible){const p=document.createElement('div');p.textContent=o.name+' × '+o.quantity+(o.quantity===o.max?' (최대)':'');detail.append(p)}row.append(detail)}
+  const detail=document.createElement('div'),summary=document.createElement('strong');summary.textContent='종류별 예상 수량';detail.append(summary);for(const o of r.possible){const p=document.createElement('div');p.textContent=o.name+' × '+o.quantity+(o.quantity===o.max?' (최대)':'');detail.append(p)}row.append(detail)}
   else{const vals=alternatives.map(v=>v.possible[0]),unique=[...new Set(vals.map(o=>o.name+' × '+o.quantity+(o.quantity===o.max?' (최대)':'')))];const p=document.createElement('p');p.textContent=unique.length===1?unique[0]:unique.map((v,i)=>(i===0?'가중치 0: ':'가중치 20: ')+v).join(' / ');row.append(p)}
   root.append(row);
  }
  const skill=document.createElement('div');skill.className='reward';skill.textContent=first.success?(selectedRole()?.eligibility===true?'수위 +1':selectedRole()?.eligibility===false?'수위 +0 · 상승 조건 미충족':'수위 성공 판정 · 조건 미확인'):'수위 +0 · 난수 판정 실패';root.append(skill)
 }
 $('predict').onclick=()=>{
- if(!state||verified<2)return;
+ if(!state||verified<2||$('predict').disabled)return;
  const c=config(),targets=readGoals();if(c.prof&&selectedRole()?.eligibility!==true){clearPlan('수위 상승 조건을 확인하세요.');return}
  try{
  const max=Number($('maxAdvance').value);
  const p=E.plan(state,c.horse,c.role,c.lv,targets,c.prof,max);
  if(!p){clearPlan('추가 관찰 '+max+'회 이내에서 목표 미발견. 아래는 지금 파견할 경우의 결과입니다.');renderRewards(E.dispatch(state,c.horse,c.role,c.lv));return}
- clearPlan(p.advance?'추가 말 관찰 '+p.advance+'회 후 유력 파견':'지금 바로 유력 파견 가능');activePlan={path:p.path.slice()};renderRewards(p.results);renderGuide();
+ clearPlan(p.advance?'추가 말 관찰 '+p.advance+'회 후 유력 파견':'지금 바로 유력 파견 가능');activePlan={path:p.path.slice(),config:{...c}};renderRewards(p.results);renderGuide();
  }catch(e){clearPlan(e.message)}
+};
+function updateSaveStatus(){if(context){const edge=Number.isFinite(context.distance)&&context.distance<=4?' · 다음 유력 레벨 경계에 가까움':'';write('saveStatus','유력 Lv.'+context.lv+' · 누적 '+context.count+'회'+(sessionDispatches?' (이번 세션 파견 +'+sessionDispatches+'회)':'')+edge+(context.roles.length?'':' · 파견 가능한 보유 동료 없음'));}else write('saveStatus','메인에서 세이브를 불러오세요.');}
+$('nextHorse').onclick=()=>{
+ if(!state||verified<2||!activePlan||activePlan.path.length||$('nextHorse').hidden)return;
+ const c=activePlan.config,other=c.horse==='1'?'2':'1';if(!context||context.horseStatus[Number(other)-1]!==0||context.day===null||context.day>=3)return;
+ const calls=[...new Set(E.dispatch(state,c.horse,c.role,c.lv).map(x=>x.calls))];if(calls.length!==1){restartRequired();return;}
+ const next=state.clone();for(let j=0;j<calls[0];j++)E.observe(next);
+ const hs=context.horseStatus.slice();hs[Number(c.horse)-1]=1;const count=context.count+1;context={...context,count,lv:TravelSave.level(count+1),day:context.day+1,horseStatus:hs,roles:context.roles.filter(r=>r.id!==c.role),distance:([59,149,299,599].find(n=>n>count+1)??Infinity)-(count+1)};
+ sessionDispatches++;chainSession=true;state=next;verified=0;observations=[];$('role').replaceChildren();for(const r of context.roles)$('role').add(new Option(r.name,r.id));$('horse').value=other;$('prof').checked=false;updateSaveStatus();updateGoals();showObs();status('파견 소비 '+calls[0]+'회 반영 · 다른 말뚝에서 추가 검증 0/2 · 다음 예상: '+short[E.observe(state.clone())]);
 };
 function setSave(save){
  if(save===sourceSave)return;
- sourceSave=save;
+ sourceSave=save;sessionDispatches=0;
  const previous=$('role').value;
  context=TravelSave.read(save);$('role').replaceChildren();$('goals').replaceChildren();
  for(const r of context?.roles||[])$('role').add(new Option(r.name,r.id));
  if(context?.roles.some(r=>r.id===previous))$('role').value=previous;
  $('role').disabled=!context?.roles.length;$('horse').disabled=!context?.roles.length;
- if(context){
-  const edge=Number.isFinite(context.distance)&&context.distance<=4?' · 다음 유력 레벨 경계에 가까움':'';
-  write('saveStatus','유력 Lv.'+context.lv+' · 세이브 누적 '+context.count+'회'+edge+(context.roles.length?'':' · 파견 가능한 보유 동료 없음'));
- }else write('saveStatus','메인에서 세이브를 불러오세요.');
+ updateSaveStatus();
  $('prof').checked=false;reset('세이브 변경 · 말 관찰 시작',true);updateGoals();ready();
 }
 setSave(null);
