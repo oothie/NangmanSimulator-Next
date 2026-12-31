@@ -38,9 +38,9 @@ export async function createEquipmentView({onOpen,onClose,onTabChange}={}){
   if(jwAutoView){jwAutoView.apply(window.__EQUIP_SAVE_ROOT__||null);return;}
   if(jwAutoPending)return;
   legacyAuto.content.textContent='검왕각 자동 탐색 준비 중…';
-  jwAutoPending=import('./jianwang-auto-native.js?rev=4').then(async mod=>{
+  jwAutoPending=import('./jianwang-auto-native.js?rev=20261231-detail').then(async mod=>{
    if(disposed)return;
-   jwAutoView=await mod.createJianwangAutoView(legacyAuto.content,EQUIP_DATA);
+   jwAutoView=await mod.createJianwangAutoView(legacyAuto.content,EQUIP_DATA,{onOpenDetail:(equips,index)=>window.openJianwangAutoDetail(equips,index)});
    if(disposed){jwAutoView.dispose();return;}
    jwAutoView.apply(window.__EQUIP_SAVE_ROOT__||null);
   }).catch(err=>{if(!disposed){legacyAuto.content.textContent='검왕각 자동 탐색 초기화 실패: '+String(err?.message||err);const b=realDocument.createElement('button');b.className='btn';b.textContent='다시 시도';b.onclick=()=>mountJwAuto();legacyAuto.content.append(b);}}).finally(()=>{jwAutoPending=null;});
@@ -5603,7 +5603,7 @@ function rkPaintCl237(h,o,e,cfg,pageData=null){
    }
  }
  const currentPct=(Number(e.lv_prop||0)/2).toFixed(1).replace(/\.0$/,''), currentStat=(Number(e.lv_prop||0)/10).toFixed(1).replace(/\.0$/,'');
- const origin=o?.make?.pity?Number(o.make.pity_order||1)+'천장':o?.make?.index?'일반 제작 '+Number(o.make.index)+'회차':e._edsConditional?'드랍 예측 장비':'보유 장비';
+ const origin=o?.make?.pity?Number(o.make.pity_order||1)+'천장':o?.make?.index?'일반 제작 '+Number(o.make.index)+'회차':e._jianwangAutoResult?'검왕각 자동 성공 검':e._edsConditional?'드랍 예측 장비':'보유 장비';
  const checkText='<p class="note218">촉련 계산 기준 · '+esc(origin)+' · '+Number(cfg.lv||e.need_lv||0)+'급</p>';
  h.innerHTML=`<div class="rk237-groups"><div class="picker237"><b>찾기 기준</b><div class="chips" id="dclmode"></div></div><label class="picker237"><b>앞 몇 회</b><input class="rinput" id="dclscan" type="number" min="${remain}" max="1000" value="${RK237.clScan}"></label><div class="picker237"><b>완벽 최적화</b><button type="button" class="rbtn${RK237.clCostMode?' primary':''}" id="dclmin259">최소 소모</button></div>${RK237.clMode==='percent'&&!RK237.clCostMode?`<label class="picker237"><b>목표 최종 촉련도</b><input class="rinput" id="dclpct" type="number" min="${currentPct}" max="100" step="0.5" value="${RK237.clTargetPct}"><span>%</span></label>`:''}</div>
  ${body}${checkText}`;
@@ -5688,8 +5688,32 @@ function showDetailTop233(obj,backView,initialTab,nav=null,preserveRefine=false,
   window.scrollTo(0,0);
  }
 }
+// Use the optimizer's exact final sword, not the inventory or the starting sword.
+function jianwangAutoDetailEquip(equip){
+ if(!equip||!isJianwangSword(equip)||!EQUIP_DATA.equipment[String(equip.id)])return null;
+ const e=clone(equip),cfg=EQUIP_DATA.equipment[String(e.id)];
+ e.id=Number(e.id);e.name=koEquipName(e.id,cfg.name||e.name);e.need_lv=Number(cfg.lv||e.need_lv);e.typ=Number(cfg.type||e.typ);
+ e._jianwangAutoResult=true;
+ return e;
+}
+function jianwangAutoMangjingEquip(equip){
+ const e=clone(equip),id=Number(e.id),target=JIANWANG_LEVEL_90_IDS.has(id)?id+4:id,cfg=EQUIP_DATA.equipment[String(target)];
+ if(!JIANWANG_LEVEL_100_IDS.has(target)||!cfg||Number(cfg.lv)!==100)return null;
+ if(target!==id){e.id=target;e.need_lv=100;e.typ=Number(cfg.type||e.typ);e.name=koEquipName(target,cfg.name||e.name);e.specials=[];e._make_special=[];delete e._rkAscendedFrom;}
+ return e;
+}
+window.openJianwangAutoDetail=(equips,index)=>{
+ if(!Array.isArray(equips)||!Number.isInteger(index))return;
+ const items=equips.map(jianwangAutoDetailEquip),selected=items[index];if(!selected)return;
+ R.view='jianwangAuto';
+ const nav=detailListNav233(items,index,null,n=>{
+  const button=legacyAuto?.content.querySelector('[data-jw-detail-index="'+n+'"]');
+  const fold=button?.closest('details');if(fold)fold.open=true;return button;
+ });
+ showDetailTop233(selected,'jianwangAuto','cl',nav);
+};
 function predictedStrengthAvailable(e){return e?._edsStrengthKnown===true&&Number.isSafeInteger(e.S)&&e.S>0&&e.S<=2047483645;}
-function paintDetail(h,obj){if(!h||!obj)return;const e=obj.equip||obj,cfg=EQUIP_DATA.equipment[String(e.id)]||{};const sc=obj.make&&obj.recipe?`<div class="mini search-cost270"><b>검색 결과 실제 소모량</b><div class="meta">${esc(searchCostText269(obj))}</div></div>`:'';const loc=obj.make&&obj.rt?`<div class="detail-region277"><b>${esc(routeDisplayName(obj.rt)||obj.rt?.npc?.place||obj.rt?.npc?.name||'')}</b> <span>· #${Number(obj.make?.index||0)}</span>${obj.make?.pity?` <span class="pity-badge239">${Number(obj.make.pity_order||1)}천장 · 별도 시드</span>`:''} </div>`:'';h.innerHTML=`<section class="rb-detail233">${rkDetailHead233(e,cfg)}${e._edsConditional?'<p class="note218">드랍 예측 장비 · 실제 획득 전 예상값</p>':''}${loc}${obj.make&&obj.recipe?searchPenInfo270(obj):''}${sc}<div class="tabs218" id="dtabs"></div><div id="dpanel"></div></section>`;const isOrange=Number(e.color??e.Color??cfg.weapon_color)===5;const allowMj=!isOrange||supportsOrangeMangjing360(e);const tabs=[['route','장비'],...(isOrange?[]:[['xl','정련']]),...(allowMj?[['mj','망정']]:[])];const allowCl=(!e._edsConditional||predictedStrengthAvailable(e))&&[1,2,3,4].includes(Number(cfg.type||e.typ));if(allowCl)tabs.push(['cl','촉련']);if(!allowCl&&R.detailTab==='cl')R.detailTab='xl';if(!tabs.some(x=>x[0]===R.detailTab))R.detailTab='route';currentDetailTab=R.detailTab;const live=window.__nangman350ActiveDetail;if(live?.obj===obj)live.tab=R.detailTab;onTabChange?.(R.detailTab);chips(h.querySelector('#dtabs'),tabs.map(x=>({v:x[0],n:x[1]})),v=>R.detailTab===v,v=>{R.detailTab=v;paintDetail(h,obj)});paintDetailPanel(h.querySelector('#dpanel'),obj,R.detailTab)}
+function paintDetail(h,obj){if(!h||!obj)return;const e=obj.equip||obj,cfg=EQUIP_DATA.equipment[String(e.id)]||{};const sc=obj.make&&obj.recipe?`<div class="mini search-cost270"><b>검색 결과 실제 소모량</b><div class="meta">${esc(searchCostText269(obj))}</div></div>`:'';const loc=obj.make&&obj.rt?`<div class="detail-region277"><b>${esc(routeDisplayName(obj.rt)||obj.rt?.npc?.place||obj.rt?.npc?.name||'')}</b> <span>· #${Number(obj.make?.index||0)}</span>${obj.make?.pity?` <span class="pity-badge239">${Number(obj.make.pity_order||1)}천장 · 별도 시드</span>`:''} </div>`:'';h.innerHTML=`<section class="rb-detail233">${rkDetailHead233(e,cfg)}${e._jianwangAutoResult?'<p class="note218">검왕각 자동 · 선택한 성공 검의 예측 결과</p>':''}${e._edsConditional?'<p class="note218">드랍 예측 장비 · 실제 획득 전 예상값</p>':''}${loc}${obj.make&&obj.recipe?searchPenInfo270(obj):''}${sc}<div class="tabs218" id="dtabs"></div><div id="dpanel"></div></section>`;const isOrange=Number(e.color??e.Color??cfg.weapon_color)===5;const allowMj=!isOrange||supportsOrangeMangjing360(e);const tabs=[['route','장비'],...(isOrange||e._jianwangAutoResult?[]:[['xl','정련']]),...(allowMj?[['mj','망정']]:[])];const allowCl=(!e._edsConditional||predictedStrengthAvailable(e))&&[1,2,3,4].includes(Number(cfg.type||e.typ));if(allowCl)tabs.push(['cl','촉련']);if(!allowCl&&R.detailTab==='cl')R.detailTab='xl';if(!tabs.some(x=>x[0]===R.detailTab))R.detailTab='route';currentDetailTab=R.detailTab;const live=window.__nangman350ActiveDetail;if(live?.obj===obj)live.tab=R.detailTab;onTabChange?.(R.detailTab);chips(h.querySelector('#dtabs'),tabs.map(x=>({v:x[0],n:x[1]})),v=>R.detailTab===v,v=>{R.detailTab=v;paintDetail(h,obj)});paintDetailPanel(h.querySelector('#dpanel'),obj,R.detailTab)}
 function moneyText271(wen){const n=Math.max(0,Math.floor(Number(wen)||0)),ny=Math.floor(n/1000),pn=n%1000;return `${ny?ny.toLocaleString('ko-KR')+'냥 ':''}${pn||!ny?pn.toLocaleString('ko-KR')+'푼':''}`.trim()}
 /* 기존 장비 페이지 전체의 은전 표기에도 동일한 냥/푼 단위를 사용한다. */
 formatSilver=moneyText271;
@@ -5737,6 +5761,15 @@ function rkCraftStrongInput360(o){
 }
 function paintDetailPanel(h,o,tab){
  const e=o.equip||o,cfg=EQUIP_DATA.equipment[String(e.id)]||{},isSearch=!!(o?.make&&o?.recipe);
+ if(e._jianwangAutoResult&&tab==='mj'){
+   h.innerHTML='<p class="note218">망정은 한국 서버 100레벨 업데이트 이후 이용 가능합니다. 아래는 100레벨 기준 미리보기입니다.</p><div class="jianwang-mj-preview"></div>';
+   const p=h.querySelector('.jianwang-mj-preview'),future=jianwangAutoMangjingEquip(e);
+   if(!future||!Number.isSafeInteger(Number(future.MJSeed))||Number(future.MJSeed)<=0){p.innerHTML='<p class="note218">이 검의 망정 진행도가 없어 예측할 수 없습니다.</p>';return;}
+   return rkPaintMj237(p,o,future,EQUIP_DATA.equipment[String(future.id)]);
+ }
+ if(e._jianwangAutoResult&&tab==='cl'&&(!Number.isSafeInteger(Number(e.S))||Number(e.S)<=0||Number(e.S)>2047483645)){
+   h.innerHTML='<p class="note218">이 성공 검의 촉련 진행도가 없어 예측할 수 없습니다.</p>';return;
+ }
  if(e._edsConditional&&tab==='cl'&&!predictedStrengthAvailable(e)){h.innerHTML='<p class="note218">실제 획득 후 촉련을 예측할 수 있습니다.</p>';return;}
  if(tab==='xl'&&Number(e.color??e.Color??cfg.weapon_color)===5){h.innerHTML='<p class="note218">주황 유일장비는 정련할 수 없습니다. 망정과 무기 촉련을 이용하세요.</p>';return}
  if(tab==='mj'&&Number(e.color??e.Color??cfg.weapon_color)===5&&!supportsOrangeMangjing360(e)){h.innerHTML='<p class="note218">망정할 수 없는 장비입니다.</p>';return}
