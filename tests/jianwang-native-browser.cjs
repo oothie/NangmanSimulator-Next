@@ -197,11 +197,11 @@ const server=http.createServer((req,res)=>{
  await page.locator('#dtop233 #dclmode').waitFor({state:'visible',timeout:30000});
  assert.match(await page.locator('#dtop233').innerText(),/검왕각 자동 · 선택한 성공 검/);
  for(const mode of ['우수 이상','완벽','목표 %','전체 시퀀스']){
-  await page.locator('#dtop233 #dclmode').getByRole('button',{name:mode,exact:true}).click();
+  await page.locator('#dtop233 #dclmode button').filter({hasText:mode}).click();
  }
  await page.locator('#dtop233 #dclmin259').click();
  assert.match(await page.locator('#dtop233').innerText(),/완벽 최소 소모/);
- await page.locator('#dtop233 #dtabs').getByRole('button',{name:'망정',exact:true}).click();
+ await page.locator('#dtop233 #dtabs button').filter({hasText:'망정'}).click();
  assert.match(await page.locator('#dtop233').innerText(),/100레벨 업데이트 이후 이용 가능/);
  await page.locator('#dtop233 #dmjall').check();
  assert.ok(await page.locator('#dtop233 #dpanel table tbody tr').count()>0);
