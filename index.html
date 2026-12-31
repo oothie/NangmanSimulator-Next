@@ -7290,7 +7290,7 @@ function updateNativeEquipment(area){
  if(nativeEquipmentPending)return;
  const owner=nativeEquipmentHost;
  const current=()=>owner===nativeEquipmentHost&&!nativeEquipmentDisabled&&v==='equip'&&nativeEquipmentVisible;
- const path='./engine/equipment-native.js?rev=20261231-jianwang-detail'+(nativeEquipmentAttempt?'&retry='+nativeEquipmentAttempt:'');
+ const path='./engine/equipment-native.js?rev=20261231-jianwang-cl-grade'+(nativeEquipmentAttempt?'&retry='+nativeEquipmentAttempt:'');
  nativeEquipmentPending=Promise.all([loadFeatureScript(...featureScripts.wikiEquip[0]),import(path)]).then(async ([,module])=>{
   if(!current())return;
   const instance=await module.createEquipmentView({onOpen:nativeEquipmentOpenDetail,onClose:nativeEquipmentCloseDetail,onTabChange:tab=>{if(equipDetail)equipDetail.mode=({xl:'refine',mj:'mangjing',cl:'strong',route:'route'})[tab]||'route';}});

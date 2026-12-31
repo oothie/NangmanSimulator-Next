@@ -5233,7 +5233,10 @@ function rkMakePreviewNative233(req,n){
  return{items:out}
 }
 function rkStrongPreviewNative233(eq,n){let s=Number(eq.S||0),items=[];if(!Number.isSafeInteger(s)||s<1)return{items:[],error:'촉련 S 없음'};for(let i=1;i<=n;i++){const d=rkWsel228(s,RK_CL_GRADE_W233);s=d.seed;items.push({index:i,grade:d.index+1,seed_after:s})}return{items}}
-function rkCuilianCost233(lv,level){const row=EQUIP_DATA.qianghua?.[String(level)],tier=String(Math.min(Math.floor(Number(lv||0)/10)+1,11));return row?.costs?.[tier]||null}
+function rkCuilianCost233(lv,level,jianwangWiki=false){const row=EQUIP_DATA.qianghua?.[String(level)],tier=String(Math.min(Math.floor(Number(lv||0)/10)+1,11)),cost=row?.costs?.[tier]||null;
+ // Equipment wiki: 60급 +9 = 4,960문, 90급 +13 = 82,140문. Other stage costs match the bundled table.
+ // Use stage costs rather than the wiki's inconsistent 60급 subtotal. Keep ordinary equipment unchanged.
+ if(jianwangWiki&&cost){const silver=Number(lv)===60&&Number(level)===9?4960:Number(lv)===90&&Number(level)===13?82140:cost.silver;return {...cost,silver};}return cost;}
 function rkCuilianGain233(g,level){const row=EQUIP_DATA.qianghua?.[String(level)];return row?Math.floor(RK_CL_GRADE_MULT233[g-1]*Number(row.qhcd||0)):0}
 function rkNativeRaw233(e){return{CZSeed:Number(e.CZSeed||0),MJSeed:Number(e.MJSeed||0),S:Number(e.S||0),EnExts:(e.exts||[]).map(x=>({Key:x.prop,Value:x.value})),EnMans:(e._make_region||[]).map(x=>({Key:x.prop,Value:x.value})),EnSpecials:(e.specials||e._make_special||[]).map(x=>({Key:x.prop,Value:x.value})),Color:Number(e.color||0),Level:Number(e.level||0),LvProp:Number(e.lv_prop||0)}}
 function rkDetailHead233(e,cfg){return `<div class="rk-detail-head233"><div><b>${esc(e.name||ename(cfg))}</b><div class="meta">${cfg.lv||e.need_lv}급 · ${esc(tname(cfg.type||e.typ))} · ${qualityHtml226(e.color)}${e._make_pity?' <span class="pity-badge239">천장</span>':''}</div></div><div class="props">${propsHtml(e)}</div></div>`}
@@ -5303,7 +5306,7 @@ function rkClPlan237(e,cfg){
  const key=(L,G)=>`${L}|${G}`;
  const better=(a,b)=>!a||b.money<a.money||(b.money===a.money&&(b.rong<a.rong||(b.rong===a.rong&&b.gain>a.gain)));
  const costByLevel=new Map(),gainByLevel=new Map();
- for(let l=level0+1;l<=15;l++){const c=rkCuilianCost233(cfg.lv,l);if(c)costByLevel.set(l,{c,money:money(c),num:Number(c.num||0),silver:Number(c.silver||0)});gainByLevel.set(l,[0,1,2,3,4].map(g=>g?rkCuilianGain233(g,l):0));}
+ for(let l=level0+1;l<=15;l++){const c=rkCuilianCost233(cfg.lv,l,cfg._jwClWiki);if(c)costByLevel.set(l,{c,money:money(c),num:Number(c.num||0),silver:Number(c.silver||0)});gainByLevel.set(l,[0,1,2,3,4].map(g=>g?rkCuilianGain233(g,l):0));}
  let cur=new Map();cur.set(key(level0,0),{level:level0,gain:0,money:0,rong:0,tail:null});
  let best=null;
  for(let k=0;k<M;k++){
@@ -5386,7 +5389,7 @@ function rkClFallbackCost254(e,cfg,steps){
  const last=(steps||[]).reduce((m,x)=>Math.max(m,Number(x.roll)||0),0);
  let level=Number(e.level||0),silver=0,rong=0,stones={};
  for(let roll=1;roll<=last;roll++){
-   const c=rkCuilianCost233(cfg.lv,level+1);if(!c)break;
+   const c=rkCuilianCost233(cfg.lv,level+1,cfg._jwClWiki);if(!c)break;
    stones[c.mat]=(stones[c.mat]||0)+Number(c.num||0);
    silver+=Number(c.silver||0);
    const a=accepted.get(roll);
@@ -5561,7 +5564,7 @@ function rkClPerfectMinCost259(e,cfg){
  const moneyCost=c=>(RK_CL_PRICE237[c?.mat]||0)*Number(c?.num||0)+Number(c?.silver||0);
  // Cost tables depend only on item level and the target enhancement stage.
  const costs=new Map(),lowerBounds=new Map();
- const costAt=lv=>{if(!costs.has(lv))costs.set(lv,rkCuilianCost233(cfg.lv,lv));return costs.get(lv);};
+ const costAt=lv=>{if(!costs.has(lv))costs.set(lv,rkCuilianCost233(cfg.lv,lv,cfg._jwClWiki));return costs.get(lv);};
  const minAdvance=(lv)=>{if(lowerBounds.has(lv))return lowerBounds.get(lv);let z=0;for(let L=lv+1;L<=15;L++){const c=costAt(L);if(!c){z=Infinity;break;}z+=moneyCost(c);}lowerBounds.set(lv,z);return z;};
  const better=(a,b)=>!a||b.money<a.money||(b.money===a.money&&(b.silver>a.silver?false:(b.silver<a.silver||b.rong<a.rong)));
  let states=new Map([[level0,{level:level0,money:0,silver:0,rong:0,stones:{},steps:[],gain:0}]]),best=null,roll=0;
@@ -5583,7 +5586,12 @@ function rkClPerfectMinCost259(e,cfg){
 }
 function rkClPerfectMinHtml259(e,cfg){const p=rkClPerfectMinCost259(e,cfg),grades=['','일반','양호','우수','완벽'];if(!p.ok)return `<p class="note218">${esc(p.reason||'최소 소모 경로를 찾지 못했습니다.')}</p>`;const rows=(p.steps||[]).map(x=>`<tr><td>${x.roll}</td><td>+${x.level}</td><td class="clg4">${x.raw===3?'우수 → 완벽':'완벽'}</td><td>${x.rongs?'사용':''}</td><td>${esc(EQUIP_DATA.itemNames?.[String(x.cost.mat)]||x.cost.mat)} ${x.cost.num} · ${moneyText271(x.cost.silver)}</td></tr>`).join('');return `<div class="rk237-total"><b>완벽 최소 소모</b> · 마지막 수락 ${p.attempts}회차 · 촉련도 <b>${(p.finalGain/2).toFixed(1).replace(/\\.0$/,'')}%</b> / 실제 가산 <b>${(p.finalGain/10).toFixed(1).replace(/\\.0$/,'')}%</b><br>${rkClFallbackCostHtml254({attempts:p.attempts,stones:p.stones,silver:p.silver,rong:p.rong})}</div><div class="scroll218"><table class="tbl218 detail-table218"><thead><tr><th>몇 번째</th><th>단계</th><th>결과</th><th>용화제</th><th>단계 비용</th></tr></thead><tbody>${rows}</tbody></table></div>`}
 function rkPaintCl237(h,o,e,cfg,pageData=null){
- const remain=15-Number(e.level||0);if(remain<=0){h.innerHTML='<p class="note218">이미 +15 촉련입니다.</p>';return}
+ const jw=!!e._jianwangAutoResult;
+ if(jw){o._jwClGrade=Number(o._jwClGrade)===90?90:60;cfg={...cfg,lv:o._jwClGrade,_jwClWiki:true};}
+ const gradePicker=jw?`<div class="picker237"><b>촉련 장비 레벨</b><div class="chips" id="dclgrade"></div></div>`:'';
+ const gradeNote=jw?'<p class="note218">60레벨에서 촉련한 뒤 승급해도 촉련 단계가 유지됩니다. 이미 90레벨로 승급한 검은 90레벨 비용을 선택하세요.</p>':'';
+ const bindGrade=()=>{if(jw)chips(h.querySelector('#dclgrade'),[{v:60,n:'60레벨 촉련'},{v:90,n:'90레벨 촉련'}],v=>o._jwClGrade===v,v=>{o._jwClGrade=v;rkPaintCl237(h,o,e,cfg,pageData)});};
+ const remain=15-Number(e.level||0);if(remain<=0){h.innerHTML=gradePicker+gradeNote+'<p class="note218">이미 +15 촉련입니다.</p>';bindGrade();return}
  const grades=['','일반','양호','우수','완벽'],wikiTotals={1:57.5,2:67.5,3:78,4:100};
  let body='',sequencePage=null;
  if(RK237.clCostMode){body=rkClPerfectMinHtml259(e,cfg)}
@@ -5605,8 +5613,9 @@ function rkPaintCl237(h,o,e,cfg,pageData=null){
  const currentPct=(Number(e.lv_prop||0)/2).toFixed(1).replace(/\.0$/,''), currentStat=(Number(e.lv_prop||0)/10).toFixed(1).replace(/\.0$/,'');
  const origin=o?.make?.pity?Number(o.make.pity_order||1)+'천장':o?.make?.index?'일반 제작 '+Number(o.make.index)+'회차':e._jianwangAutoResult?'검왕각 자동 성공 검':e._edsConditional?'드랍 예측 장비':'보유 장비';
  const checkText='<p class="note218">촉련 계산 기준 · '+esc(origin)+' · '+Number(cfg.lv||e.need_lv||0)+'급</p>';
- h.innerHTML=`<div class="rk237-groups"><div class="picker237"><b>찾기 기준</b><div class="chips" id="dclmode"></div></div><label class="picker237"><b>앞 몇 회</b><input class="rinput" id="dclscan" type="number" min="${remain}" max="1000" value="${RK237.clScan}"></label><div class="picker237"><b>완벽 최적화</b><button type="button" class="rbtn${RK237.clCostMode?' primary':''}" id="dclmin259">최소 소모</button></div>${RK237.clMode==='percent'&&!RK237.clCostMode?`<label class="picker237"><b>목표 최종 촉련도</b><input class="rinput" id="dclpct" type="number" min="${currentPct}" max="100" step="0.5" value="${RK237.clTargetPct}"><span>%</span></label>`:''}</div>
- ${body}${checkText}`;
+ h.innerHTML=`<div class="rk237-groups">${gradePicker}<div class="picker237"><b>찾기 기준</b><div class="chips" id="dclmode"></div></div><label class="picker237"><b>앞 몇 회</b><input class="rinput" id="dclscan" type="number" min="${remain}" max="1000" value="${RK237.clScan}"></label><div class="picker237"><b>완벽 최적화</b><button type="button" class="rbtn${RK237.clCostMode?' primary':''}" id="dclmin259">최소 소모</button></div>${RK237.clMode==='percent'&&!RK237.clCostMode?`<label class="picker237"><b>목표 최종 촉련도</b><input class="rinput" id="dclpct" type="number" min="${currentPct}" max="100" step="0.5" value="${RK237.clTargetPct}"><span>%</span></label>`:''}</div>
+ ${gradeNote}${body}${checkText}`;
+ bindGrade();
  h.querySelectorAll('[data-eq-page^="detail-cl:"]').forEach(b=>b.onclick=()=>{o._nativeClPage+=b.dataset.eqPage.endsWith('next')?1:-1;rkPaintCl237(h,o,e,cfg,sequencePage)});nativeDetailCards(h);
  const modes=[{v:'q1',n:'보통 이상'},{v:'q2',n:'양호 이상'},{v:'q3',n:'우수 이상'},{v:'q4',n:'완벽'},{v:'percent',n:'목표 %'},{v:'all',n:'전체 시퀀스'}];
  chips(h.querySelector('#dclmode'),modes,v=>v==='all'?RK237.clMode==='all':v==='percent'?RK237.clMode==='percent':RK237.clMode==='quality'&&RK237.clMinGrade===Number(v.slice(1)),v=>{RK237.clCostMode=false;if(v==='all')RK237.clMode='all';else if(v==='percent')RK237.clMode='percent';else{RK237.clMode='quality';RK237.clMinGrade=Number(v.slice(1));RK237.clTargetPct=wikiTotals[RK237.clMinGrade]}rkPaintCl237(h,o,e,cfg)});

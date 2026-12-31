@@ -196,11 +196,26 @@ const server=http.createServer((req,res)=>{
  await resultButton.click();
  await page.locator('#dtop233 #dclmode').waitFor({state:'visible',timeout:30000});
  assert.match(await page.locator('#dtop233').innerText(),/검왕각 자동 · 선택한 성공 검/);
+ const clGrade=page.locator('#dtop233 #dclgrade');
+ assert.equal(await clGrade.locator('button.on').innerText(),'60레벨 촉련');
+ await page.locator('#dtop233 #dclmode button').filter({hasText:'보통 이상'}).click();
+ const clCost=page.locator('#dtop233 #dpanel tbody tr').first().locator('td').last();
+ assert.match(await clCost.innerText(),/210\s*·/);
+ await clGrade.getByRole('button',{name:'90레벨 촉련'}).click();
+ assert.match(await clCost.innerText(),/1560\s*·/);
+ assert.match(await page.locator('#dtop233').innerText(),/검왕각 자동 성공 검 · 90급/);
+ await clGrade.getByRole('button',{name:'60레벨 촉련'}).click();
+ assert.match(await clCost.innerText(),/210\s*·/);
  for(const mode of ['우수 이상','완벽','목표 %','전체 시퀀스']){
   await page.locator('#dtop233 #dclmode button').filter({hasText:mode}).click();
  }
  await page.locator('#dtop233 #dclmin259').click();
  assert.match(await page.locator('#dtop233').innerText(),/완벽 최소 소모/);
+ const min60=await page.locator('#dtop233 .rk237-total').innerText();
+ await clGrade.getByRole('button',{name:'90레벨 촉련'}).click();
+ assert.notEqual(await page.locator('#dtop233 .rk237-total').innerText(),min60);
+ await clGrade.getByRole('button',{name:'60레벨 촉련'}).click();
+ assert.equal(await page.locator('#dtop233 .rk237-total').innerText(),min60);
  await page.locator('#dtop233 #dtabs button').filter({hasText:'망정'}).click();
  assert.match(await page.locator('#dtop233').innerText(),/100레벨 업데이트 이후 이용 가능/);
  await page.locator('#dtop233 #dmjall').check();
