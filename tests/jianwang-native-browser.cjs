@@ -186,12 +186,40 @@ const server=http.createServer((req,res)=>{
  await page.setViewportSize({width:390,height:844});
  await page.locator('.wiki-browser-detail').waitFor({state:'detached'});
  console.log('PASS compact character, account, wash and wiki mobile layouts');
+ // Exact successful result can open the shared detail and return without rerunning search.
+ await tab('jianwangAuto');await autoStart.waitFor({state:'visible',timeout:30000});
+ await page.locator('.native-jw-auto #autoJianwangTargetCount').selectOption('3');
+ await page.locator('.native-jw-auto #autoJianwangMaxSwords').fill('500');await run.click();
+ const resultButton=page.locator('.native-jw-auto [data-jw-detail-index="0"]');
+ await resultButton.waitFor({state:'visible',timeout:60000});
+ const resultCount=await page.locator('.native-jw-auto [data-jw-detail-index]').count();
+ await resultButton.click();
+ await page.locator('#dtop233 #dclmode').waitFor({state:'visible',timeout:30000});
+ assert.match(await page.locator('#dtop233').innerText(),/검왕각 자동 · 선택한 성공 검/);
+ for(const mode of ['우수 이상','완벽','목표 %','전체 시퀀스']){
+  await page.locator('#dtop233 #dclmode').getByRole('button',{name:mode,exact:true}).click();
+ }
+ await page.locator('#dtop233 #dclmin259').click();
+ assert.match(await page.locator('#dtop233').innerText(),/완벽 최소 소모/);
+ await page.locator('#dtop233 #dtabs').getByRole('button',{name:'망정',exact:true}).click();
+ assert.match(await page.locator('#dtop233').innerText(),/100레벨 업데이트 이후 이용 가능/);
+ await page.locator('#dtop233 #dmjall').check();
+ assert.ok(await page.locator('#dtop233 #dpanel table tbody tr').count()>0);
+ if(resultCount>1){
+  await page.locator('#detailNext233').click();
+  assert.match(await page.locator('#dtop233').innerText(),/검왕각 자동 · 선택한 성공 검/);
+ }
+ await page.locator('#dback233').click();
+ await page.locator('.native-jw-auto [data-jw-detail-index]').first().waitFor({state:'attached'});
+ assert.equal(await page.locator('.native-jw-auto [data-jw-detail-index]').count(),resultCount);
+ await page.locator('.native-jw-auto #autoJianwangTargetCount').selectOption('4');
+ console.log('PASS successful Jianwang detail, shared enhancement modes, future attachment, navigation and result retention');
  // All primary menus: page width and base theme contrast at the requested breakpoints.
  for(const theme of ['paper','ink']){
   await page.locator('#'+theme).click();
   for(const width of [360,390,768]){
    await page.setViewportSize({width,height:844});
-   for(const menu of ['wash','equip','character','account','wiki','daily','drop','quest']){
+   for(const menu of ['wash','equip','character','account','wiki','predict','drop','quest']){
     await page.locator('#nav [data-view="'+menu+'"]').click();
     await page.waitForFunction(m=>location.hash==='#'+m,menu);
     const metrics=await page.evaluate(()=>{
