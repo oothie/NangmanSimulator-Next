@@ -229,13 +229,41 @@ const server=http.createServer((req,res)=>{
  assert.equal(await page.locator('.native-jw-auto [data-jw-detail-index]').count(),resultCount);
  await page.locator('.native-jw-auto #autoJianwangTargetCount').selectOption('4');
  console.log('PASS successful Jianwang detail, shared enhancement modes, future attachment, navigation and result retention');
+ // Quests are a wiki category, with the same save-driven controls and legacy URL support.
+ await page.locator('#nav [data-view="wiki"]').click();
+ assert.equal(await page.locator('#nav [data-view="quest"]').count(),0);
+ const questCategory=page.locator('[data-wiki-cat="quest"]');
+ await questCategory.click();
+ await page.waitForFunction(()=>location.hash==='#wiki/quest');
+ await page.locator('#questSearch').waitFor({state:'visible',timeout:30000});
+ assert.equal(await page.locator('#nav [data-view="wiki"]').getAttribute('aria-current'),'page');
+ assert.equal(await questCategory.getAttribute('aria-pressed'),'true');
+ await page.locator('[data-module-tab="quest:before"]').click();
+ await page.locator('#questSearch').fill('없는임무검색합성문구');
+ assert.match(await page.locator('#questResults').innerText(),/조건에 맞는 임무가 없습니다/);
+ await page.locator('#questSearch').fill('');
+ assert.ok(await page.locator('#questResults [data-quest-detail-id]').count()>0);
+ await page.locator('[data-wiki-cat="misc"]').click();
+ await page.waitForFunction(()=>location.hash==='#wiki');
+ await page.goBack();
+ await page.locator('#questSearch').waitFor({state:'visible'});
+ await page.goForward();
+ await page.locator('#wikiSearch').waitFor({state:'visible'});
+ await page.goto(url+'#quest');
+ await page.waitForFunction(()=>location.hash==='#wiki/quest');
+ await page.locator('#questSearch').waitFor({state:'visible'});
+ await page.locator('[data-wiki-cat="misc"]').click();
+ console.log('PASS wiki quest category, saved progress, search, browser history and legacy URL');
+
  // All primary menus: page width and base theme contrast at the requested breakpoints.
  for(const theme of ['paper','ink']){
   await page.locator('#'+theme).click();
   for(const width of [360,390,768]){
    await page.setViewportSize({width,height:844});
-   for(const menu of ['wash','equip','character','account','wiki','predict','drop','quest']){
-    await page.locator('#nav [data-view="'+menu+'"]').click();
+   for(const menu of ['wash','equip','character','account','wiki','predict','drop','wiki/quest']){
+    await page.locator('#nav [data-view="'+(menu==='wiki/quest'?'wiki':menu)+'"]').click();
+    if(menu==='wiki/quest')await page.locator('[data-wiki-cat="quest"]').click();
+    else if(menu==='wiki')await page.locator('[data-wiki-cat="misc"]').click();
     await page.waitForFunction(m=>location.hash==='#'+m,menu);
     const metrics=await page.evaluate(()=>{
      const root=document.documentElement,css=getComputedStyle(root);
@@ -251,7 +279,7 @@ const server=http.createServer((req,res)=>{
   }
  }
  await page.locator('#paper').click();
- console.log('PASS eight primary menus in both themes at 360/390/768 and base text contrast');
+ console.log('PASS seven primary menus and wiki quests in both themes at 360/390/768 and base text contrast');
 
  await tab('jianwangAuto');await autoStart.waitFor({state:'visible',timeout:30000});
  assert.equal(await autoStart.inputValue(),'__provider__');assert.equal(await run.isEnabled(),true);

@@ -1530,7 +1530,7 @@ html[data-theme="ink"] :is(
 <script src="./engine/home-travel-predictor.js?rev=20261231-chain-ui"></script>
 <!-- Full yy-sim combat reference data loads on demand, without replacing sanbujin globals. -->
 <script>
-(()=>{'use strict';const tabs=[['wash','세수'],['equip','장비'],['character','인물'],['account','계정'],['wiki','백과'],['drop','드랍'],['quest','임무'],['predict','예측']];if(location.hash==='#daily')history.replaceState(null,'','#predict');let v=(['home','wash','character','account','wiki','drop','quest','save','equip','predict'].includes(location.hash.slice(1))?location.hash.slice(1):'home'),sub='sim',save=null,filename='',roles=[],selected=0,filter='',harDownloadBlob=null,homeNotice='',harBusy=false;
+(()=>{'use strict';const tabs=[['wash','세수'],['equip','장비'],['character','인물'],['account','계정'],['wiki','백과'],['drop','드랍'],['predict','예측']];if(location.hash==='#daily')history.replaceState(null,'','#predict');if(location.hash==='#quest')history.replaceState(null,'','#wiki/quest');const mainHashView=()=>location.hash==='#wiki/quest'?'wiki':location.hash.slice(1);let v=(['home','wash','character','account','wiki','drop','save','equip','predict'].includes(mainHashView())?mainHashView():'home'),sub='sim',save=null,filename='',roles=[],selected=0,filter='',harDownloadBlob=null,homeNotice='',harBusy=false;
 const $=id=>document.getElementById(id),escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]));const card=(t,x)=>'<section class="card"><h3>'+t+'</h3>'+x+'</section>';
 
 let washVipOverride=null,marketVipManual=false;
@@ -2528,7 +2528,7 @@ function equipView(){
  equipmentTabs.map(([id,label])=>'<button role="tab" aria-selected="'+(equipTab===id)+'" data-module-tab="equip:'+id+'" class="'+(equipTab===id?'active':'')+'">'+label+'</button>').join('')+'</nav>'+
  '</div>';
 }
-let koreanWiki=[],v620Wiki=null,wikiFallbackSource=null,wikiQuery='',wikiSelectedCategory='misc',wikiDetail=null,wikiOffset=0,wikiSource=null,wikiSourceError='';
+let koreanWiki=[],v620Wiki=null,wikiFallbackSource=null,wikiQuery='',wikiSelectedCategory=location.hash==='#wiki/quest'?'quest':'misc',wikiDetail=null,wikiOffset=0,wikiSource=null,wikiSourceError='';
 let wikiListScrollByCategory=Object.create(null),wikiOffsetByCategory=Object.create(null),wikiSkipCapture=false,equipmentReturnScroll=null,wikiSearchComposing=false,wikiRenderDeferred=false;
 let wikiMobileDetailOpen=false,wikiMobileListY=0,wikiFilterMemo=null,wikiSearchIndexMemo=null;
 // Wiki lists now use document scrolling and pagination in every category.
@@ -2538,7 +2538,8 @@ function rememberEquipmentReturn(){if(!equipDetail)equipmentReturnScroll=window.
 function restoreEquipmentReturn(){const position=equipmentReturnScroll,sourceSave=save,target=v;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(equipDetail||save!==sourceSave||v!==target)return;if(v==='equip'&&nativeEquipmentView?.restoreListPosition?.())return;if(v==='drop'&&dropSelectedMode==='purple'&&purpleNativeView?.restoreListPosition?.())return;if(position!=null)window.scrollTo(0,position)}))}
 
 // Load the large reference assets only for views that consume catalogue names.
-const wikiDataViews=new Set(['wiki','quest','character','account']);
+const wikiDataViews=new Set(['wiki','character','account']);
+const questActive=()=>v==='wiki'&&wikiSelectedCategory==='quest';
 const usesWikiData=()=>wikiDataViews.has(v)||(v==='predict'&&predictionTab==='ghost');
 let wikiLoadPromise=null,wikiOriginalLoad=null,wikiRedrawQueued=false,wikiRowsMemo=null,wikiKoMemo=null;
 const wikiReferenceState={names:false,reference:false,error:'',attempt:0};
@@ -2574,7 +2575,7 @@ function ensureWikiData(){
   // Retry is explicit to avoid a render/retry loop on a broken connection.
   wikiLoadPromise=Promise.allSettled(jobs).then(results=>{wikiReferenceState.error=results.some(r=>r.status==='rejected')?'한국어 백과 자료 일부를 불러오지 못했습니다.':'';scheduleWikiRedraw();});
  }
- if(v!=='wiki')return;
+ if(v!=='wiki'||questActive())return;
  ensureFeatureScripts('wikiMartial',()=>{wikiRowsMemo=null;wikiKoMemo=null;wikiFilterMemo=null;wikiSearchIndexMemo=null;if(v==='wiki')scheduleWikiRedraw();});
  ensureFeatureScripts('wikiStatus',()=>{
   wikiRowsMemo=null;wikiKoMemo=null;wikiFilterMemo=null;wikiSearchIndexMemo=null;
@@ -2643,7 +2644,7 @@ function equalWikiRefs(a,b){return !!a&&a.length===b.length&&a.every((x,i)=>x===
 const wikiCategories=[
  ['misc','잡항'],['equip','장비'],['medicine','단약'],['food','음식·술'],
  ['material','재료'],['martial','무학'],['craft','기예'],
- ['arts','비기'],['buff','상태']
+ ['arts','비기'],['buff','상태'],['quest','임무']
 ];
 window.addEventListener('nangman-wiki-loaded',e=>{
  koreanWiki=e.detail;
@@ -3558,7 +3559,17 @@ function wikiAdditionalFields(row){
   .map(([key,val])=>wikiFormatField(key,val)).join('');
  return fields?'<div class="wiki-detail-fields">'+fields+'</div>':'';
 }
+let wikiPreviousCategory='misc';
+function selectWikiCategory(target){
+ if(wikiSelectedCategory===target)return false;
+ rememberWikiList();wikiOffsetByCategory[wikiSelectedCategory]=wikiOffset;
+ if(wikiSelectedCategory!=='quest')wikiPreviousCategory=wikiSelectedCategory;
+ wikiSelectedCategory=target;wikiOffset=wikiQuery.trim()?0:(wikiOffsetByCategory[target]||0);
+ wikiDetail=null;wikiMobileDetailOpen=false;wikiSkipCapture=true;return true;
+}
+function wikiCategoryBar(){return '<nav class="wiki-category-bar" aria-label="백과 분류">'+wikiCategories.map(([id,label])=>'<button type="button" data-wiki-cat="'+id+'" class="'+(id===wikiSelectedCategory?'active':'')+'" aria-pressed="'+(id===wikiSelectedCategory)+'">'+label+'</button>').join('')+'</nav>';}
 function wikiView(){
+ if(questActive())return '<div class="module-wrap wiki-module"><div class="wiki-main-heading"><strong>백과</strong><span>임무</span></div>'+wikiCategoryBar()+questView()+'</div>';
  if(wikiSelectedCategory==='equip')ensureFeatureScripts('wikiEquip',()=>{if(v==='wiki'&&wikiSelectedCategory==='equip')scheduleWikiRedraw();});
  ensureWikiOriginalBuffIcons();
  const ko=wikiKoMap(),src=wikiRows(),rows=wikiFilterRows(src,ko);
@@ -3567,7 +3578,7 @@ function wikiView(){
  const selected=(requested?.cat===wikiSelectedCategory?requested:null)||rows[wikiOffset]||rows[0]||null;
  wikiDetail=selected?.key??null;
  const catLabel=wikiCategoryLabel();
- const catbar='<nav class="wiki-category-bar">'+wikiCategories.map(([id,label])=>'<button data-wiki-cat="'+id+'" class="'+(id===wikiSelectedCategory?'active':'')+'">'+label+'</button>').join('')+'</nav>';
+ const catbar=wikiCategoryBar();
  const search='<label class="wiki-search-label"><input id="wikiSearch" type="search" aria-label="백과 검색" placeholder="이름 · ID · 원문 검색" value="'+escape(wikiQuery)+'"></label>';
  const compact=wikiCompactMedia.matches,detailOnly=compact&&wikiMobileDetailOpen&&!!selected;
  const showList=!detailOnly,showDetail=!compact||detailOnly;
@@ -6403,7 +6414,7 @@ function loadQuestCatalogue(retry=false){
   if(!data?.quests||Object.keys(data.quests).length!==738)throw Error('임무 원본 건수 불일치');
   window.NANGMAN_QUEST_60014=data;questModelMemo=null;
  }).catch(()=>{questSourceError='한국판 임무 자료를 불러오지 못했습니다.';}).finally(()=>{
-  questLoadPromise=null;if(v==='quest')render();
+  questLoadPromise=null;if(questActive())render();
  });
 }
 function getQuestModel(){
@@ -6471,7 +6482,7 @@ function bindQuestResults(scope){
 }
 function refreshQuestResults(){
  const host=$('questResults'),m=getQuestModel();
- if(!host||!m||v!=='quest')return;
+ if(!host||!m||!questActive())return;
  const focus=questFocusedId!=null?m.rowMap.get(String(questFocusedId)):null;
  host.innerHTML=questResultsHtml(m,focus);
  bindQuestResults(host);
@@ -6482,7 +6493,7 @@ function bindQuestSearch(){
  if(!field)return;
  // Search updates only the list, so Korean IME and caret remain in the same input.
  const apply=()=>{
-  if(v!=='quest'||!field.isConnected)return;
+  if(!questActive()||!field.isConnected)return;
   const value=field.value.normalize('NFC');
   const changed=value!==questSearch;
   if(!changed&&!questRenderDeferred)return;
@@ -6500,26 +6511,26 @@ function bindQuestSearch(){
 function questView(){
  const api=window.NangmanQuest,original=window.NANGMAN_QUEST_60014?.quests;
  if(!api||!original){
-  const state=api?null:ensureFeatureScripts('quest',()=>{if(v==='quest'||v==='account'&&accountTab==='jianghu')render();});
+  const state=api?null:ensureFeatureScripts('quest',()=>{if(questActive()||v==='account'&&accountTab==='jianghu')render();});
   if(!original)loadQuestCatalogue();
   const error=state?.error||questSourceError;
-  return '<div class="module-wrap">'+moduleHero('임무','')+'<p class="micro">'+escape(error||'임무 자료를 불러오는 중입니다.')+'</p>'+(error?'<button id="questRetryLoad" class="btn" type="button">다시 불러오기</button>':'')+'</div>';
+  return '<section class="quest-wiki-panel"><p class="micro">'+escape(error||'임무 자료를 불러오는 중입니다.')+'</p>'+(error?'<button id="questRetryLoad" class="btn" type="button">다시 불러오기</button>':'')+'</section>';
  }
  const m=getQuestModel();
  if(!['active','done','before'].includes(questTab))questTab='active';
  const focus=questFocusedId!=null?m.rowMap.get(String(questFocusedId)):null;
  const tabs=[['active','진행 중'],['done','완료'],['before','도감 미완료']];
  const nav='<nav class="simple-tabs" aria-label="임무 상태">'+tabs.map(([k,label])=>'<button type="button" data-module-tab="quest:'+k+'" class="'+(questTab===k?'active':'')+'">'+label+(m.hasSave?' · '+m.counts[k]:'')+'</button>').join('')+'</nav>';
- if(!m.hasSave)return '<div class="module-wrap">'+moduleHero('임무','')+nav+'<div class="module-panel"><p class="micro">세이브 파일을 불러오면 임무 진행 상태를 표시합니다.</p></div></div>';
+ if(!m.hasSave)return '<section class="quest-wiki-panel">'+nav+'<div class="module-panel"><p class="micro">세이브 파일을 불러오면 임무 진행 상태를 표시합니다.</p></div></section>';
  const groups=[['all','전체'],['main','주요 이야기'],['companion','동료'],['regional','지역·지선'],['sect','문파'],['dungeon','관문'],['sub','분기·하위'],['other','기타']];
  const regions=questListIndex(m).regions;
  const filters='<div class="quest-unified-toolbar"><input type="search" id="questSearch" placeholder="임무명 · 지역 · 보상 검색" value="'+escape(questSearch)+'"><label class="quest-region-picker">지역 <select id="questRegion"><option value="all">전체 지역</option>'+[...regions].sort((a,b)=>a[1].localeCompare(b[1],'ko')).map(([k,n])=>'<option value="'+escape(k)+'" '+(k===questRegion?'selected':'')+'>'+escape(n)+'</option>').join('')+'</select></label></div>'+
  '<div class="quest-branch-filters">'+groups.map(([k,n])=>'<button type="button" data-quest-category="'+k+'" class="'+(questCategory===k?'active':'')+'">'+n+'</button>').join('')+'</div>'+(questTab==='before'?'<div class="quest-branch-filters" aria-label="선행 조건 상태">'+[['all','전체'],['candidate','선행 조건 충족'],['blocked','미충족'],['partial','일부 충족'],['unknown','미확인']].map(([k,n])=>'<button type="button" data-quest-start="'+k+'" class="'+(questStartOnly===k?'active':'')+'">'+n+'</button>').join('')+'</div>':'');
- return '<div class="module-wrap">'+moduleHero('임무','')+nav+'<div class="module-panel quest-unified-page">'+
+ return '<section class="quest-wiki-panel">'+nav+'<div class="module-panel quest-unified-page">'+
  (m.waiting&&questTab==='active'?'<p class="micro">주요 이야기는 다음 이야기 대기 상태입니다.</p>':'')+
  (questTab==='before'?'<p class="micro">진행 중 임무 포함 가능</p>':'')+
  (focus?'<button type="button" class="btn" id="questClearFocus">임무 목록으로</button>':filters)+
- '<div id="questResults">'+questResultsHtml(m,focus)+'</div></div></div>';
+ '<div id="questResults">'+questResultsHtml(m,focus)+'</div></div></section>';
 }
 
 const questCompactMedia=window.matchMedia('(max-width:760px)');
@@ -6529,7 +6540,7 @@ function questResizePage(page,oldSize,newSize){return Math.floor((Math.max(1,pag
 questCompactMedia.addEventListener('change',()=>{
  const next=questPageSize();if(next===questPreviousPageSize)return;
  questPage=questResizePage(questPage,questPreviousPageSize,next);questPreviousPageSize=next;
- if(v==='quest')render();
+ if(questActive())render();
 });
 
 function updatePredictionVisibility(){
@@ -6552,7 +6563,6 @@ function others(){
  if(v==='wiki')return wikiView();
  if(v==='character')return characterView();
  if(v==='account')return accountView();
- if(v==='quest')return questView();
  if(v==='drop')return '<div class="module-wrap">'+moduleHero('드랍','')+
  '<nav class="simple-tabs" aria-label="드랍 종류">'+[['wild','필드 사냥 · 제릉 포함'],['dungeon','관문 드랍'],['purple','자색 드랍 예측'],['tiger','호골 드랍'],['treasure','보물지도']].map(([key,label])=>
  '<button type="button" data-drop-mode="'+key+'" class="'+(dropSelectedMode===key?'active':'')+'">'+label+'</button>').join('')+'</nav>'+
@@ -6560,7 +6570,7 @@ function others(){
  dropSelectedMode==='tiger'?'<div id="tigerDropHost" class="module-panel"><p class="micro">호골 드랍 엔진을 연결하고 있습니다.</p></div>':
  '')+
  '</div>';
- const info={sect:['항산파','한국판 미출시 — 메뉴만 유지하며 계산은 구현하지 않습니다.'],battle:['전투 시뮬레이션','미구현 — 전투 자동 시뮬레이션은 개발 대상에서 제외했습니다.'],drop:['드랍 예측','필드 특수몹·90레벨 관문 장비 드랍 예측'],quest:['임무 검색','한국판 임무·NPC·지역·좌표']};
+ const info={sect:['항산파','한국판 미출시 — 메뉴만 유지하며 계산은 구현하지 않습니다.'],battle:['전투 시뮬레이션','미구현 — 전투 자동 시뮬레이션은 개발 대상에서 제외했습니다.'],drop:['드랍 예측','필드 특수몹·90레벨 관문 장비 드랍 예측']};
  const [name,desc]=info[v];
  return '<div class="module-wrap">'+moduleHero(name,desc)+'<div class="module-panel"><h3>기능 준비 중</h3><p class="micro">'+desc+'</p></div></div>';
 }
@@ -6676,14 +6686,14 @@ function render(){
  const characterField=v==='character'&&document.activeElement===$('characterSearch')?$('characterSearch'):null;
  const characterCaret=characterField?[characterField.selectionStart,characterField.selectionEnd]:null;
  // Do not detach the active Korean IME composition input during an asynchronous redraw.
- if(v==='wiki'&&wikiSearchComposing&&$('wikiSearch')?.isConnected){wikiRenderDeferred=true;return;}
- if(v!=='wiki'){wikiSearchComposing=false;wikiRenderDeferred=false;wikiMobileDetailOpen=false;}
+ if(v==='wiki'&&!questActive()&&wikiSearchComposing&&$('wikiSearch')?.isConnected){wikiRenderDeferred=true;return;}
+ if(v!=='wiki'||questActive()){wikiSearchComposing=false;wikiRenderDeferred=false;wikiMobileDetailOpen=false;}
  else wikiRenderDeferred=false;
  const focusedWikiSearch=v==='wiki'&&document.activeElement===$('wikiSearch')?$('wikiSearch'):null;
  const wikiCaret=focusedWikiSearch?[focusedWikiSearch.selectionStart,focusedWikiSearch.selectionEnd]:null;
  const focusedWikiCalc=v==='wiki'?document.activeElement?.dataset?.wikiCalc:null;
- if(v==='quest'&&questIme&&$('questSearch')?.isConnected){questRenderDeferred=true;return;}
- if(v!=='quest')questIme=false;
+ if(questActive()&&questIme&&$('questSearch')?.isConnected){questRenderDeferred=true;return;}
+ if(!questActive())questIme=false;
  questRenderDeferred=false;
  // The role list now follows document scrolling. Preserve the active search caret,
  // not an obsolete nested scroll position.
@@ -6692,15 +6702,15 @@ function render(){
  washRenderDeferred=false;
  const washField=v==='wash'&&document.activeElement===$('search')?$('search'):null;
  const washCaret=washField?[washField.selectionStart,washField.selectionEnd]:null;
- if(v==='wiki'&&!wikiSkipCapture&&document.querySelector('.wiki-category-bar button.active')?.dataset.wikiCat===wikiSelectedCategory)rememberWikiList();wikiSkipCapture=false;const nav=$('nav');if(nav.children.length!==tabs.length)nav.innerHTML=tabs.map(([id,t])=>'<button data-view="'+id+'">'+t+((id==='sect'||id==='battle')?'<span class="wip">(미구현)</span>':'')+'</button>').join('');for(const button of nav.children){const active=button.dataset.view===v;button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}const status=$('topSaveStatus'),statusText=save?'세이브 연결 · '+roles.length+'명':'세이브 미연결';if(status.textContent!==statusText)status.textContent=statusText;renderMainView(v==='home'?homeView():v==='wash'?wash():v==='save'?saveView():others());if(v==='quest'){bindQuestSearch();bindQuestResults($('questResults'));}updateEquipmentVisibility();updateDropVisibility();updateDungeonVisibility();updatePurpleVisibility();updateTigerVisibility();updateManualWash();updatePredictionVisibility();hideInternalExplanationNotes();
- if(v!=='wiki'&&usesWikiData()&&(wikiReferenceState.error||featureLoads.get('referenceNames')?.status==='error')){
+ if(v==='wiki'&&!wikiSkipCapture&&document.querySelector('.wiki-category-bar button.active')?.dataset.wikiCat===wikiSelectedCategory)rememberWikiList();wikiSkipCapture=false;const nav=$('nav');if(nav.children.length!==tabs.length)nav.innerHTML=tabs.map(([id,t])=>'<button data-view="'+id+'">'+t+((id==='sect'||id==='battle')?'<span class="wip">(미구현)</span>':'')+'</button>').join('');for(const button of nav.children){const active=button.dataset.view===v;button.classList.toggle('active',active);if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}const status=$('topSaveStatus'),statusText=save?'세이브 연결 · '+roles.length+'명':'세이브 미연결';if(status.textContent!==statusText)status.textContent=statusText;renderMainView(v==='home'?homeView():v==='wash'?wash():v==='save'?saveView():others());if(questActive()){bindQuestSearch();bindQuestResults($('questResults'));}updateEquipmentVisibility();updateDropVisibility();updateDungeonVisibility();updatePurpleVisibility();updateTigerVisibility();updateManualWash();updatePredictionVisibility();hideInternalExplanationNotes();
+ if((v!=='wiki'||questActive())&&usesWikiData()&&(wikiReferenceState.error||featureLoads.get('referenceNames')?.status==='error')){
   const note=document.createElement('p');note.className='notice';note.textContent='한국어 자료 일부를 불러오지 못했습니다. ';
   const retry=document.createElement('button');retry.className='btn';retry.type='button';retry.textContent='다시 불러오기';retry.onclick=()=>{retryWikiReferences();render();};note.append(retry);$('view').prepend(note);
  }
  window.NangmanResponsive?.observe($('view'));recordWashAutoPaint();updateMarketClock();
  if(washCaret&&$('search')&&$('search')!==washField){const field=$('search');field.focus({preventScroll:true});if(washCaret[0]!=null&&washCaret[1]!=null)try{field.setSelectionRange(...washCaret)}catch(_){} }
  if(characterCaret&&$('characterSearch')&&$('characterSearch')!==characterField){const field=$('characterSearch');field.focus({preventScroll:true});if(characterCaret[0]!=null&&characterCaret[1]!=null)try{field.setSelectionRange(...characterCaret)}catch(_){} }
-if(v==='wiki'){bindWikiCalculators();if(focusedWikiCalc)document.querySelectorAll('[data-wiki-calc]').forEach(el=>{if(el.dataset.wikiCalc===focusedWikiCalc)el.focus({preventScroll:true});});document.querySelectorAll('[data-wiki-link]').forEach(b=>b.onclick=()=>openWikiLinkedRow(b.dataset.wikiLink));restoreWikiList();if(wikiCaret&&$('wikiSearch')){const field=$('wikiSearch');field.focus({preventScroll:true});if(wikiCaret[0]!=null&&wikiCaret[1]!=null)try{field.setSelectionRange(...wikiCaret)}catch(_){}}const back=$('wikiMobileBack');if(back)back.onclick=closeWikiMobileDetail;}document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigateMainView(b.dataset.view));
+if(v==='wiki'&&!questActive()){bindWikiCalculators();if(focusedWikiCalc)document.querySelectorAll('[data-wiki-calc]').forEach(el=>{if(el.dataset.wikiCalc===focusedWikiCalc)el.focus({preventScroll:true});});document.querySelectorAll('[data-wiki-link]').forEach(b=>b.onclick=()=>openWikiLinkedRow(b.dataset.wikiLink));restoreWikiList();if(wikiCaret&&$('wikiSearch')){const field=$('wikiSearch');field.focus({preventScroll:true});if(wikiCaret[0]!=null&&wikiCaret[1]!=null)try{field.setSelectionRange(...wikiCaret)}catch(_){}}const back=$('wikiMobileBack');if(back)back.onclick=closeWikiMobileDetail;}document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>navigateMainView(b.dataset.view));
 if($('questRetryLoad'))$('questRetryLoad').onclick=()=>{if(featureLoads.get('quest')?.status==='error')featureLoads.delete('quest');loadQuestCatalogue(true);render()};
 if($('retryQuestEngine'))$('retryQuestEngine').onclick=()=>{featureLoads.delete('quest');render()};
 if($('retryMarketEngine'))$('retryMarketEngine').onclick=()=>{featureLoads.delete('market');render()};
@@ -6823,9 +6833,9 @@ document.querySelectorAll('[data-module-tab]').forEach(el=>el.onclick=()=>{const
  field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&!wikiSearchComposing)apply()};
 }
 document.querySelectorAll('[data-wiki-cat]').forEach(el=>el.onclick=()=>{
- rememberWikiList();wikiOffsetByCategory[wikiSelectedCategory]=wikiOffset;
- wikiSelectedCategory=el.dataset.wikiCat;wikiOffset=wikiQuery.trim()?0:(wikiOffsetByCategory[wikiSelectedCategory]||0);
- wikiDetail=null;wikiMobileDetailOpen=false;wikiSkipCapture=true;render();
+ if(!selectWikiCategory(el.dataset.wikiCat))return;
+ const hash=questActive()?'#wiki/quest':'#wiki';if(location.hash!==hash)history.pushState(null,'',hash);
+ render();
 });
 bindWikiList();if($('closeWikiDetail'))$('closeWikiDetail').onclick=()=>{wikiDetail=null;render()};if($('initSanEquip'))$('initSanEquip').onclick=()=>window.dispatchEvent(new CustomEvent('nangman-equip-init'));if($('previewSanEquip'))$('previewSanEquip').onclick=()=>window.dispatchEvent(new CustomEvent('nangman-equip-preview',{detail:{paperId:$('equipPaper').value,npcId:$('equipNpc').value,count:Number($('equipPreviewCount').value)}}));
 
@@ -7195,7 +7205,8 @@ function navigateMainView(target,writeHash=true){
  if(wasDetail){equipDetail=null;equipTab=equipPrevious;equipmentLastOriginalTab=null;}
  if(previous==='wash'&&target!=='wash'&&washExtraSelected!=null){washExtraSelected=null;invalidateWashLink(roles[selected]?.id);}
  v=target;
- if(writeHash&&location.hash!=='#'+target){if(wasDetail)history.replaceState(null,'','#'+target);else history.pushState(null,'','#'+target);}
+ const targetHash=target==='wiki'&&wikiSelectedCategory==='quest'?'#wiki/quest':'#'+target;
+ if(writeHash&&location.hash!==targetHash){if(wasDetail)history.replaceState(null,'',targetHash);else history.pushState(null,'',targetHash);}
  render();
  const y=wasDetail&&target===equipPreviousView?equipmentReturnScroll||0:viewScrollPositions.get(target)||0;
  requestAnimationFrame(()=>{
@@ -7209,6 +7220,16 @@ function navigateMainView(target,writeHash=true){
 }
 function syncMainHash(){
  const target=location.hash.slice(1)||'home';
+ if(target==='quest'||target==='wiki/quest'){
+  if(target==='quest')history.replaceState(null,'','#wiki/quest');
+  const changed=selectWikiCategory('quest');
+  if(v==='wiki'&&!equipDetail){if(changed)render();return;}
+  navigateMainView('wiki',false);return;
+ }
+ if(target==='wiki'&&wikiSelectedCategory==='quest'){
+  selectWikiCategory(wikiPreviousCategory);
+  if(v==='wiki'&&!equipDetail){render();return;}
+ }
  if(target==='daily'){predictionTab='ghost';history.replaceState(null,'','#predict');if(v==='predict'&&!equipDetail){render();return;}navigateMainView('predict',false);return;}
  if(target==='equip-detail'){
   if(!equipDetail){history.replaceState(null,'','#equip');navigateMainView('equip',false);}
